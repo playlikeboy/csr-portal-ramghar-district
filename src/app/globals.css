@@ -4,3 +4,89 @@
 
 /* Page colour comes from the theme; AppShell paints it inside the app. */
 body { background: var(--color-background-body); }
+
+/* ---------------------------------------------------------------------------
+   App-level refinements. Unlayered on purpose: Astryx ships inside cascade
+   layers, so rules here win without specificity tricks.
+   --------------------------------------------------------------------------- */
+
+/* Legibility floor: the stock scale puts captions at 10px, too small for the
+   definition lines under every figure. Nothing in the portal goes below 12px. */
+:root {
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.8125rem;
+  --content-max: 1200px;
+  --content-gutter: 24px;
+}
+
+/* Browser surfaces follow the palette. */
+::selection { background: var(--color-accent-muted); color: var(--color-text-primary); }
+html { scrollbar-color: var(--color-border-emphasized) transparent; accent-color: var(--color-accent); }
+
+/* Demonstration notice: always present, one quiet line instead of a tall block. */
+.demo-strip {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 6px var(--content-gutter);
+  background: var(--color-warning-muted);
+  color: var(--color-on-warning-muted);
+  border-bottom: 1px solid var(--color-border-warning);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: center;
+}
+.demo-strip strong { font-weight: 600; }
+.demo-strip .demo-strip-short { display: none; }
+@media (max-width: 720px) {
+  .demo-strip { justify-content: flex-start; text-align: start; padding-inline: 16px; }
+  .demo-strip .demo-strip-full { display: none; }
+  .demo-strip .demo-strip-short { display: inline; }
+}
+
+/* Public header lines up with the page content instead of the viewport edge. */
+nav.astryx-top-nav[aria-label='Main navigation'] {
+  padding-inline: max(12px, calc((100% - var(--content-max)) / 2 - 8px));
+}
+
+/* Section headings on public pages: the heading leads, the lede supports. */
+.section-title { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px; }
+.section-title-text { max-width: 68ch; }
+.section-title h2 {
+  margin: 0;
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--color-text-primary);
+}
+.section-title p {
+  margin: 8px 0 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+/* Lifecycle shown as a numbered sequence: order is the information. */
+.lifecycle { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 32px; counter-reset: step; }
+.lifecycle li { counter-increment: step; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: start; }
+.lifecycle li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lifecycle h3 { margin: 3px 0 4px; font-size: 1rem; line-height: 1.35; font-weight: 600; color: var(--color-text-primary); }
+.lifecycle p { margin: 0; font-size: 0.875rem; line-height: 1.55; color: var(--color-text-secondary); }

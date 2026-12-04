@@ -1,5 +1,6 @@
 'use client';
 
+import {MobileFold} from '@/components/ui/mobile-fold';
 import {useEffect, useMemo, useRef, useState, useTransition} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
@@ -64,6 +65,7 @@ export function UrlFilters({fields, resultCount, resultLabel = 'results'}: {fiel
   }, [sp, fields]);
 
   return (
+    <MobileFold>
     <VStack gap={2}>
       <HStack gap={2} wrap="wrap" vAlign="end">
         {fields.map((f) => {
@@ -143,6 +145,7 @@ export function UrlFilters({fields, resultCount, resultLabel = 'results'}: {fiel
         {chips.length > 1 ? <Button size="sm" variant="ghost" label="Clear all filters" onClick={() => push((p) => fields.forEach((f) => p.delete(f.key)))} /> : null}
       </HStack>
     </VStack>
+    </MobileFold>
   );
 }
 

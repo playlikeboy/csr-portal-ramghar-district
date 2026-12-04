@@ -43,7 +43,7 @@ export async function CorporateDashboard({actor}: {actor: Actor}) {
           actions={<Button variant="primary" label="Discover projects" href="/corporate/projects" />}
         />
         <VerificationBanner org={org} profileHref="/corporate/profile" documentsHref="/corporate/documents" />
-        <Grid columns={{minWidth: 180, repeat: 'fill'}} gap={3}>
+        <Grid columns={{minWidth: 150, max: 4, repeat: 'fill'}} gap={3}>
           <KpiTile label="Projects seeking partners" value={disc.total} definition="Listed and open to CSR partnership" />
           <KpiTile label="Saved projects" value={saved.length} definition="Your shortlist" />
           <KpiTile label="Open interests" value={open.length} definition="Conversations under way with the district" />
@@ -160,7 +160,7 @@ export async function AgencyDashboard({actor}: {actor: Actor}) {
             endContent={<Button size="sm" label="Fix now" href={ov.returned.length ? '/agency/progress' : '/agency/financials'} />}
           />
         ) : null}
-        <Grid columns={{minWidth: 180, repeat: 'fill'}} gap={3}>
+        <Grid columns={{minWidth: 150, max: 4, repeat: 'fill'}} gap={3}>
           <KpiTile label="Assigned projects" value={ov.projects.length} definition="Projects where you are a recorded party" />
           <KpiTile label="Milestones due (21 days)" value={ov.milestonesDue.length - ov.overdue.length} definition="Not yet completed" />
           <KpiTile label="Overdue milestones" value={ov.overdue.length} definition="Past due date, not completed" />

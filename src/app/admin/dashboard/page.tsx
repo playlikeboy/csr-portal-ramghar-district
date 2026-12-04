@@ -85,7 +85,7 @@ export default async function CommandCentre({searchParams}: {searchParams: Promi
       {/* Pipeline KPIs */}
       <VStack gap={2}>
         <Heading level={2}>Pipeline</Heading>
-        <Grid columns={{minWidth: 190, repeat: 'fill'}} gap={3}>
+        <Grid columns={{minWidth: 150, max: 5, repeat: 'fill'}} gap={3}>
           <KpiLink label="Total proposals" value={k.total} definition="All projects except archived." href={list({})} />
           <KpiLink label="Awaiting review" value={k.awaitingReview} definition="Submitted, under review or returned." href={list({status: 'SUBMITTED,UNDER_REVIEW,CHANGES_REQUESTED'})} tone="warning" />
           <KpiLink label="Awaiting decision" value={k.awaitingDecision} definition="Recommended to the competent authority." href={list({status: 'RECOMMENDED'})} tone="warning" />
@@ -105,7 +105,7 @@ export default async function CommandCentre({searchParams}: {searchParams: Promi
           <Heading level={2}>Financial picture</Heading>
           <InfoTip content="Each category is a different stage of money and is shown separately. They are never added together. The portal does not receive or transfer funds." />
         </HStack>
-        <Grid columns={{minWidth: 170, repeat: 'fill'}} gap={3}>
+        <Grid columns={{minWidth: 150, max: 4, repeat: 'fill'}} gap={3}>
           {FINANCIAL_CATEGORIES.map((c) => (
             <Card key={c.key}>
               <VStack gap={1}>

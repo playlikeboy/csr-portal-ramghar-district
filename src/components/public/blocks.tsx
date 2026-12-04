@@ -27,24 +27,16 @@ export function Band({children, variant = 'transparent', padding = 8}: {children
   );
 }
 
-export function SectionTitle({eyebrow, title, description, action}: {eyebrow?: string; title: string; description?: string; action?: ReactNode}) {
+/** Section heading for public pages. `eyebrow` is accepted for older call sites but no longer rendered: the heading carries the section on its own. */
+export function SectionTitle({title, description, action}: {eyebrow?: string; title: string; description?: string; action?: ReactNode}) {
   return (
-    <HStack gap={4} hAlign="between" vAlign="end" wrap="wrap">
-      <VStack gap={1} maxWidth={760}>
-        {eyebrow ? (
-          <Text type="label" color="accent" weight="semibold">
-            {eyebrow}
-          </Text>
-        ) : null}
-        <Heading level={2}>{title}</Heading>
-        {description ? (
-          <Text type="large" color="secondary" as="p">
-            {description}
-          </Text>
-        ) : null}
-      </VStack>
+    <div className="section-title">
+      <div className="section-title-text">
+        <h2>{title}</h2>
+        {description ? <p>{description}</p> : null}
+      </div>
       {action}
-    </HStack>
+    </div>
   );
 }
 

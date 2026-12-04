@@ -63,7 +63,7 @@ export default async function DepartmentDashboard() {
               }
             />
 
-            <Grid columns={{minWidth: 170, repeat: 'fill'}} gap={3}>
+            <Grid columns={{minWidth: 150, max: 4, repeat: 'fill'}} gap={3}>
               <Kpi label="Drafts" value={d.kpis.drafts} href="/department/projects?status=DRAFT" hint="Not yet submitted" />
               <Kpi label="Submitted" value={d.kpis.submitted} href="/department/projects?status=SUBMITTED" hint="Awaiting department review" />
               <Kpi label="Under review" value={d.kpis.underReview} href="/department/projects?tab=review" hint="Department, district or authority" />

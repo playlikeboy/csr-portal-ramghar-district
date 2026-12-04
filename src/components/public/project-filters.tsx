@@ -1,5 +1,6 @@
 'use client';
 
+import {MobileFold} from '@/components/ui/mobile-fold';
 import {useState, useTransition} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {VStack, HStack} from '@astryxdesign/core/Stack';
@@ -129,6 +130,8 @@ export function ProjectFilters({
           {isPending ? <Spinner size="sm" label="Updating results" /> : null}
         </HStack>
 
+        <MobileFold label="Filters">
+          <VStack gap={3}>
         <HStack gap={2} wrap="wrap">
           {facets.map((f) => (
             <MultiSelector
@@ -160,6 +163,9 @@ export function ProjectFilters({
             <DateInput label="Published to" value={state.to as ISODateString | undefined} onChange={(v) => setParam('to', v)} hasClear width={190} format="date" />
           </HStack>
         </Collapsible>
+
+          </VStack>
+        </MobileFold>
 
         <Divider />
         <HStack gap={2} wrap="wrap" vAlign="center">

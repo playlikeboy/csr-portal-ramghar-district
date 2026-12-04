@@ -1,5 +1,6 @@
 'use client';
 
+import {MobileFold} from '@/components/ui/mobile-fold';
 import {useState} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
@@ -56,6 +57,7 @@ export function FilterBar({facets, searchLabel = 'Search', resultCount}: {facets
   const withCount = (o: FacetOption) => ({value: o.value, label: o.count !== undefined ? `${o.label} (${o.count})` : o.label});
 
   return (
+    <MobileFold>
     <VStack gap={2}>
       <HStack gap={2} wrap="wrap" vAlign="end">
         <TextInput
@@ -116,5 +118,6 @@ export function FilterBar({facets, searchLabel = 'Search', resultCount}: {facets
         <Text type="supporting">{resultCount} records</Text>
       ) : null}
     </VStack>
+    </MobileFold>
   );
 }

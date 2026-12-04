@@ -8,13 +8,13 @@ import {NavIcon} from '@astryxdesign/core/NavIcon';
 import {Icon} from '@astryxdesign/core/Icon';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Divider} from '@astryxdesign/core/Divider';
-import {Banner} from '@astryxdesign/core/Banner';
 import {ArrowRightOnRectangleIcon, BellIcon, GlobeAltIcon, QuestionMarkCircleIcon, UserCircleIcon} from '@heroicons/react/24/outline';
 import {NAV_ICONS} from './icons';
 import type {NavSection} from '@/lib/nav';
 import {authClient} from '@/lib/auth-client';
 import {openGuide} from '@/components/guide/guide-events';
 import {BrandMark} from './brand-mark';
+import {DemoStrip} from './demo-strip';
 
 export interface WorkspaceShellProps {
   workspaceLabel: string;
@@ -38,14 +38,7 @@ export function WorkspaceShell({workspaceLabel, sections, userName, roleLabel, u
       contentPadding={0}
       variant="elevated"
       banner={
-        isDemo ? (
-          <Banner
-            status="warning"
-            container="section"
-            title="Demonstration environment"
-            description="Records marked “Illustrative Demo Data” are not verified district records. This is a proposed platform and not an official Government of Jharkhand system."
-          />
-        ) : undefined
+        isDemo ? <DemoStrip /> : undefined
       }
       sideNav={
         <SideNav

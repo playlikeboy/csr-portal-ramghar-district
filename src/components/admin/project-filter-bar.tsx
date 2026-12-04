@@ -1,5 +1,6 @@
 'use client';
 
+import {MobileFold} from '@/components/ui/mobile-fold';
 import {useEffect, useState, useTransition} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {TextInput} from '@astryxdesign/core/TextInput';
@@ -112,6 +113,8 @@ export function ProjectFilterBar({
         <Selector label="Sort by" isLabelHidden options={Object.entries(sorts).map(([value, label]) => ({value, label}))} value={sp.get('sort') ?? 'updated'} onChange={(v) => push({sort: v === 'updated' ? null : v})} size="md" variant="secondary" />
         {activeCount > 0 ? <Button label={`Clear all filters (${activeCount})`} variant="ghost" onClick={() => startTransition(() => router.push(pathname, {scroll: false}))} /> : null}
       </HStack>
+      <MobileFold label="Filters">
+        <VStack gap={3}>
       <Grid columns={{minWidth: 180, repeat: 'fill'}} gap={2}>
         {multi('sector', 'Sector')}
         {multi('block', 'Block')}
@@ -155,6 +158,8 @@ export function ProjectFilterBar({
           )}
         </Grid>
       </Collapsible>
+        </VStack>
+      </MobileFold>
     </VStack>
   );
 }

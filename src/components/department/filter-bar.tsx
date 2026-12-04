@@ -1,5 +1,6 @@
 'use client';
 
+import {MobileFold} from '@/components/ui/mobile-fold';
 import {useEffect, useState, useTransition} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
@@ -67,6 +68,7 @@ export function FilterBar({
   if (params.get('budgetMax')) chips.push({key: 'budgetMax', label: `Max ₹${Number(params.get('budgetMax')).toLocaleString('en-IN')}`});
 
   return (
+    <MobileFold>
     <VStack gap={3}>
       <HStack gap={2} wrap="wrap" vAlign="end">
         <TextInput
@@ -147,5 +149,6 @@ export function FilterBar({
         {chips.length > 0 ? <Button label="Clear all filters" variant="ghost" size="sm" onClick={() => push((p) => [...p.keys()].forEach((k) => k !== 'tab' && p.delete(k)))} /> : null}
       </HStack>
     </VStack>
+    </MobileFold>
   );
 }

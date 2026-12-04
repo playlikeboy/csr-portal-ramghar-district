@@ -39,9 +39,9 @@ export function DateRangeFilter({label = 'Proposals created'}: {label?: string})
     <HStack gap={2} vAlign="end" wrap="wrap">
       <SegmentedControl label={`${label}: period`} value={current} onChange={(v) => v !== 'custom' && presets[v] && set(...presets[v])} size="sm">
         <SegmentedControlItem value="all" label="All time" />
-        <SegmentedControlItem value="90d" label="Last 90 days" />
-        <SegmentedControlItem value="fy" label={`FY ${fy}–${String(fy + 1).slice(2)}`} />
-        <SegmentedControlItem value="pfy" label={`FY ${fy - 1}–${String(fy).slice(2)}`} />
+        <SegmentedControlItem value="90d" label="90 days" />
+        <SegmentedControlItem value="fy" label={`FY ${String(fy).slice(2)}–${String(fy + 1).slice(2)}`} />
+        <SegmentedControlItem value="pfy" label={`FY ${String(fy - 1).slice(2)}–${String(fy).slice(2)}`} />
       </SegmentedControl>
       <DateInput label="From" value={(from ?? undefined) as ISODate | undefined} onChange={(v) => set(v ?? null, to)} />
       <DateInput label="To" value={(to ?? undefined) as ISODate | undefined} onChange={(v) => set(from, v ?? null)} />

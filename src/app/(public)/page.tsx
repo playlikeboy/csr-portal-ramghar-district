@@ -6,12 +6,10 @@ import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {ClickableCard} from '@astryxdesign/core/ClickableCard';
 import {Badge} from '@astryxdesign/core/Badge';
-import {Stepper, Step} from '@astryxdesign/core/Stepper';
 import {Divider} from '@astryxdesign/core/Divider';
-import {Banner} from '@astryxdesign/core/Banner';
 import {SECTORS} from '@/server/db/schema';
 import {getPublicStats, getPublicProjectRows, getSuccessStories} from '@/server/services/public';
-import {SECTOR_META, formatINRCompact, formatNumber, DEMO_LABEL} from '@/lib/format';
+import {SECTOR_META, formatINRCompact, formatNumber} from '@/lib/format';
 import {Band, SectionTitle, ProjectCard, Stat} from '@/components/public/blocks';
 import {DemoTag} from '@/components/ui/common';
 
@@ -88,7 +86,7 @@ export default async function HomePage() {
           description="Select a block to see its published projects. Block names follow the district’s official website; map positions are approximate until verified district GIS data is adopted."
           action={<Button label="Open interactive map" href="/map" />}
         />
-        <Grid columns={{minWidth: 170, repeat: 'fill'}} gap={3}>
+        <Grid columns={{minWidth: 150, max: 6, repeat: 'fill'}} gap={3}>
           {stats.byBlock.map((b) => (
             <ClickableCard key={b.id} href={`/projects?block=${encodeURIComponent(b.name)}`} label={`${b.name} block: ${b.projects} projects`} padding={4}>
               <VStack gap={2}>
@@ -120,8 +118,15 @@ export default async function HomePage() {
           description="Financial figures are shown in separate categories and never combined into one total. The portal records reported and verified figures; it does not handle money."
           action={<Button label="Open impact dashboard" href="/impact" />}
         />
-        {stats.anyDemo ? <Banner status="warning" title={DEMO_LABEL} description="Figures below are generated for demonstration and must not be quoted as district statistics." /> : null}
-        <Grid columns={{minWidth: 220, repeat: 'fit'}} gap={4}>
+        {stats.anyDemo ? (
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <DemoTag />
+            <Text type="supporting" size="sm">
+              Generated for demonstration; not to be quoted as district statistics.
+            </Text>
+          </HStack>
+        ) : null}
+        <Grid columns={{minWidth: 150, max: 4, repeat: 'fit'}} gap={4}>
           <Card>
             <Stat label="Participating organizations" value={formatNumber(stats.participatingOrganizations)} definition="Organizations named in an active or completed partnership record." />
           </Card>
@@ -150,7 +155,7 @@ export default async function HomePage() {
       {/* Sectors */}
       <Band>
         <SectionTitle eyebrow="Sectors" title="Where support is needed" description="Nine focus sectors aligned with Schedule VII of the Companies Act, 2013 and district priorities." />
-        <Grid columns={{minWidth: 220, repeat: 'fill'}} gap={3}>
+        <Grid columns={{minWidth: 260, max: 3, repeat: 'fill'}} gap={3}>
           {SECTORS.map((s) => (
             <ClickableCard key={s} href={`/projects?sector=${s}`} label={`${SECTOR_META[s].label}: ${sectorCount.get(s) ?? 0} projects`} padding={4} variant="muted">
               <VStack gap={1}>
@@ -178,11 +183,16 @@ export default async function HomePage() {
           description="A human decision sits at every gate. Approval for listing is not a CSR partnership; a partnership is recorded only when an agreement exists."
           action={<Button label="See the full data flow" href="/concept" />}
         />
-        <Stepper activeStep={LIFECYCLE.length} orientation="vertical" label="Project lifecycle">
-          {LIFECYCLE.map((s, i) => (
-            <Step key={s.label} step={i} label={s.label} description={s.description} indicator="number" />
+        <ol className="lifecycle" aria-label="Project lifecycle">
+          {LIFECYCLE.map((s) => (
+            <li key={s.label}>
+              <div>
+                <h3>{s.label}</h3>
+                <p>{s.description}</p>
+              </div>
+            </li>
           ))}
-        </Stepper>
+        </ol>
       </Band>
 
       {/* Success stories */}

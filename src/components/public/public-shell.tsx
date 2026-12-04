@@ -2,15 +2,15 @@
 
 import type {ReactNode} from 'react';
 import {usePathname} from 'next/navigation';
-import {AppShell} from '@astryxdesign/core/AppShell';
+import {AppShell, useAppShellMobile} from '@astryxdesign/core/AppShell';
 import {TopNav, TopNavHeading, TopNavItem} from '@astryxdesign/core/TopNav';
 import {Button} from '@astryxdesign/core/Button';
 import {HStack} from '@astryxdesign/core/Stack';
-import {Banner} from '@astryxdesign/core/Banner';
 import {QuestionMarkCircleIcon} from '@heroicons/react/24/outline';
 import {Icon} from '@astryxdesign/core/Icon';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {openGuide} from '@/components/guide/guide-events';
+import {DemoStrip} from '@/components/shell/demo-strip';
 
 const NAV = [
   {label: 'Projects', href: '/projects'},
@@ -41,14 +41,7 @@ export function PublicShell({
       variant="surface"
       contentPadding={0}
       banner={
-        isDemo ? (
-          <Banner
-            status="warning"
-            container="section"
-            title="Proposed platform · demonstration environment"
-            description="Project, financial and beneficiary figures marked “Illustrative Demo Data” are not verified district records. This portal is not an official Government of Jharkhand system."
-          />
-        ) : undefined
+        isDemo ? <DemoStrip /> : undefined
       }
       topNav={
         <TopNav
@@ -59,31 +52,49 @@ export function PublicShell({
               {NAV.map((n) => (
                 <TopNavItem key={n.href} label={n.label} href={n.href} isSelected={isSel(n.href)} />
               ))}
+              <DrawerOnlyItems signedIn={Boolean(signedInHref)} />
             </HStack>
           }
           endContent={
-            <HStack gap={2} vAlign="center">
-              <Button
-                label="How to use this portal"
-                variant="ghost"
-                size="sm"
-                icon={<Icon icon={QuestionMarkCircleIcon} size="sm" />}
-                onClick={() => openGuide()}
-              />
-              {signedInHref ? (
-                <Button label="My workspace" variant="primary" size="sm" href={signedInHref} />
-              ) : (
-                <>
-                  <Button label="Sign in" size="sm" href="/login" />
-                  <Button label="Become a CSR partner" variant="primary" size="sm" href="/register" />
-                </>
-              )}
-            </HStack>
+            <EndActions signedInHref={signedInHref} />
           }
         />
       }>
       {children}
       {footer}
     </AppShell>
+  );
+}
+
+/** Top-right actions. On phones only the one primary action stays in the bar; the rest move into the menu. */
+function EndActions({signedInHref}: {signedInHref?: string | null}) {
+  const {isMobile} = useAppShellMobile();
+  if (isMobile) {
+    return signedInHref ? <Button label="My workspace" variant="primary" size="sm" href={signedInHref} /> : <Button label="Sign in" variant="primary" size="sm" href="/login" />;
+  }
+  return (
+    <HStack gap={2} vAlign="center">
+      <Button label="How to use this portal" variant="ghost" size="sm" icon={<Icon icon={QuestionMarkCircleIcon} size="sm" />} onClick={() => openGuide()} />
+      {signedInHref ? (
+        <Button label="My workspace" variant="primary" size="sm" href={signedInHref} />
+      ) : (
+        <>
+          <Button label="Sign in" size="sm" href="/login" />
+          <Button label="Become a CSR partner" variant="primary" size="sm" href="/register" />
+        </>
+      )}
+    </HStack>
+  );
+}
+
+/** Actions that leave the bar on phones reappear here, inside the menu drawer. */
+function DrawerOnlyItems({signedIn}: {signedIn: boolean}) {
+  const {isMobile} = useAppShellMobile();
+  if (!isMobile) return null;
+  return (
+    <>
+      {signedIn ? null : <TopNavItem label="Become a CSR partner" href="/register" />}
+      <TopNavItem label="How to use this portal" href="/guide" />
+    </>
   );
 }
