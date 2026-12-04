@@ -57,3 +57,29 @@
 | Privacy / legal | | |
 | Training completed | | |
 | Go-live approval | | |
+
+## Verification status (4 December 2026)
+
+"Delivered" above means the feature is built. This section records what has actually been exercised on the deployed demo.
+
+Verified on the live Cloudflare deployment:
+
+- 109 pages return 200 across the public site and eight signed-in roles; cross-role access is redirected.
+- All 11 report types export as PDF, CSV and XLSX; anonymous report requests get 401, partner roles get 403, department roles are limited to their own department.
+- Ten Playwright journeys pass end to end (`npm run test:e2e` with `E2E_BASE_URL` set): proposal create and submit, return and resubmit, department verification, nodal recommendation, competent-authority approval, publish, corporate expression of interest, agency progress update, district acceptance, auditor trail and report download.
+- Unit tests pass.
+
+Built but not yet exercised end to end. Test these before production use:
+
+- Document upload and download through R2.
+- Financial report and impact observation submission and verification.
+- Partnership creation from an interest, and milestone management.
+- User administration (create, role change, deactivate, password reset) and organization verification.
+- Password reset by email. No email provider is configured, so reset and notification emails are recorded as "not configured" and are not sent.
+- The integration test suite has not been run against the final build.
+
+Known limits:
+
+- `scripts/patch-open-next.mjs` works around an adapter gap on Workers and must run after every OpenNext build (`npm run cf:build` and `npm run deploy` do this). It refuses to run if a middleware or proxy file is added.
+- `/national-context` describes the legal framework only; it contains no figures from the National CSR Portal.
+- Review-queue stage targets (3, 10, 14, 7 and 5 days) are placeholders for the district to confirm.

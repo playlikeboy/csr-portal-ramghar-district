@@ -71,7 +71,8 @@ function createAuth() {
       window: 60,
       max: 100,
       customRules: {
-        '/sign-in/email': {window: 60, max: 8},
+        // Per IP. Kept high enough for a room of people behind one office network trying the demo roles.
+        '/sign-in/email': {window: 60, max: 20},
         '/request-password-reset': {window: 300, max: 3},
       },
     },

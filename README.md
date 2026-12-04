@@ -1,5 +1,7 @@
 # Ramgarh CSR Connect
 
+**Live demonstration:** https://ramgarh-csr-connect.campusloop.workers.dev (demo roles on the sign-in page; illustrative data only)
+
 **District CSR Partnership, Project Discovery & Impact Monitoring Portal**
 
 > One District. One Platform. Collaborative Development. Measurable Impact.
