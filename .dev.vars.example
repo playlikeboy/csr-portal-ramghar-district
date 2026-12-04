@@ -1,0 +1,9 @@
+# Copy to .dev.vars for `npm run preview` (local Workers runtime). Never commit real values.
+DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tech/csr?sslmode=require
+BETTER_AUTH_SECRET=replace-with-64-hex-characters
+BETTER_AUTH_URL=http://localhost:8787
+APP_URL=http://localhost:8787
+DEMO_MODE=true
+SEED_DEMO_PASSWORD=Ramgarh@Demo2026
+EMAIL_API_KEY=
+EMAIL_FROM=

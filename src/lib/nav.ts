@@ -51,6 +51,7 @@ export const ADMIN_NAV: NavSection[] = [
     items: [
       {label: 'Command centre', href: '/admin/dashboard', icon: 'dashboard'},
       {label: 'District map', href: '/admin/map', icon: 'map', permission: 'project.view_internal'},
+      {label: 'Analytics', href: '/admin/analytics', icon: 'monitoring', permission: 'project.view_internal'},
     ],
   },
   {

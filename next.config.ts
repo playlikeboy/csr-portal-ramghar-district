@@ -25,6 +25,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: {unoptimized: true},
   experimental: {optimizePackageImports: ['@astryxdesign/core', '@heroicons/react']},
   serverExternalPackages: ['ws'],
   async headers() {

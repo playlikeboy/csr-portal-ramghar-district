@@ -15,9 +15,9 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "tsx scripts/seed.ts --reset",
     "theme:build": "astryx theme build src/themes/ramgarh/ramgarhTheme.ts",
-    "cf:build": "opennextjs-cloudflare build",
+    "cf:build": "opennextjs-cloudflare build && node scripts/patch-open-next.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "deploy": "npm run cf:build && opennextjs-cloudflare deploy",
     "astryx:doctor": "astryx doctor"
   },
   "dependencies": {
