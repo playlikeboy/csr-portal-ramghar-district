@@ -1,0 +1,6 @@
+@layer reset, astryx-base, app;
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+
+/* Page colour comes from the theme; AppShell paints it inside the app. */
+body { background: var(--color-background-body); }
