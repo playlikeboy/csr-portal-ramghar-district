@@ -12,8 +12,10 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {Link} from '@astryxdesign/core/Link';
 import {authClient} from '@/lib/auth-client';
 import {AuthFrame} from '@/components/public/auth-frame';
+import {useT} from '@/lib/i18n/client';
 
 function ResetForm() {
+  const r = useT().auth.reset;
   const params = useSearchParams();
   const router = useRouter();
   const token = params.get('token');
@@ -26,9 +28,9 @@ function ResetForm() {
   if (!token || linkError) {
     return (
       <VStack gap={3}>
-        <Heading level={1}>This reset link is not valid</Heading>
-        <Banner status="error" title="The link is missing, expired or already used." />
-        <Link href="/forgot-password">Request a new link</Link>
+        <Heading level={1}>{r.invalidHeading}</Heading>
+        <Banner status="error" title={r.invalidTitle} />
+        <Link href="/forgot-password">{r.requestNew}</Link>
       </VStack>
     );
   }
@@ -37,24 +39,24 @@ function ResetForm() {
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        if (pw.length < 10 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return setError('Use at least 10 characters, with letters and numbers.');
-        if (pw !== pw2) return setError('Passwords do not match.');
+        if (pw.length < 10 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return setError(r.weak);
+        if (pw !== pw2) return setError(r.mismatch);
         setIsLoading(true);
         setError(null);
         const res = await authClient.resetPassword({newPassword: pw, token});
         setIsLoading(false);
-        if (res.error) return setError('The link has expired or was already used. Request a new one.');
+        if (res.error) return setError(r.expired);
         router.push('/login?reset=1');
       }}>
       <VStack gap={4}>
         <VStack gap={1}>
-          <Heading level={1}>Choose a new password</Heading>
-          <Text type="supporting">At least 10 characters, with letters and numbers.</Text>
+          <Heading level={1}>{r.heading}</Heading>
+          <Text type="supporting">{r.intro}</Text>
         </VStack>
         {error ? <Banner status="error" title={error} /> : null}
-        <TextInput label="New password" type="password" value={pw} onChange={setPw} isRequired autoComplete="new-password" size="lg" />
-        <TextInput label="Confirm new password" type="password" value={pw2} onChange={setPw2} isRequired autoComplete="new-password" size="lg" />
-        <Button type="submit" variant="primary" size="lg" label="Set new password" isLoading={isLoading} />
+        <TextInput label={r.newPassword} type="password" value={pw} onChange={setPw} isRequired autoComplete="new-password" size="lg" />
+        <TextInput label={r.confirm} type="password" value={pw2} onChange={setPw2} isRequired autoComplete="new-password" size="lg" />
+        <Button type="submit" variant="primary" size="lg" label={r.submit} isLoading={isLoading} />
       </VStack>
     </form>
   );

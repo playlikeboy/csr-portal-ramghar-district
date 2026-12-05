@@ -1,8 +1,11 @@
 import 'server-only';
 import {getCloudflareContext} from '@opennextjs/cloudflare';
+import {env} from './env';
 
 /**
- * Private document storage on Cloudflare R2 (binding `DOCS`).
+ * Private document storage.
+ * - STORAGE_DRIVER=r2 (default): Cloudflare R2 binding `DOCS`.
+ * - STORAGE_DRIVER=local: files on local disk under STORAGE_DIR (self-hosted Node.js; see docs/handover/SELF-HOSTING.md).
  * Objects are never public: every download goes through /api/documents/[id], which checks
  * classification and the caller's permissions before streaming the object.
  */
@@ -23,10 +26,53 @@ type R2Like = {
 };
 
 async function bucket(): Promise<R2Like> {
-  const {env} = await getCloudflareContext({async: true});
-  const b = (env as unknown as {DOCS?: R2Like}).DOCS;
-  if (!b) throw new Error('Document storage (R2 binding DOCS) is not configured.');
+  if (env().STORAGE_DRIVER === 'local') return localBucket();
+  const {env: cfEnv} = await getCloudflareContext({async: true});
+  const b = (cfEnv as unknown as {DOCS?: R2Like}).DOCS;
+  if (!b) throw new Error('Document storage (R2 binding DOCS) is not configured. For self-hosting set STORAGE_DRIVER=local.');
   return b;
+}
+
+/** Keys look like `projects/<uuid>/<uuid>/<file>`. Only plain path segments are allowed: no `..`, no absolute paths. */
+const SAFE_KEY = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
+
+/** Local-disk implementation of the R2 subset used here. Node.js only; modules are loaded lazily. */
+async function localBucket(): Promise<R2Like> {
+  const path = await import('node:path');
+  const fs = await import('node:fs/promises');
+  const {createReadStream} = await import('node:fs');
+  const {Readable} = await import('node:stream');
+  const root = path.resolve(env().STORAGE_DIR);
+
+  const resolveKey = (key: string) => {
+    if (key.length > 512 || !SAFE_KEY.test(key) || key.split('/').some((p) => p === '.' || p === '..')) {
+      throw new Error('Invalid storage key.');
+    }
+    const full = path.resolve(root, key);
+    if (!full.startsWith(root + path.sep)) throw new Error('Invalid storage key.');
+    return full;
+  };
+
+  return {
+    async put(key, value) {
+      const full = resolveKey(key);
+      await fs.mkdir(path.dirname(full), {recursive: true, mode: 0o750});
+      // Write to a temporary file, then rename, so a crash never leaves a half-written document.
+      const tmp = `${full}.${crypto.randomUUID()}.tmp`;
+      await fs.writeFile(tmp, new Uint8Array(value), {mode: 0o640, flag: 'wx'});
+      await fs.rename(tmp, full);
+    },
+    async get(key) {
+      const full = resolveKey(key);
+      try {
+        const st = await fs.stat(full);
+        if (!st.isFile()) return null;
+      } catch {
+        return null;
+      }
+      return {body: Readable.toWeb(createReadStream(full)) as unknown as ReadableStream};
+    },
+  };
 }
 
 /** Validates type by extension, declared MIME and magic bytes. Returns an error message or null. */

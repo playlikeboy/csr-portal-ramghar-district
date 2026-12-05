@@ -1,21 +1,26 @@
 import {Center} from '@astryxdesign/core/Center';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Button} from '@astryxdesign/core/Button';
+import type {Metadata} from 'next';
 import {HStack} from '@astryxdesign/core/Stack';
+import {getT} from '@/lib/i18n/server';
 
-export const metadata = {title: 'Access denied'};
+export async function generateMetadata(): Promise<Metadata> {
+  return {title: (await getT()).auth.denied.metaTitle};
+}
 
-export default function AccessDenied() {
+export default async function AccessDenied() {
+  const d = (await getT()).auth.denied;
   return (
     <Center axis="both" padding={6} minHeight="100dvh">
       <EmptyState
         headingLevel={1}
-        title="You don’t have access to this page"
-        description="Your role does not include this area. If you believe this is a mistake, contact the District CSR Cell."
+        title={d.title}
+        description={d.text}
         actions={
           <HStack gap={2}>
-            <Button href="/workspace" variant="primary" label="Go to my workspace" />
-            <Button href="/" label="Public portal" />
+            <Button href="/workspace" variant="primary" label={d.workspace} />
+            <Button href="/" label={d.publicPortal} />
           </HStack>
         }
       />

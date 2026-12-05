@@ -16,9 +16,10 @@ import {DEMO_LABEL} from '@/lib/format';
 const TONE_TO_BADGE = {neutral: 'neutral', info: 'info', warning: 'warning', success: 'success', danger: 'error', accent: 'teal'} as const;
 const TONE_TO_DOT = {neutral: 'neutral', info: 'accent', warning: 'warning', success: 'success', danger: 'error', accent: 'accent'} as const;
 
-export function ProjectStatusBadge({status}: {status: ProjectStatus}) {
+/** `label` overrides the English status text (public pages pass the translated label). */
+export function ProjectStatusBadge({status, label}: {status: ProjectStatus; label?: string}) {
   const m = STATUS_META[status];
-  return <Badge variant={TONE_TO_BADGE[m.tone]} label={m.label} />;
+  return <Badge variant={TONE_TO_BADGE[m.tone]} label={label ?? m.label} />;
 }
 
 export function ProjectStatusDot({status}: {status: ProjectStatus}) {

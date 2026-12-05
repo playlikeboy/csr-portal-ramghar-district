@@ -21,27 +21,34 @@ import {registerOrganization} from '@/server/actions/public';
 import {authClient} from '@/lib/auth-client';
 import {SECTOR_META} from '@/lib/format';
 import {SECTORS} from '@/server/db/schema';
+import {useLocale, useT} from '@/lib/i18n/client';
+import type {Dict} from '@/lib/i18n/dictionaries';
 
 type Kind = 'CORPORATE' | 'IMPLEMENTING_AGENCY';
 
-const TYPES: Record<Kind, Array<{value: string; label: string}>> = {
+type TypeLabels = Dict['auth']['register']['types'];
+
+/** Organization types offered for each kind. The first entry is the default. */
+const TYPES: Record<Kind, Array<{value: string; labelKey: keyof TypeLabels}>> = {
   CORPORATE: [
-    {value: 'CORPORATE', label: 'Company'},
-    {value: 'PSU', label: 'Public sector undertaking'},
-    {value: 'FOUNDATION', label: 'Corporate foundation'},
-    {value: 'OTHER', label: 'Other'},
+    {value: 'CORPORATE', labelKey: 'CORPORATE'},
+    {value: 'PSU', labelKey: 'PSU'},
+    {value: 'FOUNDATION', labelKey: 'FOUNDATION_CORPORATE'},
+    {value: 'OTHER', labelKey: 'OTHER'},
   ],
   IMPLEMENTING_AGENCY: [
-    {value: 'NGO', label: 'NGO / society'},
-    {value: 'TRUST', label: 'Trust'},
-    {value: 'SECTION_8_COMPANY', label: 'Section 8 company'},
-    {value: 'FOUNDATION', label: 'Foundation'},
-    {value: 'OTHER', label: 'Other'},
+    {value: 'NGO', labelKey: 'NGO'},
+    {value: 'TRUST', labelKey: 'TRUST'},
+    {value: 'SECTION_8_COMPANY', labelKey: 'SECTION_8_COMPANY'},
+    {value: 'FOUNDATION', labelKey: 'FOUNDATION'},
+    {value: 'OTHER', labelKey: 'OTHER'},
   ],
 };
 
 export function RegisterForm({initialKind}: {initialKind: Kind}) {
   const router = useRouter();
+  const r = useT().auth.register;
+  const locale = useLocale();
   const [v, setV] = useState({
     kind: initialKind as Kind,
     organizationType: initialKind === 'CORPORATE' ? 'CORPORATE' : 'NGO',
@@ -101,18 +108,16 @@ export function RegisterForm({initialKind}: {initialKind: Kind}) {
   return (
     <VStack gap={5}>
       <VStack gap={1}>
-        <Heading level={1}>Register your organization</Heading>
+        <Heading level={1}>{r.heading}</Heading>
         <Text type="supporting" as="p">
-          For companies with CSR obligations and for implementing agencies (NGOs, trusts, Section 8 companies). Accounts for district and department officials
-          are created by the district team.
+          {r.intro}
         </Text>
       </VStack>
       <Card padding={5} variant="muted">
-        <Stepper activeStep={0} label="What happens after you register" density="compact">
-          <Step step={0} label="Register" description="Takes about 3 minutes" />
-          <Step step={1} label="Complete your profile" description="CIN / registration, CSR policy" />
-          <Step step={2} label="District verification" description="Usually a few working days" />
-          <Step step={3} label="Express interest" description="In any published project" />
+        <Stepper activeStep={0} label={r.stepsLabel} density="compact">
+          {r.steps.map((s, i) => (
+            <Step key={s.label} step={i} label={s.label} description={s.description} />
+          ))}
         </Stepper>
       </Card>
       <Card padding={6}>
@@ -124,71 +129,73 @@ export function RegisterForm({initialKind}: {initialKind: Kind}) {
           <VStack gap={5}>
             {error ? <Banner status="error" title={error} /> : null}
             <RadioList
-              label="You are registering as"
+              label={r.registeringAs}
               value={v.kind}
               onChange={(k) => setV((s) => ({...s, kind: k as Kind, organizationType: TYPES[k as Kind][0].value}))}>
-              <RadioListItem value="CORPORATE" label="A company / CSR funder" description="Discover projects and express interest in supporting them." />
-              <RadioListItem value="IMPLEMENTING_AGENCY" label="An implementing agency" description="Implement CSR projects and report progress for partnerships." />
+              <RadioListItem value="CORPORATE" label={r.kindCorporate} description={r.kindCorporateText} />
+              <RadioListItem value="IMPLEMENTING_AGENCY" label={r.kindAgency} description={r.kindAgencyText} />
             </RadioList>
             <Divider />
-            <Heading level={2}>Organization</Heading>
+            <Heading level={2}>{r.orgHeading}</Heading>
             <Grid columns={{minWidth: 260, repeat: 'fit'}} gap={4}>
-              <TextInput label="Legal name" value={v.legalName} onChange={set('legalName')} isRequired status={err('legalName')} autoComplete="organization" />
-              <Selector label="Type" options={TYPES[v.kind]} value={v.organizationType} onChange={(x) => set('organizationType')(x)} status={err('organizationType')} />
+              <TextInput label={r.legalName} value={v.legalName} onChange={set('legalName')} isRequired status={err('legalName')} autoComplete="organization" />
+              <Selector label={r.type} options={TYPES[v.kind].map((o) => ({value: o.value, label: r.types[o.labelKey]}))} value={v.organizationType} onChange={(x) => set('organizationType')(x)} status={err('organizationType')} />
               <TextInput
-                label={v.kind === 'CORPORATE' ? 'CIN' : 'Registration number'}
+                label={v.kind === 'CORPORATE' ? r.cin : r.regNumber}
                 value={v.registrationReference}
                 onChange={set('registrationReference')}
                 isOptional
-                description="You can add this later; it is required for verification."
+                description={r.regHelp}
                 status={err('registrationReference')}
               />
-              <TextInput label="Website" value={v.website} onChange={set('website')} isOptional placeholder="https://" status={err('website')} type="url" />
+              <TextInput label={r.website} value={v.website} onChange={set('website')} isOptional placeholder="https://" status={err('website')} type="url" />
             </Grid>
             <MultiSelector
-              label="Sectors of interest"
+              label={r.sectors}
               isOptional
-              options={SECTORS.map((s) => ({value: s, label: SECTOR_META[s].label}))}
+              options={SECTORS.map((s) => ({value: s, label: locale === 'hi' ? SECTOR_META[s].hi : SECTOR_META[s].label}))}
               value={v.sectors}
               onChange={(x) => set('sectors')(x)}
-              description="Used to recommend matching projects."
+              description={r.sectorsHelp}
             />
             <Divider />
-            <Heading level={2}>Your account</Heading>
+            <Heading level={2}>{r.accountHeading}</Heading>
             <Grid columns={{minWidth: 260, repeat: 'fit'}} gap={4}>
-              <TextInput label="Your name" value={v.name} onChange={set('name')} isRequired autoComplete="name" status={err('name')} />
-              <TextInput label="Designation" value={v.designation} onChange={set('designation')} isOptional autoComplete="organization-title" />
-              <TextInput label="Work email" type="email" value={v.email} onChange={set('email')} isRequired autoComplete="email" status={err('email')} />
-              <TextInput label="Phone" type="tel" value={v.phone} onChange={set('phone')} isOptional autoComplete="tel" status={err('phone')} />
+              <TextInput label={r.name} value={v.name} onChange={set('name')} isRequired autoComplete="name" status={err('name')} />
+              <TextInput label={r.designation} value={v.designation} onChange={set('designation')} isOptional autoComplete="organization-title" />
+              <TextInput label={r.workEmail} type="email" value={v.email} onChange={set('email')} isRequired autoComplete="email" status={err('email')} />
+              <TextInput label={r.phone} type="tel" value={v.phone} onChange={set('phone')} isOptional autoComplete="tel" status={err('phone')} />
               <TextInput
-                label="Password"
+                label={r.password}
                 type="password"
                 value={v.password}
                 onChange={set('password')}
                 isRequired
                 autoComplete="new-password"
-                description="At least 10 characters, with letters and numbers."
+                description={r.passwordHelp}
                 status={err('password')}
               />
-              <TextInput label="Confirm password" type="password" value={v.confirmPassword} onChange={set('confirmPassword')} isRequired autoComplete="new-password" status={err('confirmPassword')} />
+              <TextInput label={r.confirmPassword} type="password" value={v.confirmPassword} onChange={set('confirmPassword')} isRequired autoComplete="new-password" status={err('confirmPassword')} />
             </Grid>
-            <CheckboxList label="Terms" isLabelHidden value={v.terms} onChange={(x) => set('terms')(x)} status={err('acceptTerms')}>
+            <CheckboxList label={r.termsGroup} isLabelHidden value={v.terms} onChange={(x) => set('terms')(x)} status={err('acceptTerms')}>
               <CheckboxListItem
                 value="yes"
-                label="I accept the terms of use"
+                label={r.acceptTerms}
                 description={
                   <Text type="supporting" size="sm">
-                    I confirm the details are correct and I am authorised to register this organization. I understand that registration and expressions of interest
-                    are not commitments, and that verification is not an endorsement. See the <Link href="/terms">terms</Link> and{' '}
-                    <Link href="/privacy">privacy notice</Link>.
+                    {r.termsTextBefore}
+                    <Link href="/terms">{r.termsLink}</Link>
+                    {r.termsAnd}
+                    <Link href="/privacy">{r.privacyLink}</Link>
+                    {r.termsTextAfter}
                   </Text>
                 }
               />
             </CheckboxList>
             <HStack gap={3} wrap="wrap" vAlign="center">
-              <Button type="submit" variant="primary" size="lg" label="Create account" isLoading={isLoading} />
+              <Button type="submit" variant="primary" size="lg" label={r.submit} isLoading={isLoading} />
               <Text type="supporting">
-                Already registered? <Link href="/login">Sign in</Link>
+                {r.already} <Link href="/login">{r.signIn}</Link>
               </Text>
             </HStack>
           </VStack>

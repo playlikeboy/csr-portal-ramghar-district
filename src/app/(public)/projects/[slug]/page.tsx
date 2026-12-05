@@ -16,33 +16,21 @@ import {Link} from '@astryxdesign/core/Link';
 import {Badge} from '@astryxdesign/core/Badge';
 import {getPublicProjectBySlug} from '@/server/services/public';
 import {getActor} from '@/server/authz';
-import {SECTOR_META, READINESS_LABEL, MILESTONE_LABEL, formatINR, formatINRCompact, formatNumber, formatDate, DEMO_LABEL} from '@/lib/format';
+import {READINESS_LABEL, MILESTONE_LABEL, formatINR, formatINRCompact, formatNumber, formatDate, DEMO_LABEL} from '@/lib/format';
 import {LIFECYCLE_STAGES, STATUS_META} from '@/server/workflow';
 import {Band, SectorBadge, stageIndex} from '@/components/public/blocks';
 import {ProjectStatusBadge, DemoTag, PageHeader} from '@/components/ui/common';
 import {ShareButton} from '@/components/public/share-button';
 import {DistrictMap} from '@/components/map/district-map';
+import {fmt, getLocale, getT} from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({params}: {params: Promise<{slug: string}>}): Promise<Metadata> {
   const {slug} = await params;
-  const data = await getPublicProjectBySlug(slug);
-  return {title: data ? data.project.title : 'Project not found'};
+  const [data, t] = await Promise.all([getPublicProjectBySlug(slug), getT()]);
+  return {title: data ? data.project.title : t.explore.detail.notFound};
 }
-
-const DOC_LABEL: Record<string, string> = {
-  DPR: 'Detailed project report',
-  TECHNICAL_ESTIMATE: 'Technical estimate',
-  APPROVAL_ORDER: 'Approval order',
-  MOU: 'Agreement / MoU',
-  PROGRESS_EVIDENCE: 'Progress evidence',
-  PHOTOGRAPH: 'Photograph',
-  FINANCIAL_STATEMENT: 'Financial statement',
-  REGISTRATION_CERTIFICATE: 'Registration certificate',
-  IMPACT_REPORT: 'Impact report',
-  OTHER: 'Document',
-};
 
 function Para({label, text}: {label: string; text: string | null}) {
   if (!text) return null;
@@ -58,8 +46,13 @@ function Para({label, text}: {label: string; text: string | null}) {
 
 export default async function ProjectDetailPage({params}: {params: Promise<{slug: string}>}) {
   const {slug} = await params;
-  const [data, actor] = await Promise.all([getPublicProjectBySlug(slug), getActor()]);
+  const [data, actor, t, locale] = await Promise.all([getPublicProjectBySlug(slug), getActor(), getT(), getLocale()]);
   if (!data) notFound();
+  const d = t.explore.detail;
+  const tx = t.tax;
+  const blockLabel = (name: string) => fmt(tx.blockSuffix, {name});
+  const stageLabel = (s: string) => (tx.stages as Record<string, string>)[s] ?? s;
+  const sectorName = tx.sectors[data.project.sector].label;
   const {project: p, department, block, milestones, history, documents, partners, indicators, isApproxLocation} = data;
   const stage = stageIndex(p.status);
   const stageDates = new Map<string, Date>();
@@ -82,36 +75,36 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
       <Band padding={6}>
         <PageHeader
           breadcrumbs={[
-            {label: 'Home', href: '/'},
-            {label: 'Projects', href: '/projects'},
-            {label: `${block?.name ?? ''} block`, href: `/projects?block=${encodeURIComponent(block?.name ?? '')}`},
+            {label: t.common.home, href: '/'},
+            {label: t.explore.projects.crumb, href: '/projects'},
+            {label: blockLabel(block?.name ?? ''), href: `/projects?block=${encodeURIComponent(block?.name ?? '')}`},
             {label: p.referenceNumber},
           ]}
           eyebrow={
             <HStack gap={1.5} wrap="wrap">
-              <SectorBadge sector={p.sector} />
-              <ProjectStatusBadge status={p.status} />
-              <Badge variant="neutral" label={READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus} />
+              <SectorBadge sector={p.sector} t={t} />
+              <ProjectStatusBadge status={p.status} label={tx.status[p.status]} />
+              <Badge variant="neutral" label={(tx.readiness as Record<string, string>)[p.readinessStatus] ?? READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus} />
               <DemoTag isDemo={p.isDemo} compact />
             </HStack>
           }
           title={p.title}
-          description={`${p.referenceNumber} · ${department?.name ?? ''} · ${[p.village, p.panchayat, block?.name ? `${block.name} block` : null].filter(Boolean).join(', ')}`}
+          description={`${p.referenceNumber} · ${department?.name ?? ''} · ${[p.village, p.panchayat, block?.name ? blockLabel(block.name) : null].filter(Boolean).join(', ')}`}
           actions={
             <>
               <ShareButton />
-              {openForInterest ? <Button label="Express interest" variant="primary" href={interestHref} /> : null}
+              {openForInterest ? <Button label={d.expressInterest} variant="primary" href={interestHref} /> : null}
             </>
           }
         />
-        {p.isDemo ? <Banner status="warning" title={DEMO_LABEL} description="Every figure on this page is illustrative and generated for demonstration." /> : null}
+        {p.isDemo ? <Banner status="warning" title={DEMO_LABEL} description={d.demoBanner} /> : null}
 
         <Card padding={5}>
           <VStack gap={2}>
-            <Text weight="semibold">Lifecycle</Text>
-            <Stepper activeStep={stage} label="Project lifecycle" density="compact" horizontalOptions={{minimumStepWidth: 110, collapsedVariant: 'withLabel'}}>
+            <Text weight="semibold">{d.lifecycle}</Text>
+            <Stepper activeStep={stage} label={d.lifecycle} density="compact" horizontalOptions={{minimumStepWidth: 110, collapsedVariant: 'withLabel'}}>
               {LIFECYCLE_STAGES.map((s, i) => (
-                <Step key={s} step={i} label={s} description={stageDates.get(s) ? formatDate(stageDates.get(s)!) : undefined} status={i === stage && p.status === 'DELAYED' ? 'warning' : undefined} />
+                <Step key={s} step={i} label={stageLabel(s)} description={stageDates.get(s) ? formatDate(stageDates.get(s)!) : undefined} status={i === stage && p.status === 'DELAYED' ? 'warning' : undefined} />
               ))}
             </Stepper>
           </VStack>
@@ -121,15 +114,15 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
           <VStack gap={5}>
             <Card padding={6}>
               <VStack gap={5}>
-                <Para label="The need" text={p.needStatement} />
-                <Para label="Objectives" text={p.objectives} />
-                <Para label="Proposed intervention" text={p.proposedIntervention} />
-                <Para label="Description" text={p.description} />
-                <Para label="Expected outputs" text={p.expectedOutputs} />
-                <Para label="Expected outcomes" text={p.expectedOutcomes} />
-                <Para label="Operation & maintenance after handover" text={p.operationMaintenancePlan} />
-                <Para label="Environmental considerations" text={p.environmentalConsiderations} />
-                <Para label="Convergence with government schemes" text={p.schemeConvergence} />
+                <Para label={d.sections.need} text={p.needStatement} />
+                <Para label={d.sections.objectives} text={p.objectives} />
+                <Para label={d.sections.intervention} text={p.proposedIntervention} />
+                <Para label={d.sections.description} text={p.description} />
+                <Para label={d.sections.outputs} text={p.expectedOutputs} />
+                <Para label={d.sections.outcomes} text={p.expectedOutcomes} />
+                <Para label={d.sections.maintenance} text={p.operationMaintenancePlan} />
+                <Para label={d.sections.environment} text={p.environmentalConsiderations} />
+                <Para label={d.sections.convergence} text={p.schemeConvergence} />
               </VStack>
             </Card>
 
@@ -137,19 +130,19 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
               <Card padding={6}>
                 <VStack gap={3}>
                   <HStack hAlign="between" vAlign="center" wrap="wrap">
-                    <Heading level={2}>Implementation progress</Heading>
+                    <Heading level={2}>{d.progressTitle}</Heading>
                     <Text type="supporting">
-                      {msDone} of {milestones.length} milestones completed
+                      {fmt(d.milestonesDone, {done: msDone, total: milestones.length})}
                     </Text>
                   </HStack>
-                  <ProgressBar label="Average milestone progress" value={msAvg} hasValueLabel variant={p.status === 'DELAYED' ? 'warning' : 'accent'} />
+                  <ProgressBar label={d.avgProgress} value={msAvg} hasValueLabel variant={p.status === 'DELAYED' ? 'warning' : 'accent'} />
                   <List hasDividers>
                     {milestones.map((m) => (
                       <ListItem
                         key={m.id}
                         label={m.title}
-                        description={`Due ${formatDate(m.dueDate)}${m.completedAt ? ` · completed ${formatDate(m.completedAt)}` : ''}`}
-                        endContent={<Badge variant={MILESTONE_LABEL[m.status].tone} label={`${MILESTONE_LABEL[m.status].label} · ${m.progressPercent}%`} />}
+                        description={`${fmt(d.due, {date: formatDate(m.dueDate)})}${m.completedAt ? fmt(d.completedOn, {date: formatDate(m.completedAt)}) : ''}`}
+                        endContent={<Badge variant={MILESTONE_LABEL[m.status].tone} label={`${(tx.milestone as Record<string, string>)[m.status] ?? MILESTONE_LABEL[m.status].label} · ${m.progressPercent}%`} />}
                       />
                     ))}
                   </List>
@@ -160,9 +153,9 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
             {indicators.length > 0 ? (
               <Card padding={6}>
                 <VStack gap={3}>
-                  <Heading level={2}>Results so far</Heading>
+                  <Heading level={2}>{d.resultsTitle}</Heading>
                   <Text type="supporting" as="p">
-                    Reviewed observations only. Each indicator states its definition, method and source; results describe outputs, not proven causal impact.
+                    {d.resultsText}
                   </Text>
                   {indicators.map((i) => (
                     <VStack key={i.id} gap={1}>
@@ -174,7 +167,14 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
                       </HStack>
                       <ProgressBar label={i.name} isLabelHidden value={Math.min(i.actual ?? 0, i.target ?? 0)} max={i.target || 1} variant="success" />
                       <Text type="supporting" size="xsm">
-                        {i.definition} · Baseline {formatNumber(i.baseline)} · Period {formatDate(i.periodStart)}–{formatDate(i.periodEnd)} · Method: {i.methodology} · Source: {i.evidenceSource ?? i.source ?? '—'}
+                        {fmt(d.indicatorLine, {
+                          definition: i.definition ?? '',
+                          baseline: formatNumber(i.baseline),
+                          from: formatDate(i.periodStart),
+                          to: formatDate(i.periodEnd),
+                          method: i.methodology ?? '—',
+                          source: i.evidenceSource ?? i.source ?? '—',
+                        })}
                       </Text>
                     </VStack>
                   ))}
@@ -186,43 +186,43 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
           <VStack gap={5}>
             <Card padding={5}>
               <VStack gap={3}>
-                <Heading level={2}>Key facts</Heading>
+                <Heading level={2}>{d.factsTitle}</Heading>
                 <MetadataList>
-                  <MetadataListItem label="Sector">
-                    {SECTOR_META[p.sector].label}
+                  <MetadataListItem label={d.facts.sector}>
+                    {sectorName}
                     {p.subsector ? ` · ${p.subsector}` : ''}
                   </MetadataListItem>
-                  <MetadataListItem label="Department">{department?.name ?? '—'}</MetadataListItem>
-                  <MetadataListItem label="Location">
-                    {[p.village, p.panchayat, block?.name ? `${block.name} block` : null, 'Ramgarh'].filter(Boolean).join(', ')}
+                  <MetadataListItem label={d.facts.department}>{department?.name ?? '—'}</MetadataListItem>
+                  <MetadataListItem label={d.facts.location}>
+                    {[p.village, p.panchayat, block?.name ? blockLabel(block.name) : null, locale === 'hi' ? 'रामगढ़' : 'Ramgarh'].filter(Boolean).join(', ')}
                   </MetadataListItem>
-                  <MetadataListItem label="Target beneficiaries">{formatNumber(p.targetBeneficiaries)}</MetadataListItem>
-                  <MetadataListItem label="Who counts">{p.beneficiaryDefinition ?? '—'}</MetadataListItem>
-                  <MetadataListItem label="Estimation method">{p.beneficiaryMethodology ?? '—'}</MetadataListItem>
-                  <MetadataListItem label="Duration">{p.durationMonths ? `${p.durationMonths} months` : '—'}</MetadataListItem>
-                  <MetadataListItem label="Start / expected completion">
+                  <MetadataListItem label={d.facts.beneficiaries}>{formatNumber(p.targetBeneficiaries)}</MetadataListItem>
+                  <MetadataListItem label={d.facts.whoCounts}>{p.beneficiaryDefinition ?? '—'}</MetadataListItem>
+                  <MetadataListItem label={d.facts.method}>{p.beneficiaryMethodology ?? '—'}</MetadataListItem>
+                  <MetadataListItem label={d.facts.duration}>{p.durationMonths ? fmt(d.facts.durationMonths, {n: p.durationMonths}) : '—'}</MetadataListItem>
+                  <MetadataListItem label={d.facts.dates}>
                     {formatDate(p.startDate)} – {formatDate(p.expectedCompletionDate)}
                   </MetadataListItem>
-                  <MetadataListItem label="Approval reference">{p.approvalReference ?? '—'}</MetadataListItem>
-                  <MetadataListItem label="Published">{formatDate(p.publishedAt)}</MetadataListItem>
+                  <MetadataListItem label={d.facts.approvalRef}>{p.approvalReference ?? '—'}</MetadataListItem>
+                  <MetadataListItem label={d.facts.published}>{formatDate(p.publishedAt)}</MetadataListItem>
                 </MetadataList>
               </VStack>
             </Card>
 
             <Card padding={5}>
               <VStack gap={3}>
-                <Heading level={2}>Cost categories</Heading>
+                <Heading level={2}>{d.costTitle}</Heading>
                 <Text type="supporting" size="sm" as="p">
-                  Shown separately — these are different things and are never added together.
+                  {d.costText}
                 </Text>
                 <MetadataList>
-                  <MetadataListItem label="Estimated project cost">
-                    {formatINR(p.estimatedBudget)} {p.estimateDate ? `(as of ${formatDate(p.estimateDate)})` : ''}
+                  <MetadataListItem label={d.estimated}>
+                    {formatINR(p.estimatedBudget)} {p.estimateDate ? fmt(d.asOf, {date: formatDate(p.estimateDate)}) : ''}
                   </MetadataListItem>
-                  <MetadataListItem label="Approved project cost">{formatINR(p.approvedBudget)}</MetadataListItem>
+                  <MetadataListItem label={d.approved}>{formatINR(p.approvedBudget)}</MetadataListItem>
                 </MetadataList>
                 <Text type="supporting" size="xsm" as="p">
-                  CSR commitments and expenditure are reported per partnership and shown on the impact dashboard. The portal does not collect or transfer funds.
+                  {d.costNote}
                 </Text>
               </VStack>
             </Card>
@@ -230,10 +230,10 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
             {partners.length > 0 ? (
               <Card padding={5}>
                 <VStack gap={2}>
-                  <Heading level={2}>Partners</Heading>
+                  <Heading level={2}>{d.partnersTitle}</Heading>
                   <List>
                     {partners.map((x) => (
-                      <ListItem key={`${x.id}-${x.name}`} label={x.name} description={`${x.partyRole === 'CSR_FUNDER' ? 'CSR partner' : 'Implementing agency'} · since ${formatDate(x.effectiveDate)}`} />
+                      <ListItem key={`${x.id}-${x.name}`} label={x.name} description={`${x.partyRole === 'CSR_FUNDER' ? d.csrPartner : d.agency} · ${fmt(d.since, {date: formatDate(x.effectiveDate)})}`} />
                     ))}
                   </List>
                 </VStack>
@@ -242,15 +242,15 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
 
             <Card padding={5}>
               <VStack gap={2}>
-                <Heading level={2}>Documents</Heading>
+                <Heading level={2}>{d.documentsTitle}</Heading>
                 {documents.length === 0 ? (
                   <Text type="supporting" as="p">
-                    No public documents yet. Verified partners can request the DPR and technical estimates through the District CSR Cell.
+                    {d.noDocuments}
                   </Text>
                 ) : (
                   <List hasDividers>
-                    {documents.map((d) => (
-                      <ListItem key={d.id} label={d.title} description={`${DOC_LABEL[d.documentType] ?? d.documentType} · v${d.version} · ${Math.max(1, Math.round(d.sizeBytes / 1024))} KB`} href={`/api/documents/${d.id}`} />
+                    {documents.map((doc) => (
+                      <ListItem key={doc.id} label={doc.title} description={`${(tx.documents as Record<string, string>)[doc.documentType] ?? doc.documentType} · v${doc.version} · ${Math.max(1, Math.round(doc.sizeBytes / 1024))} KB`} href={`/api/documents/${doc.id}`} />
                     ))}
                   </List>
                 )}
@@ -259,8 +259,8 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
 
             {p.latitude != null && p.longitude != null ? (
               <VStack gap={2}>
-                <Heading level={2}>Location</Heading>
-                {isApproxLocation ? <Text type="supporting" size="sm">Shown at block level to protect a sensitive site.</Text> : null}
+                <Heading level={2}>{d.locationTitle}</Heading>
+                {isApproxLocation ? <Text type="supporting" size="sm">{d.approxNote}</Text> : null}
                 <DistrictMap
                   height={280}
                   points={[
@@ -274,8 +274,8 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
                       status: p.status,
                       block: block?.name ?? '',
                       approx: isApproxLocation,
-                      sectorLabel: SECTOR_META[p.sector].label,
-                      statusLabel: STATUS_META[p.status].label,
+                      sectorLabel: sectorName,
+                      statusLabel: tx.status[p.status] ?? STATUS_META[p.status].label,
                     },
                   ]}
                 />
@@ -285,21 +285,20 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
             {openForInterest ? (
               <Card padding={5} variant="teal">
                 <VStack gap={2}>
-                  <Heading level={2}>Interested in supporting this project?</Heading>
+                  <Heading level={2}>{d.interestTitle}</Heading>
                   <Text as="p" color="secondary">
-                    Registered companies and implementing agencies can express interest. An expression of interest is not a commitment; your organization
-                    remains responsible for its own CSR approvals.
+                    {d.interestText}
                   </Text>
                   <HStack gap={2} wrap="wrap">
-                    <Button label="Express interest" variant="primary" href={interestHref} />
-                    {!actor ? <Button label="Register your organization" href="/register" /> : null}
+                    <Button label={d.expressInterest} variant="primary" href={interestHref} />
+                    {!actor ? <Button label={d.register} href="/register" /> : null}
                   </HStack>
                   <Divider />
                   <Link href={`/projects?block=${encodeURIComponent(block?.name ?? '')}&sector=${p.sector}`}>
-                    More {SECTOR_META[p.sector].label.toLowerCase()} projects in {block?.name} block →
+                    {fmt(d.more, {sector: locale === 'hi' ? sectorName : sectorName.toLowerCase(), block: block?.name ?? ''})}
                   </Link>
                   <Text type="supporting" size="xsm">
-                    Estimated cost {formatINRCompact(p.estimatedBudget)}
+                    {fmt(d.costLine, {cost: formatINRCompact(p.estimatedBudget)})}
                   </Text>
                 </VStack>
               </Card>

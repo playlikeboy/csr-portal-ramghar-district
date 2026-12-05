@@ -1,0 +1,80 @@
+# Ramgarh CSR Connect — self-hosted stack: app + PostgreSQL 16 + local document storage.
+# Full guide: docs/handover/SELF-HOSTING.md
+#
+#   cp .env.example .env        # then set POSTGRES_PASSWORD, BETTER_AUTH_SECRET, APP_URL, DEMO_MODE
+#   docker compose up -d --build
+#
+# Values come from .env in this folder. DATABASE_URL is built here from POSTGRES_PASSWORD; the
+# DATABASE_URL line in .env (used for Neon/local development) is ignored by this stack.
+
+x-db-url: &db-url postgresql://csr:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/csr
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: csr
+      POSTGRES_USER: csr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U csr -d csr"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-off job: applies database migrations, then exits. Runs on every `docker compose up`.
+  # Also used for `docker compose run --rm migrate npm run db:seed` / `npm run db:create-admin`.
+  migrate:
+    build:
+      context: .
+      target: tools
+      args:
+        DEMO_MODE: ${DEMO_MODE:-false}
+    restart: "no"
+    command: ["npm", "run", "db:migrate"]
+    environment:
+      DATABASE_URL: *db-url
+      DATABASE_DRIVER: pg
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-Ramgarh@Demo2026}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: runner
+      args:
+        DEMO_MODE: ${DEMO_MODE:-false}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *db-url
+      DATABASE_DRIVER: pg
+      STORAGE_DRIVER: local
+      STORAGE_DIR: /data/uploads
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env (openssl rand -hex 32)}
+      APP_URL: ${APP_URL:?Set APP_URL in .env, e.g. https://csr.example.gov.in}
+      BETTER_AUTH_URL: ${APP_URL}
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+      EMAIL_API_KEY: ${EMAIL_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+    volumes:
+      - uploads:/data/uploads
+    # Bound to localhost: put a reverse proxy (Caddy/nginx) in front for HTTPS.
+    # Set APP_BIND=0.0.0.0 in .env only for a quick test without a proxy.
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  uploads:

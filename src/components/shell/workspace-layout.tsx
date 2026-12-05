@@ -8,6 +8,8 @@ import {isDemoMode} from '@/server/env';
 import type {NavSection} from '@/lib/nav';
 import {WorkspaceShell} from './workspace-shell';
 import {GuideHost} from '@/components/guide/guide-host';
+import {getT} from '@/lib/i18n/server';
+import {lookup} from '@/lib/i18n/dictionaries';
 
 /**
  * Server layout wrapper for a signed-in workspace: enforces the workspace role gate,
@@ -27,10 +29,15 @@ export async function WorkspaceLayout({
   children: ReactNode;
 }) {
   const actor = await requirePageActor({workspace});
+  const t = await getT();
+  // Labels in src/lib/nav.ts are English; translate them here so the client shell gets ready-to-show text.
   const sections = nav
     .map((s) => ({
       ...s,
-      items: s.items.filter((i) => (!i.permission || can(actor.role, i.permission)) && (!i.roles || i.roles.includes(actor.role))),
+      title: lookup(t.workspace.sections, s.title),
+      items: s.items
+        .filter((i) => (!i.permission || can(actor.role, i.permission)) && (!i.roles || i.roles.includes(actor.role)))
+        .map((i) => ({...i, label: lookup(t.workspace.items, i.label)})),
     }))
     .filter((s) => s.items.length > 0);
   const [unread] = await getDb()
@@ -40,10 +47,10 @@ export async function WorkspaceLayout({
 
   return (
     <WorkspaceShell
-      workspaceLabel={workspaceLabel}
+      workspaceLabel={lookup(t.workspace.labels, workspaceLabel)}
       sections={sections}
       userName={actor.name}
-      roleLabel={ROLE_LABELS[actor.role].label}
+      roleLabel={t.workspace.roles[actor.role] ?? ROLE_LABELS[actor.role].label}
       unreadCount={unread?.n ?? 0}
       isDemo={isDemoMode()}
       profileHref={profileHref}>

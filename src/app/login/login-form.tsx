@@ -15,6 +15,7 @@ import {ClickableCard} from '@astryxdesign/core/ClickableCard';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Badge} from '@astryxdesign/core/Badge';
 import {authClient} from '@/lib/auth-client';
+import {fmt, useT} from '@/lib/i18n/client';
 
 export interface DemoAccount {
   email: string;
@@ -24,6 +25,7 @@ export interface DemoAccount {
 
 export function LoginForm({next, demoAccounts, demoPassword}: {next?: string; demoAccounts: DemoAccount[]; demoPassword?: string}) {
   const router = useRouter();
+  const f = useT().auth.loginForm;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +35,7 @@ export function LoginForm({next, demoAccounts, demoPassword}: {next?: string; de
     const em = e ?? email;
     const pw = p ?? password;
     if (!em || !pw) {
-      setError('Enter your email address and password.');
+      setError(f.missing);
       return;
     }
     setIsLoading(true);
@@ -41,7 +43,7 @@ export function LoginForm({next, demoAccounts, demoPassword}: {next?: string; de
     const res = await authClient.signIn.email({email: em, password: pw});
     if (res.error) {
       setIsLoading(false);
-      setError(res.error.status === 429 ? 'Too many attempts. Wait a minute and try again.' : 'The email or password is incorrect, or the account is inactive.');
+      setError(res.error.status === 429 ? f.tooMany : f.wrong);
       return;
     }
     router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/workspace');
@@ -58,16 +60,16 @@ export function LoginForm({next, demoAccounts, demoPassword}: {next?: string; de
           }}>
           <VStack gap={4}>
             <VStack gap={1}>
-              <Heading level={1}>Sign in</Heading>
-              <Text type="supporting">For district officials, department users, companies and implementing agencies.</Text>
+              <Heading level={1}>{f.heading}</Heading>
+              <Text type="supporting">{f.subheading}</Text>
             </VStack>
             {error ? <Banner status="error" title={error} /> : null}
-            <TextInput label="Email address" type="email" value={email} onChange={setEmail} autoComplete="username" isRequired size="lg" />
-            <TextInput label="Password" type="password" value={password} onChange={setPassword} autoComplete="current-password" isRequired size="lg" />
-            <Button type="submit" variant="primary" size="lg" label="Sign in" isLoading={isLoading} width="100%" />
+            <TextInput label={f.email} type="email" value={email} onChange={setEmail} autoComplete="username" isRequired size="lg" />
+            <TextInput label={f.password} type="password" value={password} onChange={setPassword} autoComplete="current-password" isRequired size="lg" />
+            <Button type="submit" variant="primary" size="lg" label={f.submit} isLoading={isLoading} width="100%" />
             <HStack hAlign="between" wrap="wrap" gap={2}>
-              <Link href="/forgot-password">Forgot password?</Link>
-              <Link href="/register">Register your organization</Link>
+              <Link href="/forgot-password">{f.forgot}</Link>
+              <Link href="/register">{f.register}</Link>
             </HStack>
           </VStack>
         </form>
@@ -77,15 +79,15 @@ export function LoginForm({next, demoAccounts, demoPassword}: {next?: string; de
         <VStack gap={3}>
           <Divider />
           <HStack gap={2} vAlign="center" wrap="wrap">
-            <Heading level={2}>Explore as a demo user</Heading>
-            <Badge variant="orange" label="Demo environment only" />
+            <Heading level={2}>{f.demoTitle}</Heading>
+            <Badge variant="orange" label={f.demoBadge} />
           </HStack>
           <Text type="supporting">
-            Each card signs you in as a fictional user with that role, so you can walk the full workflow end-to-end. These accounts exist only in the demonstration database.
+            {f.demoText}
           </Text>
           <Grid columns={{minWidth: 220, repeat: 'fill'}} gap={2}>
             {demoAccounts.map((a) => (
-              <ClickableCard key={a.email} label={`Sign in as ${a.label}`} onClick={() => void submit(a.email, demoPassword)}>
+              <ClickableCard key={a.email} label={fmt(f.signInAs, {role: a.label})} onClick={() => void submit(a.email, demoPassword)}>
                 <VStack gap={0.5}>
                   <Text weight="semibold">{a.label}</Text>
                   <Text type="supporting" size="sm">

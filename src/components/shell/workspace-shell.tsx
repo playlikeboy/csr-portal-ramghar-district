@@ -15,6 +15,8 @@ import {authClient} from '@/lib/auth-client';
 import {openGuide} from '@/components/guide/guide-events';
 import {BrandMark} from './brand-mark';
 import {DemoStrip} from './demo-strip';
+import {LanguageNavItem} from '@/components/i18n/language-switcher';
+import {useT} from '@/lib/i18n/client';
 
 export interface WorkspaceShellProps {
   workspaceLabel: string;
@@ -31,6 +33,7 @@ export interface WorkspaceShellProps {
 export function WorkspaceShell({workspaceLabel, sections, userName, roleLabel, unreadCount, isDemo, profileHref, children}: WorkspaceShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const t = useT();
   const isActive = (href: string) => pathname === href || (href.split('/').length > 2 && pathname.startsWith(`${href}/`) && !sections.some((s) => s.items.some((i) => i.href !== href && i.href.startsWith(href) && pathname.startsWith(i.href))));
 
   return (
@@ -45,26 +48,27 @@ export function WorkspaceShell({workspaceLabel, sections, userName, roleLabel, u
           collapsible
           header={
             <SideNavHeading
-              heading="Ramgarh CSR Connect"
+              heading={t.common.brand}
               subheading={workspaceLabel}
               headingHref="/"
               icon={<NavIcon icon={<BrandMark />} />}
             />
           }
           footer={
-            <SideNavSection title="Account" isHeaderHidden>
+            <SideNavSection title={t.workspace.accountSection} isHeaderHidden>
               <SideNavItem
-                label="Notifications"
+                label={t.workspace.notifications}
                 icon={BellIcon}
                 href="/notifications"
                 isSelected={pathname === '/notifications'}
                 endContent={unreadCount > 0 ? <Badge variant="error" label={String(unreadCount)} /> : undefined}
               />
-              <SideNavItem label="Guide & help" icon={QuestionMarkCircleIcon} onClick={() => openGuide()} />
-              <SideNavItem label="Public portal" icon={GlobeAltIcon} href="/" />
+              <SideNavItem label={t.workspace.guide} icon={QuestionMarkCircleIcon} onClick={() => openGuide()} />
+              <SideNavItem label={t.workspace.publicPortal} icon={GlobeAltIcon} href="/" />
+              <LanguageNavItem />
               <SideNavItem label={`${userName} · ${roleLabel}`} icon={UserCircleIcon} href={profileHref ?? '/account'} isSelected={pathname === (profileHref ?? '/account')} />
               <SideNavItem
-                label="Sign out"
+                label={t.workspace.signOut}
                 icon={ArrowRightOnRectangleIcon}
                 onClick={async () => {
                   await authClient.signOut();

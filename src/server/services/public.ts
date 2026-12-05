@@ -23,15 +23,96 @@ export const PUBLIC_SORTS = {
 } as const;
 export type PublicSort = keyof typeof PUBLIC_SORTS;
 
+/* ───────────── Derived filter dimensions (computed from existing columns; no schema change) ───────────── */
+
+/** Funding status, derived from partnership records and financial reports. A project can be in more than one. */
+export const FUNDING_STATUS = {
+  FUNDED: {label: 'CSR funded', hint: 'A CSR partner is recorded and the commitment covers the cost (or no gap is reported).'},
+  PARTLY: {label: 'Partly funded', hint: 'A CSR commitment is recorded but it is less than the cost.'},
+  SEEKING: {label: 'Looking for funds', hint: 'No CSR partner or commitment is recorded yet.'},
+  CONVERGENCE: {label: 'Uses a government scheme too', hint: 'Some money comes from a government scheme (scheme convergence).'},
+} as const;
+export type FundingStatus = keyof typeof FUNDING_STATUS;
+
+/** Preset cost bands (estimated cost, ₹). */
+export const BUDGET_BANDS = {
+  lt10l: {label: 'Under ₹10 lakh', min: 0, max: 1_000_000},
+  '10to25l': {label: '₹10–25 lakh', min: 1_000_000, max: 2_500_000},
+  '25to50l': {label: '₹25–50 lakh', min: 2_500_000, max: 5_000_000},
+  '50lto1cr': {label: '₹50 lakh–1 crore', min: 5_000_000, max: 10_000_000},
+  gt1cr: {label: 'Over ₹1 crore', min: 10_000_000, max: Infinity},
+} as const;
+export type BudgetBand = keyof typeof BUDGET_BANDS;
+
+/** Preset beneficiary bands (target beneficiaries). */
+export const BEN_BANDS = {
+  lt500: {label: 'Under 500 people', min: 0, max: 500},
+  '500to2k': {label: '500–2,000 people', min: 500, max: 2_000},
+  '2kto5k': {label: '2,000–5,000 people', min: 2_000, max: 5_000},
+  '5kto10k': {label: '5,000–10,000 people', min: 5_000, max: 10_000},
+  gt10k: {label: 'Over 10,000 people', min: 10_000, max: Infinity},
+} as const;
+export type BenBand = keyof typeof BEN_BANDS;
+
+/** Work done, from the average milestone progress. */
+export const PROGRESS_BANDS = {
+  none: {label: 'Work not started'},
+  p0to25: {label: '1–25% done'},
+  p25to50: {label: '26–50% done'},
+  p50to75: {label: '51–75% done'},
+  p75to99: {label: '76–99% done'},
+  done: {label: '100% done'},
+} as const;
+export type ProgressBand = keyof typeof PROGRESS_BANDS;
+
+/** Schedule health, from project status and milestone due dates. */
+export const SCHEDULE_STATUS = {
+  ON_TRACK: {label: 'On track', hint: 'Work has started and no milestone is late.'},
+  DELAYED: {label: 'Delayed or at risk', hint: 'The project is marked delayed, or a milestone is late or at risk.'},
+  COMPLETED: {label: 'Completed', hint: 'Work is finished.'},
+  NOT_STARTED: {label: 'Not started yet', hint: 'Waiting for a partner or for work to begin.'},
+} as const;
+export type ScheduleStatus = keyof typeof SCHEDULE_STATUS;
+
+/** Indian financial year (April to March) for a date, e.g. "2025-26". */
+export function financialYear(iso: string | Date | null | undefined): string | null {
+  if (!iso) return null;
+  const d = typeof iso === 'string' ? new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso) : iso;
+  if (Number.isNaN(d.getTime())) return null;
+  const y = d.getUTCFullYear();
+  const start = d.getUTCMonth() >= 3 ? y : y - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+}
+
+function progressBand(pct: number | null): ProgressBand {
+  if (pct === null || pct <= 0) return 'none';
+  if (pct >= 100) return 'done';
+  if (pct <= 25) return 'p0to25';
+  if (pct <= 50) return 'p25to50';
+  if (pct <= 75) return 'p50to75';
+  return 'p75to99';
+}
+const bandOf = <K extends string>(bands: Record<K, {min: number; max: number}>, v: number): K | null =>
+  (Object.keys(bands) as K[]).find((k) => v >= bands[k].min && v < bands[k].max) ?? null;
+
 export interface PublicFilters {
   q?: string;
   sector: Sector[];
   block: string[]; // block names
   panchayat: string[];
+  village: string[];
   dept: string[]; // department ids
   status: ProjectStatus[];
   readiness: string[];
   org: string[]; // organization ids (partners)
+  agency: string[]; // implementing agency organization ids
+  fy: string[]; // financial year of approval, e.g. 2025-26
+  startYear: string[]; // calendar year work started
+  funding: FundingStatus[];
+  budgetBand: BudgetBand[];
+  benBand: BenBand[];
+  progress: ProgressBand[];
+  schedule: ScheduleStatus[];
   budgetMin?: number;
   budgetMax?: number;
   benMin?: number;
@@ -66,10 +147,19 @@ export function parsePublicFilters(sp: SP): PublicFilters {
     sector: arr(sp.sector).filter((s): s is Sector => (SECTORS as readonly string[]).includes(s)),
     block: arr(sp.block).slice(0, 10),
     panchayat: arr(sp.panchayat).slice(0, 20),
+    village: arr(sp.village).slice(0, 30),
     dept: arr(sp.dept).filter((s) => /^[0-9a-f-]{36}$/i.test(s)),
     status: arr(sp.status).filter((s): s is ProjectStatus => (PUBLIC_STATUSES as readonly string[]).includes(s)),
     readiness: arr(sp.readiness).filter((s) => (READINESS as readonly string[]).includes(s)),
     org: arr(sp.org).filter((s) => /^[0-9a-f-]{36}$/i.test(s)),
+    agency: arr(sp.agency).filter((s) => /^[0-9a-f-]{36}$/i.test(s)),
+    fy: arr(sp.fy).filter((s) => /^\d{4}-\d{2}$/.test(s)),
+    startYear: arr(sp.startYear).filter((s) => /^\d{4}$/.test(s)),
+    funding: arr(sp.funding).filter((s): s is FundingStatus => s in FUNDING_STATUS),
+    budgetBand: arr(sp.budgetBand).filter((s): s is BudgetBand => s in BUDGET_BANDS),
+    benBand: arr(sp.benBand).filter((s): s is BenBand => s in BEN_BANDS),
+    progress: arr(sp.progress).filter((s): s is ProgressBand => s in PROGRESS_BANDS),
+    schedule: arr(sp.schedule).filter((s): s is ScheduleStatus => s in SCHEDULE_STATUS),
     budgetMin: numOrU(sp.budgetMin),
     budgetMax: numOrU(sp.budgetMax),
     benMin: numOrU(sp.benMin),
@@ -80,6 +170,18 @@ export function parsePublicFilters(sp: SP): PublicFilters {
     page: Math.max(1, Math.floor(numOrU(sp.page) ?? 1)),
     view: view === 'list' || view === 'map' ? view : 'grid',
   };
+}
+
+const MULTI_KEYS = ['sector', 'block', 'panchayat', 'village', 'dept', 'status', 'readiness', 'org', 'agency', 'fy', 'startYear', 'funding', 'budgetBand', 'benBand', 'progress', 'schedule'] as const;
+const SINGLE_KEYS = ['q', 'budgetMin', 'budgetMax', 'benMin', 'benMax', 'from', 'to'] as const;
+
+/** Turns filters back into URL params (for drill-down links that keep the rest of the selection). */
+export function filtersToParams(f: PublicFilters, omit: string[] = []): URLSearchParams {
+  const p = new URLSearchParams();
+  for (const k of MULTI_KEYS) if (!omit.includes(k) && f[k].length) p.set(k, f[k].join(','));
+  for (const k of SINGLE_KEYS) if (!omit.includes(k) && f[k] !== undefined) p.set(k, String(f[k]));
+  if (!omit.includes('sort') && f.sort !== 'newest') p.set('sort', f.sort);
+  return p;
 }
 
 export interface PublicProjectRow {
@@ -108,6 +210,23 @@ export interface PublicProjectRow {
   lng: number | null;
   isApproxLocation: boolean;
   partnerOrgIds: string[];
+  /** Organizations recorded as implementing agency in an active/completed partnership. */
+  agencyOrgIds: string[];
+  /** Organizations recorded as CSR funder in an active/completed partnership. */
+  funderOrgIds: string[];
+  approvedAt: string | null;
+  startDate: string | null;
+  expectedCompletionDate: string | null;
+  /** Financial year of approval (falls back to publication), e.g. "2025-26". */
+  fy: string | null;
+  startYear: string | null;
+  /** Average milestone progress (0–100), or null when no milestones are recorded. */
+  progressPct: number | null;
+  progressBand: ProgressBand;
+  schedule: ScheduleStatus;
+  funding: FundingStatus[];
+  /** Totals across this project's financial reports. Separate categories; never add them together. */
+  fin: {commit: number; released: number; reported: number; verified: number; other: number};
 }
 
 /** All publicly visible projects (lightweight columns). */
@@ -136,6 +255,9 @@ export async function getPublicProjectRows(): Promise<PublicProjectRow[]> {
       targetBeneficiaries: schema.project.targetBeneficiaries,
       needStatement: schema.project.needStatement,
       publishedAt: schema.project.publishedAt,
+      approvedAt: schema.project.approvedAt,
+      startDate: schema.project.startDate,
+      expectedCompletionDate: schema.project.expectedCompletionDate,
       isDemo: schema.project.isDemo,
       latitude: schema.project.latitude,
       longitude: schema.project.longitude,
@@ -146,21 +268,33 @@ export async function getPublicProjectRows(): Promise<PublicProjectRow[]> {
     .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, schema.project.blockId))
     .where(and(inArray(schema.project.status, [...PUBLIC_STATUSES]), isNull(schema.project.deletedAt)));
 
-  const parties = rows.length
-    ? await db
-        .select({projectId: schema.partnership.projectId, organizationId: schema.partnershipParty.organizationId})
-        .from(schema.partnership)
-        .innerJoin(schema.partnershipParty, eq(schema.partnershipParty.partnershipId, schema.partnership.id))
-        .where(
-          and(
-            inArray(
-              schema.partnership.projectId,
-              rows.map((r) => r.id),
-            ),
-            inArray(schema.partnership.status, ['ACTIVE', 'COMPLETED']),
-          ),
-        )
-    : [];
+  const ids = rows.map((r) => r.id);
+  const [parties, milestones, fins] = ids.length
+    ? await Promise.all([
+        db
+          .select({projectId: schema.partnership.projectId, organizationId: schema.partnershipParty.organizationId, partyRole: schema.partnershipParty.partyRole})
+          .from(schema.partnership)
+          .innerJoin(schema.partnershipParty, eq(schema.partnershipParty.partnershipId, schema.partnership.id))
+          .where(and(inArray(schema.partnership.projectId, ids), inArray(schema.partnership.status, ['ACTIVE', 'COMPLETED']))),
+        db
+          .select({projectId: schema.milestone.projectId, status: schema.milestone.status, progressPercent: schema.milestone.progressPercent, dueDate: schema.milestone.dueDate})
+          .from(schema.milestone)
+          .where(inArray(schema.milestone.projectId, ids)),
+        db
+          .select({
+            projectId: schema.financialReport.projectId,
+            csrCommitment: schema.financialReport.csrCommitment,
+            fundsReleased: schema.financialReport.fundsReleased,
+            expenditureReported: schema.financialReport.expenditureReported,
+            expenditureVerified: schema.financialReport.expenditureVerified,
+            otherSchemeFunding: schema.financialReport.otherSchemeFunding,
+          })
+          .from(schema.financialReport)
+          .where(inArray(schema.financialReport.projectId, ids)),
+      ])
+    : [[], [], []];
+  const today = new Date().toISOString().slice(0, 10);
+  const num = (v: string | null) => (v === null ? 0 : Number(v));
 
   return rows.map((r) => {
     const sensitive = r.isLocationSensitive || r.latitude === null || r.longitude === null;
@@ -188,12 +322,78 @@ export async function getPublicProjectRows(): Promise<PublicProjectRow[]> {
       lat: sensitive ? r.blockLat : r.latitude,
       lng: sensitive ? r.blockLng : r.longitude,
       isApproxLocation: sensitive,
-      partnerOrgIds: parties.filter((p) => p.projectId === r.id).map((p) => p.organizationId),
+      ...derived(r),
     };
   });
+
+  /** Derived dimensions used by the deeper filters (funding, progress, schedule, years). */
+  function derived(r: (typeof rows)[number]) {
+    const mine = parties.filter((p) => p.projectId === r.id);
+    const ms = milestones.filter((m) => m.projectId === r.id);
+    const fin = {commit: 0, released: 0, reported: 0, verified: 0, other: 0};
+    for (const x of fins) {
+      if (x.projectId !== r.id) continue;
+      fin.commit += num(x.csrCommitment);
+      fin.released += num(x.fundsReleased);
+      fin.reported += num(x.expenditureReported);
+      fin.verified += num(x.expenditureVerified);
+      fin.other += num(x.otherSchemeFunding);
+    }
+    const funderOrgIds = [...new Set(mine.filter((p) => p.partyRole === 'CSR_FUNDER').map((p) => p.organizationId))];
+    const agencyOrgIds = [...new Set(mine.filter((p) => p.partyRole === 'IMPLEMENTING_AGENCY').map((p) => p.organizationId))];
+    const cost = r.approvedBudget === null ? Number(r.estimatedBudget) : Number(r.approvedBudget);
+    const funding: FundingStatus[] = [];
+    if (fin.commit > 0 && fin.commit < cost * 0.95) funding.push('PARTLY');
+    else if (funderOrgIds.length > 0 || fin.commit > 0) funding.push('FUNDED');
+    else funding.push('SEEKING');
+    if (fin.other > 0) funding.push('CONVERGENCE');
+
+    const progressPct = ms.length ? Math.round(ms.reduce((a, m) => a + m.progressPercent, 0) / ms.length) : null;
+    const late = ms.some((m) => m.status === 'DELAYED' || m.status === 'AT_RISK' || (m.status !== 'COMPLETED' && m.dueDate < today));
+    const schedule: ScheduleStatus =
+      r.status === 'COMPLETED' || r.status === 'CLOSED'
+        ? 'COMPLETED'
+        : r.status === 'DELAYED' || late
+          ? 'DELAYED'
+          : r.status === 'IMPLEMENTATION' || ms.some((m) => m.progressPercent > 0)
+            ? 'ON_TRACK'
+            : 'NOT_STARTED';
+    const done = r.status === 'COMPLETED' || r.status === 'CLOSED';
+    return {
+      partnerOrgIds: [...new Set(mine.map((p) => p.organizationId))],
+      agencyOrgIds,
+      funderOrgIds,
+      approvedAt: r.approvedAt ? r.approvedAt.toISOString() : null,
+      startDate: r.startDate,
+      expectedCompletionDate: r.expectedCompletionDate,
+      fy: financialYear(r.approvedAt ?? r.publishedAt),
+      startYear: r.startDate ? r.startDate.slice(0, 4) : null,
+      progressPct: done && progressPct === null ? 100 : progressPct,
+      progressBand: done ? ('done' as const) : progressBand(progressPct),
+      schedule,
+      funding,
+      fin,
+    };
+  }
 }
 
-type FacetKey = 'sector' | 'block' | 'panchayat' | 'dept' | 'status' | 'readiness' | 'org';
+type FacetKey =
+  | 'sector'
+  | 'block'
+  | 'panchayat'
+  | 'village'
+  | 'dept'
+  | 'status'
+  | 'readiness'
+  | 'org'
+  | 'agency'
+  | 'fy'
+  | 'startYear'
+  | 'funding'
+  | 'budgetBand'
+  | 'benBand'
+  | 'progress'
+  | 'schedule';
 
 function matches(p: PublicProjectRow, f: PublicFilters, skip?: FacetKey): boolean {
   if (f.q) {
@@ -208,6 +408,15 @@ function matches(p: PublicProjectRow, f: PublicFilters, skip?: FacetKey): boolea
   if (skip !== 'status' && f.status.length && !f.status.includes(p.status)) return false;
   if (skip !== 'readiness' && f.readiness.length && !f.readiness.includes(p.readinessStatus)) return false;
   if (skip !== 'org' && f.org.length && !p.partnerOrgIds.some((o) => f.org.includes(o))) return false;
+  if (skip !== 'village' && f.village.length && !f.village.includes(p.village ?? '')) return false;
+  if (skip !== 'agency' && f.agency.length && !p.agencyOrgIds.some((o) => f.agency.includes(o))) return false;
+  if (skip !== 'fy' && f.fy.length && !f.fy.includes(p.fy ?? '')) return false;
+  if (skip !== 'startYear' && f.startYear.length && !f.startYear.includes(p.startYear ?? '')) return false;
+  if (skip !== 'funding' && f.funding.length && !p.funding.some((x) => f.funding.includes(x))) return false;
+  if (skip !== 'budgetBand' && f.budgetBand.length && !f.budgetBand.some((b) => p.estimatedBudget >= BUDGET_BANDS[b].min && p.estimatedBudget < BUDGET_BANDS[b].max)) return false;
+  if (skip !== 'benBand' && f.benBand.length && !f.benBand.some((b) => (p.targetBeneficiaries ?? 0) >= BEN_BANDS[b].min && (p.targetBeneficiaries ?? 0) < BEN_BANDS[b].max)) return false;
+  if (skip !== 'progress' && f.progress.length && !f.progress.includes(p.progressBand)) return false;
+  if (skip !== 'schedule' && f.schedule.length && !f.schedule.includes(p.schedule)) return false;
   if (f.budgetMin !== undefined && p.estimatedBudget < f.budgetMin) return false;
   if (f.budgetMax !== undefined && p.estimatedBudget > f.budgetMax) return false;
   if (f.benMin !== undefined && (p.targetBeneficiaries ?? 0) < f.benMin) return false;
@@ -260,6 +469,15 @@ export async function searchPublicProjects(f: PublicFilters) {
   const statusCounts = countBy('status', (p) => [p.status]);
   const readinessCounts = countBy('readiness', (p) => [p.readinessStatus]);
   const orgCounts = countBy('org', (p) => p.partnerOrgIds);
+  const villageCounts = countBy('village', (p) => [p.village ?? '']);
+  const agencyCounts = countBy('agency', (p) => p.agencyOrgIds);
+  const fyCounts = countBy('fy', (p) => [p.fy ?? '']);
+  const startYearCounts = countBy('startYear', (p) => [p.startYear ?? '']);
+  const fundingCounts = countBy('funding', (p) => p.funding);
+  const budgetBandCounts = countBy('budgetBand', (p) => [bandOf(BUDGET_BANDS, p.estimatedBudget) ?? '']);
+  const benBandCounts = countBy('benBand', (p) => [bandOf(BEN_BANDS, p.targetBeneficiaries ?? 0) ?? '']);
+  const progressCounts = countBy('progress', (p) => [p.progressBand]);
+  const scheduleCounts = countBy('schedule', (p) => [p.schedule]);
 
   const blocks = await getBlocks();
   const depts = [...new Map(all.map((p) => [p.departmentId, p.departmentName])).entries()];
@@ -267,6 +485,16 @@ export async function searchPublicProjects(f: PublicFilters) {
   const panchayats = [
     ...new Map(all.filter((p) => p.panchayat && (!f.block.length || f.block.includes(p.blockName))).map((p) => [p.panchayat!, p.blockName])).entries(),
   ].sort((a, b) => a[0].localeCompare(b[0]));
+  // Village facet narrows to selected blocks and panchayats (district → block → panchayat → village).
+  const villages = [
+    ...new Map(
+      all
+        .filter((p) => p.village && (!f.block.length || f.block.includes(p.blockName)) && (!f.panchayat.length || f.panchayat.includes(p.panchayat ?? '')))
+        .map((p) => [p.village!, p.panchayat && p.panchayat !== p.village ? `${p.panchayat}, ${p.blockName}` : p.blockName]),
+    ).entries(),
+  ].sort((a, b) => a[0].localeCompare(b[0]));
+  const agencies = orgs.filter((o) => o.kind === 'IMPLEMENTING_AGENCY');
+  const years = (vals: Array<string | null>) => [...new Set(vals.filter((v): v is string => Boolean(v)))].sort().reverse();
 
   const facets = {
     sector: SECTORS.map((s) => ({value: s, label: s, count: sectorCounts.get(s) ?? 0})),
@@ -276,6 +504,15 @@ export async function searchPublicProjects(f: PublicFilters) {
     status: PUBLIC_STATUSES.map((s) => ({value: s, label: s, count: statusCounts.get(s) ?? 0})),
     readiness: READINESS.map((r) => ({value: r, label: r, count: readinessCounts.get(r) ?? 0})),
     org: orgs.map((o) => ({value: o.id, label: o.name, count: orgCounts.get(o.id) ?? 0})).filter((o) => o.count > 0 || f.org.includes(o.value)),
+    village: villages.map(([name, where]) => ({value: name, label: name, secondary: where, count: villageCounts.get(name) ?? 0})),
+    agency: agencies.map((o) => ({value: o.id, label: o.name, count: agencyCounts.get(o.id) ?? 0})).filter((o) => o.count > 0 || f.agency.includes(o.value)),
+    fy: years([...all.map((p) => p.fy), ...f.fy]).map((y) => ({value: y, label: `FY ${y}`, count: fyCounts.get(y) ?? 0})),
+    startYear: years([...all.map((p) => p.startYear), ...f.startYear]).map((y) => ({value: y, label: y, count: startYearCounts.get(y) ?? 0})),
+    funding: (Object.keys(FUNDING_STATUS) as FundingStatus[]).map((k) => ({value: k, label: FUNDING_STATUS[k].label, count: fundingCounts.get(k) ?? 0})),
+    budgetBand: (Object.keys(BUDGET_BANDS) as BudgetBand[]).map((k) => ({value: k, label: BUDGET_BANDS[k].label, count: budgetBandCounts.get(k) ?? 0})),
+    benBand: (Object.keys(BEN_BANDS) as BenBand[]).map((k) => ({value: k, label: BEN_BANDS[k].label, count: benBandCounts.get(k) ?? 0})),
+    progress: (Object.keys(PROGRESS_BANDS) as ProgressBand[]).map((k) => ({value: k, label: PROGRESS_BANDS[k].label, count: progressCounts.get(k) ?? 0})),
+    schedule: (Object.keys(SCHEDULE_STATUS) as ScheduleStatus[]).map((k) => ({value: k, label: SCHEDULE_STATUS[k].label, count: scheduleCounts.get(k) ?? 0})),
   } satisfies Record<FacetKey, FacetOption[]>;
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
@@ -578,10 +815,7 @@ export async function getImpactAnalytics(f: PublicFilters) {
   const level: 'district' | 'block' | 'panchayat' = f.panchayat.length === 1 ? 'panchayat' : f.block.length === 1 ? 'block' : 'district';
   type Geo = {key: string; label: string; secondary?: string; projects: number; estimated: number; commitment: number; verified: number; beneficiaries: number; href: string};
   const qs = (extra: Record<string, string>) => {
-    const p = new URLSearchParams();
-    if (f.sector.length) p.set('sector', f.sector.join(','));
-    if (f.dept.length) p.set('dept', f.dept.join(','));
-    if (f.status.length) p.set('status', f.status.join(','));
+    const p = filtersToParams(f, ['block', 'panchayat', 'village', 'q', 'sort', 'page', 'view']);
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
     return p.toString();
   };
@@ -655,8 +889,32 @@ export async function getImpactAnalytics(f: PublicFilters) {
     .map((r) => ({...r, fin: finOf(r)}))
     .sort((a, b) => b.estimatedBudget - a.estimatedBudget);
 
+  // DMF-style summary: projects approved vs completed and money at each step, by financial year and by block.
+  type Summary = {key: string; label: string; approved: number; ongoing: number; completed: number; delayed: number; commit: number; released: number; reported: number; verified: number};
+  const summarise = (key: string, label: string, list: PublicProjectRow[]): Summary => {
+    const x: Summary = {key, label, approved: list.length, ongoing: 0, completed: 0, delayed: 0, commit: 0, released: 0, reported: 0, verified: 0};
+    for (const r of list) {
+      if (r.schedule === 'COMPLETED') x.completed += 1;
+      else if (r.schedule === 'ON_TRACK' || r.schedule === 'DELAYED') x.ongoing += 1;
+      if (r.schedule === 'DELAYED') x.delayed += 1;
+      const m = finOf(r);
+      x.commit += m.commit;
+      x.released += m.released;
+      x.reported += m.reported;
+      x.verified += m.verified;
+    }
+    return x;
+  };
+  const fys = [...new Set(rows.map((r) => r.fy ?? '—'))].sort().reverse();
+  const summary = {
+    total: summarise('all', 'All years', rows),
+    byYear: fys.map((y) => summarise(y, y === '—' ? 'Year not recorded' : `FY ${y}`, rows.filter((r) => (r.fy ?? '—') === y))),
+    byBlock: blocks.map((b) => summarise(b.name, b.name, rows.filter((r) => r.blockId === b.id))).filter((b) => b.approved > 0 || level === 'district'),
+  };
+
   return {
     level,
+    summary,
     total: rows.length,
     totalAll: all.length,
     anyDemo: rows.some((r) => r.isDemo),

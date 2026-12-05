@@ -13,6 +13,8 @@ import type {ProjectStatus, Sector} from '@/server/db/schema';
 import {SECTOR_META, READINESS_LABEL, formatINRCompact, formatNumber} from '@/lib/format';
 import {ProjectStatusBadge, DemoTag} from '@/components/ui/common';
 import {LIFECYCLE_STAGES, STATUS_META} from '@/server/workflow';
+import {en, type Dict} from '@/lib/i18n/en';
+import {fmt} from '@/lib/i18n/config';
 
 /** Centred, max-width page band. */
 export function Band({children, variant = 'transparent', padding = 8}: {children: ReactNode; variant?: 'transparent' | 'muted' | 'section'; padding?: 4 | 6 | 8 | 10}) {
@@ -40,9 +42,10 @@ export function SectionTitle({title, description, action}: {eyebrow?: string; ti
   );
 }
 
-export function SectorBadge({sector}: {sector: Sector}) {
+/** `t` is the request dictionary from getT() (server) or useT() (client); defaults to English. */
+export function SectorBadge({sector, t = en}: {sector: Sector; t?: Dict}) {
   const m = SECTOR_META[sector];
-  return <Badge variant={m.color} label={m.label} />;
+  return <Badge variant={m.color} label={t.tax.sectors[sector].label} />;
 }
 
 /** Position of a status in the 7-stage public lifecycle, 0-based. */
@@ -67,27 +70,29 @@ export interface ProjectCardData {
   referenceNumber: string;
 }
 
-export function ProjectCard({p}: {p: ProjectCardData}) {
+export function ProjectCard({p, t = en}: {p: ProjectCardData; t?: Dict}) {
   const stage = stageIndex(p.status);
+  const c = t.explore.card;
+  const stageLabel = (t.tax.stages as Record<string, string>)[LIFECYCLE_STAGES[stage]] ?? LIFECYCLE_STAGES[stage];
   return (
-    <ClickableCard href={`/projects/${p.slug}`} label={`Open project: ${p.title}`} padding={5} height="100%">
+    <ClickableCard href={`/projects/${p.slug}`} label={fmt(c.open, {title: p.title})} padding={5} height="100%">
       <VStack gap={3} height="100%">
         <HStack gap={1.5} wrap="wrap">
-          <SectorBadge sector={p.sector} />
-          <ProjectStatusBadge status={p.status} />
+          <SectorBadge sector={p.sector} t={t} />
+          <ProjectStatusBadge status={p.status} label={t.tax.status[p.status]} />
         </HStack>
         <VStack gap={1}>
           <Text weight="semibold" size="lg" maxLines={2}>
             {p.title}
           </Text>
           <Text type="supporting" size="sm">
-            {[p.village, p.panchayat && p.panchayat !== p.village ? p.panchayat : null, `${p.blockName} block`].filter(Boolean).join(' · ')}
+            {[p.village, p.panchayat && p.panchayat !== p.village ? p.panchayat : null, fmt(t.tax.blockSuffix, {name: p.blockName})].filter(Boolean).join(' · ')}
           </Text>
         </VStack>
         <HStack gap={4} wrap="wrap">
           <VStack gap={0}>
             <Text type="supporting" size="xsm">
-              Estimated cost
+              {c.estimatedCost}
             </Text>
             <Text weight="semibold" hasTabularNumbers>
               {formatINRCompact(p.estimatedBudget)}
@@ -95,7 +100,7 @@ export function ProjectCard({p}: {p: ProjectCardData}) {
           </VStack>
           <VStack gap={0}>
             <Text type="supporting" size="xsm">
-              Target beneficiaries
+              {c.beneficiaries}
             </Text>
             <Text weight="semibold" hasTabularNumbers>
               {formatNumber(p.targetBeneficiaries)}
@@ -103,21 +108,21 @@ export function ProjectCard({p}: {p: ProjectCardData}) {
           </VStack>
           <VStack gap={0}>
             <Text type="supporting" size="xsm">
-              Readiness
+              {c.readiness}
             </Text>
-            <Text weight="semibold">{READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus}</Text>
+            <Text weight="semibold">{(t.tax.readiness as Record<string, string>)[p.readinessStatus] ?? READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus}</Text>
           </VStack>
         </HStack>
         <VStack gap={1}>
           <HStack hAlign="between">
             <Text type="supporting" size="xsm">
-              Lifecycle
+              {c.lifecycle}
             </Text>
             <Text type="supporting" size="xsm" weight="semibold">
-              {LIFECYCLE_STAGES[stage]} · {stage + 1}/{LIFECYCLE_STAGES.length}
+              {stageLabel} · {stage + 1}/{LIFECYCLE_STAGES.length}
             </Text>
           </HStack>
-          <ProgressBar label={`Lifecycle stage: ${LIFECYCLE_STAGES[stage]}`} isLabelHidden value={stage + 1} max={LIFECYCLE_STAGES.length} variant={p.status === 'DELAYED' ? 'warning' : 'accent'} />
+          <ProgressBar label={fmt(c.lifecycleLabel, {stage: stageLabel})} isLabelHidden value={stage + 1} max={LIFECYCLE_STAGES.length} variant={p.status === 'DELAYED' ? 'warning' : 'accent'} />
         </VStack>
         <Divider />
         <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
@@ -132,7 +137,7 @@ export function ProjectCard({p}: {p: ProjectCardData}) {
 }
 
 /** Stat with a definition line — every public number states what it counts. */
-export function Stat({label, value, definition, href}: {label: string; value: ReactNode; definition: string; href?: string}) {
+export function Stat({label, value, definition, href, t = en}: {label: string; value: ReactNode; definition: string; href?: string; t?: Dict}) {
   const body = (
     <VStack gap={1}>
       <Text type="supporting">{label}</Text>
@@ -145,7 +150,7 @@ export function Stat({label, value, definition, href}: {label: string; value: Re
     </VStack>
   );
   return href ? (
-    <ClickableCard href={href} label={`${label}: view details`} padding={5} height="100%">
+    <ClickableCard href={href} label={fmt(t.explore.card.viewDetails, {label})} padding={5} height="100%">
       {body}
     </ClickableCard>
   ) : (

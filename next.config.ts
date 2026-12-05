@@ -11,7 +11,7 @@ const securityHeaders = [
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://*.tile.openstreetmap.org",
       "font-src 'self' data:",
@@ -23,7 +23,12 @@ const securityHeaders = [
   },
 ];
 
+// BUILD_TARGET=node builds a self-contained Node.js server (.next/standalone) for self-hosting (Dockerfile,
+// docs/handover/SELF-HOSTING.md). The Cloudflare build (npm run cf:build) leaves it unset.
+const isNodeBuild = process.env.BUILD_TARGET === 'node';
+
 const nextConfig: NextConfig = {
+  ...(isNodeBuild ? {output: 'standalone' as const} : {}),
   poweredByHeader: false,
   images: {unoptimized: true},
   experimental: {optimizePackageImports: ['@astryxdesign/core', '@heroicons/react']},
@@ -36,4 +41,5 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 
 // Gives `next dev` access to Cloudflare bindings (R2) through Wrangler's local emulation.
-initOpenNextCloudflareForDev();
+// Skipped for self-hosted Node.js builds, which use STORAGE_DRIVER=local instead of R2.
+if (!isNodeBuild) initOpenNextCloudflareForDev();

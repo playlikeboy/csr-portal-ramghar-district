@@ -1,16 +1,19 @@
+'use client';
+
+import {useT} from '@/lib/i18n/client';
+
 /**
  * Demonstration notice shown above every page while demo data is loaded.
  * Kept to one line so it informs without pushing the page down; the short
  * form on phones still states both facts (illustrative data, not official).
  */
 export function DemoStrip() {
+  const t = useT();
   return (
-    <div className="demo-strip" role="note" aria-label="Demonstration notice">
-      <strong>Demonstration environment</strong>
-      <span className="demo-strip-full">
-        Figures marked “Illustrative Demo Data” are not verified district records. A proposed platform, not an official Government of Jharkhand system.
-      </span>
-      <span className="demo-strip-short">Illustrative data, not verified records. Not an official government system.</span>
+    <div className="demo-strip" role="note" aria-label={t.demoStrip.ariaLabel}>
+      <strong>{t.demoStrip.title}</strong>
+      <span className="demo-strip-full">{t.demoStrip.full}</span>
+      <span className="demo-strip-short">{t.demoStrip.short}</span>
     </div>
   );
 }

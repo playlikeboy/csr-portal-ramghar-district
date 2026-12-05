@@ -7,184 +7,233 @@ import {Card} from '@astryxdesign/core/Card';
 import {ClickableCard} from '@astryxdesign/core/ClickableCard';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Divider} from '@astryxdesign/core/Divider';
+import {Link} from '@astryxdesign/core/Link';
 import {SECTORS} from '@/server/db/schema';
 import {getPublicStats, getPublicProjectRows, getSuccessStories} from '@/server/services/public';
-import {SECTOR_META, formatINRCompact, formatNumber} from '@/lib/format';
+import {SECTOR_META, DEMO_LABEL, formatINRCompact, formatNumber} from '@/lib/format';
 import {Band, SectionTitle, ProjectCard, Stat} from '@/components/public/blocks';
 import {DemoTag} from '@/components/ui/common';
+import {DistrictMap} from '@/components/map/district-map';
+import {toMapPoints} from '@/components/map/map-points';
+import {localizePoints} from './projects/facets';
+
+import {GalleryCarousel} from '@/components/public/home/gallery-carousel';
+import {GALLERY_SLIDES} from '@/components/public/home/gallery-slides';
+import {MoneyFlow} from '@/components/public/home/money-flow';
+import {HomeFaq} from '@/components/public/home/home-faq';
+import {fmt, getLocale, getT} from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
-const LIFECYCLE = [
-  {label: 'Need identified', description: 'A line department documents a verified local need with cost, location and beneficiaries.'},
-  {label: 'Department verification', description: 'The department reviewer checks the site, estimate and ownership.'},
-  {label: 'Authority decision', description: 'The District CSR Cell recommends; the competent authority records the decision with an order reference.'},
-  {label: 'Published', description: 'Only approved projects appear in this public directory, open for partnership.'},
-  {label: 'Partnership', description: 'Companies express interest; the district facilitates meetings and due diligence. Agreements are recorded.'},
-  {label: 'Implementation', description: 'Milestones, physical progress and expenditure are reported with evidence and reviewed.'},
-  {label: 'Impact', description: 'Outcomes are measured against baselines and targets, each with a stated method and source.'},
+/** Links for the "How you can take part" cards, in the same order as the dictionary entries. */
+const AUDIENCE_LINKS = [
+  {primary: '/projects?funding=SEEKING', secondary: '/register'},
+  {primary: '/register', secondary: '/partners'},
+  {primary: '/login', secondary: '/contact'},
 ];
 
 export default async function HomePage() {
-  const [stats, rows, stories] = await Promise.all([getPublicStats(), getPublicProjectRows(), getSuccessStories()]);
-  const featured = rows
-    .filter((r) => r.status === 'PUBLISHED' || r.status === 'INTEREST_RECEIVED')
-    .sort((a, b) => b.estimatedBudget - a.estimatedBudget)
+  const [stats, rows, stories, t] = await Promise.all([getPublicStats(), getPublicProjectRows(), getSuccessStories(), getT()]);
+  const isHi = (await getLocale()) === 'hi';
+  const h = t.explore.home;
+  const sec = t.tax.sectors;
+  const latest = [...rows]
+    .filter((r) => r.funding.includes('SEEKING'))
+    .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
     .slice(0, 3);
-  const featuredFill = featured.length < 3 ? [...featured, ...rows.filter((r) => !featured.includes(r)).slice(0, 3 - featured.length)] : featured;
-  const sectorCount = new Map(stats.bySector.map((s) => [s.sector, s.projects]));
+  const latestFill = latest.length < 3 ? [...latest, ...rows.filter((r) => !latest.includes(r)).slice(0, 3 - latest.length)] : latest;
+  const sectorCount = new Map(stats.bySector.map((s) => [s.sector, s]));
+  const spotlight = [...stats.bySector].sort((a, b) => b.projects - a.projects || b.estimated - a.estimated)[0];
+  const spotlightOpen = rows.filter((r) => r.sector === spotlight?.sector && r.funding.includes('SEEKING')).length;
+  const seeking = rows.filter((r) => r.funding.includes('SEEKING')).length;
 
   return (
     <VStack gap={0}>
-      {/* Hero */}
-      <Band padding={10}>
-        <Grid columns={{minWidth: 340, repeat: 'fit'}} gap={10} align="center">
+      {/* Hero with photo slideshow */}
+      <Band padding={8}>
+        <Grid columns={{minWidth: 340, repeat: 'fit'}} gap={8} align="center">
           <VStack gap={5}>
             <HStack gap={2} wrap="wrap">
-              <Badge variant="teal" label="Ramgarh district · Jharkhand" />
-              <Badge variant="neutral" label="रामगढ़ CSR कनेक्ट" />
+              <Badge variant="teal" label={h.badgeDistrict} />
+              <Badge variant="neutral" label={h.badgeOther} />
             </HStack>
             <Heading level={1} type="display-1" textWrap="balance">
-              Building a Better Ramgarh, Together.
+              {h.headline}
             </Heading>
             <Text type="large" color="secondary" as="p" textWrap="pretty">
-              A transparent digital platform connecting development priorities across Ramgarh with responsible corporate participation — from a verified local
-              need to measurable impact on the ground.
+              {h.intro}
             </Text>
             <HStack gap={3} wrap="wrap">
-              <Button label="Explore projects" variant="primary" size="lg" href="/projects" />
-              <Button label="Become a CSR partner" size="lg" href="/register" />
-              <Button label="See the district map" variant="ghost" size="lg" href="/map" />
+              <Button label={h.explore} variant="primary" size="lg" href="/projects" />
+              <Button label={h.becomePartner} size="lg" href="/register" />
             </HStack>
             <Text type="supporting" size="sm" as="p">
-              A proposed district coordination layer, aligned with the Jharkhand CSR Policy and complementary to the National CSR Portal. No endorsement or
-              funding commitment is implied.
+              {h.demoNote}
             </Text>
           </VStack>
-          <Card padding={6} elevation="low">
-            <VStack gap={4}>
-              <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
-                <Text weight="semibold">District at a glance</Text>
-                {stats.anyDemo ? <DemoTag compact /> : null}
-              </HStack>
-              <Grid columns={2} gap={4}>
-                <Stat label="Projects in public directory" value={formatNumber(stats.publishedProjects)} definition="Approved and published projects, all stages." href="/projects" />
-                <Stat label="Open for partnership" value={formatNumber(stats.openForPartnership)} definition="Published projects without a formal partner yet." href="/projects?status=PUBLISHED,INTEREST_RECEIVED" />
-                <Stat label="Under implementation" value={formatNumber(stats.underImplementation)} definition="Projects in implementation, including delayed." href="/projects?status=IMPLEMENTATION,DELAYED" />
-                <Stat label="Target beneficiaries" value={formatNumber(stats.targetBeneficiaries)} definition="Sum of department estimates; see each project's method." href="/impact" />
-              </Grid>
-            </VStack>
-          </Card>
+          <GalleryCarousel slides={GALLERY_SLIDES} />
         </Grid>
       </Band>
 
-      {/* District overview */}
-      <Band variant="muted">
+      {/* Key numbers */}
+      <Band variant="muted" padding={6}>
+        <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
+          <Heading level={2}>{h.keyNumbers}</Heading>
+          {stats.anyDemo ? <DemoTag /> : null}
+        </HStack>
+        <Grid columns={{minWidth: 150, repeat: 'fit'}} gap={3}>
+          <Stat t={t} label={h.stats.listed.label} value={formatNumber(stats.publishedProjects)} definition={h.stats.listed.def} href="/projects" />
+          <Stat t={t} label={h.stats.seeking.label} value={formatNumber(seeking)} definition={h.stats.seeking.def} href="/projects?funding=SEEKING" />
+          <Stat t={t} label={h.stats.ongoing.label} value={formatNumber(stats.underImplementation)} definition={h.stats.ongoing.def} href="/projects?status=IMPLEMENTATION,DELAYED" />
+          <Stat t={t} label={h.stats.completed.label} value={formatNumber(stats.completed)} definition={h.stats.completed.def} href="/projects?status=COMPLETED" />
+          <Stat t={t} label={h.stats.people.label} value={formatNumber(stats.targetBeneficiaries)} definition={h.stats.people.def} href="/impact" />
+          <Stat t={t} label={h.stats.promised.label} value={formatINRCompact(stats.finance.csrCommitment)} definition={h.stats.promised.def} href="/impact" />
+        </Grid>
+      </Band>
+
+      {/* Map */}
+      <Band>
         <SectionTitle
-          eyebrow="District overview"
-          title="Six blocks, one shared project bank"
-          description="Select a block to see its published projects. Block names follow the district’s official website; map positions are approximate until verified district GIS data is adopted."
-          action={<Button label="Open interactive map" href="/map" />}
+          title={h.mapTitle}
+          description={h.mapText}
+          action={<Button label={h.mapOpen} href="/map" />}
         />
-        <Grid columns={{minWidth: 150, max: 6, repeat: 'fill'}} gap={3}>
-          {stats.byBlock.map((b) => (
-            <ClickableCard key={b.id} href={`/projects?block=${encodeURIComponent(b.name)}`} label={`${b.name} block: ${b.projects} projects`} padding={4}>
-              <VStack gap={2}>
-                <VStack gap={0}>
-                  <Text weight="bold" size="lg">
-                    {b.name}
+        <Grid columns={{minWidth: 300, repeat: 'fit'}} gap={4} align="start">
+          <VStack gap={2}>
+            <DistrictMap
+              points={localizePoints(toMapPoints(rows), t)}
+              blocks={stats.byBlock.map((b) => ({name: b.name, nameHi: b.nameHi, lat: b.lat, lng: b.lng, count: b.projects}))}
+              height={420}
+            />
+          </VStack>
+          <Grid columns={{minWidth: 150, repeat: 'fill'}} gap={3}>
+            {stats.byBlock.map((b) => (
+              <ClickableCard key={b.id} href={`/projects?block=${encodeURIComponent(b.name)}`} label={fmt(h.blockCardLabel, {name: b.name, n: b.projects})} padding={4}>
+                <VStack gap={1}>
+                  <HStack hAlign="between" vAlign="center" gap={2}>
+                    <Text weight="bold">{b.name}</Text>
+                    <Text type="supporting" size="sm">
+                      {b.nameHi}
+                    </Text>
+                  </HStack>
+                  <Text size="2xl" weight="semibold" hasTabularNumbers>
+                    {b.projects}
                   </Text>
-                  <Text type="supporting" size="sm">
-                    {b.nameHi}
+                  <Text type="supporting" size="xsm">
+                    {fmt(h.blockCounts, {open: b.open, going: b.implementing, done: b.completed})}
                   </Text>
                 </VStack>
-                <Text size="2xl" weight="semibold" hasTabularNumbers>
-                  {b.projects}
-                </Text>
-                <Text type="supporting" size="xsm">
-                  projects · {b.open} open · {b.implementing} in progress
-                </Text>
-              </VStack>
-            </ClickableCard>
+              </ClickableCard>
+            ))}
+          </Grid>
+        </Grid>
+      </Band>
+
+      {/* Latest projects */}
+      <Band variant="muted">
+        <SectionTitle
+          title={h.latestTitle}
+          description={h.latestText}
+          action={<Button label={h.latestAll} variant="primary" href="/projects?funding=SEEKING" />}
+        />
+        <Grid columns={{minWidth: 300, repeat: 'fill'}} gap={4}>
+          {latestFill.map((p) => (
+            <ProjectCard key={p.id} p={p} t={t} />
           ))}
         </Grid>
       </Band>
 
-      {/* Impact overview */}
+      {/* How CSR money is tracked */}
       <Band>
         <SectionTitle
-          eyebrow="Impact overview"
-          title="Every figure has a definition"
-          description="Financial figures are shown in separate categories and never combined into one total. The portal records reported and verified figures; it does not handle money."
-          action={<Button label="Open impact dashboard" href="/impact" />}
+          title={h.moneyTitle}
+          description={h.moneyText}
+          action={<Button label={h.moneyLink} href="/impact" />}
         />
         {stats.anyDemo ? (
           <HStack gap={2} vAlign="center" wrap="wrap">
             <DemoTag />
             <Text type="supporting" size="sm">
-              Generated for demonstration; not to be quoted as district statistics.
+              {h.moneyDemo}
             </Text>
           </HStack>
         ) : null}
-        <Grid columns={{minWidth: 150, max: 4, repeat: 'fit'}} gap={4}>
-          <Card>
-            <Stat label="Participating organizations" value={formatNumber(stats.participatingOrganizations)} definition="Organizations named in an active or completed partnership record." />
-          </Card>
-          <Card>
-            <Stat label="Estimated cost of published projects" value={formatINRCompact(stats.finance.estimated)} definition="Department estimates at proposal stage (not funds available)." />
-          </Card>
-          <Card>
-            <Stat label="CSR commitments documented" value={formatINRCompact(stats.finance.csrCommitment)} definition="Amounts in recorded partnership agreements. Not a transfer of funds." />
-          </Card>
-          <Card>
-            <Stat label="Expenditure verified" value={formatINRCompact(stats.finance.expenditureVerified)} definition="Expenditure checked by the district team against evidence." />
-          </Card>
-        </Grid>
+        <MoneyFlow commit={stats.finance.csrCommitment} released={stats.finance.fundsReleased} reported={stats.finance.expenditureReported} verified={stats.finance.expenditureVerified} t={t} />
       </Band>
 
-      {/* Explore projects */}
+      {/* Sector spotlight */}
       <Band variant="muted">
-        <SectionTitle eyebrow="Explore projects" title="Verified needs, ready for partnership" description="Each listing has passed department verification and a recorded competent-authority decision." action={<Button label="View all projects" variant="primary" href="/projects" />} />
-        <Grid columns={{minWidth: 300, repeat: 'fill'}} gap={4}>
-          {featuredFill.map((p) => (
-            <ProjectCard key={p.id} p={p} />
-          ))}
-        </Grid>
-      </Band>
-
-      {/* Sectors */}
-      <Band>
-        <SectionTitle eyebrow="Sectors" title="Where support is needed" description="Nine focus sectors aligned with Schedule VII of the Companies Act, 2013 and district priorities." />
-        <Grid columns={{minWidth: 260, max: 3, repeat: 'fill'}} gap={3}>
-          {SECTORS.map((s) => (
-            <ClickableCard key={s} href={`/projects?sector=${s}`} label={`${SECTOR_META[s].label}: ${sectorCount.get(s) ?? 0} projects`} padding={4} variant="muted">
-              <VStack gap={1}>
-                <HStack hAlign="between" vAlign="center">
-                  <Text weight="semibold">{SECTOR_META[s].label}</Text>
-                  <Badge variant={SECTOR_META[s].color} label={String(sectorCount.get(s) ?? 0)} />
-                </HStack>
-                <Text type="supporting" size="sm">
-                  {SECTOR_META[s].hi}
+        <SectionTitle title={h.sectorsTitle} description={h.sectorsText} />
+        {spotlight && spotlight.projects > 0 ? (
+          <Card padding={6} variant="teal">
+            <Grid columns={{minWidth: 280, repeat: 'fit'}} gap={4} align="center">
+              <VStack gap={2}>
+                <Text type="supporting" size="sm" weight="semibold">
+                  {h.spotlight}
                 </Text>
-                <Text type="supporting" size="sm" as="p">
-                  {SECTOR_META[s].description}
+                <Heading level={3}>
+                  {sec[spotlight.sector].label} · {isHi ? SECTOR_META[spotlight.sector].label : SECTOR_META[spotlight.sector].hi}
+                </Heading>
+                <Text as="p" color="secondary">
+                  {sec[spotlight.sector].description} {h.spotlightMost}
                 </Text>
               </VStack>
+              <HStack gap={6} wrap="wrap" vAlign="center" hAlign="end">
+                <VStack gap={0}>
+                  <Text type="supporting" size="sm">
+                    {h.projects}
+                  </Text>
+                  <Text size="2xl" weight="bold" hasTabularNumbers>
+                    {spotlight.projects}
+                  </Text>
+                </VStack>
+                <VStack gap={0}>
+                  <Text type="supporting" size="sm">
+                    {h.needFunds}
+                  </Text>
+                  <Text size="2xl" weight="bold" hasTabularNumbers>
+                    {spotlightOpen}
+                  </Text>
+                </VStack>
+                <VStack gap={0}>
+                  <Text type="supporting" size="sm">
+                    {h.totalCost}
+                  </Text>
+                  <Text size="2xl" weight="bold" hasTabularNumbers>
+                    {formatINRCompact(spotlight.estimated)}
+                  </Text>
+                </VStack>
+                <Button label={fmt(h.seeSector, {sector: isHi ? sec[spotlight.sector].label : sec[spotlight.sector].label.toLowerCase()})} variant="primary" href={`/projects?sector=${spotlight.sector}`} />
+              </HStack>
+            </Grid>
+          </Card>
+        ) : null}
+        <Grid columns={{minWidth: 200, repeat: 'fill'}} gap={3}>
+          {SECTORS.map((s) => (
+            <ClickableCard key={s} href={`/projects?sector=${s}`} label={fmt(h.sectorCardLabel, {sector: sec[s].label, n: sectorCount.get(s)?.projects ?? 0})} padding={4}>
+              <HStack hAlign="between" vAlign="center" gap={2}>
+                <VStack gap={0}>
+                  <Text weight="semibold">{sec[s].label}</Text>
+                  <Text type="supporting" size="sm">
+                    {isHi ? SECTOR_META[s].label : SECTOR_META[s].hi}
+                  </Text>
+                </VStack>
+                <Badge variant={SECTOR_META[s].color} label={String(sectorCount.get(s)?.projects ?? 0)} />
+              </HStack>
             </ClickableCard>
           ))}
         </Grid>
       </Band>
 
       {/* How it works */}
-      <Band variant="muted">
+      <Band>
         <SectionTitle
-          eyebrow="How it works"
-          title="From a local need to measurable impact"
-          description="A human decision sits at every gate. Approval for listing is not a CSR partnership; a partnership is recorded only when an agreement exists."
-          action={<Button label="See the full data flow" href="/concept" />}
+          title={h.stepsTitle}
+          description={h.stepsText}
+          action={<Button label={h.stepsLink} href="/concept" />}
         />
-        <ol className="lifecycle" aria-label="Project lifecycle">
-          {LIFECYCLE.map((s) => (
+        <ol className="lifecycle" aria-label={h.stepsAria}>
+          {h.steps.map((s) => (
             <li key={s.label}>
               <div>
                 <h3>{s.label}</h3>
@@ -196,11 +245,9 @@ export default async function HomePage() {
       </Band>
 
       {/* Success stories */}
-      <Band>
-        <SectionTitle eyebrow="Success stories" title="Completed work, measured honestly" description="Only completed projects with reviewed results appear here. Results describe outputs and observed outcomes, not proven causal impact." />
-        {stories.length === 0 ? (
-          <Text type="supporting">No completed projects with reviewed results yet.</Text>
-        ) : (
+      {stories.length > 0 ? (
+        <Band variant="muted">
+          <SectionTitle title={h.storiesTitle} description={h.storiesText} />
           <Grid columns={{minWidth: 320, repeat: 'fill'}} gap={4}>
             {stories.map((s) => (
               <Card key={s.id} padding={6}>
@@ -208,7 +255,7 @@ export default async function HomePage() {
                   <DemoTag isDemo={s.isDemo} />
                   <Heading level={3}>{s.title}</Heading>
                   <Text type="supporting">
-                    {s.village}, {s.blockName} block · {s.departmentName}
+                    {fmt(h.storyPlace, {village: s.village ?? '', block: s.blockName, dept: s.departmentName})}
                   </Text>
                   <Divider />
                   {s.indicators.map((i) => (
@@ -224,31 +271,67 @@ export default async function HomePage() {
                       </Text>
                     </HStack>
                   ))}
-                  <Button label="Read the project record" variant="ghost" href={`/projects/${s.slug}`} />
+                  <Button label={h.storyRead} variant="ghost" href={`/projects/${s.slug}`} />
                 </VStack>
               </Card>
             ))}
           </Grid>
-        )}
+        </Band>
+      ) : null}
+
+      {/* Calls to action */}
+      <Band>
+        <SectionTitle title={h.joinTitle} description={h.joinText} />
+        <Grid columns={{minWidth: 280, repeat: 'fit'}} gap={4}>
+          {h.audiences.map((a, i) => (
+            <Card key={a.title} padding={6} height="100%">
+              <VStack gap={3} height="100%">
+                <Heading level={3}>{a.title}</Heading>
+                <Text as="p" color="secondary">
+                  {a.text}
+                </Text>
+                <HStack gap={2} wrap="wrap">
+                  <Button label={a.primary} variant="primary" href={AUDIENCE_LINKS[i]?.primary ?? '/'} />
+                  <Button label={a.secondary} variant="ghost" href={AUDIENCE_LINKS[i]?.secondary ?? '/'} />
+                </HStack>
+              </VStack>
+            </Card>
+          ))}
+        </Grid>
       </Band>
 
-      {/* CTA */}
-      <Band variant="muted" padding={10}>
-        <Card padding={8} variant="teal">
-          <Grid columns={{minWidth: 320, repeat: 'fit'}} gap={6} align="center">
-            <VStack gap={2}>
-              <Heading level={2}>Looking to make a meaningful impact in Ramgarh?</Heading>
-              <Text type="large" color="secondary" as="p">
-                Register your company or implementing agency, explore verified projects that match your CSR policy, and work with the District CSR Cell from
-                first conversation to completion report.
-              </Text>
+      {/* FAQ + photo credits */}
+      <Band variant="muted">
+        <Grid columns={{minWidth: 320, repeat: 'fit'}} gap={8} align="start">
+          <VStack gap={4}>
+            <SectionTitle title={h.faqTitle} />
+            <HomeFaq t={t} />
+          </VStack>
+          <VStack gap={3}>
+            <Heading level={3}>{h.photosTitle}</Heading>
+            <Text as="p" color="secondary">
+              {h.photosText}
+            </Text>
+            <VStack gap={1}>
+              {GALLERY_SLIDES.map((s, i) => (
+                <Text key={s.src} as="p" size="sm" type="supporting">
+                  {fmt(h.photoCreditBefore, {place: t.explore.gallery.slides[i]?.place ?? s.place, author: s.author})}
+                  <Link href={s.licenseUrl} target="_blank" rel="noopener noreferrer license">
+                    {s.license}
+                  </Link>
+                  {h.photoCreditVia}
+                  <Link href={s.sourceUrl} target="_blank" rel="noopener noreferrer">
+                    Wikimedia Commons
+                  </Link>
+                  {h.photoCreditAfter}
+                </Text>
+              ))}
             </VStack>
-            <HStack gap={3} wrap="wrap" hAlign="end">
-              <Button label="Register your organization" variant="primary" size="lg" href="/register" />
-              <Button label="Talk to the CSR Cell" size="lg" href="/contact" />
-            </HStack>
-          </Grid>
-        </Card>
+            <Text type="supporting" size="sm" as="p">
+              {fmt(h.allDemo, {label: DEMO_LABEL})}
+            </Text>
+          </VStack>
+        </Grid>
       </Band>
     </VStack>
   );

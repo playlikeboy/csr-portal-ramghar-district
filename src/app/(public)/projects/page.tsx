@@ -7,76 +7,61 @@ import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
-import {parsePublicFilters, searchPublicProjects, PUBLIC_SORTS, PAGE_SIZE, getBlocks} from '@/server/services/public';
-import {SECTOR_META, READINESS_LABEL, formatINRCompact, formatNumber} from '@/lib/format';
-import {STATUS_META} from '@/server/workflow';
+import {parsePublicFilters, searchPublicProjects, PAGE_SIZE, getBlocks, filtersToParams, FUNDING_STATUS, SCHEDULE_STATUS} from '@/server/services/public';
+import {READINESS_LABEL, formatINRCompact, formatNumber} from '@/lib/format';
 import {Band, ProjectCard, SectorBadge} from '@/components/public/blocks';
-import {ProjectFilters, type FacetDef} from '@/components/public/project-filters';
+import {ProjectFilters} from '@/components/public/project-filters';
+import {facetDefs, filterState, withMapMeta, localizePoints, localizedSorts, MORE_FACETS} from './facets';
 import {UrlPagination} from '@/components/public/url-pagination';
+import {getT} from '@/lib/i18n/server';
 import {ProjectStatusBadge, DemoTag, PageHeader} from '@/components/ui/common';
 import {DistrictMap} from '@/components/map/district-map';
 import {toMapPoints} from '@/components/map/map-points';
 
-export const metadata: Metadata = {title: 'Project directory'};
+export async function generateMetadata(): Promise<Metadata> {
+  return {title: (await getT()).explore.projects.metaTitle};
+}
 export const dynamic = 'force-dynamic';
 
 export default async function ProjectsPage({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const sp = await searchParams;
   const f = parsePublicFilters(sp);
-  const [res, blocks] = await Promise.all([searchPublicProjects(f), f.view === 'map' ? getBlocks() : Promise.resolve([])]);
+  const [res, blocks, t] = await Promise.all([searchPublicProjects(f), f.view === 'map' ? getBlocks() : Promise.resolve([]), getT()]);
+  const c = t.explore.projects;
 
-  const facets: FacetDef[] = [
-    {key: 'sector', label: 'Sector', options: res.facets.sector.map((o) => ({...o, label: SECTOR_META[o.value as keyof typeof SECTOR_META].label}))},
-    {key: 'block', label: 'Block', options: res.facets.block},
-    {key: 'panchayat', label: 'Panchayat', options: res.facets.panchayat},
-    {key: 'dept', label: 'Department', options: res.facets.dept},
-    {key: 'status', label: 'Stage', options: res.facets.status.map((o) => ({...o, label: STATUS_META[o.value as keyof typeof STATUS_META].label}))},
-    {key: 'readiness', label: 'Readiness', options: res.facets.readiness.map((o) => ({...o, label: READINESS_LABEL[o.value] ?? o.value}))},
-    {key: 'org', label: 'Partner organization', options: res.facets.org},
-  ];
+  const facets = facetDefs(t, res.facets, ['sector', 'block', 'panchayat', 'village', 'status', 'funding'], MORE_FACETS.filter((k) => k !== 'funding'));
 
   return (
     <VStack gap={0}>
       <Band padding={6}>
         <PageHeader
-          title="Project directory"
-          description="Approved development projects across Ramgarh’s six blocks. Combine filters to drill down from district to block, panchayat and project. The URL keeps your filters, so you can share or bookmark any view."
-          breadcrumbs={[{label: 'Home', href: '/'}, {label: 'Projects'}]}
-          actions={<Button label="Download this list (CSV)" href={`/api/reports/public?report=portfolio&format=csv&${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (v === undefined || k === 'page' || k === 'view' ? [] : [[k === 'dept' ? 'department' : k, Array.isArray(v) ? v.join(',') : v]]))).toString()}`} />}
+          title={c.title}
+          description={c.description}
+          breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
+          actions={<Button label={c.download} href={`/api/reports/public?report=portfolio&format=csv&${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (v === undefined || k === 'page' || k === 'view' ? [] : [[k === 'dept' ? 'department' : k, Array.isArray(v) ? v.join(',') : v]]))).toString()}`} />}
         />
         <ProjectFilters
           facets={facets}
-          state={{
-            q: f.q,
-            budgetMin: f.budgetMin,
-            budgetMax: f.budgetMax,
-            benMin: f.benMin,
-            benMax: f.benMax,
-            from: f.from,
-            to: f.to,
-            sort: f.sort,
-            view: f.view,
-            selected: {sector: f.sector, block: f.block, panchayat: f.panchayat, dept: f.dept, status: f.status, readiness: f.readiness, org: f.org},
-          }}
-          sorts={PUBLIC_SORTS}
+          state={filterState(f)}
+          sorts={localizedSorts(t)}
           total={res.total}
           totalAll={res.totalAll}
         />
         <HStack gap={4} wrap="wrap">
           <Text type="supporting">
-            Matching projects: estimated cost <Text weight="semibold">{formatINRCompact(res.totals.estimated)}</Text> · target beneficiaries{' '}
+            {c.totalsCost} <Text weight="semibold">{formatINRCompact(res.totals.estimated)}</Text> {c.totalsPeople}{' '}
             <Text weight="semibold">{formatNumber(res.totals.beneficiaries)}</Text>
           </Text>
-          <Link href={`/impact?${new URLSearchParams({...(f.block.length ? {block: f.block.join(',')} : {}), ...(f.sector.length ? {sector: f.sector.join(',')} : {})}).toString()}`}>See analytics for this selection →</Link>
+          <Link href={`/impact?${filtersToParams(f, ['page', 'view', 'sort']).toString()}`}>{c.analytics}</Link>
         </HStack>
 
         {res.total === 0 ? (
           <Card>
-            <EmptyState title="No projects match these filters" description="Remove a filter or widen the cost and beneficiary ranges." actions={<Button label="Clear all filters" href="/projects" />} />
+            <EmptyState title={c.emptyTitle} description={c.emptyText} actions={<Button label={c.clear} href="/projects" />} />
           </Card>
         ) : f.view === 'map' ? (
           <DistrictMap
-            points={toMapPoints(res.allMatching)}
+            points={localizePoints(toMapPoints(withMapMeta(res.allMatching, t)), t)}
             blocks={blocks.map((b) => ({name: b.name, nameHi: b.nameHi, lat: b.lat, lng: b.lng, count: res.allMatching.filter((p) => p.blockName === b.name).length}))}
           />
         ) : f.view === 'list' ? (
@@ -84,13 +69,14 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
             <Table density="balanced" hasHover>
               <TableHeader>
                 <TableRow>
-                  <TableHeaderCell>Project</TableHeaderCell>
-                  <TableHeaderCell>Sector</TableHeaderCell>
-                  <TableHeaderCell>Location</TableHeaderCell>
-                  <TableHeaderCell>Stage</TableHeaderCell>
-                  <TableHeaderCell>Readiness</TableHeaderCell>
-                  <TableHeaderCell>Est. cost</TableHeaderCell>
-                  <TableHeaderCell>Beneficiaries</TableHeaderCell>
+                  <TableHeaderCell>{c.colProject}</TableHeaderCell>
+                  <TableHeaderCell>{c.colSector}</TableHeaderCell>
+                  <TableHeaderCell>{c.colLocation}</TableHeaderCell>
+                  <TableHeaderCell>{c.colStage}</TableHeaderCell>
+                  <TableHeaderCell>{c.colFunding}</TableHeaderCell>
+                  <TableHeaderCell>{c.colWork}</TableHeaderCell>
+                  <TableHeaderCell>{c.colCost}</TableHeaderCell>
+                  <TableHeaderCell>{c.colPeople}</TableHeaderCell>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -108,7 +94,7 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
                       </VStack>
                     </TableCell>
                     <TableCell>
-                      <SectorBadge sector={p.sector} />
+                      <SectorBadge sector={p.sector} t={t} />
                     </TableCell>
                     <TableCell>
                       <VStack gap={0}>
@@ -121,9 +107,26 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
                       </VStack>
                     </TableCell>
                     <TableCell>
-                      <ProjectStatusBadge status={p.status} />
+                      <ProjectStatusBadge status={p.status} label={t.tax.status[p.status]} />
                     </TableCell>
-                    <TableCell>{READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus}</TableCell>
+                    <TableCell>
+                      <VStack gap={0}>
+                        <Text size="sm">{p.funding.map((x) => t.tax.funding[x] ?? FUNDING_STATUS[x].label).join(' · ')}</Text>
+                        <Text type="supporting" size="xsm">
+                          {(t.tax.readiness as Record<string, string>)[p.readinessStatus] ?? READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus}
+                        </Text>
+                      </VStack>
+                    </TableCell>
+                    <TableCell>
+                      <VStack gap={0}>
+                        <Text size="sm" hasTabularNumbers>
+                          {p.progressPct === null ? '—' : `${p.progressPct}%`}
+                        </Text>
+                        <Text type="supporting" size="xsm">
+                          {t.tax.schedule[p.schedule] ?? SCHEDULE_STATUS[p.schedule].label}
+                        </Text>
+                      </VStack>
+                    </TableCell>
                     <TableCell>
                       <Text hasTabularNumbers>{formatINRCompact(p.estimatedBudget)}</Text>
                     </TableCell>
@@ -138,7 +141,7 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
         ) : (
           <Grid columns={{minWidth: 300, repeat: 'fill'}} gap={4}>
             {res.items.map((p) => (
-              <ProjectCard key={p.id} p={p} />
+              <ProjectCard key={p.id} p={p} t={t} />
             ))}
           </Grid>
         )}

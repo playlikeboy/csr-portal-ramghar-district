@@ -90,3 +90,50 @@ nav.astryx-top-nav[aria-label='Main navigation'] {
 }
 .lifecycle h3 { margin: 3px 0 4px; font-size: 1rem; line-height: 1.35; font-weight: 600; color: var(--color-text-primary); }
 .lifecycle p { margin: 0; font-size: 0.875rem; line-height: 1.55; color: var(--color-text-secondary); }
+
+/* ───────────── Home page: photo gallery, money flow, FAQ (home/filters agent) ───────────── */
+
+/* Photo slideshow. Slides stack in one grid cell and cross-fade. */
+.gallery { display: grid; gap: 10px; }
+.gallery-viewport { position: relative; border-radius: var(--radius-container, 12px); overflow: hidden; background: var(--color-background-muted, #e9ecef); touch-action: pan-y; }
+.gallery-track { display: grid; aspect-ratio: 4 / 3; }
+.gallery-slide { grid-area: 1 / 1; margin: 0; position: relative; opacity: 0; visibility: hidden; transition: opacity 600ms ease, visibility 0s linear 600ms; }
+.gallery-slide[data-active='true'] { opacity: 1; visibility: visible; transition: opacity 600ms ease, visibility 0s; }
+.gallery-track[data-reduced='true'] .gallery-slide { transition: none; }
+@media (prefers-reduced-motion: reduce) { .gallery-slide { transition: none !important; } }
+.gallery-slide img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; user-select: none; }
+.gallery-caption {
+  position: absolute; inset: auto 0 0 0; display: grid; gap: 4px; padding: 48px 18px 14px;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.5) 60%, transparent);
+  color: #fff;
+}
+.gallery-place { font-weight: 600; font-size: 1.0625rem; line-height: 1.3; text-wrap: balance; }
+.gallery-message { font-size: 0.9375rem; line-height: 1.45; opacity: 0.95; text-wrap: pretty; }
+.gallery-credit { font-size: 0.75rem; opacity: 0.9; }
+.gallery-credit a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.gallery-credit a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 2px; }
+.gallery-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.gallery-spacer { flex: 1 1 auto; }
+.gallery-dots { display: flex; gap: 2px; align-items: center; }
+.gallery-dot { inline-size: 24px; block-size: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; border-radius: 50%; }
+.gallery-dot::before { content: ''; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--color-border-strong, #8a8f98); transition: transform 150ms ease, background-color 150ms ease; }
+.gallery-dot[aria-current='true']::before { background: var(--color-accent); transform: scale(1.35); }
+.gallery-dot:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+@media (max-width: 520px) {
+  .gallery-track { aspect-ratio: 4 / 3.6; }
+  .gallery-caption { padding: 40px 14px 12px; }
+  .gallery-place { font-size: 1rem; }
+  .gallery-message { font-size: 0.875rem; }
+}
+
+/* "How CSR money is tracked": four steps in order, each with a bar showing share of the commitment. */
+.money-flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; counter-reset: money; }
+.money-flow li { counter-increment: money; display: grid; gap: 6px; align-content: start; padding: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-container, 12px); background: var(--color-background-surface); }
+.money-flow .money-step { font-size: 0.8125rem; font-weight: 600; color: var(--color-text-secondary); }
+.money-flow .money-step::before { content: 'Step ' counter(money) ' · '; }
+html[lang='hi'] .money-flow .money-step::before { content: 'चरण ' counter(money) ' · '; }
+.money-flow .money-amount { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; color: var(--color-text-primary); }
+.money-flow .money-label { font-weight: 600; color: var(--color-text-primary); }
+.money-flow .money-def { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--color-text-secondary); }
+.money-flow .money-bar { block-size: 8px; border-radius: 4px; background: var(--color-background-muted, #e9ecef); overflow: hidden; }
+.money-flow .money-bar > span { display: block; block-size: 100%; background: var(--color-accent); border-radius: 4px; }

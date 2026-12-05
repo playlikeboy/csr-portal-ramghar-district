@@ -8,17 +8,21 @@ import {Link} from '@astryxdesign/core/Link';
 import {Band} from '@/components/public/blocks';
 import {PageHeader} from '@/components/ui/common';
 import {ContactForm} from '@/components/public/contact-form';
+import {getT} from '@/lib/i18n/server';
 
-export const metadata: Metadata = {title: 'Contact the District CSR Cell'};
+export async function generateMetadata(): Promise<Metadata> {
+  return {title: (await getT()).pages.contact.metaTitle};
+}
 
 export default async function ContactPage({searchParams}: {searchParams: Promise<{topic?: string}>}) {
-  const {topic} = await searchParams;
+  const [{topic}, t] = await Promise.all([searchParams, getT()]);
+  const c = t.pages.contact;
   return (
     <Band padding={6}>
       <PageHeader
-        title="Contact the District CSR Cell"
-        description="Questions about a project, a partnership, a data error or accessibility. Messages go to the District CSR Cell, DC Office, Ramgarh."
-        breadcrumbs={[{label: 'Home', href: '/'}, {label: 'Contact'}]}
+        title={c.title}
+        description={c.description}
+        breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
       />
       <Grid columns={{minWidth: 320, repeat: 'fit'}} gap={6} align="start">
         <Card padding={6}>
@@ -27,28 +31,29 @@ export default async function ContactPage({searchParams}: {searchParams: Promise
         <VStack gap={4}>
           <Card padding={5}>
             <VStack gap={2}>
-              <Heading level={2}>Before you write</Heading>
+              <Heading level={2}>{c.beforeTitle}</Heading>
               <Text as="p" color="secondary">
-                Companies ready to explore a project can <Link href="/register">register their organization</Link> and express interest directly — that is the
-                fastest route to a conversation with the district team.
+                {c.registerBefore}
+                <Link href="/register">{c.registerLink}</Link>
+                {c.registerAfter}
               </Text>
               <Text as="p" color="secondary">
-                To correct a figure, mention the project reference (for example RGH-CSR-2026-0001) and the source of the correct value.
+                {c.correction}
               </Text>
             </VStack>
           </Card>
           <Card padding={5} variant="muted">
             <VStack gap={2}>
-              <Heading level={2}>Official channels</Heading>
+              <Heading level={2}>{c.officialTitle}</Heading>
               <Text as="p" color="secondary">
-                Office of the Deputy Commissioner, Ramgarh, Jharkhand. For official correspondence, use the contact details published on the{' '}
+                {c.officialBefore}
                 <Link href="https://ramgarh.nic.in" target="_blank">
-                  district website
+                  {c.officialLink}
                 </Link>
-                .
+                {c.officialAfter}
               </Text>
               <Text type="supporting" size="sm" as="p">
-                This form does not replace grievance redressal or RTI procedures.
+                {c.notGrievance}
               </Text>
             </VStack>
           </Card>

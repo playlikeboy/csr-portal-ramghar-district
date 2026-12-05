@@ -18,6 +18,7 @@ import {Divider} from '@astryxdesign/core/Divider';
 import {Collapsible} from '@astryxdesign/core/Collapsible';
 import {Spinner} from '@astryxdesign/core/Spinner';
 import type {ISODateString} from '@astryxdesign/core/utils';
+import {fmt, useLocale, useT} from '@/lib/i18n/client';
 
 export interface FacetOpt {
   value: string;
@@ -30,6 +31,10 @@ export interface FacetDef {
   key: string;
   label: string;
   options: FacetOpt[];
+  /** Show under "More filters" instead of the main row. */
+  isMore?: boolean;
+  /** Hide options with no matching projects (unless selected). Useful for long lists like villages. */
+  hideEmpty?: boolean;
 }
 
 export interface FilterState {
@@ -69,6 +74,8 @@ export function ProjectFilters({
   const params = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [q, setQ] = useState(state.q ?? '');
+  const L = useT().explore.filters;
+  const locale = useLocale();
 
   const push = (mut: (p: URLSearchParams) => void) => {
     const p = new URLSearchParams(params.toString());
@@ -85,7 +92,7 @@ export function ProjectFilters({
   const setMulti = (k: string, vals: string[]) => push((p) => (vals.length ? p.set(k, vals.join(',')) : p.delete(k)));
 
   const chips: Array<{key: string; label: string; remove: () => void}> = [];
-  if (state.q) chips.push({key: 'q', label: `Search: “${state.q}”`, remove: () => setParam('q', null)});
+  if (state.q) chips.push({key: 'q', label: fmt(L.chipSearch, {q: state.q}), remove: () => setParam('q', null)});
   for (const f of facets) {
     for (const v of state.selected[f.key] ?? []) {
       const opt = f.options.find((o) => o.value === v);
@@ -93,24 +100,54 @@ export function ProjectFilters({
     }
   }
   const rangeChip = (k: string, label: string, val?: number | string) => {
-    if (val !== undefined) chips.push({key: k, label: `${label} ${typeof val === 'number' ? val.toLocaleString('en-IN') : val}`, remove: () => setParam(k, null)});
+    if (val !== undefined) chips.push({key: k, label: `${label} ${typeof val === 'number' ? val.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN') : val}`, remove: () => setParam(k, null)});
   };
-  rangeChip('budgetMin', 'Cost ≥ ₹', state.budgetMin);
-  rangeChip('budgetMax', 'Cost ≤ ₹', state.budgetMax);
-  rangeChip('benMin', 'Beneficiaries ≥', state.benMin);
-  rangeChip('benMax', 'Beneficiaries ≤', state.benMax);
-  rangeChip('from', 'Published from', state.from);
-  rangeChip('to', 'Published to', state.to);
+  rangeChip('budgetMin', L.chipCostMin, state.budgetMin);
+  rangeChip('budgetMax', L.chipCostMax, state.budgetMax);
+  rangeChip('benMin', L.chipPeopleMin, state.benMin);
+  rangeChip('benMax', L.chipPeopleMax, state.benMax);
+  rangeChip('from', L.listedFrom, state.from);
+  rangeChip('to', L.listedUntil, state.to);
+
+  const mainFacets = facets.filter((f) => !f.isMore);
+  const moreFacets = facets.filter((f) => f.isMore);
+  const moreActive =
+    Boolean(state.budgetMin || state.budgetMax || state.benMin || state.benMax || state.from || state.to) || moreFacets.some((f) => (state.selected[f.key] ?? []).length > 0);
+  const moreLabel = moreFacets.length ? L.moreWithFacets : L.moreNoFacets;
+
+  const renderFacet = (f: FacetDef) => {
+    const sel = state.selected[f.key] ?? [];
+    const opts = f.hideEmpty ? f.options.filter((o) => o.count > 0 || sel.includes(o.value)) : f.options;
+    return (
+      <MultiSelector
+        key={f.key}
+        label={f.label}
+        isLabelHidden
+        placeholder={f.label}
+        variant="secondary"
+        size="sm"
+        hasSearch={opts.length > 8}
+        hasClear
+        triggerDisplay="count"
+        formatValue={(items) => (items.length ? `${f.label}: ${items.length === 1 ? items[0].label : fmt(L.nSelected, {n: items.length})}` : f.label)}
+        options={opts.map((o) => ({value: o.value, label: `${o.label}${o.secondary ? ` · ${o.secondary}` : ''} (${o.count})`, disabled: o.count === 0 && !sel.includes(o.value)}))}
+        value={sel}
+        onChange={(vals) => setMulti(f.key, vals)}
+        width={200}
+        isDisabled={opts.length === 0}
+      />
+    );
+  };
 
   return (
     <Card padding={4}>
       <VStack gap={3}>
         <HStack gap={3} wrap="wrap" vAlign="end">
           <TextInput
-            label="Search projects"
+            label={L.searchLabel}
             isLabelHidden
             type="search"
-            placeholder="Search title, village, panchayat, department or reference…"
+            placeholder={L.searchPlaceholder}
             value={q}
             onChange={setQ}
             onEnter={() => setParam('q', q.trim())}
@@ -118,50 +155,43 @@ export function ProjectFilters({
             hasClear
             width={420}
           />
-          <Button label="Search" variant="primary" onClick={() => setParam('q', q.trim())} />
-          <Selector label="Sort by" isLabelHidden options={Object.entries(sorts).map(([value, label]) => ({value, label}))} value={state.sort} onChange={(v) => setParam('sort', v === 'newest' ? null : v)} width={220} />
+          <Button label={L.search} variant="primary" onClick={() => setParam('q', q.trim())} />
+          <Selector label={L.sortBy} isLabelHidden options={Object.entries(sorts).map(([value, label]) => ({value, label}))} value={state.sort} onChange={(v) => setParam('sort', v === 'newest' ? null : v)} width={220} />
           {showView ? (
-            <SegmentedControl label="View" value={state.view} onChange={(v) => setParam('view', v === 'grid' ? null : v)}>
-              <SegmentedControlItem value="grid" label="Cards" />
-              <SegmentedControlItem value="list" label="Table" />
-              <SegmentedControlItem value="map" label="Map" />
+            <SegmentedControl label={L.view} value={state.view} onChange={(v) => setParam('view', v === 'grid' ? null : v)}>
+              <SegmentedControlItem value="grid" label={L.cards} />
+              <SegmentedControlItem value="list" label={L.table} />
+              <SegmentedControlItem value="map" label={L.map} />
             </SegmentedControl>
           ) : null}
-          {isPending ? <Spinner size="sm" label="Updating results" /> : null}
+          {isPending ? <Spinner size="sm" label={L.updating} /> : null}
         </HStack>
 
-        <MobileFold label="Filters">
+        <MobileFold label={L.filters}>
           <VStack gap={3}>
         <HStack gap={2} wrap="wrap">
-          {facets.map((f) => (
-            <MultiSelector
-              key={f.key}
-              label={f.label}
-              isLabelHidden
-              placeholder={f.label}
-              variant="secondary"
-              size="sm"
-              hasSearch={f.options.length > 8}
-              hasClear
-              triggerDisplay="count"
-              formatValue={(items) => (items.length ? `${f.label}: ${items.length === 1 ? items[0].label : `${items.length} selected`}` : f.label)}
-              options={f.options.map((o) => ({value: o.value, label: `${o.label}${o.secondary ? ` · ${o.secondary}` : ''} (${o.count})`, disabled: o.count === 0 && !(state.selected[f.key] ?? []).includes(o.value)}))}
-              value={state.selected[f.key] ?? []}
-              onChange={(vals) => setMulti(f.key, vals)}
-              width={200}
-            />
-          ))}
+          {mainFacets.map(renderFacet)}
         </HStack>
 
-        <Collapsible trigger={<Text weight="semibold" size="sm">More filters: cost, beneficiaries and publication date</Text>} defaultIsOpen={Boolean(state.budgetMin || state.budgetMax || state.benMin || state.benMax || state.from || state.to)}>
-          <HStack gap={3} wrap="wrap" vAlign="end">
-            <NumberInput label="Min cost (₹)" value={state.budgetMin} onChange={(v) => setParam('budgetMin', v)} min={0} step={100000} isIntegerOnly hasClear width={170} size="sm" />
-            <NumberInput label="Max cost (₹)" value={state.budgetMax} onChange={(v) => setParam('budgetMax', v)} min={0} step={100000} isIntegerOnly hasClear width={170} size="sm" />
-            <NumberInput label="Min beneficiaries" value={state.benMin} onChange={(v) => setParam('benMin', v)} min={0} step={100} isIntegerOnly hasClear width={170} size="sm" />
-            <NumberInput label="Max beneficiaries" value={state.benMax} onChange={(v) => setParam('benMax', v)} min={0} step={100} isIntegerOnly hasClear width={170} size="sm" />
-            <DateInput label="Published from" value={state.from as ISODateString | undefined} onChange={(v) => setParam('from', v)} hasClear width={190} format="date" />
-            <DateInput label="Published to" value={state.to as ISODateString | undefined} onChange={(v) => setParam('to', v)} hasClear width={190} format="date" />
-          </HStack>
+        <Collapsible trigger={<Text weight="semibold" size="sm">{moreLabel}</Text>} defaultIsOpen={moreActive}>
+          <VStack gap={3}>
+            {moreFacets.length ? (
+              <HStack gap={2} wrap="wrap">
+                {moreFacets.map(renderFacet)}
+              </HStack>
+            ) : null}
+            <Text type="supporting" size="xsm">
+              {L.exact}
+            </Text>
+            <HStack gap={3} wrap="wrap" vAlign="end">
+              <NumberInput label={L.minCost} value={state.budgetMin} onChange={(v) => setParam('budgetMin', v)} min={0} step={100000} isIntegerOnly hasClear width={170} size="sm" />
+              <NumberInput label={L.maxCost} value={state.budgetMax} onChange={(v) => setParam('budgetMax', v)} min={0} step={100000} isIntegerOnly hasClear width={170} size="sm" />
+              <NumberInput label={L.minPeople} value={state.benMin} onChange={(v) => setParam('benMin', v)} min={0} step={100} isIntegerOnly hasClear width={170} size="sm" />
+              <NumberInput label={L.maxPeople} value={state.benMax} onChange={(v) => setParam('benMax', v)} min={0} step={100} isIntegerOnly hasClear width={170} size="sm" />
+              <DateInput label={L.listedFrom} value={state.from as ISODateString | undefined} onChange={(v) => setParam('from', v)} hasClear width={190} format="date" />
+              <DateInput label={L.listedUntil} value={state.to as ISODateString | undefined} onChange={(v) => setParam('to', v)} hasClear width={190} format="date" />
+            </HStack>
+          </VStack>
         </Collapsible>
 
           </VStack>
@@ -170,12 +200,12 @@ export function ProjectFilters({
         <Divider />
         <HStack gap={2} wrap="wrap" vAlign="center">
           <Text weight="semibold" hasTabularNumbers>
-            {total} of {totalAll} projects
+            {fmt(L.count, {total, all: totalAll})}
           </Text>
           {chips.map((c) => (
             <Token key={c.key} label={c.label} size="sm" color="teal" onRemove={c.remove} />
           ))}
-          {chips.length > 0 ? <Button label="Clear all filters" variant="ghost" size="sm" onClick={() => startTransition(() => router.push(pathname, {scroll: false}))} /> : null}
+          {chips.length > 0 ? <Button label={L.clearAll} variant="ghost" size="sm" onClick={() => startTransition(() => router.push(pathname, {scroll: false}))} /> : null}
         </HStack>
       </VStack>
     </Card>

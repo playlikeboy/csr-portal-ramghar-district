@@ -1,80 +1,116 @@
 1
-00:00:00,248 --> 00:00:02,893
-Every year companies want to invest in
+00:00:00,248 --> 00:00:03,013
+Companies want to spend CSR money in
 
 2
-00:00:02,843 --> 00:00:06,533
-Ramgarh And every year good projects wait
+00:00:02,964 --> 00:00:06,041
+Ramgarh And good projects wait for a
 
 3
-00:00:06,484 --> 00:00:09,672
-for a partner The need is real
+00:00:05,991 --> 00:00:09,313
+partner Today the money is hard to
 
 4
-00:00:10,448 --> 00:00:13,647
-The funds exist What is missing is
+00:00:09,287 --> 00:00:12,736
+track Nobody sees in one place what
 
 5
-00:00:13,597 --> 00:00:17,519
-one place where they meet Introducing Ramgarh
+00:00:12,686 --> 00:00:16,992
+was promised spent and done Introducing Ramgarh
 
 6
-00:00:17,469 --> 00:00:23,550
-CSR Connect One district One platform Measurable
+00:00:16,942 --> 00:00:22,675
+CSR Connect One district One platform Full
 
 7
-00:00:23,561 --> 00:00:29,065
-impact Departments propose projects The district reviews
+00:00:22,625 --> 00:00:28,213
+transparency Departments add projects The district checks
 
 8
-00:00:29,233 --> 00:00:33,708
-approves and publishes them Companies discover projects
+00:00:28,283 --> 00:00:32,628
+approves and publishes them Companies find projects
 
 9
-00:00:33,658 --> 00:00:36,833
-by sector block and budget and express
+00:00:32,625 --> 00:00:36,498
+with deep filters block village sector budget
 
 10
-00:00:36,844 --> 00:00:41,292
-interest in one click Implementing agencies report
+00:00:36,605 --> 00:00:40,654
+financial year and funding status A district
 
 11
-00:00:41,243 --> 00:00:45,765
-progress spending and impact with evidence The
+00:00:40,652 --> 00:00:43,442
+map shows where every project is block
 
 12
-00:00:45,728 --> 00:00:48,265
-district sees it all on one command
+00:00:43,393 --> 00:00:47,364
+by block It monitors CSR money at
 
 13
-00:00:48,216 --> 00:00:52,037
-centre Every number opens the records behind
+00:00:47,375 --> 00:00:51,822
+every step Committed released spent and verified
 
 14
-00:00:51,987 --> 00:00:57,939
-it Nine roles Sixteen project stages Every
+00:00:52,012 --> 00:00:55,414
+open for the public to see Agencies
 
 15
-00:00:57,960 --> 00:01:01,631
-action written to an audit trail Reports
+00:00:55,412 --> 00:00:59,246
+report progress and spending with proof Delays
 
 16
-00:01:01,652 --> 00:01:05,344
-export to PDF Excel and CSV ready
+00:00:59,232 --> 00:01:03,156
+show up early Officers get one dashboard
 
 17
-00:01:05,319 --> 00:01:08,578
-for the next review meeting This is
+00:01:03,334 --> 00:01:06,918
+deep analytics and reports in PDF Excel
 
 18
-00:01:08,552 --> 00:01:11,944
-a working proposal live today on demonstration
+00:01:06,929 --> 00:01:10,752
+and CSV It speaks English and Hindi
 
 19
-00:01:11,894 --> 00:01:17,222
-data Ramgarh CSR Connect Building a better Ramgarh
+00:01:11,577 --> 00:01:15,462
+It works on phones Nine roles sixteen
 
 20
-00:01:17,353 --> 00:01:17,883
+00:01:15,412 --> 00:01:19,353
+stages and every action is logged The
+
+21
+00:01:19,315 --> 00:01:21,396
+district can host it on its own
+
+22
+00:01:21,346 --> 00:01:24,784
+server or in the cloud Data stays
+
+23
+00:01:24,734 --> 00:01:28,019
+with the district Live in six to
+
+24
+00:01:28,029 --> 00:01:31,178
+eight weeks A pilot can start with
+
+25
+00:01:31,200 --> 00:01:34,558
+two or three departments This is a
+
+26
+00:01:34,508 --> 00:01:38,224
+working proposal live today on demonstration data
+
+27
+00:01:38,989 --> 00:01:41,191
+It is not an official district system
+
+28
+00:01:41,141 --> 00:01:46,417
+yet Ramgarh CSR Connect Building a better Ramgarh
+
+29
+00:01:46,548 --> 00:01:47,078
 together
 

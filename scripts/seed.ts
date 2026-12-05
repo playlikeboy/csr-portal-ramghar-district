@@ -8,25 +8,18 @@
  * Demo accounts share SEED_DEMO_PASSWORD (default below). Never run this against a production database.
  */
 import 'dotenv/config';
-import {Pool, neonConfig} from '@neondatabase/serverless';
-import {drizzle} from 'drizzle-orm/neon-serverless';
 import {sql} from 'drizzle-orm';
-import ws from 'ws';
 import * as s from '../src/server/db/schema';
+import {connect} from './db-client';
 import {hashPassword} from '../src/server/password';
 import {ROLE_PERMISSIONS, PERMISSIONS, ROLE_LABELS} from '../src/server/rbac';
 
-neonConfig.webSocketConstructor = ws;
-
-const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
-if (!url) throw new Error('DATABASE_URL is not set');
 if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
   throw new Error('Refusing to seed demo data with NODE_ENV=production. Set ALLOW_DEMO_SEED=true for a demo environment.');
 }
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? 'Ramgarh@Demo2026';
 
-const pool = new Pool({connectionString: url});
-const db = drizzle(pool, {schema: s});
+const {db, close} = connect();
 const uuid = () => crypto.randomUUID();
 const d = (offsetDays: number) => {
   const x = new Date();
@@ -358,4 +351,4 @@ main()
     console.error(e);
     process.exitCode = 1;
   })
-  .finally(() => pool.end());
+  .finally(() => close());

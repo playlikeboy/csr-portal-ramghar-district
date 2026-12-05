@@ -2,6 +2,8 @@
 
 The application runs as one Cloudflare Worker built with `@opennextjs/cloudflare`. Data lives in Neon Postgres. Documents live in a private R2 bucket.
 
+> **Hosting on the district's own server instead?** The same code runs on any Linux VM with plain PostgreSQL and local disk storage. Follow [SELF-HOSTING.md](SELF-HOSTING.md); nothing in this Cloudflare guide is needed for that.
+
 > Deploy to a production domain only after the competent government authority approves the hosting environment, the security review is complete, and the sign-offs in `HANDOVER-CHECKLIST.md` are recorded.
 
 ## 1. Prerequisites
@@ -23,6 +25,8 @@ The application runs as one Cloudflare Worker built with `@opennextjs/cloudflare
 | `SEED_DEMO_PASSWORD` | var | Demo only | Password shown on demo sign-in cards. Do not set in production. |
 | `EMAIL_API_KEY`, `EMAIL_FROM` | Worker secret | No | Resend-compatible API. Without them notifications are in-app only and marked `NOT_CONFIGURED`. |
 | `DATABASE_URL_UNPOOLED` | local `.env` / CI only | For migrations | Neon **direct** connection string (no `-pooler`). Never needed by the Worker. |
+| `DATABASE_DRIVER` | var | No | Leave unset on Cloudflare: Neon hosts (`*.neon.tech`) select the Neon serverless driver automatically. `pg` is for self-hosting. |
+| `STORAGE_DRIVER` | var | No | Leave unset (`r2`). `local` is for self-hosting. |
 
 Set secrets:
 

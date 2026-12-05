@@ -11,16 +11,12 @@ import {Band} from '@/components/public/blocks';
 import {PageHeader} from '@/components/ui/common';
 import {getPublicStats} from '@/server/services/public';
 import {DEMO_LABEL} from '@/lib/format';
+import {getT} from '@/lib/i18n/server';
 
-export const metadata: Metadata = {title: 'Reports & open data'};
+export async function generateMetadata(): Promise<Metadata> {
+  return {title: (await getT()).pages.reports.metaTitle};
+}
 export const dynamic = 'force-dynamic';
-
-const REPORTS = [
-  {key: 'portfolio', title: 'Public project portfolio', description: 'Every published project with sector, block, stage, readiness, estimated cost and target beneficiaries.'},
-  {key: 'block', title: 'Block-wise summary', description: 'Projects, estimated cost and beneficiaries for each of Ramgarh’s six blocks.'},
-  {key: 'sector', title: 'Sector-wise summary', description: 'Projects and cost by Schedule VII–aligned focus sector.'},
-  {key: 'annual', title: 'Annual summary', description: 'Year-on-year publication, partnership and completion counts.'},
-] as const;
 
 const FORMATS = [
   {key: 'pdf', label: 'PDF'},
@@ -29,17 +25,18 @@ const FORMATS = [
 ] as const;
 
 export default async function ReportsPage() {
-  const stats = await getPublicStats();
+  const [stats, t] = await Promise.all([getPublicStats(), getT()]);
+  const c = t.pages.reports;
   return (
     <Band padding={6}>
       <PageHeader
-        title="Reports & open data"
-        description="Download public summaries as PDF for reading, or Excel and CSV for your own analysis. Files are generated live from the public directory."
-        breadcrumbs={[{label: 'Home', href: '/'}, {label: 'Reports'}]}
+        title={c.title}
+        description={c.description}
+        breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
       />
-      {stats.anyDemo ? <Banner status="warning" title={DEMO_LABEL} description="Downloads currently contain illustrative demonstration data and carry that label on every page." /> : null}
+      {stats.anyDemo ? <Banner status="warning" title={DEMO_LABEL} description={c.demoBanner} /> : null}
       <Grid columns={{minWidth: 300, repeat: 'fill'}} gap={4}>
-        {REPORTS.map((r) => (
+        {c.list.map((r) => (
           <Card key={r.key} padding={5}>
             <VStack gap={3}>
               <Heading level={2}>{r.title}</Heading>
@@ -57,14 +54,14 @@ export default async function ReportsPage() {
       </Grid>
       <Card padding={5} variant="muted">
         <VStack gap={2}>
-          <Heading level={2}>What is included — and what is not</Heading>
+          <Heading level={2}>{c.includedTitle}</Heading>
           <List>
-            <ListItem label="Included" description="Projects approved and published to the public directory, at every later stage, with public-safe fields only." />
-            <ListItem label="Not included" description="Draft or rejected proposals, internal review notes, exact locations of sensitive sites and restricted documents." />
-            <ListItem label="Filtered downloads" description="On the project directory, “Download this list” exports exactly the projects matching your current filters." />
+            <ListItem label={c.included} description={c.includedText} />
+            <ListItem label={c.notIncluded} description={c.notIncludedText} />
+            <ListItem label={c.filtered} description={c.filteredText} />
           </List>
           <Text type="supporting" size="sm" as="p">
-            For national CSR spending data filed by companies, use the National CSR Portal of the Ministry of Corporate Affairs (csr.gov.in).
+            {c.nationalNote}
           </Text>
         </VStack>
       </Card>

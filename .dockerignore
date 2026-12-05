@@ -1,0 +1,19 @@
+# Keep secrets, build output and local data out of the Docker build context.
+.git
+node_modules
+.next
+.open-next
+.wrangler
+.env
+.env.*
+!.env.example
+.dev.vars
+data
+playwright-report
+test-results
+blob-report
+coverage
+*.tsbuildinfo
+npm-debug.log*
+Dockerfile
+docker-compose.yml

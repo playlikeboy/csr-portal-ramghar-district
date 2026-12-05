@@ -38,6 +38,8 @@ Nine roles with a server-enforced permission matrix: `PUBLIC`, `CORPORATE_USER`,
 
 Next.js 16 (App Router, React 19, TypeScript strict) · **Astryx design system** with a custom Ramgarh theme · **Cloudflare Workers** via OpenNext · **Neon Postgres** with Drizzle ORM · **Better Auth** · Cloudflare R2 for private documents · Recharts and Leaflet · pdf-lib and SheetJS for exports · Vitest and Playwright.
 
+The same code also runs on the district's own server (NIC / State Data Centre / any Linux VM) with plain PostgreSQL 16 and local disk storage, using Docker Compose or Node.js 22 directly. See [Self-hosting](docs/handover/SELF-HOSTING.md).
+
 ## Quick start
 
 ```bash
@@ -48,7 +50,7 @@ npm run db:reset            # demo databases only: wipes data and loads illustra
 npm run dev                 # http://localhost:3000
 ```
 
-Details: [Local development](docs/handover/LOCAL-DEVELOPMENT.md). Deploy: [Deployment](docs/handover/DEPLOYMENT.md).
+Details: [Local development](docs/handover/LOCAL-DEVELOPMENT.md). Deploy: [Deployment](docs/handover/DEPLOYMENT.md) (Cloudflare) or [Self-hosting](docs/handover/SELF-HOSTING.md) (own server).
 
 ### Demo accounts (demo database only)
 
@@ -83,6 +85,7 @@ E2E_BASE_URL=http://localhost:3000 npm run test:e2e        # Playwright journeys
 |---|---|
 | [Architecture](docs/handover/ARCHITECTURE.md) | Stack, module map, request flow on Workers, data model, security model, RBAC matrix, lifecycle diagram |
 | [Deployment](docs/handover/DEPLOYMENT.md) | Cloudflare Workers, secrets, R2, Neon branches, migrations, rollback, backups, monitoring |
+| [Self-hosting](docs/handover/SELF-HOSTING.md) | Run on the district's own Linux server: Docker Compose or Node.js + PostgreSQL 16, HTTPS, backups, updates |
 | [Local development](docs/handover/LOCAL-DEVELOPMENT.md) | Setup, scripts, tests, conventions, troubleshooting |
 | [Operations runbook](docs/handover/OPERATIONS-RUNBOOK.md) | Onboarding, deactivation, data correction, incidents, restore tests, releases |
 | [Security](docs/handover/SECURITY.md) | Controls in place, personal data, known gaps |

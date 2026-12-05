@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Ramgarh CSR Connect — Concept Note for the Deputy Commissioner</title>
+<style>
+  @font-face { font-family: 'Noto Sans'; font-weight: 100 900; src: url(fonts/noto-sans-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF; }
+  @font-face { font-family: 'Noto Sans'; font-weight: 100 900; src: url(fonts/noto-sans-devanagari.woff2) format('woff2'); unicode-range: U+0900-097F, U+20B9; }
+  @font-face { font-family: 'Jakarta'; font-weight: 200 800; src: url(fonts/plus-jakarta-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+  @font-face { font-family: 'Jakarta'; font-weight: 200 800; src: url(fonts/noto-sans-devanagari.woff2) format('woff2'); unicode-range: U+20B9; }
+  @page { size: A4; margin: 0; }
+  :root {
+    --accent: #0e5e4f; --accent-soft: #e5f2ee; --accent-ink: #0a4439;
+    --amber: #b7791f; --amber-soft: #fbf1df; --ink: #1c2321; --muted: #56605c; --line: #d9e2de;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { font-family: 'Noto Sans', 'DejaVu Sans', sans-serif; color: var(--ink); font-size: 8.3pt; line-height: 1.34; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; padding: 9mm 12mm 7mm; position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; }
+  .page:last-child { page-break-after: auto; }
+  h1, h2, h3 { font-family: 'Jakarta', 'Noto Sans', sans-serif; color: var(--accent-ink); }
+  h2 { font-size: 10.6pt; font-weight: 800; margin: 0 0 1.4mm; display: flex; align-items: center; gap: 2mm; }
+  h2 .n { display: inline-flex; width: 5mm; height: 5mm; border-radius: 50%; background: var(--accent); color: #fff; font-size: 7.4pt; align-items: center; justify-content: center; flex: none; }
+  p { margin: 0 0 1.4mm; }
+  ul { margin: 0 0 1mm 4mm; }
+  li { margin: 0 0 0.5mm; }
+  b, strong { font-weight: 700; }
+  .hero { background: var(--accent); color: #fff; border-radius: 4mm; padding: 4.5mm 6mm 4.5mm; display: flex; gap: 6mm; align-items: center; }
+  .hero h1 { color: #fff; font-size: 18pt; line-height: 1.1; font-weight: 800; letter-spacing: -0.2pt; }
+  .hero .kicker { font-size: 7.6pt; text-transform: uppercase; letter-spacing: 1.2pt; opacity: 0.85; margin-bottom: 1.5mm; font-weight: 600; }
+  .hero .tag { font-size: 10.5pt; margin-top: 2mm; opacity: 0.95; }
+  .hero .meta { font-size: 7.8pt; margin-top: 2.5mm; opacity: 0.9; }
+  .hero .meta b { font-weight: 700; }
+  .hero svg { flex: none; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5mm; }
+  .sec { margin-top: 2.6mm; }
+  .box { background: var(--accent-soft); border-radius: 3mm; padding: 3mm 3.5mm; }
+  .box.amber { background: var(--amber-soft); }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; vertical-align: top; padding: 0.8mm 1.4mm; border-bottom: 0.25mm solid var(--line); }
+  th { font-family: 'Jakarta', sans-serif; font-weight: 700; color: var(--accent-ink); font-size: 8pt; }
+  td:first-child { font-weight: 700; white-space: nowrap; color: var(--accent-ink); }
+  .feat td:first-child { width: 34mm; white-space: normal; }
+  .money { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; margin: 1.8mm 0 1.8mm; }
+  .money div { background: #fff; border-radius: 2mm; padding: 1.6mm 2mm; text-align: center; font-weight: 700; color: var(--accent-ink); font-size: 8.2pt; border: 0.25mm solid var(--line); }
+  .money small { display: block; font-weight: 400; color: var(--muted); font-size: 6.8pt; }
+  .cost { border: 0.5mm solid var(--accent); border-radius: 3mm; padding: 3mm 3.8mm; }
+  .cost .row { display: flex; justify-content: space-between; gap: 4mm; padding: 1.3mm 0; border-bottom: 0.25mm solid var(--line); }
+  .cost .row:last-of-type { border-bottom: none; }
+  .cost .amt { font-family: 'Jakarta', sans-serif; font-weight: 800; color: var(--accent); white-space: nowrap; font-size: 9.6pt; text-align: right; }
+  .cost .what { flex: 1; }
+  .cost .what b { display: block; }
+  .cost .what span { color: var(--muted); font-size: 7.8pt; }
+  .timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; }
+  .timeline div { background: var(--accent-soft); border-radius: 2.5mm; padding: 2mm 2.4mm; }
+  .timeline b { display: block; font-family: 'Jakarta', sans-serif; color: var(--accent); font-size: 8.6pt; }
+  .ask { background: var(--accent); color: #fff; border-radius: 3.5mm; padding: 3.5mm 4.5mm; }
+  .ask h2 { color: #fff; }
+  .ask h2 .n { background: #fff; color: var(--accent); }
+  .ask ol { margin: 0 0 0 5mm; display: grid; grid-template-columns: 1fr 1fr; gap: 0.8mm 6mm; }
+  .note { font-size: 6.8pt; color: var(--muted); margin-top: auto; padding-top: 2mm; border-top: 0.25mm solid var(--line); display: flex; justify-content: space-between; gap: 4mm; }
+  .muted { color: var(--muted); }
+  .pill { display: inline-block; background: var(--amber-soft); color: #7a4f12; border-radius: 10mm; padding: 0.4mm 2.4mm; font-size: 7pt; font-weight: 600; }
+  .steps { counter-reset: s; list-style: none; margin: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 5.5mm; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0.3mm; width: 4mm; height: 4mm; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font-size: 6.8pt; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .flow { display: flex; align-items: stretch; gap: 1.2mm; margin-top: 1.6mm; }
+  .flow div { flex: 1; background: var(--accent-soft); border-radius: 2.5mm; padding: 2mm 1.8mm; text-align: center; font-size: 7.6pt; line-height: 1.25; }
+  .flow div b { display: block; color: var(--accent-ink); font-family: 'Jakarta', sans-serif; font-size: 8pt; }
+  .flow i { align-self: center; color: var(--accent); font-style: normal; font-weight: 800; }
+  .note span:last-child { white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<!-- ───────────── PAGE 1 ───────────── -->
+<section class="page">
+  <div class="hero">
+    <svg width="58" height="58" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffffff" fill-opacity="0.14"/><path d="M5 21 L12 12 L16 17 L20 11 L27 21 Z" fill="#fff" opacity="0.95"/><path d="M5 24.5 C10 22.5, 14 26.5, 19 24.5 S 25 23, 27 24" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.8"/><circle cx="20" cy="8" r="2.4" fill="#f0b44c"/></svg>
+    <div>
+      <div class="kicker">Concept note · for discussion with the Deputy Commissioner, Ramgarh</div>
+      <h1>Ramgarh CSR Connect</h1>
+      <div class="tag">One place to plan, fund, track and show every CSR project in Ramgarh district.</div>
+      <div class="meta">Prepared by <b>Shaswat Raj</b>, developer &nbsp;·&nbsp; Live demo: <b>ramgarh-csr-connect.campusloop.workers.dev</b></div>
+    </div>
+  </div>
+
+  <div class="grid2 sec">
+    <div>
+      <h2><span class="n">1</span>What is CSR?</h2>
+      <p>CSR means <b>Corporate Social Responsibility</b>. Under <b>Section 135 of the Companies Act, 2013</b>, larger companies must spend at least <b>2% of their average net profit</b> (last three years) on social work. Allowed work is listed in <b>Schedule VII</b> — for example education, health, drinking water, sanitation, livelihoods and environment. Company CSR data is published on the <b>MCA National CSR Portal</b>.</p>
+
+      <h2 style="margin-top:3mm"><span class="n">2</span>The problem</h2>
+      <ul>
+        <li><b>District projects lack funds.</b> Real needs in schools, health centres and water schemes wait for a funder.</li>
+        <li><b>CSR money is scattered.</b> Each company picks projects its own way. The district often learns late.</li>
+        <li><b>Hard to track.</b> Progress and spending sit in letters, Excel sheets and WhatsApp messages.</li>
+        <li><b>No single public record.</b> Citizens cannot see what CSR work happens in their block.</li>
+      </ul>
+    </div>
+    <div>
+      <h2><span class="n">3</span>The solution</h2>
+      <p><b>Ramgarh CSR Connect</b> is one web portal for the district. It brings departments, companies, NGOs and the district office onto one system.</p>
+      <ul class="steps">
+        <li>Departments put <b>verified needs</b> in one <b>project bank</b>.</li>
+        <li>Companies <b>find projects</b> that match their CSR goals and express interest.</li>
+        <li>The district <b>reviews, approves and publishes</b> — every decision is recorded.</li>
+        <li>NGOs <b>report progress, money and results</b> with photos and documents.</li>
+        <li>The district and the public <b>see everything in one place</b>.</li>
+      </ul>
+      <p class="muted" style="margin-top:1.4mm">A working version is live today on demo data.</p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="n">4</span>What the portal does</h2>
+    <div class="grid2" style="gap:5mm">
+      <table class="feat">
+        <tr><td>Project bank</td><td>All district needs in one list — cost, place, people helped, documents.</td></tr>
+        <tr><td>Matching with companies</td><td>Filter by sector, block and budget; save projects; express interest.</td></tr>
+        <tr><td>Approval workflow</td><td>16 clear stages, from Draft to Closed. Each step records who, when and why.</td></tr>
+        <tr><td>Monitoring</td><td>Milestones, money and impact numbers for every project.</td></tr>
+        <tr><td>Filters and analytics</td><td>Drill from district to block, panchayat and project. Click any number to see the records.</td></tr>
+      </table>
+      <table class="feat">
+        <tr><td>District map</td><td>Projects across the six blocks. Sensitive sites shown at block level only.</td></tr>
+        <tr><td>Reports</td><td>Ready reports in PDF, Excel and CSV for review meetings.</td></tr>
+        <tr><td>9 roles</td><td>Each person sees only what their role allows.</td></tr>
+        <tr><td>Audit log</td><td>Every action saved with name, time and before/after values.</td></tr>
+        <tr><td>Hindi + English</td><td>Hindi / English switch built in; full translation checked in the build.</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="box sec">
+    <h2><span class="n">5</span>It monitors CSR spending and makes CSR data transparent</h2>
+    <p>For every project the portal keeps the money figures <b>separate</b>, so nothing is mixed up or counted twice:</p>
+    <div class="money">
+      <div>Committed<small>promised by the company</small></div>
+      <div>Released<small>paid out by the company</small></div>
+      <div>Spent<small>reported by the agency</small></div>
+      <div>Verified<small>checked by the district</small></div>
+    </div>
+    <ul>
+      <li><b>Public transparency:</b> anyone can see published projects, where they are, their stage, and the money committed, released, spent and verified — and download the data.</li>
+      <li><b>Early warning:</b> late milestones and delayed projects are flagged on the district dashboard.</li>
+      <li><b>No money handling:</b> no funds pass through the portal. It records and shows what was agreed and reported.</li>
+    </ul>
+  </div>
+
+  <div class="sec">
+    <h2><span class="n">6</span>Easy to host — the district keeps the data</h2>
+    <p>Runs on the <b>district's own server</b> — NIC, the state data centre, or any Linux server with Docker and PostgreSQL — <b>or on cloud</b> for a quick start, with daily backups. In both cases the district owns all data and code.</p>
+  </div>
+
+  <div class="sec">
+    <h2>How one project moves through the portal</h2>
+    <div class="flow">
+      <div><b>Need</b>Department submits</div><i>›</i>
+      <div><b>Verify</b>Department checks</div><i>›</i>
+      <div><b>Approve</b>Authority decides</div><i>›</i>
+      <div><b>Publish</b>Public listing</div><i>›</i>
+      <div><b>Fund</b>Company signs up</div><i>›</i>
+      <div><b>Deliver</b>Agency reports</div><i>›</i>
+      <div><b>Verify &amp; show</b>Public sees it</div>
+    </div>
+  </div>
+
+  <div class="note">
+    <span><b>Illustrative demo — not an official district system.</b> All projects, companies, amounts and people in the demo are sample data. No endorsement by the district or any government body is claimed.</span>
+    <span>Page 1 of 2</span>
+  </div>
+</section>
+
+<!-- ───────────── PAGE 2 ───────────── -->
+<section class="page">
+  <div class="grid2">
+    <div>
+      <h2><span class="n">7</span>Why do this</h2>
+      <ul>
+        <li><b>Transparency</b> — one public record of CSR work in Ramgarh.</li>
+        <li><b>Faster funding</b> — ready, verified projects are easy to pick.</li>
+        <li><b>Less paperwork</b> — forms, approvals and reports online.</li>
+        <li><b>Accountability</b> — every step and every reported rupee on record.</li>
+        <li><b>Citizen trust</b> — people see what is done in their area.</li>
+      </ul>
+
+      <h2 style="margin-top:3.5mm"><span class="n">8</span>How we will do it</h2>
+      <ul class="steps">
+        <li>Meet the CSR nodal officer and 2–3 pilot departments. Learn the current process.</li>
+        <li>Collect the real project list and current CSR partners.</li>
+        <li>Set the portal to the district's own steps, forms and names.</li>
+        <li>Add Hindi screens and district branding (only with permission).</li>
+        <li>Set it up on the district server or cloud. Run security tests.</li>
+        <li>Train officers, departments, companies and NGOs.</li>
+        <li>Launch the pilot, fix issues, then open it to all departments.</li>
+      </ul>
+    </div>
+    <div>
+      <h2><span class="n">9</span>Who does what</h2>
+      <table>
+        <tr><td>Deputy Commissioner</td><td>Sponsor. Gives direction, approves the pilot.</td></tr>
+        <tr><td>CSR nodal officer</td><td>Owns the portal. Reviews and publishes projects.</td></tr>
+        <tr><td>Departments</td><td>Submit and verify project needs.</td></tr>
+        <tr><td>Companies</td><td>Find and fund projects under their CSR rules.</td></tr>
+        <tr><td>NGOs / agencies</td><td>Do the work; report progress, money, results.</td></tr>
+        <tr><td>Competent authority</td><td>Approves listing with a formal order number.</td></tr>
+        <tr><td>Auditor</td><td>Checks records and the audit log (read-only).</td></tr>
+        <tr><td>Shaswat Raj</td><td>Builds, sets up, trains and maintains.</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="box sec">
+    <h2><span class="n">10</span>Shaswat Raj's role</h2>
+    <div class="grid2" style="gap:5mm">
+      <ul>
+        <li><b>Understand</b> the district's process with the nodal officer and departments.</li>
+        <li><b>Customise</b> forms, approval steps, reports and Hindi screens.</li>
+        <li><b>Load real data</b> — the current project list and partners.</li>
+        <li><b>Set up</b> on the district server or cloud, with backups and security checks.</li>
+      </ul>
+      <ul>
+        <li><b>Train</b> officers, departments, companies and NGOs; write simple manuals.</li>
+        <li><b>Support and maintain</b> after launch — fixes, updates, small changes.</li>
+        <li><b>Hand over</b> all code, data and documents to the district.</li>
+        <li>One clear point of contact for the whole project.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="n">11</span>Timeline — go-live in 6 to 8 weeks</h2>
+    <div class="timeline">
+      <div><b>Week 1–2</b>Requirements and real data collection</div>
+      <div><b>Week 3–4</b>Customisation, Hindi and district branding</div>
+      <div><b>Week 5–6</b>Testing with departments and training</div>
+      <div><b>Week 7–8</b>Launch and handover</div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="n">12</span>Cost <span class="pill">Proposal for discussion</span></h2>
+    <div class="cost">
+      <div class="row"><div class="what"><b>One-time build and launch</b><span>Customisation to the district's process, loading real project data, Hindi, setup on district server or cloud, security testing, training for officers and departments, user manuals, 3 months free support after launch.</span></div><div class="amt">₹3,50,000</div></div>
+      <div class="row"><div class="what"><b>Yearly maintenance</b><span>Bug fixes, security updates, backup checks, small changes (up to 8 hours a month), help desk for officers.</span></div><div class="amt">₹1,80,000 per year<br/><span style="font-weight:600;font-size:8pt">(₹15,000 per month)</span></div></div>
+      <div class="row"><div class="what"><b>Hosting at actual cost</b><span>₹0 if on the district/NIC server; about ₹1,500–₹4,000 per month on cloud.</span></div><div class="amt">₹0 – ₹4,000 / month</div></div>
+      <div class="row"><div class="what"><b>New features outside scope</b><span>Quoted in advance.</span></div><div class="amt">₹6,000 per working day</div></div>
+      <div class="row"><div class="what"><b>Suggested payment</b><span>40% on work order, 40% at go-live, 20% after 30 days of stable use.</span></div><div class="amt">40 / 40 / 20</div></div>
+    </div>
+  </div>
+
+  <div class="ask sec">
+    <h2><span class="n">13</span>What we ask today</h2>
+    <ol>
+      <li><b>Approval for a pilot</b> with 2–3 departments.</li>
+      <li><b>Nominate a CSR nodal officer</b> to work with us.</li>
+      <li><b>Share the current project list</b> and CSR partners.</li>
+      <li><b>Advise on hosting</b> — district/NIC server or cloud.</li>
+    </ol>
+  </div>
+
+  <p class="muted sec" style="font-size:7.4pt"><b>Sources:</b> Companies Act, 2013 — Section 135 and Schedule VII (Ministry of Corporate Affairs, mca.gov.in); MCA National CSR Portal (csr.gov.in).</p>
+
+  <div class="note">
+    <span><b>Illustrative demo — not an official district system.</b> Demo data is not real. Cost figures are a proposal for discussion, not a contract.</span>
+    <span>Page 2 of 2</span>
+  </div>
+</section>
+</body>
+</html>

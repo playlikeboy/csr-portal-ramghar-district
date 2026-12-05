@@ -4,8 +4,11 @@ import {getActor} from '@/server/authz';
 import {homeForRole} from '@/server/rbac';
 import {AuthFrame} from '@/components/public/auth-frame';
 import {RegisterForm} from './register-form';
+import {getT} from '@/lib/i18n/server';
 
-export const metadata: Metadata = {title: 'Register your organization'};
+export async function generateMetadata(): Promise<Metadata> {
+  return {title: (await getT()).auth.register.metaTitle};
+}
 
 export default async function RegisterPage({searchParams}: {searchParams: Promise<{kind?: string}>}) {
   const actor = await getActor();

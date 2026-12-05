@@ -6,6 +6,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Band} from './blocks';
 import {PageHeader} from '@/components/ui/common';
+import {fmt, getT} from '@/lib/i18n/server';
 
 export interface ProseSection {
   heading: string;
@@ -14,10 +15,11 @@ export interface ProseSection {
 }
 
 /** Simple long-form page (policies, about) built from sections, readable at 70ch. */
-export function ProsePage({title, description, crumb, updated, sections, aside}: {title: string; description?: string; crumb: string; updated?: string; sections: ProseSection[]; aside?: ReactNode}) {
+export async function ProsePage({title, description, crumb, updated, sections, aside}: {title: string; description?: string; crumb: string; updated?: string; sections: ProseSection[]; aside?: ReactNode}) {
+  const t = await getT();
   return (
     <Band padding={6}>
-      <PageHeader title={title} description={description} breadcrumbs={[{label: 'Home', href: '/'}, {label: crumb}]} />
+      <PageHeader title={title} description={description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: crumb}]} />
       <Card padding={6}>
         <VStack gap={6} maxWidth={760}>
           {sections.map((s) => (
@@ -28,7 +30,7 @@ export function ProsePage({title, description, crumb, updated, sections, aside}:
                   {p}
                 </Text>
               ))}
-              {s.bullets ? (
+              {s.bullets && s.bullets.length > 0 ? (
                 <List>
                   {s.bullets.map((b) => (
                     <ListItem key={b.label} label={b.label} description={b.description ? <Text type="supporting" size="sm">{b.description}</Text> : undefined} />
@@ -39,7 +41,7 @@ export function ProsePage({title, description, crumb, updated, sections, aside}:
           ))}
           {updated ? (
             <Text type="supporting" size="sm">
-              Last updated {updated}. This is a draft prepared for the proposed portal and requires review by the district administration before adoption.
+              {fmt(t.common.updatedNote, {date: updated})}
             </Text>
           ) : null}
         </VStack>
