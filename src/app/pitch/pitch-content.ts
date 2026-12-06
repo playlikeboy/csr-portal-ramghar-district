@@ -12,6 +12,8 @@ export const FILES = {
   pitchVideo: '/pitch/ramgarh_csr_connect_pitch.mp4',
   pitchCaptions: '/pitch/ramgarh_csr_connect_pitch.vtt',
   howToVideo: '/pitch/ramgarh_csr_connect_how_to_use.mp4',
+  explainerVideo: '/pitch/ramgarh-csr-connect-explainer.mp4',
+  blueprint: '/pitch/ramgarh-csr-connect-blueprint.pdf',
 };
 
 export const PROBLEMS = [

@@ -114,6 +114,7 @@ export default function PitchPage() {
                 <HStack gap={2} wrap="wrap">
                   <Button href={FILES.conceptNote} label="Download concept note (PDF)" variant="primary" size="lg" target="_blank" />
                   <Button href={FILES.deck} label="Download presentation (PPTX)" size="lg" />
+                  <Button href={FILES.blueprint} label="Download blueprint (PDF)" size="lg" />
                   <Button href="#videos" label="Watch the videos" variant="ghost" size="lg" />
                   <Button href="#logins" label="Demo logins" variant="ghost" size="lg" />
                 </HStack>
@@ -130,7 +131,7 @@ export default function PitchPage() {
 
               {/* ── Videos ── */}
               <VStack gap={4}>
-                <SectionTitle kicker="Watch" title="Two short videos" id="videos" />
+                <SectionTitle kicker="Watch" title="Three short videos" id="videos" />
                 <Grid columns={{minWidth: 320, repeat: 'fit'}} gap={6} align="start">
                   <Card>
                     <VStack gap={3}>
@@ -155,9 +156,20 @@ export default function PitchPage() {
                       </VStack>
                     </VStack>
                   </Card>
+                  <Card>
+                    <VStack gap={3}>
+                      <video poster="/pitch/explainer-poster.jpg" controls preload="metadata" playsInline style={videoStyle} aria-label="Explainer video, about 4 minutes">
+                        <source src={FILES.explainerVideo} type="video/mp4" />
+                      </video>
+                      <VStack gap={1}>
+                        <Text weight="semibold">Explainer · about 4 min</Text>
+                        <Text type="supporting">The full story in pictures: the problem, the platform, money tracking, cost and the ask.</Text>
+                      </VStack>
+                    </VStack>
+                  </Card>
                 </Grid>
                 <Text type="supporting" as="p">
-                  Both voiceovers are AI-generated. Both videos use sample data.
+                  The pitch film and walkthrough use AI-generated voiceovers. All videos use sample data.
                 </Text>
               </VStack>
 

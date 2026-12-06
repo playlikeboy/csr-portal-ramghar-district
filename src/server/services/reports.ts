@@ -143,9 +143,9 @@ async function lookups() {
 }
 
 /** Builds a report dataset. `publicOnly` restricts to published/public projects and public-safe fields. */
-export async function buildReport(type: ReportType, filters: AnalyticsFilters, opts: {publicOnly?: boolean} = {}): Promise<ReportTable> {
+export async function buildReport(type: ReportType, filters: AnalyticsFilters, opts: {publicOnly?: boolean; onlyIds?: ReadonlySet<string>} = {}): Promise<ReportTable> {
   const all = await loadProjectFacts({publicOnly: opts.publicOnly});
-  const facts = applyFilters(all, filters);
+  const facts = applyFilters(all, filters).filter((f) => !opts.onlyIds || opts.onlyIds.has(f.id));
   const meta = REPORT_TYPES[type];
   const lk = await lookups();
   const base = {

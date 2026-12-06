@@ -11,7 +11,9 @@ import {ProgressBar} from '@/components/ui/progress';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
+import {eq} from 'drizzle-orm';
 import {requirePageActor} from '@/server/authz';
+import {getDb, schema} from '@/server/db';
 import {can} from '@/server/rbac';
 import {listAllMilestones, listEvidenceByProject, listProgressUpdates, milestoneTiming, projectHealth} from '@/server/services/monitoring-review';
 import {MILESTONE_LABEL, SECTOR_META, formatDate, formatNumber} from '@/lib/format';
@@ -25,7 +27,7 @@ import {RankedBars} from '@/components/monitoring/charts';
 
 export const metadata: Metadata = {title: 'Monitoring'};
 
-const TIMING_LABEL = {OVERDUE: 'Overdue', DUE_SOON: 'Due in 14 days', UPCOMING: 'Upcoming', DONE: 'Completed'} as const;
+const TIMING_LABEL_BASE = {OVERDUE: 'Overdue', DUE_SOON: 'Due in 14 days', UPCOMING: 'Upcoming', DONE: 'Completed'} as const;
 const TIMING_TONE = {OVERDUE: 'error', DUE_SOON: 'warning', UPCOMING: 'neutral', DONE: 'success'} as const;
 const UPDATE_TONE = {SUBMITTED: 'info', ACCEPTED: 'success', RETURNED: 'warning', FLAGGED: 'error'} as const;
 const UPDATE_LABEL = {SUBMITTED: 'Awaiting review', ACCEPTED: 'Accepted', RETURNED: 'Returned', FLAGGED: 'Discrepancy flagged'} as const;
@@ -43,9 +45,17 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
   const view = (['milestones', 'timeline', 'updates', 'health'] as const).find((v) => v === getOne(sp, 'view')) ?? 'health';
   const [milestones, updates, health] = await Promise.all([listAllMilestones(), listProgressUpdates(), projectHealth()]);
   const today = new Date().toISOString().slice(0, 10);
+  // "Due soon" window from System settings (milestone_due_soon_days); 14 days when not set.
+  const soonSetting = await getDb()
+    .select({value: schema.systemSetting.value})
+    .from(schema.systemSetting)
+    .where(eq(schema.systemSetting.key, 'milestone_due_soon_days'))
+    .then((r) => Number(r[0]?.value))
+    .catch(() => NaN);
+  const soonDays = Number.isInteger(soonSetting) && soonSetting > 0 ? soonSetting : 14;
 
-  const overdue = milestones.filter((m) => milestoneTiming(m, today) === 'OVERDUE').length;
-  const dueSoon = milestones.filter((m) => milestoneTiming(m, today) === 'DUE_SOON').length;
+  const overdue = milestones.filter((m) => milestoneTiming(m, today, soonDays) === 'OVERDUE').length;
+  const dueSoon = milestones.filter((m) => milestoneTiming(m, today, soonDays) === 'DUE_SOON').length;
   const pending = updates.filter((u) => u.status === 'SUBMITTED').length;
   const critical = health.filter((h) => h.health === 'CRITICAL').length;
 
@@ -67,12 +77,12 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
         <KpiTile label="Projects monitored" value={health.length} definition="Partnership formalized, under implementation or delayed." />
         <KpiTile label="Critical" value={critical} definition="Flagged delayed, or more than one overdue milestone." />
         <KpiTile label="Overdue milestones" value={overdue} definition="Past due date and not completed." />
-        <KpiTile label="Due in 14 days" value={dueSoon} definition="Not completed, due within the next 14 days." />
+        <KpiTile label={`Due in ${soonDays} days`} value={dueSoon} definition={`Not completed, due within the next ${soonDays} days (set in System settings).`} />
         <KpiTile label="Reports awaiting review" value={pending} definition="Progress updates submitted by agencies and not yet reviewed." />
       </Grid>
       <ViewTabs current={view} views={tabs} />
       {view === 'health' ? <HealthView rows={health} sp={sp} /> : null}
-      {view === 'milestones' || view === 'timeline' ? <MilestonesView rows={milestones} sp={sp} today={today} timeline={view === 'timeline'} /> : null}
+      {view === 'milestones' || view === 'timeline' ? <MilestonesView rows={milestones} sp={sp} today={today} soonDays={soonDays} timeline={view === 'timeline'} /> : null}
       {view === 'updates' ? <UpdatesView rows={updates} sp={sp} canReview={can(actor.role, 'progress.review')} /> : null}
     </VStack>
   );
@@ -173,8 +183,9 @@ async function HealthView({rows: all, sp}: {rows: Awaited<ReturnType<typeof proj
 
 /* ───────── Milestones + timeline ───────── */
 
-function MilestonesView({rows: all, sp, today, timeline}: {rows: Awaited<ReturnType<typeof listAllMilestones>>; sp: SearchParams; today: string; timeline: boolean}) {
-  const timing = (m: (typeof all)[number]) => milestoneTiming(m, today);
+function MilestonesView({rows: all, sp, today, soonDays, timeline}: {rows: Awaited<ReturnType<typeof listAllMilestones>>; sp: SearchParams; today: string; soonDays: number; timeline: boolean}) {
+  const timing = (m: (typeof all)[number]) => milestoneTiming(m, today, soonDays);
+  const TIMING_LABEL = {...TIMING_LABEL_BASE, DUE_SOON: `Due in ${soonDays} days`} as const;
   const f = {q: getOne(sp, 'q'), timing: getMany(sp, 'timing'), status: getMany(sp, 'status'), sector: getMany(sp, 'sector'), block: getMany(sp, 'block'), project: getMany(sp, 'project')};
   const pass = (m: (typeof all)[number], skip?: keyof typeof f) =>
     (skip === 'q' || textMatch(f.q, m.title, m.projectTitle, m.projectRef, m.ownerName)) &&
