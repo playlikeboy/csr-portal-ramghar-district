@@ -428,7 +428,7 @@ function shot(s, name, {x, y, w, alt, crop}) {
   const s = slide({kicker: 'Cost · proposal for discussion', title: 'Simple, fixed and clear', notes: 'This is the cost, as a proposal for discussion. One-time build and launch: 3 lakh 50 thousand rupees, which includes customisation, real data, Hindi, setup, security testing, training, manuals and 3 months free support. Yearly maintenance: 1 lakh 80 thousand rupees a year, that is 15 thousand a month. Hosting at actual cost: zero on the district or NIC server. New features outside scope: 6 thousand rupees per working day, quoted in advance. Payment: 40% on work order, 40% at go-live, 20% after 30 days of stable use.'});
   const rows = [
     ['One-time build and launch', '₹3,50,000', 'Customisation, real data, Hindi, setup, security testing, training, manuals, 3 months free support'],
-    ['Yearly maintenance', '₹1,80,000 / year', '₹15,000 a month: fixes, security updates, backup checks, small changes (8 hrs/month), help desk'],
+    ['Yearly maintenance', '₹1,20,000 / year', '₹10,000 a month: fixes, security updates, backup checks, small changes (8 hrs/month), help desk'],
     ['Hosting at actual cost', '₹0 on district/NIC', 'About ₹1,500–₹4,000 a month if on cloud'],
     ['New features outside scope', '₹6,000 / day', 'Per working day, quoted in advance'],
   ];
@@ -536,7 +536,6 @@ function shot(s, name, {x, y, w, alt, crop}) {
     s.els.push(text({x: x + 1.2, y: y + 0.72, w: colW - 1.4, h: 0.45, size: 17, color: 'B9D6CE', paras: [b]}));
   });
   s.els.push(text({x: M, y: 5.85, w: W - 2 * M, h: 0.5, size: 18, color: C.white, paras: [{runs: [{t: 'Shaswat Raj', b: true}, {t: ' · developer, Ramgarh CSR Connect', color: 'B9D6CE'}]}]}));
-  s.els.push(text({x: M, y: H - 0.75, w: W - 2 * M, h: 0.4, size: 11, color: '9CC4B9', paras: ['Illustrative demo — not an official district system. Cost is a proposal for discussion. Sources: Companies Act, 2013 (Section 135, Schedule VII); MCA National CSR Portal.']}));
 }
 
 /* ───────────── Write ───────────── */

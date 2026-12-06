@@ -169,9 +169,6 @@ export default function PitchPage() {
                 <Text as="p" type="large">
                   CSR means <Text type="inherit" weight="semibold">Corporate Social Responsibility</Text>. Under Section 135 of the Companies Act, 2013, larger companies must spend at least 2% of their average net profit (of the last three years) on social work. The kinds of work allowed are listed in Schedule VII of the Act — for example education, health, drinking water, sanitation, livelihoods, environment and rural development. Company CSR data is published on the MCA National CSR Portal.
                 </Text>
-                <Text type="supporting" as="p">
-                  Sources: Companies Act, 2013 — Section 135 and Schedule VII (<Link href="https://www.mca.gov.in" isExternalLink>mca.gov.in</Link>); MCA National CSR Portal (<Link href="https://www.csr.gov.in" isExternalLink>csr.gov.in</Link>).
-                </Text>
               </VStack>
 
               <VStack gap={4}>

@@ -104,7 +104,7 @@ export const COSTS = [
   },
   {
     item: 'Yearly maintenance',
-    amount: '₹1,80,000 per year (₹15,000 per month)',
+    amount: '₹1,20,000 per year (₹10,000 per month)',
     detail: 'Bug fixes, security updates, backup checks, small changes (up to 8 hours a month), help desk for officers.',
   },
   {item: 'Hosting at actual cost', amount: '₹0 on district/NIC server', detail: '₹0 if on the district/NIC server; about ₹1,500–₹4,000 per month on cloud.'},

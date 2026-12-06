@@ -121,7 +121,7 @@ The freelancer, Shaswat Raj, built Ramgarh CSR Connect and will be the one point
 ## 12. Cost (proposal for discussion)
 
 - **One-time build and launch: ₹3,50,000** — covers customisation to the district's process, loading real project data, Hindi, setup on district server or cloud, security testing, training for officers and departments, user manuals, and 3 months free support after launch.
-- **Yearly maintenance: ₹1,80,000 per year (₹15,000 per month)** — bug fixes, security updates, backup checks, small changes (up to 8 hours a month), and a help desk for officers.
+- **Yearly maintenance: ₹1,20,000 per year (₹10,000 per month)** — bug fixes, security updates, backup checks, small changes (up to 8 hours a month), and a help desk for officers.
 - **Hosting at actual cost:** ₹0 if on the district/NIC server; about ₹1,500–₹4,000 per month on cloud.
 - **New features outside scope:** ₹6,000 per working day, quoted in advance.
 - **Suggested payment:** 40% on work order, 40% at go-live, 20% after 30 days of stable use.
@@ -148,6 +148,5 @@ Picture the next CSR review: one screen shows every project and every rupee. Ans
 
 ---
 
-**Sources:** Companies Act, 2013 — Section 135 and Schedule VII (Ministry of Corporate Affairs, https://www.mca.gov.in); MCA National CSR Portal (https://www.csr.gov.in).
 
 *Illustrative demo — not an official district system. Demo data is not real. No endorsement by the district or any government body is claimed.*
