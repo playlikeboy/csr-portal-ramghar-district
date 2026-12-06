@@ -444,9 +444,9 @@ function shot(s, name, {x, y, w, alt, crop}) {
   s.els.push(text({x: M + 0.3, y: 5.95, w: W - 2 * M - 0.6, h: 0.8, valign: 'middle', size: 17, color: C.ink, paras: [{runs: [{t: 'Suggested payment: ', b: true}, {t: '40% on work order · 40% at go-live · 20% after 30 days of stable use'}]}]}));
 }
 
-// 12. Shaswat Raj's role
+// 12. Freelancer's role
 {
-  const s = slide({kicker: 'Who builds it', title: 'Shaswat Raj: one point of contact, start to handover', notes: 'My role: I will understand your process, customise the portal, load the real data, set it up on your server or cloud, train every user, support and maintain it, and hand over all code, data and documents to the district.'});
+  const s = slide({kicker: 'Freelancer’s role', title: 'One point of contact, start to handover', notes: 'My role: I will understand your process, customise the portal, load the real data, set it up on your server or cloud, train every user, support and maintain it, and hand over all code, data and documents to the district.'});
   const items = [
     ['Understand', 'the district’s process with the nodal officer and departments'],
     ['Customise', 'forms, approval steps, reports and Hindi screens'],
@@ -489,6 +489,30 @@ function shot(s, name, {x, y, w, alt, crop}) {
   card(s, {x: M, y: 1.7, w: W - 2 * M, h: 0.6, fill: C.amberSoft});
   s.els.push(text({x: M + 0.3, y: 1.7, w: W - 2 * M - 0.6, h: 0.6, valign: 'middle', size: 18, color: C.ink, paras: [{runs: [{t: 'Password for all: '}, {t: 'Ramgarh@Demo2026', b: true}, {t: '   ·   ramgarh-csr-connect.campusloop.workers.dev → Sign in', color: C.muted, size: 15}]}]}));
   s.els.push({kind: 'table', x: M, y: 2.5, w: W - 2 * M, colW: [2.6, 6.1, W - 2 * M - 8.7], rowH: 0.42, size: 14, rows, boldFirstCol: true});
+}
+
+// 13b. Outcome
+{
+  const s = slide({kicker: 'Outcome', title: 'What Ramgarh gains', notes: 'Sir, picture the next CSR review meeting. One screen shows every project and every rupee, and every question is answered in seconds, not weeks. Money is visible at each step. Good projects get funded faster. Delays are caught early. And citizens see the work in their own block. The portal is already built, so the risk is small: a short pilot proves it, and the district owns all code and data.'});
+  s.els.push(text({x: M, y: 1.6, w: W - 2 * M, h: 0.6, size: 20, color: C.dark, paras: ['Picture the next CSR review: one screen shows every project and every rupee. Answers in seconds, not weeks.']}));
+  const items = [
+    ['Every CSR rupee in view', 'Committed, released, spent and verified, on one record'],
+    ['Projects funded faster', 'Companies pick from a ready, checked list'],
+    ['No project slips quietly', 'Delays flagged before they become complaints'],
+    ['Meetings run on facts', 'Reports for the state, MCA or the public in one click'],
+    ['Citizens see the work', 'In their own block: trust in plain view'],
+    ['A model for other districts', 'Ramgarh leads, others follow'],
+  ];
+  const colW = (W - 2 * M - 0.8) / 3;
+  items.forEach(([t, b], i) => {
+    const x = M + (i % 3) * (colW + 0.4);
+    const y = 2.4 + Math.floor(i / 3) * 1.55;
+    card(s, {x, y, w: colW, h: 1.35});
+    s.els.push(text({x: x + 0.25, y: y + 0.15, w: colW - 0.5, h: 0.5, size: 18, bold: true, color: C.dark, paras: [t]}));
+    s.els.push(text({x: x + 0.25, y: y + 0.65, w: colW - 0.5, h: 0.6, size: 15, color: C.ink, paras: [b]}));
+  });
+  card(s, {x: M, y: 5.6, w: W - 2 * M, h: 0.85, fill: C.acc});
+  s.els.push(text({x: M + 0.3, y: 5.6, w: W - 2 * M - 0.6, h: 0.85, valign: 'middle', size: 16, color: C.white, paras: [{runs: [{t: 'Low risk, quick start: ', b: true}, {t: 'already built and running. A small pilot proves it; the district owns all code and data.'}]}]}));
 }
 
 // 14. The ask

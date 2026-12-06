@@ -35,6 +35,9 @@ import {
   TIMELINE,
   WHO,
   WHY,
+  OUTCOME_LEAD,
+  OUTCOMES,
+  OUTCOME_CLOSE,
 } from './pitch-content';
 
 /**
@@ -279,9 +282,9 @@ export default function PitchPage() {
 
               <Section variant="muted" padding={6}>
                 <VStack gap={4}>
-                  <SectionTitle kicker="Concept note · 10" title="Shaswat Raj's role" id="builder" />
+                  <SectionTitle kicker="Concept note · 10" title="Freelancer's role" id="builder" />
                   <Text as="p" color="secondary">
-                    Shaswat Raj is the developer who built Ramgarh CSR Connect. He will be the one point of contact from start to handover.
+                    The freelancer, Shaswat Raj, built Ramgarh CSR Connect and will be the one point of contact from start to handover.
                   </Text>
                   <Grid columns={{minWidth: 220, repeat: 'fit'}} gap={3}>
                     {BUILDER_ROLE.map((b) => (
@@ -341,8 +344,26 @@ export default function PitchPage() {
               </VStack>
 
               <Section variant="muted" padding={6}>
+                <VStack gap={4}>
+                  <SectionTitle kicker="Concept note · 13" title="Outcome — what Ramgarh gains" id="outcome" />
+                  <Text as="p" size="lg">{OUTCOME_LEAD}</Text>
+                  <Grid columns={{minWidth: 240, repeat: 'fit'}} gap={3}>
+                    {OUTCOMES.map((o) => (
+                      <Card key={o.title}>
+                        <VStack gap={1}>
+                          <Text weight="semibold">{o.title}</Text>
+                          <Text type="supporting">{o.body}</Text>
+                        </VStack>
+                      </Card>
+                    ))}
+                  </Grid>
+                  <Text as="p" color="secondary">{OUTCOME_CLOSE}</Text>
+                </VStack>
+              </Section>
+
+              <Section variant="muted" padding={6}>
                 <VStack gap={3}>
-                  <SectionTitle kicker="Concept note · 13" title="What we ask today" id="ask" />
+                  <SectionTitle kicker="Concept note · 14" title="What we ask today" id="ask" />
                   <List listStyle="decimal">
                     {ASKS.map((a) => (
                       <ListItem key={a} label={<Text size="lg">{a}</Text>} />

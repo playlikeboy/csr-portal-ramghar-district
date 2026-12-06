@@ -319,3 +319,16 @@ export const DEMO_SCRIPT: DemoBeat[] = [
     say: 'We can go live in 6 to 8 weeks. We ask for a pilot with 2–3 departments and a nodal officer.',
   },
 ];
+
+
+/** Outcome section: what the district gains. */
+export const OUTCOME_LEAD = "Picture the next CSR review: one screen shows every project and every rupee. Answers in seconds, not weeks.";
+export const OUTCOMES: {title: string; body: string}[] = [
+  {title: 'Every CSR rupee in view', body: 'Committed, released, spent and verified, on one record.'},
+  {title: 'Projects funded faster', body: 'Companies pick from a ready, checked list instead of waiting for files.'},
+  {title: 'No project slips quietly', body: 'Delays are flagged before they become complaints.'},
+  {title: 'Meetings run on facts', body: 'Reports for the state, MCA or the public in one click.'},
+  {title: 'Citizens see the work in their own block', body: 'Trust earned in plain view.'},
+  {title: 'A model for other districts', body: 'Ramgarh leads, others follow.'},
+];
+export const OUTCOME_CLOSE = "Low risk, quick start: the portal is already built and running. A small pilot proves it, and the district owns all code and data. Without one record, CSR money keeps going where it is easiest, not where it is needed most.";

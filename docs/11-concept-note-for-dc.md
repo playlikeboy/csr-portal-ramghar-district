@@ -97,9 +97,9 @@ The district owns the data in both cases.
 | Auditor | Checks records and the audit log (read-only). |
 | Shaswat Raj | Builds, sets up, trains and maintains the portal. |
 
-## 10. Shaswat Raj's role
+## 10. Freelancer's role
 
-Shaswat Raj is the developer who built Ramgarh CSR Connect. He will:
+The freelancer, Shaswat Raj, built Ramgarh CSR Connect and will be the one point of contact from start to handover. The freelancer will:
 
 - **Understand** the district's process with the nodal officer and departments.
 - **Customise** the portal — forms, approval steps, reports, Hindi screens.
@@ -126,7 +126,20 @@ Shaswat Raj is the developer who built Ramgarh CSR Connect. He will:
 - **New features outside scope:** ₹6,000 per working day, quoted in advance.
 - **Suggested payment:** 40% on work order, 40% at go-live, 20% after 30 days of stable use.
 
-## 13. What we ask today
+## 13. Outcome — what Ramgarh gains
+
+Picture the next CSR review: one screen shows every project and every rupee. Answers in seconds, not weeks.
+
+- **Every CSR rupee in view** — committed, released, spent and verified, on one record.
+- **Projects funded faster** — companies pick from a ready, checked list instead of waiting for files.
+- **No project slips quietly** — delays are flagged before they become complaints.
+- **Meetings run on facts** — reports for the state, MCA or the public in one click.
+- **Citizens see the work in their own block** — trust earned in plain view.
+- **A model for other districts** — Ramgarh leads, others follow.
+
+**Low risk, quick start:** the portal is already built and running. A small pilot proves it, and the district owns all code and data. Without one record, CSR money keeps going where it is easiest, not where it is needed most.
+
+## 14. What we ask today
 
 1. **Approval for a pilot** with 2–3 departments.
 2. **Nominate a CSR nodal officer** to work with us.

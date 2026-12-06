@@ -33,6 +33,7 @@
   .hero svg { flex: none; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5mm; }
   .sec { margin-top: 2.6mm; }
+  section.page:nth-of-type(2) .sec { margin-top: 1.9mm; }
   .box { background: var(--accent-soft); border-radius: 3mm; padding: 3mm 3.5mm; }
   .box.amber { background: var(--amber-soft); }
   table { width: 100%; border-collapse: collapse; }
@@ -68,6 +69,7 @@
   .flow div b { display: block; color: var(--accent-ink); font-family: 'Jakarta', sans-serif; font-size: 8pt; }
   .flow i { align-self: center; color: var(--accent); font-style: normal; font-weight: 800; }
   .note span:last-child { white-space: nowrap; }
+.outcome .lead{font-size:8.6pt;margin:0 0 1.2mm}
 </style>
 </head>
 <body>
@@ -175,16 +177,8 @@
 <section class="page">
   <div class="grid2">
     <div>
-      <h2><span class="n">7</span>Why do this</h2>
-      <ul>
-        <li><b>Transparency</b> — one public record of CSR work in Ramgarh.</li>
-        <li><b>Faster funding</b> — ready, verified projects are easy to pick.</li>
-        <li><b>Less paperwork</b> — forms, approvals and reports online.</li>
-        <li><b>Accountability</b> — every step and every reported rupee on record.</li>
-        <li><b>Citizen trust</b> — people see what is done in their area.</li>
-      </ul>
 
-      <h2 style="margin-top:3.5mm"><span class="n">8</span>How we will do it</h2>
+      <h2><span class="n">7</span>How we will do it</h2>
       <ul class="steps">
         <li>Meet the CSR nodal officer and 2–3 pilot departments. Learn the current process.</li>
         <li>Collect the real project list and current CSR partners.</li>
@@ -193,6 +187,14 @@
         <li>Set it up on the district server or cloud. Run security tests.</li>
         <li>Train officers, departments, companies and NGOs.</li>
         <li>Launch the pilot, fix issues, then open it to all departments.</li>
+      </ul>
+
+      <h2 style="margin-top:3.5mm"><span class="n">8</span>Freelancer's role</h2>
+      <ul>
+        <li><b>Understand</b> the district's process; <b>customise</b> forms, steps, reports and Hindi.</li>
+        <li><b>Load real data</b>; <b>set up</b> on the district server or cloud, with backups.</li>
+        <li><b>Train</b> every user; <b>maintain</b> the portal after launch.</li>
+        <li><b>Hand over</b> all code, data and documents. One point of contact throughout.</li>
       </ul>
     </div>
     <div>
@@ -210,26 +212,8 @@
     </div>
   </div>
 
-  <div class="box sec">
-    <h2><span class="n">10</span>Shaswat Raj's role</h2>
-    <div class="grid2" style="gap:5mm">
-      <ul>
-        <li><b>Understand</b> the district's process with the nodal officer and departments.</li>
-        <li><b>Customise</b> forms, approval steps, reports and Hindi screens.</li>
-        <li><b>Load real data</b> — the current project list and partners.</li>
-        <li><b>Set up</b> on the district server or cloud, with backups and security checks.</li>
-      </ul>
-      <ul>
-        <li><b>Train</b> officers, departments, companies and NGOs; write simple manuals.</li>
-        <li><b>Support and maintain</b> after launch — fixes, updates, small changes.</li>
-        <li><b>Hand over</b> all code, data and documents to the district.</li>
-        <li>One clear point of contact for the whole project.</li>
-      </ul>
-    </div>
-  </div>
-
   <div class="sec">
-    <h2><span class="n">11</span>Timeline — go-live in 6 to 8 weeks</h2>
+    <h2><span class="n">10</span>Timeline — go-live in 6 to 8 weeks</h2>
     <div class="timeline">
       <div><b>Week 1–2</b>Requirements and real data collection</div>
       <div><b>Week 3–4</b>Customisation, Hindi and district branding</div>
@@ -239,14 +223,32 @@
   </div>
 
   <div class="sec">
-    <h2><span class="n">12</span>Cost <span class="pill">Proposal for discussion</span></h2>
+    <h2><span class="n">11</span>Cost <span class="pill">Proposal for discussion</span></h2>
     <div class="cost">
-      <div class="row"><div class="what"><b>One-time build and launch</b><span>Customisation to the district's process, loading real project data, Hindi, setup on district server or cloud, security testing, training for officers and departments, user manuals, 3 months free support after launch.</span></div><div class="amt">₹3,50,000</div></div>
-      <div class="row"><div class="what"><b>Yearly maintenance</b><span>Bug fixes, security updates, backup checks, small changes (up to 8 hours a month), help desk for officers.</span></div><div class="amt">₹1,80,000 per year<br/><span style="font-weight:600;font-size:8pt">(₹15,000 per month)</span></div></div>
+      <div class="row"><div class="what"><b>One-time build and launch</b><span>Customisation, real data loading, Hindi, setup on server or cloud, security testing, training, manuals, 3 months free support.</span></div><div class="amt">₹3,50,000</div></div>
+      <div class="row"><div class="what"><b>Yearly maintenance</b><span>Fixes, security updates, backup checks, small changes (up to 8 hours a month), help desk.</span></div><div class="amt">₹1,80,000 per year<br/><span style="font-weight:600;font-size:8pt">(₹15,000 per month)</span></div></div>
       <div class="row"><div class="what"><b>Hosting at actual cost</b><span>₹0 if on the district/NIC server; about ₹1,500–₹4,000 per month on cloud.</span></div><div class="amt">₹0 – ₹4,000 / month</div></div>
       <div class="row"><div class="what"><b>New features outside scope</b><span>Quoted in advance.</span></div><div class="amt">₹6,000 per working day</div></div>
       <div class="row"><div class="what"><b>Suggested payment</b><span>40% on work order, 40% at go-live, 20% after 30 days of stable use.</span></div><div class="amt">40 / 40 / 20</div></div>
     </div>
+  </div>
+
+  <div class="box sec outcome">
+    <h2><span class="n">12</span>Outcome — what Ramgarh gains</h2>
+    <p class="lead">Picture the next CSR review: one screen shows every project and every rupee. Answers in seconds, not weeks.</p>
+    <div class="grid2" style="gap:5mm">
+      <ul>
+        <li><b>Every CSR rupee in view</b> — committed, released, spent, verified.</li>
+        <li><b>Projects funded faster</b> — companies pick from a ready, checked list.</li>
+        <li><b>No project slips quietly</b> — delays flagged before they become complaints.</li>
+      </ul>
+      <ul>
+        <li><b>Meetings run on facts</b> — reports in one click.</li>
+        <li><b>Citizens see the work in their own block</b> — trust in plain view.</li>
+        <li><b>A model for other districts</b> — Ramgarh leads, others follow.</li>
+      </ul>
+    </div>
+    <p class="lead" style="margin-top:1.5mm"><b>Low risk, quick start:</b> the portal is already built and running. A small pilot proves it, and the district owns all code and data. Without one record, CSR money keeps going where it is easiest, not where it is needed most.</p>
   </div>
 
   <div class="ask sec">
@@ -259,10 +261,9 @@
     </ol>
   </div>
 
-  <p class="muted sec" style="font-size:7.4pt"><b>Sources:</b> Companies Act, 2013 — Section 135 and Schedule VII (Ministry of Corporate Affairs, mca.gov.in); MCA National CSR Portal (csr.gov.in).</p>
 
   <div class="note">
-    <span><b>Illustrative demo — not an official district system.</b> Demo data is not real. Cost figures are a proposal for discussion, not a contract.</span>
+    <span><b>Illustrative demo — not an official district system.</b> Demo data is not real. Cost figures are a proposal for discussion, not a contract. Sources: Companies Act 2013, Section 135 and Schedule VII (mca.gov.in); National CSR Portal (csr.gov.in).</span>
     <span>Page 2 of 2</span>
   </div>
 </section>
