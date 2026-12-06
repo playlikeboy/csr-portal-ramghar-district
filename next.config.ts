@@ -16,6 +16,8 @@ const securityHeaders = [
       "img-src 'self' data: blob: https://*.tile.openstreetmap.org",
       "font-src 'self' data:",
       "connect-src 'self'",
+      "worker-src 'self'",
+      "manifest-src 'self'",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -34,7 +36,26 @@ const nextConfig: NextConfig = {
   experimental: {optimizePackageImports: ['@astryxdesign/core', '@heroicons/react']},
   serverExternalPackages: ['ws'],
   async headers() {
-    return [{source: '/:path*', headers: securityHeaders}];
+    // On Cloudflare, files in public/ are served by Workers Assets and use public/_headers instead; keep both in step.
+    const longCache = [{key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400'}];
+    return [
+      {source: '/:path*', headers: securityHeaders},
+      {source: '/gallery/:path*', headers: longCache},
+      {source: '/icons/:path*', headers: longCache},
+      {source: '/og/:path*', headers: longCache},
+      // Built from the database on each request; let browsers and crawlers reuse them for an hour.
+      {source: '/sitemap.xml', headers: [{key: 'Cache-Control', value: 'public, max-age=3600, s-maxage=3600'}]},
+      {source: '/robots.txt', headers: [{key: 'Cache-Control', value: 'public, max-age=3600, s-maxage=3600'}]},
+      // The service worker must always be re-checked so updates reach visitors quickly.
+      {
+        source: '/sw.js',
+        headers: [
+          {key: 'Cache-Control', value: 'no-cache, max-age=0, must-revalidate'},
+          {key: 'Service-Worker-Allowed', value: '/'},
+          {key: 'Content-Type', value: 'application/javascript; charset=utf-8'},
+        ],
+      },
+    ];
   },
 };
 

@@ -12,6 +12,7 @@ import {BrandMark} from '@/components/shell/brand-mark';
 import {openGuide} from '@/components/guide/guide-events';
 import {DemoStrip} from '@/components/shell/demo-strip';
 import {LanguageSwitcher} from '@/components/i18n/language-switcher';
+import {InstallAppButton, InstallBanner} from '@/components/pwa/install-app';
 import {useT} from '@/lib/i18n/client';
 import type {Dict} from '@/lib/i18n/dictionaries';
 
@@ -66,6 +67,7 @@ export function PublicShell({
       }>
       {children}
       {footer}
+      <InstallBanner />
     </AppShell>
   );
 }
@@ -116,6 +118,9 @@ function DrawerOnlyItems({signedIn}: {signedIn: boolean}) {
       {signedIn ? null : <TopNavItem label={t.header.becomePartner} href="/register" />}
       <TopNavItem label={t.header.howToUse} href="/guide" />
       <LanguageSwitcher size="md" />
+      <HStack>
+        <InstallAppButton size="md" variant="ghost" />
+      </HStack>
     </>
   );
 }

@@ -25,11 +25,14 @@ import {GuideHost} from '@/components/guide/guide-host';
 import {OpenGuideButton} from '@/components/guide/open-guide-button';
 import {FAQ, GLOSSARY, LIFECYCLE, ROLE_GUIDES, SHORTCUTS} from '@/components/guide/guide-content';
 import type {Role} from '@/server/db/schema';
+import {buildPageMetadata} from '@/lib/seo';
+import {enSeo} from '@/lib/i18n/seo.en';
 
-export const metadata: Metadata = {
-  title: 'How to use this portal',
-  description: 'Step-by-step guide to Ramgarh CSR Connect for visitors, companies, implementing agencies, departments and district officials.',
-};
+// The guide is written in English only, so it has no Hindi alternate URL.
+export function generateMetadata(): Metadata {
+  const seo = buildPageMetadata({path: '/guide', title: enSeo.guide.title, description: enSeo.guide.description, locale: 'en'});
+  return {...seo, alternates: {canonical: '/guide'}, openGraph: {...seo.openGraph, alternateLocale: undefined}};
+}
 
 const ROLE_ORDER: Role[] = [
   'PUBLIC',

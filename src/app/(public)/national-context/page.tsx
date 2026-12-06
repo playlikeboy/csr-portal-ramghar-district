@@ -6,9 +6,10 @@ import {Text} from '@astryxdesign/core/Text';
 import {Button} from '@astryxdesign/core/Button';
 import {ProsePage} from '@/components/public/prose';
 import {getT} from '@/lib/i18n/server';
+import {publicPageMetadata} from '@/lib/seo-server';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {title: (await getT()).pages.national.metaTitle};
+  return publicPageMetadata('national', '/national-context');
 }
 
 export default async function NationalContextPage() {

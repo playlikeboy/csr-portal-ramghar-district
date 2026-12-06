@@ -22,14 +22,38 @@ import {Band, SectorBadge, stageIndex} from '@/components/public/blocks';
 import {ProjectStatusBadge, DemoTag, PageHeader} from '@/components/ui/common';
 import {ShareButton} from '@/components/public/share-button';
 import {DistrictMap} from '@/components/map/district-map';
-import {fmt, getLocale, getT} from '@/lib/i18n/server';
+import {fmt, getLocale, getLocaleOverride, getT} from '@/lib/i18n/server';
+import {JsonLd} from '@/components/seo/json-ld';
+import {breadcrumbJsonLd, buildPageMetadata, clip, projectPageJsonLd} from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
+/** One-line search description built from the project's own data. */
+function projectDescription(t: Awaited<ReturnType<typeof getT>>, data: NonNullable<Awaited<ReturnType<typeof getPublicProjectBySlug>>>): string {
+  const p = data.project;
+  const place = [p.village, data.block?.name ? fmt(t.tax.blockSuffix, {name: data.block.name}) : null].filter(Boolean).join(', ');
+  const text = fmt(t.seo.project.description, {
+    title: p.title,
+    sector: t.tax.sectors[p.sector].label,
+    place: place || 'Ramgarh',
+    cost: formatINRCompact(Number(p.estimatedBudget)),
+    stage: t.tax.status[p.status],
+  });
+  return clip(text + (p.isDemo ? t.seo.project.demoSuffix : ''), 200);
+}
+
 export async function generateMetadata({params}: {params: Promise<{slug: string}>}): Promise<Metadata> {
   const {slug} = await params;
-  const [data, t] = await Promise.all([getPublicProjectBySlug(slug), getT()]);
-  return {title: data ? data.project.title : t.explore.detail.notFound};
+  const [data, t, locale, override] = await Promise.all([getPublicProjectBySlug(slug), getT(), getLocale(), getLocaleOverride()]);
+  if (!data) return {title: t.explore.detail.notFound};
+  return buildPageMetadata({
+    path: `/projects/${data.project.slug}`,
+    title: data.project.title,
+    description: projectDescription(t, data),
+    locale,
+    isLangFromQuery: override !== null,
+    ogType: 'article',
+  });
 }
 
 function Para({label, text}: {label: string; text: string | null}) {
@@ -72,6 +96,24 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
 
   return (
     <VStack gap={0}>
+      <JsonLd
+        data={[
+          projectPageJsonLd({
+            slug: p.slug,
+            title: p.title,
+            description: projectDescription(t, data),
+            inLanguage: locale === 'hi' ? 'hi-IN' : 'en-IN',
+            dateModified: p.updatedAt,
+            datePublished: p.publishedAt,
+            village: p.village,
+            blockName: block?.name,
+            lat: isApproxLocation ? null : p.latitude,
+            lng: isApproxLocation ? null : p.longitude,
+            sector: sectorName,
+          }),
+          breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: t.explore.projects.crumb, path: '/projects'}, {name: p.title}]),
+        ]}
+      />
       <Band padding={6}>
         <PageHeader
           breadcrumbs={[
@@ -98,6 +140,9 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
           }
         />
         {p.isDemo ? <Banner status="warning" title={DEMO_LABEL} description={d.demoBanner} /> : null}
+        <Text type="supporting" size="sm" as="p">
+          {fmt(t.seo.projectUpdated, {date: formatDate(p.updatedAt)})}
+        </Text>
 
         <Card padding={5}>
           <VStack gap={2}>

@@ -1,5 +1,6 @@
 import type {Dict} from './en';
 import {hiExplore, hiTax} from './explore.hi';
+import {hiSeo, hiPwa} from './seo.hi';
 
 /**
  * हिन्दी शब्दकोश। Same keys as `en.ts`; TypeScript reports any missing or extra key.
@@ -8,6 +9,11 @@ import {hiExplore, hiTax} from './explore.hi';
 export const hi: Dict = {
   tax: hiTax,
   explore: hiExplore,
+
+  /** Search titles/descriptions and quotable answers (seo.*.ts). */
+  seo: hiSeo,
+  /** Install-app button text. */
+  pwa: hiPwa,
 
   meta: {
     siteTitle: 'रामगढ़ CSR कनेक्ट — ज़िला CSR साझेदारी एवं प्रभाव पोर्टल',

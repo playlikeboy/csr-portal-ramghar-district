@@ -14,9 +14,12 @@ import {DistrictMap} from '@/components/map/district-map';
 import {toMapPoints} from '@/components/map/map-points';
 import {ShareButton} from '@/components/public/share-button';
 import {fmt, getT} from '@/lib/i18n/server';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {JsonLd} from '@/components/seo/json-ld';
+import {breadcrumbJsonLd} from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {title: (await getT()).explore.map.metaTitle};
+  return publicPageMetadata('map', '/map');
 }
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +48,7 @@ export default async function MapPage({searchParams}: {searchParams: Promise<Rec
 
   return (
     <Band padding={6}>
+      <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
       <PageHeader
         title={c.title}
         description={c.description}

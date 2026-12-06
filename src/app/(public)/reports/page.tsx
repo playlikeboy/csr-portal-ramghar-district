@@ -12,9 +12,12 @@ import {PageHeader} from '@/components/ui/common';
 import {getPublicStats} from '@/server/services/public';
 import {DEMO_LABEL} from '@/lib/format';
 import {getT} from '@/lib/i18n/server';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {JsonLd} from '@/components/seo/json-ld';
+import {breadcrumbJsonLd} from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {title: (await getT()).pages.reports.metaTitle};
+  return publicPageMetadata('reports', '/reports');
 }
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +32,7 @@ export default async function ReportsPage() {
   const c = t.pages.reports;
   return (
     <Band padding={6}>
+      <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
       <PageHeader
         title={c.title}
         description={c.description}

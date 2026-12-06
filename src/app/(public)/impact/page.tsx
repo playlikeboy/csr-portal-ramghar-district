@@ -21,9 +21,12 @@ import {HBarChart} from '@/components/public/charts';
 import {SECTOR_COLOR_VAR} from '@/components/map/colors';
 import {ShareButton} from '@/components/public/share-button';
 import {fmt, getT} from '@/lib/i18n/server';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {JsonLd} from '@/components/seo/json-ld';
+import {breadcrumbJsonLd} from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {title: (await getT()).explore.impact.metaTitle};
+  return publicPageMetadata('impact', '/impact');
 }
 export const dynamic = 'force-dynamic';
 
@@ -63,6 +66,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
 
   return (
     <Band padding={6}>
+      <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
       <PageHeader
         title={a.level === 'district' ? c.titleDistrict : a.level === 'block' ? fmt(c.titleBlock, {name: f.block[0]}) : fmt(c.titlePanchayat, {name: f.panchayat[0]})}
         description={c.description}

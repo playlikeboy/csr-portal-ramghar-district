@@ -9,16 +9,32 @@ import {Band} from '@/components/public/blocks';
 import {PageHeader} from '@/components/ui/common';
 import {ContactForm} from '@/components/public/contact-form';
 import {getT} from '@/lib/i18n/server';
+import {eq} from 'drizzle-orm';
+import {getDb, schema} from '@/server/db';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {JsonLd} from '@/components/seo/json-ld';
+import {breadcrumbJsonLd} from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {title: (await getT()).pages.contact.metaTitle};
+  return publicPageMetadata('contact', '/contact');
 }
 
 export default async function ContactPage({searchParams}: {searchParams: Promise<{topic?: string}>}) {
-  const [{topic}, t] = await Promise.all([searchParams, getT()]);
+  const [{topic}, t, supportNote] = await Promise.all([
+    searchParams,
+    getT(),
+    // "Support contact note" from System settings (support_contact_note); hidden when empty.
+    getDb()
+      .select({value: schema.systemSetting.value})
+      .from(schema.systemSetting)
+      .where(eq(schema.systemSetting.key, 'support_contact_note'))
+      .then((r) => (typeof r[0]?.value === 'string' ? r[0].value.trim() : ''))
+      .catch(() => ''),
+  ]);
   const c = t.pages.contact;
   return (
     <Band padding={6}>
+      <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
       <PageHeader
         title={c.title}
         description={c.description}
@@ -52,6 +68,11 @@ export default async function ContactPage({searchParams}: {searchParams: Promise
                 </Link>
                 {c.officialAfter}
               </Text>
+              {supportNote ? (
+                <Text as="p" color="secondary">
+                  {supportNote}
+                </Text>
+              ) : null}
               <Text type="supporting" size="sm" as="p">
                 {c.notGrievance}
               </Text>

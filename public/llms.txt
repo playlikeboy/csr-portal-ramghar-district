@@ -1,0 +1,40 @@
+# Ramgarh CSR Connect
+
+> Ramgarh CSR Connect is a proposed district portal for Ramgarh, Jharkhand (India). Government departments list checked local needs as projects. Companies can find these projects and fund them with their CSR (Corporate Social Responsibility) money. Everyone can then follow the work, the spending and the results in one place.
+
+Important: this is a demo and a proposal. It is not an official Government of Jharkhand or district administration website, and it implies no endorsement, approval or funding commitment. Projects, organisations, amounts and results shown on the site are illustrative sample data (labelled "demo" on the pages). No money moves through the portal.
+
+The site is in English and Hindi. Add `?lang=hi` to any public page URL for Hindi (for example `/projects?lang=hi`).
+
+## Key public pages
+
+- [Home](https://ramgarh-csr-connect.campusloop.workers.dev/): What the portal is, key numbers, district map, latest projects and how CSR money is tracked.
+- [Projects](https://ramgarh-csr-connect.campusloop.workers.dev/projects): Searchable list of CSR projects in Ramgarh district by block (Ramgarh, Patratu, Gola, Mandu, Chitarpur, Dulmi), sector and stage. Search with `/projects?q=...`.
+- [Map](https://ramgarh-csr-connect.campusloop.workers.dev/map): Projects on a map of the district, block by block. Sensitive sites are shown only at block level.
+- [Impact](https://ramgarh-csr-connect.campusloop.workers.dev/impact): CSR money committed, released, reported and verified (kept separate, never added together), and reported results.
+- [Partners](https://ramgarh-csr-connect.campusloop.workers.dev/partners): Verified companies and implementing agencies and the projects they support.
+- [Reports](https://ramgarh-csr-connect.campusloop.workers.dev/reports): Public project lists and summaries as PDF, Excel or CSV.
+- [About](https://ramgarh-csr-connect.campusloop.workers.dev/about): What the portal is, what CSR is, how a company funds a project and how CSR money is tracked.
+- [Concept note](https://ramgarh-csr-connect.campusloop.workers.dev/concept): How data goes in and how answers come out.
+- [CSR in India](https://ramgarh-csr-connect.campusloop.workers.dev/national-context): How a district portal fits with Section 135 and the National CSR Portal.
+- [How to use](https://ramgarh-csr-connect.campusloop.workers.dev/guide): Step-by-step guide for each kind of user.
+- [Disclaimer](https://ramgarh-csr-connect.campusloop.workers.dev/disclaimer): Status of the portal and of the data.
+
+## How CSR works in India (short)
+
+- Section 135 of the Companies Act, 2013: a company must spend on CSR if, in the previous financial year, it had a net worth of ₹500 crore or more, a turnover of ₹1,000 crore or more, or a net profit of ₹5 crore or more.
+- Such a company must spend at least 2% of its average net profit of the last three financial years, under a CSR policy approved by its board.
+- The kinds of activity allowed (for example education, health care, drinking water and sanitation, rural development) are listed in Schedule VII of the Act. Detailed rules: Companies (Corporate Social Responsibility Policy) Rules, 2014, as amended.
+- Companies report CSR spending to the Ministry of Corporate Affairs. Official national CSR data: the National CSR Portal, https://www.csr.gov.in.
+
+## How a project moves on this portal
+
+1. A department lists a local need, with cost, place and who will benefit.
+2. The District CSR Cell checks it; a competent officer approves it for listing.
+3. A company finds the project and shows interest.
+4. The company, the district and an implementing agency agree the work in writing. Money goes directly between the partners.
+5. Milestones, spending and results are reported with proof and reviewed, and shown publicly.
+
+## Not for crawling
+
+Sign-in pages, signed-in workspaces (`/admin`, `/department`, `/corporate`, `/agency`, `/account`, `/notifications`) and `/api/` are private. See /robots.txt.

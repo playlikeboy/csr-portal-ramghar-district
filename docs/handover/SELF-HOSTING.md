@@ -71,6 +71,7 @@ In `.env`, set at least these values. You can leave the Neon lines (`DATABASE_UR
 | `BETTER_AUTH_SECRET` | `a91e…` (64 characters) | Signs login sessions. Changing it signs everyone out. |
 | `APP_URL` | `https://csr.ramgarh.gov.in` | The exact address people type in the browser. Login fails if this is wrong. |
 | `DEMO_MODE` | `false` | `true` only for a demo/training copy. |
+| `SEO_INDEXING` | (unset) | Public pages can be found in search engines. Set `false` on a staging or training copy: every page gets `noindex` and robots.txt blocks all crawlers. |
 | `APP_BIND` / `APP_PORT` | `127.0.0.1` / `3000` | Where the app listens. Keep `127.0.0.1` when a reverse proxy (section 3) is in front. |
 | `EMAIL_API_KEY`, `EMAIL_FROM` | | Optional. Without them, password-reset emails are not sent and notifications stay in the app. |
 

@@ -14,9 +14,12 @@ import {PageHeader} from '@/components/ui/common';
 import {getPublicStats} from '@/server/services/public';
 import {formatNumber} from '@/lib/format';
 import {fmt, getT} from '@/lib/i18n/server';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {JsonLd} from '@/components/seo/json-ld';
+import {breadcrumbJsonLd} from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {title: (await getT()).pages.concept.metaTitle};
+  return publicPageMetadata('concept', '/concept');
 }
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +32,7 @@ export default async function ConceptPage() {
   return (
     <VStack gap={0}>
       <Band padding={6}>
+        <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
         <PageHeader
           title={c.title}
           description={c.description}

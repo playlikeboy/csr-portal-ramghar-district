@@ -7,6 +7,8 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {Band} from './blocks';
 import {PageHeader} from '@/components/ui/common';
 import {fmt, getT} from '@/lib/i18n/server';
+import {JsonLd} from '@/components/seo/json-ld';
+import {breadcrumbJsonLd} from '@/lib/seo';
 
 export interface ProseSection {
   heading: string;
@@ -15,11 +17,30 @@ export interface ProseSection {
 }
 
 /** Simple long-form page (policies, about) built from sections, readable at 70ch. */
-export async function ProsePage({title, description, crumb, updated, sections, aside}: {title: string; description?: string; crumb: string; updated?: string; sections: ProseSection[]; aside?: ReactNode}) {
+export async function ProsePage({
+  title,
+  description,
+  crumb,
+  updated,
+  sections,
+  aside,
+  intro,
+}: {
+  title: string;
+  description?: string;
+  crumb: string;
+  updated?: string;
+  sections: ProseSection[];
+  aside?: ReactNode;
+  /** Shown between the page header and the main card (e.g. a short definition). */
+  intro?: ReactNode;
+}) {
   const t = await getT();
   return (
     <Band padding={6}>
+      <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: crumb}])} />
       <PageHeader title={title} description={description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: crumb}]} />
+      {intro}
       <Card padding={6}>
         <VStack gap={6} maxWidth={760}>
           {sections.map((s) => (

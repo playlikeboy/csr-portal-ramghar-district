@@ -8,25 +8,29 @@ import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
 import {parsePublicFilters, searchPublicProjects, PAGE_SIZE, getBlocks, filtersToParams, FUNDING_STATUS, SCHEDULE_STATUS} from '@/server/services/public';
-import {READINESS_LABEL, formatINRCompact, formatNumber} from '@/lib/format';
+import {READINESS_LABEL, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
 import {Band, ProjectCard, SectorBadge} from '@/components/public/blocks';
 import {ProjectFilters} from '@/components/public/project-filters';
 import {facetDefs, filterState, withMapMeta, localizePoints, localizedSorts, MORE_FACETS} from './facets';
 import {UrlPagination} from '@/components/public/url-pagination';
-import {getT} from '@/lib/i18n/server';
+import {fmt, getT} from '@/lib/i18n/server';
 import {ProjectStatusBadge, DemoTag, PageHeader} from '@/components/ui/common';
 import {DistrictMap} from '@/components/map/district-map';
 import {toMapPoints} from '@/components/map/map-points';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {JsonLd} from '@/components/seo/json-ld';
+import {getPublicDataUpdatedAt} from '@/server/services/seo';
+import {breadcrumbJsonLd, projectListJsonLd} from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {title: (await getT()).explore.projects.metaTitle};
+  return publicPageMetadata('projects', '/projects');
 }
 export const dynamic = 'force-dynamic';
 
 export default async function ProjectsPage({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const sp = await searchParams;
   const f = parsePublicFilters(sp);
-  const [res, blocks, t] = await Promise.all([searchPublicProjects(f), f.view === 'map' ? getBlocks() : Promise.resolve([]), getT()]);
+  const [res, blocks, t, updatedAt] = await Promise.all([searchPublicProjects(f), f.view === 'map' ? getBlocks() : Promise.resolve([]), getT(), getPublicDataUpdatedAt().catch(() => null)]);
   const c = t.explore.projects;
 
   const facets = facetDefs(t, res.facets, ['sector', 'block', 'panchayat', 'village', 'status', 'funding'], MORE_FACETS.filter((k) => k !== 'funding'));
@@ -34,6 +38,7 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
   return (
     <VStack gap={0}>
       <Band padding={6}>
+        <JsonLd data={[breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}]), projectListJsonLd(t.seo.projectListName, res.items)]} />
         <PageHeader
           title={c.title}
           description={c.description}
@@ -53,6 +58,11 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
             <Text weight="semibold">{formatNumber(res.totals.beneficiaries)}</Text>
           </Text>
           <Link href={`/impact?${filtersToParams(f, ['page', 'view', 'sort']).toString()}`}>{c.analytics}</Link>
+          {updatedAt ? (
+            <Text type="supporting" size="sm">
+              {fmt(t.seo.dataUpdated, {date: formatDate(updatedAt)})}
+            </Text>
+          ) : null}
         </HStack>
 
         {res.total === 0 ? (

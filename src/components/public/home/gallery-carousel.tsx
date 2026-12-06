@@ -97,7 +97,7 @@ export function GalleryCarousel({slides: baseSlides}: {slides: GallerySlide[]}) 
               data-active={i === index ? 'true' : undefined}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- static files; images are unoptimized in this build */}
-              <img src={sl.src} width={sl.width} height={sl.height} alt={sl.alt} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+              <img src={sl.src} width={sl.width} height={sl.height} alt={sl.alt} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'low'} decoding="async" draggable={false} />
               <figcaption className="gallery-caption">
                 <span className="gallery-place">{sl.place}</span>
                 <span className="gallery-message">{sl.message}</span>

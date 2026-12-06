@@ -137,3 +137,13 @@ html[lang='hi'] .money-flow .money-step::before { content: 'चरण ' counter(
 .money-flow .money-def { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--color-text-secondary); }
 .money-flow .money-bar { block-size: 8px; border-radius: 4px; background: var(--color-background-muted, #e9ecef); overflow: hidden; }
 .money-flow .money-bar > span { display: block; block-size: 100%; background: var(--color-accent); border-radius: 4px; }
+
+/* ───────────── Install-app banner (src/components/pwa/install-app.tsx) ───────────── */
+.pwa-install-banner {
+  position: fixed;
+  inset-inline-end: 16px;
+  inset-block-end: 16px;
+  z-index: 50;
+  inline-size: min(380px, calc(100vw - 32px));
+}
+@media print { .pwa-install-banner { display: none; } }

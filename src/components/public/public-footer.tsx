@@ -6,6 +6,7 @@ import {Link} from '@astryxdesign/core/Link';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Center} from '@astryxdesign/core/Center';
 import {BrandMark} from '@/components/shell/brand-mark';
+import {InstallAppButton} from '@/components/pwa/install-app';
 import type {Dict} from '@/lib/i18n/dictionaries';
 
 type FooterCol = {title: string; links: Array<{label: string; href: string; external?: boolean}>};
@@ -73,6 +74,9 @@ export function PublicFooter({disclaimer, t}: {disclaimer: string; t: Dict}) {
               <Text type="supporting" as="p">
                 {t.footer.taglineOther}
               </Text>
+              <HStack>
+                <InstallAppButton />
+              </HStack>
             </VStack>
             {cols.map((c) => (
               <VStack gap={2} key={c.title}>

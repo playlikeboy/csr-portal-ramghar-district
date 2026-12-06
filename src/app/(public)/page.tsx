@@ -22,8 +22,20 @@ import {GALLERY_SLIDES} from '@/components/public/home/gallery-slides';
 import {MoneyFlow} from '@/components/public/home/money-flow';
 import {HomeFaq} from '@/components/public/home/home-faq';
 import {fmt, getLocale, getT} from '@/lib/i18n/server';
+import type {Metadata} from 'next';
+import {preload} from 'react-dom';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {organizationJsonLd, websiteJsonLd} from '@/lib/seo';
+import {JsonLd} from '@/components/seo/json-ld';
+import {DefinitionBlock} from '@/components/public/geo-blocks';
+import {getPublicDataUpdatedAt} from '@/server/services/seo';
+import {formatDate} from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return publicPageMetadata('home', '/', {isAbsoluteTitle: true});
+}
 
 /** Links for the "How you can take part" cards, in the same order as the dictionary entries. */
 const AUDIENCE_LINKS = [
@@ -33,7 +45,15 @@ const AUDIENCE_LINKS = [
 ];
 
 export default async function HomePage() {
-  const [stats, rows, stories, t] = await Promise.all([getPublicStats(), getPublicProjectRows(), getSuccessStories(), getT()]);
+  const [stats, rows, stories, t, updatedAt] = await Promise.all([
+    getPublicStats(),
+    getPublicProjectRows(),
+    getSuccessStories(),
+    getT(),
+    getPublicDataUpdatedAt().catch(() => null),
+  ]);
+  // The first slide is the largest image above the fold (LCP): start downloading it with the HTML.
+  if (GALLERY_SLIDES[0]) preload(GALLERY_SLIDES[0].src, {as: 'image', fetchPriority: 'high'});
   const isHi = (await getLocale()) === 'hi';
   const h = t.explore.home;
   const sec = t.tax.sectors;
@@ -49,6 +69,7 @@ export default async function HomePage() {
 
   return (
     <VStack gap={0}>
+      <JsonLd data={[organizationJsonLd(t.seo.definition), websiteJsonLd(t.seo.home.description)]} />
       {/* Hero with photo slideshow */}
       <Band padding={8}>
         <Grid columns={{minWidth: 340, repeat: 'fit'}} gap={8} align="center">
@@ -73,6 +94,11 @@ export default async function HomePage() {
           </VStack>
           <GalleryCarousel slides={GALLERY_SLIDES} />
         </Grid>
+      </Band>
+
+      {/* Quotable definition (server-rendered for search and AI answers) */}
+      <Band padding={6}>
+        <DefinitionBlock t={t} footnote={updatedAt ? fmt(t.seo.dataUpdated, {date: formatDate(updatedAt)}) : undefined} />
       </Band>
 
       {/* Key numbers */}

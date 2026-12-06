@@ -7,9 +7,11 @@ import {Text} from '@astryxdesign/core/Text';
 import {Button} from '@astryxdesign/core/Button';
 import {ProsePage} from '@/components/public/prose';
 import {getT} from '@/lib/i18n/server';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {CsrAnswers, DefinitionBlock} from '@/components/public/geo-blocks';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {title: (await getT()).pages.about.metaTitle};
+  return publicPageMetadata('about', '/about');
 }
 
 export default async function AboutPage() {
@@ -21,8 +23,15 @@ export default async function AboutPage() {
       crumb={p.crumb}
       description={p.description}
       sections={p.sections}
+      updated={t.common.updatedDate}
+      intro={
+        <Card padding={6}>
+          <DefinitionBlock t={t} />
+        </Card>
+      }
       aside={
         <VStack gap={4}>
+          <CsrAnswers t={t} />
           <Heading level={2}>{p.whoTitle}</Heading>
           <Grid columns={{minWidth: 260, repeat: 'fill'}} gap={4}>
             {p.roles.map((r) => (

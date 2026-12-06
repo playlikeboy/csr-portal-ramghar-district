@@ -8,12 +8,18 @@
  * Inline links are split into `before` / `link` / `after` parts.
  */
 import {enExplore, enTax} from './explore.en';
+import {enSeo, enPwa} from './seo.en';
 
 export const en = {
   /** Shared taxonomy labels (sectors, stages, funding, filters). */
   tax: enTax,
   /** Home, projects, project detail, map and impact pages. */
   explore: enExplore,
+
+  /** Search titles/descriptions and quotable answers (seo.*.ts). */
+  seo: enSeo,
+  /** Install-app button text. */
+  pwa: enPwa,
 
   meta: {
     siteTitle: 'Ramgarh CSR Connect — District CSR Partnership & Impact Portal',

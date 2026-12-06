@@ -14,9 +14,12 @@ import type {Sector} from '@/server/db/schema';
 import {Band} from '@/components/public/blocks';
 import {PageHeader, DemoTag} from '@/components/ui/common';
 import {fmt, getLocale, getT} from '@/lib/i18n/server';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {JsonLd} from '@/components/seo/json-ld';
+import {breadcrumbJsonLd} from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {title: (await getT()).pages.partners.metaTitle};
+  return publicPageMetadata('partners', '/partners');
 }
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +36,7 @@ export default async function PartnersPage() {
 
   return (
     <Band padding={6}>
+      <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
       <PageHeader
         title={c.title}
         description={c.description}

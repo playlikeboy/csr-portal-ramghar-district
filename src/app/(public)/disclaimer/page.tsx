@@ -1,9 +1,10 @@
 import type {Metadata} from 'next';
 import {ProsePage} from '@/components/public/prose';
 import {getT} from '@/lib/i18n/server';
+import {publicPageMetadata} from '@/lib/seo-server';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {title: (await getT()).pages.disclaimer.metaTitle};
+  return publicPageMetadata('disclaimer', '/disclaimer');
 }
 
 export default async function DisclaimerPage() {

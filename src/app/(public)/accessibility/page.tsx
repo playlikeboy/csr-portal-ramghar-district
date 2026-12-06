@@ -2,9 +2,10 @@ import type {Metadata} from 'next';
 import {Link} from '@astryxdesign/core/Link';
 import {ProsePage} from '@/components/public/prose';
 import {getT} from '@/lib/i18n/server';
+import {publicPageMetadata} from '@/lib/seo-server';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return {title: (await getT()).pages.accessibility.metaTitle};
+  return publicPageMetadata('accessibility', '/accessibility');
 }
 
 export default async function AccessibilityPage() {

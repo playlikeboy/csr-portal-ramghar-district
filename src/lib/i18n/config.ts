@@ -6,6 +6,8 @@ export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'en';
 export const LOCALE_COOKIE = 'lang';
+/** Request header set by src/proxy.ts from a `?lang=` query (layouts cannot read search params). */
+export const LOCALE_OVERRIDE_HEADER = 'x-lang-override';
 /** One year. */
 export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
