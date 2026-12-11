@@ -54,13 +54,13 @@ export function FundWorkspace({data,canManage}:{data:FundDashboard;canManage:boo
     </VStack></Card>:<EmptyState title="District CSR account not configured" description="An authorised district fund manager must initialise it using a verified opening bank balance."/>}
   </VStack>;
   const p0=p!;
-  const allocationOptions=data.allocations.filter(x=>x.status==='ACTIVE'&&x.remaining>0).map(x=>({value:x.id,label:\`\${x.projectReference} · \${formatINR(x.remaining)} yet to release\`}));
+  const allocationOptions=data.allocations.filter(x=>x.status==='ACTIVE'&&x.remaining>0).map(x=>({value:x.id,label:`${x.projectReference} · ${formatINR(x.remaining)} yet to release`}));
   const chosen=data.allocations.find(x=>x.id===allocationId);
   return <VStack gap={4}>
     {error?<Banner status="error" title={error}/>:null}
     {data.accounts.length>1?<Selector label="District bank account" options={data.accounts.map(x=>({value:x.id,label:x.accountName+' · '+x.bankName}))} value={a.id} onChange={v=>router.push('/admin/funds?account='+encodeURIComponent(v))}/>:null}
     <Banner status="info" title={a.accountName+' · '+a.bankName}
-      description={\`Opening balance \${formatINR(Number(a.openingBalance))} as on \${formatDate(a.openingBalanceDate)}. All subsequent changes are posted with bank dates and references. These figures are not a live bank feed.\`}/>
+      description={`Opening balance ${formatINR(Number(a.openingBalance))} as on ${formatDate(a.openingBalanceDate)}. All subsequent changes are posted with bank dates and references. These figures are not a live bank feed.`}/>
     <Grid columns={{minWidth:190,repeat:'fit'}} gap={3}>
       <Tile label="Current bank ledger balance" value={p0.bankBalance} help="Opening balance + credits − actual outflows."/>
       <Tile label="Available for new allocation" value={p0.availableForAllocation} help="Bank balance less the unreleased portion of approved project allocations."/>
@@ -95,7 +95,7 @@ export function FundWorkspace({data,canManage}:{data:FundDashboard;canManage:boo
       <Card><VStack gap={3}><Heading level={2}>Allocate money to a project</Heading>
         <Text type="supporting" size="sm">Map each project allocation to a real company receipt or bank-interest credit. One project may receive money from multiple sources.</Text>
         <Selector label="Fund source" options={data.sources.map(x=>({value:x.id,label:x.label}))} value={sourceId??undefined} onChange={setSourceId}/>
-        <Selector label="Approved project" options={data.projects.map(x=>({value:x.id,label:\`\${x.reference} · \${x.title}\`}))} value={projectId??undefined} onChange={setProjectId} hasSearch/>
+        <Selector label="Approved project" options={data.projects.map(x=>({value:x.id,label:`${x.reference} · ${x.title}`}))} value={projectId??undefined} onChange={setProjectId} hasSearch/>
         <TextInput label="Allocation amount (₹)" value={allocationAmount} onChange={setAllocationAmount} isRequired/>
         <TextInput label="Allocation order / reference" value={allocationRef} onChange={setAllocationRef} isRequired/>
         <DateInput label="Allocation date" value={allocationDate||undefined} onChange={v=>setAllocationDate(v??'')} isRequired/>
@@ -119,13 +119,13 @@ export function FundWorkspace({data,canManage}:{data:FundDashboard;canManage:boo
     <Card><VStack gap={3}><Heading level={2}>Project allocation register</Heading>
       {data.allocations.length===0?<EmptyState isCompact title="No allocations recorded"/>:
       <Table density="compact" hasHover><TableHeader><TableRow><TableHeaderCell>Project</TableHeaderCell><TableHeaderCell>Fund source</TableHeaderCell><TableHeaderCell>Order / date</TableHeaderCell><TableHeaderCell>Allocated</TableHeaderCell><TableHeaderCell>Released</TableHeaderCell><TableHeaderCell>Remaining</TableHeaderCell></TableRow></TableHeader>
-      <TableBody>{data.allocations.map(x=><TableRow key={x.id}><TableCell><VStack gap={0}><Text weight="medium">{x.projectReference} · {x.projectTitle}</Text><Text type="supporting" size="xs">{x.purpose}</Text></VStack></TableCell><TableCell>{x.companyName??x.sourceName??x.sourceType}</TableCell><TableCell>{x.allocationReference} · {formatDate(x.allocationDate)}</TableCell><TableCell>{formatINR(Number(x.amount))}</TableCell><TableCell>{formatINR(x.released)}</TableCell><TableCell><Badge label={formatINR(x.remaining)} variant={x.remaining>0?'warning':'success'}/></TableCell></TableRow>)}</TableBody></Table>}
+      <TableBody>{data.allocations.map(x=><TableRow key={x.id}><TableCell><VStack gap={0}><Text weight="medium">{x.projectReference} · {x.projectTitle}</Text><Text type="supporting" size="xsm">{x.purpose}</Text></VStack></TableCell><TableCell>{x.companyName??x.sourceName??x.sourceType}</TableCell><TableCell>{x.allocationReference} · {formatDate(x.allocationDate)}</TableCell><TableCell>{formatINR(Number(x.amount))}</TableCell><TableCell>{formatINR(x.released)}</TableCell><TableCell><Badge label={formatINR(x.remaining)} variant={x.remaining>0?'warning':'success'}/></TableCell></TableRow>)}</TableBody></Table>}
     </VStack></Card>
     <Card><VStack gap={3}><Heading level={2}>Bank ledger and fund-use history</Heading>
       <Text type="supporting" size="sm">Every credit and debit behind the current balance, including source, bank reference, linked project, recorder and timestamp.</Text>
       {data.entries.length===0?<EmptyState isCompact title="No entries recorded"/>:
       <Table density="compact" hasHover><TableHeader><TableRow><TableHeaderCell>Date</TableHeaderCell><TableHeaderCell>Type / source</TableHeaderCell><TableHeaderCell>Bank reference</TableHeaderCell><TableHeaderCell>Project</TableHeaderCell><TableHeaderCell>Credit / debit</TableHeaderCell><TableHeaderCell>Recorded by</TableHeaderCell></TableRow></TableHeader>
-      <TableBody>{data.entries.map(x=><TableRow key={x.id}><TableCell>{formatDate(x.transactionDate)}</TableCell><TableCell><VStack gap={0}><Text weight="medium">{x.entryType.replaceAll('_',' ')}</Text><Text type="supporting" size="xs">{x.organizationName??x.sourceName??'—'} · {x.narration}</Text></VStack></TableCell><TableCell>{x.bankReference??'—'}</TableCell><TableCell>{x.projectReference?x.projectReference+' · '+x.projectTitle:'—'}</TableCell><TableCell><Text weight="semibold">{x.direction==='CREDIT'?'+':'−'}{formatINR(Number(x.amount))}</Text></TableCell><TableCell>{x.actorName??'—'}<Text type="supporting" size="xs">{formatDateTime(x.createdAt)}</Text></TableCell></TableRow>)}</TableBody></Table>}
+      <TableBody>{data.entries.map(x=><TableRow key={x.id}><TableCell>{formatDate(x.transactionDate)}</TableCell><TableCell><VStack gap={0}><Text weight="medium">{x.entryType.replaceAll('_',' ')}</Text><Text type="supporting" size="xsm">{x.organizationName??x.sourceName??'—'} · {x.narration}</Text></VStack></TableCell><TableCell>{x.bankReference??'—'}</TableCell><TableCell>{x.projectReference?x.projectReference+' · '+x.projectTitle:'—'}</TableCell><TableCell><Text weight="semibold">{x.direction==='CREDIT'?'+':'−'}{formatINR(Number(x.amount))}</Text></TableCell><TableCell>{x.actorName??'—'}<Text type="supporting" size="xsm">{formatDateTime(x.createdAt)}</Text></TableCell></TableRow>)}</TableBody></Table>}
     </VStack></Card>
     {canManage?<Card><VStack gap={3}><Heading level={2}>Reconcile with bank statement</Heading>
       <Text type="supporting" size="sm">Record the statement closing balance and compare it with the calculated ledger balance. A variance is shown for investigation; this action never silently changes the ledger.</Text>
