@@ -61,14 +61,16 @@ export async function recordFundCredit(actor: Actor, input: {
     const account=await lockAccount(tx,input.accountId);
     if(input.transactionDate<account.openingBalanceDate) throw new UserFacingError('Receipt date cannot be earlier than the opening balance date.');
     if(input.entryType==='INTEREST_CREDIT' && !input.bankReference?.trim()) throw new UserFacingError('Add the bank statement reference for this interest credit.');
+    let registeredSourceName: string | null = null;
     if(input.organizationId) {
       const [org]=await tx.select().from(schema.organization).where(eq(schema.organization.id,input.organizationId));
       if(!org || org.kind!=='CORPORATE') throw new UserFacingError('Choose a valid corporate account.');
+      registeredSourceName=org.legalName;
     }
     const [entry]=await tx.insert(schema.csrFundEntry).values({
       accountId:input.accountId,entryType:input.entryType,direction:'CREDIT',amount:String(input.amount),
       transactionDate:input.transactionDate,bankReference:input.bankReference?.trim()||null,
-      sourceName:input.entryType==='INTEREST_CREDIT'?'Bank interest':input.sourceName.trim(),
+      sourceName:input.entryType==='INTEREST_CREDIT'?'Bank interest':registeredSourceName??input.sourceName.trim(),
       organizationId:input.entryType==='COMPANY_RECEIPT'?input.organizationId||null:null,
       narration:input.narration.trim(),createdBy:actor.id,
     }).returning();

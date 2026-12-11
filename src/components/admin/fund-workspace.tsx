@@ -50,7 +50,7 @@ export function FundWorkspace({data,canManage}:{data:FundDashboard;canManage:boo
       <HStack gap={3} wrap="wrap"><TextInput label="Bank name" value={bankName} onChange={setBankName} isRequired/><TextInput label="Branch" value={branchName} onChange={setBranchName}/></HStack>
       <TextInput label="Masked account number" value={masked} onChange={setMasked} placeholder="XXXX XXXX 1234"/>
       <HStack gap={3} wrap="wrap"><TextInput label="Opening balance (₹)" value={opening} onChange={setOpening} isRequired/><DateInput label="Balance as on" value={openingDate||undefined} onChange={v=>setOpeningDate(v??'')} isRequired/></HStack>
-      <Button label="Create district fund ledger" isLoading={isPending} onClick={()=>submit(()=>createFundAccountAction({accountName,bankName,branchName,maskedAccountNumber:masked,openingBalance:Number(opening),openingBalanceDate:openingDate}))}/>
+      <Button label="Create district fund ledger" isLoading={isPending} isDisabled={!accountName.trim()||!bankName.trim()||!opening.trim()||Number(opening)<0||!openingDate} onClick={()=>submit(()=>createFundAccountAction({accountName,bankName,branchName,maskedAccountNumber:masked,openingBalance:Number(opening),openingBalanceDate:openingDate}))}/>
     </VStack></Card>:<EmptyState title="District CSR account not configured" description="An authorised district fund manager must initialise it using a verified opening bank balance."/>}
   </VStack>;
   const p0=p!;
