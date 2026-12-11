@@ -21,7 +21,7 @@ import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {createFundAccountAction,recordFundCreditAction,allocateFundAction,releaseFundAction,reconcileFundAction} from '@/server/actions/funds';
 
 function Tile({label,value,help}:{label:string;value:number;help:string}){
-  return <Card><VStack gap={1}><Text type="supporting" size="sm">{label}</Text><Text size="2xl" weight="semibold" hasTabularNumbers>{formatINRCompact(value)}</Text><Text type="supporting" size="xs">{help}</Text></VStack></Card>;
+  return <Card><VStack gap={1}><Text type="supporting" size="sm">{label}</Text><Text size="2xl" weight="semibold" hasTabularNumbers>{formatINRCompact(value)}</Text><Text type="supporting" size="xsm">{help}</Text></VStack></Card>;
 }
 export function FundWorkspace({data,canManage}:{data:FundDashboard;canManage:boolean}){
   const router=useRouter();const {run,isPending,error}=useActionRunner();
@@ -58,6 +58,7 @@ export function FundWorkspace({data,canManage}:{data:FundDashboard;canManage:boo
   const chosen=data.allocations.find(x=>x.id===allocationId);
   return <VStack gap={4}>
     {error?<Banner status="error" title={error}/>:null}
+    {data.accounts.length>1?<Selector label="District bank account" options={data.accounts.map(x=>({value:x.id,label:x.accountName+' · '+x.bankName}))} value={a.id} onChange={v=>router.push('/admin/funds?account='+encodeURIComponent(v))}/>:null}
     <Banner status="info" title={a.accountName+' · '+a.bankName}
       description={\`Opening balance \${formatINR(Number(a.openingBalance))} as on \${formatDate(a.openingBalanceDate)}. All subsequent changes are posted with bank dates and references. These figures are not a live bank feed.\`}/>
     <Grid columns={{minWidth:190,repeat:'fit'}} gap={3}>

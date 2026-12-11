@@ -1,5 +1,5 @@
 import 'server-only';
-import {and, desc, eq, inArray, isNull, sql} from 'drizzle-orm';
+import {and, desc, eq, inArray, isNull, lte, sql} from 'drizzle-orm';
 import {getDb, schema, withTransaction, type Tx} from '../db';
 import type {Actor} from '../authz';
 import {audit} from '../audit';
@@ -58,7 +58,9 @@ export async function recordFundCredit(actor: Actor, input: {
   if (!(input.amount>0) || !Number.isFinite(input.amount)) throw new UserFacingError('Amount must be greater than zero.');
   if (input.entryType==='COMPANY_RECEIPT' && !input.sourceName.trim()) throw new UserFacingError('Enter the company / source name.');
   return withTransaction(async tx=>{
-    await lockAccount(tx,input.accountId);
+    const account=await lockAccount(tx,input.accountId);
+    if(input.transactionDate<account.openingBalanceDate) throw new UserFacingError('Receipt date cannot be earlier than the opening balance date.');
+    if(input.entryType==='INTEREST_CREDIT' && !input.bankReference?.trim()) throw new UserFacingError('Add the bank statement reference for this interest credit.');
     if(input.organizationId) {
       const [org]=await tx.select().from(schema.organization).where(eq(schema.organization.id,input.organizationId));
       if(!org || org.kind!=='CORPORATE') throw new UserFacingError('Choose a valid corporate account.');
@@ -86,10 +88,11 @@ export async function allocateFund(actor: Actor, input: {
   if (!(input.amount>0) || !Number.isFinite(input.amount)) throw new UserFacingError('Allocation must be greater than zero.');
   return withTransaction(async tx=>{
     const account=await lockAccount(tx,input.accountId);
+    if(input.allocationDate<account.openingBalanceDate) throw new UserFacingError('Allocation date cannot be earlier than the account opening date.');
     const [source]=await tx.select().from(schema.csrFundEntry).where(eq(schema.csrFundEntry.id,input.sourceEntryId));
     if(!source || source.accountId!==account.id || source.direction!=='CREDIT' || source.entryType==='REVERSAL') throw new UserFacingError('Select a valid receipt / interest credit from this account.');
     const [project]=await tx.select().from(schema.project).where(and(eq(schema.project.id,input.projectId),isNull(schema.project.deletedAt)));
-    if(!project || !ALLOCATABLE.includes(project.status as (typeof ALLOCATABLE)[number]) || !project.approvedBudget) throw new UserFacingError('Only an approved project with an approved budget can receive this allocation.');
+    if(!project || !ALLOCATABLE.includes(project.status as (typeof ALLOCATABLE)[number]) || !(Number(project.approvedBudget??0)>0)) throw new UserFacingError('Only an approved project with an approved budget can receive this allocation.');
     const [used]=await tx.select({v:sql<string>\`coalesce(sum(\${schema.csrFundAllocation.amount}),0)\`})
       .from(schema.csrFundAllocation).where(and(eq(schema.csrFundAllocation.sourceEntryId,source.id),eq(schema.csrFundAllocation.status,'ACTIVE')));
     const sourceLeft=n(source.amount)-n(used?.v);
@@ -115,6 +118,7 @@ export async function releaseFund(actor: Actor, input: {
   if (!(input.amount>0) || !Number.isFinite(input.amount) || !Number.isInteger(input.instalmentNumber) || input.instalmentNumber<1) throw new UserFacingError('Enter a valid amount and instalment number.');
   return withTransaction(async tx=>{
     const account=await lockAccount(tx,input.accountId);
+    if(input.releaseDate<account.openingBalanceDate) throw new UserFacingError('Release date cannot be earlier than the account opening date.');
     const [allocation]=await tx.select().from(schema.csrFundAllocation).where(and(eq(schema.csrFundAllocation.id,input.allocationId),eq(schema.csrFundAllocation.accountId,account.id))).for('update');
     if(!allocation || allocation.status!=='ACTIVE') throw new UserFacingError('Active project allocation not found.');
     const [released]=await tx.select({v:sql<string>\`coalesce(sum(\${schema.csrFundEntry.amount}),0)\`})
@@ -147,7 +151,12 @@ export async function reconcileFund(actor: Actor, input: {
   if(input.statementClosingBalance<0 || !Number.isFinite(input.statementClosingBalance)) throw new UserFacingError('Enter a valid statement balance.');
   return withTransaction(async tx=>{
     const account=await lockAccount(tx,input.accountId);
-    const ledger=await balanceInTx(tx,account);
+    if(input.statementDate<account.openingBalanceDate) throw new UserFacingError('Statement date cannot be earlier than the opening balance date.');
+    const [totals]=await tx.select({
+      credits:sql<string>\`coalesce(sum(case when \${schema.csrFundEntry.direction}='CREDIT' then \${schema.csrFundEntry.amount} else 0 end),0)\`,
+      debits:sql<string>\`coalesce(sum(case when \${schema.csrFundEntry.direction}='DEBIT' then \${schema.csrFundEntry.amount} else 0 end),0)\`,
+    }).from(schema.csrFundEntry).where(and(eq(schema.csrFundEntry.accountId,account.id),lte(schema.csrFundEntry.transactionDate,input.statementDate)));
+    const ledger=n(account.openingBalance)+n(totals?.credits)-n(totals?.debits);
     const variance=input.statementClosingBalance-ledger;
     const [row]=await tx.insert(schema.csrFundReconciliation).values({
       accountId:account.id,statementDate:input.statementDate,statementClosingBalance:String(input.statementClosingBalance),
@@ -173,7 +182,7 @@ export async function getFundDashboard(requestedAccountId?:string) {
       projectReference:schema.project.referenceNumber,projectTitle:schema.project.title,actorName:schema.user.name,reversalOfId:schema.csrFundEntry.reversalOfId})
       .from(schema.csrFundEntry).leftJoin(schema.organization,eq(schema.organization.id,schema.csrFundEntry.organizationId))
       .leftJoin(schema.project,eq(schema.project.id,schema.csrFundEntry.projectId)).leftJoin(schema.user,eq(schema.user.id,schema.csrFundEntry.createdBy))
-      .where(eq(schema.csrFundEntry.accountId,account.id)).orderBy(desc(schema.csrFundEntry.transactionDate),desc(schema.csrFundEntry.createdAt)).limit(250),
+      .where(eq(schema.csrFundEntry.accountId,account.id)).orderBy(desc(schema.csrFundEntry.transactionDate),desc(schema.csrFundEntry.createdAt)),
     db.select({id:schema.csrFundAllocation.id,amount:schema.csrFundAllocation.amount,allocationReference:schema.csrFundAllocation.allocationReference,
       allocationDate:schema.csrFundAllocation.allocationDate,purpose:schema.csrFundAllocation.purpose,status:schema.csrFundAllocation.status,
       projectReference:schema.project.referenceNumber,projectTitle:schema.project.title,sourceEntryId:schema.csrFundEntry.id,

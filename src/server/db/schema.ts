@@ -753,14 +753,17 @@ export const csrFundAllocation = pgTable('csr_fund_allocation', {
 export const csrFundRelease = pgTable('csr_fund_release', {
   id: uuid('id').primaryKey().defaultRandom(),
   allocationId: uuid('allocation_id').notNull().references(() => csrFundAllocation.id),
-  ledgerEntryId: uuid('ledger_entry_id').notNull().unique().references(() => csrFundEntry.id),
+  ledgerEntryId: uuid('ledger_entry_id').notNull().references(() => csrFundEntry.id),
   instalmentNumber: integer('instalment_number').notNull(),
   releaseDate: date('release_date').notNull(),
   paymentReference: varchar('payment_reference', {length: 120}).notNull(),
   remarks: text('remarks'),
   createdBy: text('created_by').notNull().references(() => user.id),
   createdAt: ts('created_at').notNull().defaultNow(),
-}, (t) => [index('csr_fund_release_allocation_idx').on(t.allocationId, t.releaseDate)]);
+}, (t) => [
+  uniqueIndex('csr_fund_release_ledger_entry_unique').on(t.ledgerEntryId),
+  index('csr_fund_release_allocation_idx').on(t.allocationId, t.releaseDate),
+]);
 
 export const csrFundReconciliation = pgTable('csr_fund_reconciliation', {
   id: uuid('id').primaryKey().defaultRandom(),
