@@ -75,6 +75,7 @@ export const ADMIN_NAV: NavSection[] = [
     items: [
       {label: 'Progress & milestones', href: '/admin/monitoring', icon: 'monitoring', permission: 'project.view_internal'},
       {label: 'Financials', href: '/admin/financials', icon: 'finance', permission: 'financial.view_all'},
+      {label: 'District fund ledger', href: '/admin/funds', icon: 'finance', permission: 'fund.view'},
       {label: 'Impact', href: '/admin/impact', icon: 'impact', permission: 'project.view_internal'},
       {label: 'Reports', href: '/admin/reports', icon: 'reports', permission: 'report.generate'},
     ],
