@@ -97,7 +97,7 @@ export default async function DepartmentReportsPage() {
             </Card>
             <VStack gap={3}>
               <Heading level={2}>Download reports</Heading>
-              <Banner status="info" title="Reports are filtered to your department" description="PDF for printing and circulation, CSV/XLSX for further analysis. Illustrative demo records are labelled in every export." />
+              <Banner status="info" title="Reports are filtered to your department" description="PDF for printing and circulation, CSV/XLSX for further analysis." />
               <Grid columns={{minWidth: 300, repeat: 'fill'}} gap={3}>
                 {REPORTS.map((r) => (
                   <Card key={r.type}>

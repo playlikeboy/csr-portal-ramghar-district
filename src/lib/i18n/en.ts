@@ -95,6 +95,8 @@ export const en = {
     },
     defaultDisclaimer:
       'Ramgarh CSR Connect is a proposed platform. It is being discussed with the Office of the Deputy Commissioner, Ramgarh. It is not an official Government of Jharkhand system. It does not mean any endorsement, approval or promise of funds.',
+    devNote:
+      'Development demo. The data on this site is for demonstration only and is not an official district record.',
     legal:
       'This portal only helps people find projects and work together. It does not receive, hold or pay out CSR money. It cannot make any company spend CSR funds. Each company is responsible for its own CSR rules, board approvals and legal duties under the Companies Act, 2013. CSR and DMFT records are kept separate.',
   },

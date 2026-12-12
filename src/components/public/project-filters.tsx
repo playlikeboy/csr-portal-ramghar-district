@@ -4,7 +4,6 @@ import {MobileFold} from '@/components/ui/mobile-fold';
 import {useState, useTransition} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {MultiSelector} from '@astryxdesign/core/MultiSelector';
@@ -140,7 +139,7 @@ export function ProjectFilters({
   };
 
   return (
-    <Card padding={4}>
+    <div className="filter-bar">
       <VStack gap={3}>
         <HStack gap={3} wrap="wrap" vAlign="end">
           <TextInput
@@ -208,6 +207,6 @@ export function ProjectFilters({
           {chips.length > 0 ? <Button label={L.clearAll} variant="ghost" size="sm" onClick={() => startTransition(() => router.push(pathname, {scroll: false}))} /> : null}
         </HStack>
       </VStack>
-    </Card>
+    </div>
   );
 }

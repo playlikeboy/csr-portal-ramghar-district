@@ -5,12 +5,9 @@ import {Card} from '@astryxdesign/core/Card';
 import {Text} from '@astryxdesign/core/Text';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Band} from '@/components/public/blocks';
 import {PageHeader} from '@/components/ui/common';
-import {getPublicStats} from '@/server/services/public';
-import {DEMO_LABEL} from '@/lib/format';
 import {getT} from '@/lib/i18n/server';
 import {publicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
@@ -28,7 +25,7 @@ const FORMATS = [
 ] as const;
 
 export default async function ReportsPage() {
-  const [stats, t] = await Promise.all([getPublicStats(), getT()]);
+  const t = await getT();
   const c = t.pages.reports;
   return (
     <Band padding={6}>
@@ -38,7 +35,6 @@ export default async function ReportsPage() {
         description={c.description}
         breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
       />
-      {stats.anyDemo ? <Banner status="warning" title={DEMO_LABEL} description={c.demoBanner} /> : null}
       <Grid columns={{minWidth: 300, repeat: 'fill'}} gap={4}>
         {c.list.map((r) => (
           <Card key={r.key} padding={5}>

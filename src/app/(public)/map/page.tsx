@@ -3,7 +3,6 @@ import {VStack, HStack} from '@astryxdesign/core/Stack';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Text} from '@astryxdesign/core/Text';
 import {ClickableCard} from '@astryxdesign/core/ClickableCard';
-import {Banner} from '@astryxdesign/core/Banner';
 import {parsePublicFilters, searchPublicProjects, getBlocks, filtersToParams} from '@/server/services/public';
 import {formatINRCompact, formatNumber} from '@/lib/format';
 import {Band} from '@/components/public/blocks';
@@ -54,11 +53,6 @@ export default async function MapPage({searchParams}: {searchParams: Promise<Rec
         description={c.description}
         breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
         actions={<ShareButton label={t.explore.share.shareView} />}
-      />
-      <Banner
-        status="info"
-        title={c.bannerTitle}
-        description={c.bannerText}
       />
       <ProjectFilters facets={facets} state={filterState(f, 'map')} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} showView={false} />
       <DistrictMap points={localizePoints(toMapPoints(withMapMeta(res.allMatching, t)), t)} blocks={perBlock.map((b) => ({name: b.name, nameHi: b.nameHi, lat: b.lat, lng: b.lng, count: b.count}))} height={560} />

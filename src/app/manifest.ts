@@ -4,16 +4,16 @@ import type {MetadataRoute} from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Ramgarh CSR Connect — District CSR Partnership Portal (demo)',
+    name: 'Ramgarh CSR Connect — District CSR Partnership Portal',
     short_name: 'Ramgarh CSR',
     description:
-      'A proposed CSR partnership portal for Ramgarh district, Jharkhand: find checked local projects, see the map and follow CSR funding and results. Demo with sample data; not an official government website.',
+      'A CSR partnership portal for Ramgarh district, Jharkhand: find checked local projects, see the map and follow CSR funding and results.',
     start_url: '/',
     scope: '/',
     display: 'standalone',
     orientation: 'any',
-    theme_color: '#0e5e4f',
-    background_color: '#f0f1f1',
+    theme_color: '#0e3b2c',
+    background_color: '#f2eee3',
     lang: 'en-IN',
     dir: 'ltr',
     categories: ['government', 'business', 'productivity'],

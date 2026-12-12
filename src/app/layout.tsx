@@ -1,5 +1,5 @@
 import type {Metadata, Viewport} from 'next';
-import {Noto_Sans, Plus_Jakarta_Sans} from 'next/font/google';
+import {Archivo, IBM_Plex_Mono, Noto_Sans} from 'next/font/google';
 import './globals.css';
 import {Providers} from '@/components/providers';
 import {ServiceWorkerRegister} from '@/components/pwa/sw-register';
@@ -7,7 +7,8 @@ import {getLocale, getT} from '@/lib/i18n/server';
 import {OG_IMAGE, SITE_NAME, siteUrl} from '@/lib/seo';
 
 const sans = Noto_Sans({variable: '--font-sans', subsets: ['latin', 'devanagari'], display: 'swap'});
-const heading = Plus_Jakarta_Sans({variable: '--font-heading', subsets: ['latin'], display: 'swap'});
+const heading = Archivo({variable: '--font-heading', subsets: ['latin'], weight: ['500', '600', '700'], display: 'swap'});
+const mono = IBM_Plex_Mono({variable: '--font-mono', subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap'});
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -37,13 +38,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0e5e4f',
+  themeColor: '#0e3b2c',
 };
 
 export default async function RootLayout({children}: {children: React.ReactNode}) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${sans.variable} ${heading.variable}`} data-theme="light">
+    <html lang={locale} className={`${sans.variable} ${heading.variable} ${mono.variable}`} data-theme="light">
       <body>
         <Providers locale={locale}>{children}</Providers>
         <ServiceWorkerRegister />

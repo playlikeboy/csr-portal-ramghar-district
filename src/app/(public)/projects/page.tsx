@@ -1,5 +1,4 @@
 import type {Metadata} from 'next';
-import {Grid} from '@astryxdesign/core/Grid';
 import {VStack, HStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
@@ -9,12 +8,12 @@ import {Card} from '@astryxdesign/core/Card';
 import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
 import {parsePublicFilters, searchPublicProjects, PAGE_SIZE, getBlocks, filtersToParams, FUNDING_STATUS, SCHEDULE_STATUS} from '@/server/services/public';
 import {READINESS_LABEL, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
-import {Band, ProjectCard, SectorBadge} from '@/components/public/blocks';
+import {Band, ProjectBoard, SectorBadge} from '@/components/public/blocks';
 import {ProjectFilters} from '@/components/public/project-filters';
 import {facetDefs, filterState, withMapMeta, localizePoints, localizedSorts, MORE_FACETS} from './facets';
 import {UrlPagination} from '@/components/public/url-pagination';
 import {fmt, getT} from '@/lib/i18n/server';
-import {ProjectStatusBadge, DemoTag, PageHeader} from '@/components/ui/common';
+import {ProjectStatusBadge, PageHeader} from '@/components/ui/common';
 import {DistrictMap} from '@/components/map/district-map';
 import {toMapPoints} from '@/components/map/map-points';
 import {publicPageMetadata} from '@/lib/seo-server';
@@ -99,7 +98,6 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
                           <Text type="supporting" size="xsm">
                             {p.referenceNumber} · {p.departmentName}
                           </Text>
-                          <DemoTag isDemo={p.isDemo} compact />
                         </HStack>
                       </VStack>
                     </TableCell>
@@ -149,11 +147,7 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
             </Table>
           </Card>
         ) : (
-          <Grid columns={{minWidth: 300, repeat: 'fill'}} gap={4}>
-            {res.items.map((p) => (
-              <ProjectCard key={p.id} p={p} t={t} />
-            ))}
-          </Grid>
+          <ProjectBoard projects={res.items} t={t} isPlain />
         )}
         {f.view !== 'map' ? <UrlPagination page={res.page} totalPages={res.totalPages} totalItems={res.total} pageSize={PAGE_SIZE} /> : null}
       </Band>

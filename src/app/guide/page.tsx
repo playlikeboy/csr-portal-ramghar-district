@@ -17,7 +17,6 @@ import {Stepper, Step} from '@astryxdesign/core/Stepper';
 import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
 import {Collapsible} from '@astryxdesign/core/Collapsible';
 import {Kbd} from '@astryxdesign/core/Kbd';
-import {Banner} from '@astryxdesign/core/Banner';
 import {getActor} from '@/server/authz';
 import {homeForRole} from '@/server/rbac';
 import {BrandMark} from '@/components/shell/brand-mark';
@@ -87,12 +86,6 @@ export default async function GuidePage() {
                   <Button href="#faq" label="Frequently asked questions" variant="ghost" />
                 </HStack>
               </VStack>
-
-              <Banner
-                status="info"
-                title="A proposed platform"
-                description="Ramgarh CSR Connect is proposed for discussion with the Office of the Deputy Commissioner, Ramgarh. It is not an official Government of Jharkhand system and implies no endorsement, approval or funding commitment."
-              />
 
               <VStack gap={3}>
                 <Heading level={2}>Choose your role</Heading>

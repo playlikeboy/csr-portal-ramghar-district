@@ -171,7 +171,7 @@ export async function DiscoveryView({
         )}
         <Paginator page={res.page} totalItems={res.total} pageSize={f.pageSize} />
         <Text type="supporting" size="sm" as="p">
-          Listings are approved for discovery by the competent authority. A listing is not a confirmed partnership. Figures marked as demo are illustrative.
+          Listings are approved for discovery by the competent authority. A listing is not a confirmed partnership.
         </Text>
       </VStack>
     </Section>

@@ -14,7 +14,6 @@ import type {NavSection} from '@/lib/nav';
 import {authClient} from '@/lib/auth-client';
 import {openGuide} from '@/components/guide/guide-events';
 import {BrandMark} from './brand-mark';
-import {DemoStrip} from './demo-strip';
 import {LanguageNavItem} from '@/components/i18n/language-switcher';
 import {useT} from '@/lib/i18n/client';
 
@@ -30,7 +29,7 @@ export interface WorkspaceShellProps {
 }
 
 /** Shared shell for every signed-in workspace (admin, department, corporate, agency). */
-export function WorkspaceShell({workspaceLabel, sections, userName, roleLabel, unreadCount, isDemo, profileHref, children}: WorkspaceShellProps) {
+export function WorkspaceShell({workspaceLabel, sections, userName, roleLabel, unreadCount, profileHref, children}: WorkspaceShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const t = useT();
@@ -40,9 +39,6 @@ export function WorkspaceShell({workspaceLabel, sections, userName, roleLabel, u
     <AppShell
       contentPadding={0}
       variant="elevated"
-      banner={
-        isDemo ? <DemoStrip /> : undefined
-      }
       sideNav={
         <SideNav
           collapsible

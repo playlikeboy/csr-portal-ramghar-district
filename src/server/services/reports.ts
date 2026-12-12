@@ -4,7 +4,7 @@ import {PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage} from 'pdf-l
 import * as XLSX from 'xlsx';
 import {getDb, schema} from '../db';
 import {STATUS_META} from '../workflow';
-import {DEMO_LABEL, SECTOR_META, MILESTONE_LABEL, READINESS_LABEL} from '@/lib/format';
+import {SECTOR_META, MILESTONE_LABEL, READINESS_LABEL} from '@/lib/format';
 import {
   aggregate,
   applyFilters,
@@ -170,7 +170,6 @@ export async function buildReport(type: ReportType, filters: AnalyticsFilters, o
           {key: 'estimatedBudget', label: 'Estimated cost', kind: 'money'},
           {key: 'approvedBudget', label: 'Approved cost', kind: 'money'},
           {key: 'targetBeneficiaries', label: 'Target beneficiaries', kind: 'number'},
-          {key: 'demo', label: 'Record type', kind: 'text', width: 0.8},
         ],
         rows: facts
           .sort((a, b) => a.referenceNumber.localeCompare(b.referenceNumber))
@@ -185,7 +184,6 @@ export async function buildReport(type: ReportType, filters: AnalyticsFilters, o
             estimatedBudget: f.estimatedBudget,
             approvedBudget: f.approvedBudget,
             targetBeneficiaries: f.targetBeneficiaries,
-            demo: f.isDemo ? 'Illustrative demo' : 'Record',
           })),
         totals: {ref: 'Total', title: `${facts.length} projects`, estimatedBudget: aggregate(facts).estimatedBudget, approvedBudget: aggregate(facts).approvedBudget, targetBeneficiaries: aggregate(facts).targetBeneficiaries},
         notes: [MEASURES.estimatedBudget.definition, MEASURES.approvedBudget.definition, MEASURES.targetBeneficiaries.definition, SOURCE_NOTE],
@@ -377,7 +375,6 @@ function headerLines(t: ReportTable): string[] {
     `Ramgarh CSR Connect — ${t.title}`,
     `Generated: ${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC`,
     `Filters: ${t.filtersText}`,
-    ...(t.hasDemoData ? [`NOTICE: ${DEMO_LABEL}. Proposed platform — not an official Government of Jharkhand system.`] : []),
   ];
 }
 
@@ -505,11 +502,6 @@ export async function renderPdf(t: ReportTable): Promise<Uint8Array> {
       }
       page.drawText(pdfSafe(`Generated ${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC`), {x: M, y: y - 10, size: 8, font, color: muted});
       y -= 14;
-      if (t.hasDemoData) {
-        page.drawRectangle({x: M, y: y - 20, width: W - 2 * M, height: 18, color: amberBg});
-        page.drawText(pdfSafe(`${DEMO_LABEL}. Proposed platform — not an official Government of Jharkhand system.`), {x: M + 6, y: y - 14, size: 8, font: bold, color: rgb(0.45, 0.28, 0.02)});
-        y -= 26;
-      }
     }
     // table header
     y -= 4;
@@ -559,7 +551,7 @@ export async function renderPdf(t: ReportTable): Promise<Uint8Array> {
 
   pages.forEach((p, i) => {
     p.drawText(pdfSafe(`Page ${i + 1} of ${pages.length}`), {x: W - M - 60, y: 16, size: 7.5, font, color: muted});
-    p.drawText(pdfSafe(t.hasDemoData ? 'Contains illustrative demo data' : 'Ramgarh CSR Connect'), {x: M, y: 16, size: 7.5, font, color: muted});
+    p.drawText(pdfSafe('Ramgarh CSR Connect'), {x: M, y: 16, size: 7.5, font, color: muted});
   });
   return pdf.save();
 }

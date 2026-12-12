@@ -15,7 +15,6 @@ import {Link} from '@astryxdesign/core/Link';
 import {Button} from '@astryxdesign/core/Button';
 import {InfoTip} from '@astryxdesign/core/InfoTip';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Badge} from '@astryxdesign/core/Badge';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {Spinner} from '@astryxdesign/core/Spinner';
 import {Divider} from '@astryxdesign/core/Divider';
@@ -345,7 +344,6 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
         <VStack gap={2}>
           <HStack gap={2} vAlign="center">
             <Heading level={3}>Definitions</Heading>
-            {data.hasDemoData ? <Badge variant="orange" label="Scope includes illustrative demo data" /> : null}
           </HStack>
           <Grid columns={{minWidth: 300, repeat: 'fill'}} gap={2}>
             {data.measures.map((m) => (

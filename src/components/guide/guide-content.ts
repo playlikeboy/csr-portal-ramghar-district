@@ -163,7 +163,6 @@ export const FAQ = [
   {q: 'Can the district require a company to fund a project?', a: 'No. Companies decide their CSR spending under their own CSR policy and board approvals. The portal only facilitates.'},
   {q: 'Who verifies projects before they are listed?', a: 'The responsible department verifies the proposal, the District CSR nodal officer recommends it, and the competent authority records the decision with a formal reference.'},
   {q: 'Why are some locations shown only at block level?', a: 'Exact coordinates of schools, health facilities and services for vulnerable groups are not shown publicly.'},
-  {q: 'What does “Illustrative Demo Data” mean?', a: 'The record was created for demonstration. It is not a verified district record and must not be quoted as fact.'},
   {q: 'How does my organization get verified?', a: 'Register, complete your profile and upload registration documents. The district team reviews them and records the outcome with its source and date.'},
 ] as const;
 
