@@ -10,7 +10,6 @@ import {QuestionMarkCircleIcon} from '@heroicons/react/24/outline';
 import {Icon} from '@astryxdesign/core/Icon';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {openGuide} from '@/components/guide/guide-events';
-import {DemoStrip} from '@/components/shell/demo-strip';
 import {LanguageSwitcher} from '@/components/i18n/language-switcher';
 import {InstallAppButton, InstallBanner} from '@/components/pwa/install-app';
 import {useT} from '@/lib/i18n/client';
@@ -28,12 +27,12 @@ const NAV: Array<{key: keyof Dict['header']['nav']; href: string}> = [
 export function PublicShell({
   children,
   footer,
-  isDemo,
   signedInHref,
 }: {
   children: ReactNode;
   footer: ReactNode;
-  isDemo: boolean;
+  /** Kept for layout compatibility. */
+  isDemo?: boolean;
   /** When the visitor is signed in, the top-right button goes to their workspace. */
   signedInHref?: string | null;
 }) {
@@ -45,9 +44,6 @@ export function PublicShell({
       height="auto"
       variant="surface"
       contentPadding={0}
-      banner={
-        isDemo ? <DemoStrip /> : undefined
-      }
       topNav={
         <TopNav
           label={t.header.mainNavLabel}

@@ -35,7 +35,6 @@ export async function GET(req: Request) {
         {key: 'estimatedBudget', label: 'Estimated cost', kind: 'money'},
         {key: 'approvedBudget', label: 'Approved cost', kind: 'money'},
         {key: 'targetBeneficiaries', label: 'Target beneficiaries', kind: 'number'},
-        {key: 'demo', label: 'Record type', kind: 'text', width: 0.8},
       ],
       rows: rows.map((r) => ({
         ref: r.referenceNumber,
@@ -50,7 +49,6 @@ export async function GET(req: Request) {
         estimatedBudget: Number(r.estimatedBudget),
         approvedBudget: r.approvedBudget === null ? null : Number(r.approvedBudget),
         targetBeneficiaries: r.targetBeneficiaries,
-        demo: r.isDemo ? 'Illustrative demo' : 'Record',
       })),
       notes: ['Estimated cost is the department estimate at proposal stage; approved cost is recorded with the competent-authority decision.', 'Source: Ramgarh CSR Connect project bank.'],
     });

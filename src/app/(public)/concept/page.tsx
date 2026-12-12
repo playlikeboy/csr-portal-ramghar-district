@@ -134,7 +134,7 @@ export default async function ConceptPage() {
         </Grid>
         <Divider />
         <Text type="supporting" as="p">
-          {fmt(c.nowLine, {projects: formatNumber(stats.publishedProjects), blocks: stats.byBlock.length, demo: stats.anyDemo ? c.demoSuffix : ''})}
+          {fmt(c.nowLine, {projects: formatNumber(stats.publishedProjects), blocks: stats.byBlock.length, demo: ''})}
         </Text>
       </Band>
 

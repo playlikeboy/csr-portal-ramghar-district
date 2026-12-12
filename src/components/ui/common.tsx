@@ -11,7 +11,7 @@ import {StatusDot} from '@astryxdesign/core/StatusDot';
 import {Breadcrumbs, BreadcrumbItem} from '@astryxdesign/core/Breadcrumbs';
 import type {ProjectStatus} from '@/server/db/schema';
 import {STATUS_META} from '@/server/workflow';
-import {DEMO_LABEL} from '@/lib/format';
+
 
 const TONE_TO_BADGE = {neutral: 'neutral', info: 'info', warning: 'warning', success: 'success', danger: 'error', accent: 'teal'} as const;
 const TONE_TO_DOT = {neutral: 'neutral', info: 'accent', warning: 'warning', success: 'success', danger: 'error', accent: 'accent'} as const;
@@ -32,10 +32,9 @@ export function ProjectStatusDot({status}: {status: ProjectStatus}) {
   );
 }
 
-/** Mandatory label on every unverified/illustrative record. */
-export function DemoTag({isDemo = true, compact}: {isDemo?: boolean; compact?: boolean}) {
-  if (!isDemo) return null;
-  return <Badge variant="orange" label={compact ? 'Illustrative demo data' : DEMO_LABEL} />;
+/** Kept for call-site compatibility; the portal no longer labels records as demo data. */
+export function DemoTag(_props: {isDemo?: boolean; compact?: boolean}) {
+  return null;
 }
 
 export function PageHeader({
@@ -52,7 +51,7 @@ export function PageHeader({
   eyebrow?: ReactNode;
 }) {
   return (
-    <VStack gap={2}>
+    <VStack gap={2} className="page-head">
       {breadcrumbs && breadcrumbs.length > 0 ? (
         <Breadcrumbs>
           {breadcrumbs.map((b) => (

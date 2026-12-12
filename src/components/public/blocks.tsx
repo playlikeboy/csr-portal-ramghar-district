@@ -1,25 +1,32 @@
 /** Public-site building blocks (server-safe). */
-import type {ReactNode} from 'react';
+import type {CSSProperties, ReactNode} from 'react';
 import {Center} from '@astryxdesign/core/Center';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
+import {VStack} from '@astryxdesign/core/Stack';
 import {Section} from '@astryxdesign/core/Section';
-import {Text} from '@astryxdesign/core/Text';
-import {Heading} from '@astryxdesign/core/Heading';
+import {Link} from '@astryxdesign/core/Link';
 import {Badge} from '@astryxdesign/core/Badge';
-import {ClickableCard} from '@astryxdesign/core/ClickableCard';
-import {Divider} from '@astryxdesign/core/Divider';
-import {ProgressBar} from '@/components/ui/progress';
 import type {ProjectStatus, Sector} from '@/server/db/schema';
-import {SECTOR_META, READINESS_LABEL, formatINRCompact, formatNumber} from '@/lib/format';
-import {ProjectStatusBadge, DemoTag} from '@/components/ui/common';
+import {SECTOR_META, formatINRCompact, formatDate, formatNumber} from '@/lib/format';
 import {LIFECYCLE_STAGES, STATUS_META} from '@/server/workflow';
 import {en, type Dict} from '@/lib/i18n/en';
 import {fmt} from '@/lib/i18n/config';
 
 /** Centred, max-width page band. */
-export function Band({children, variant = 'transparent', padding = 8}: {children: ReactNode; variant?: 'transparent' | 'muted' | 'section'; padding?: 4 | 6 | 8 | 10}) {
+export function Band({
+  children,
+  variant = 'transparent',
+  padding = 8,
+  className,
+  id,
+}: {
+  children: ReactNode;
+  variant?: 'transparent' | 'muted' | 'section';
+  padding?: 4 | 6 | 8 | 10;
+  className?: string;
+  id?: string;
+}) {
   return (
-    <Section variant={variant} padding={padding} paddingInline={6}>
+    <Section variant={variant} padding={padding} paddingInline={6} className={className} id={id}>
       <Center axis="horizontal">
         <VStack gap={6} maxWidth={1200} width="100%">
           {children}
@@ -29,19 +36,19 @@ export function Band({children, variant = 'transparent', padding = 8}: {children
   );
 }
 
-/** Section heading for public pages. `eyebrow` is accepted for older call sites but no longer rendered: the heading carries the section on its own. */
+/** Section heading for public pages: a top rule, the title, and one plain supporting sentence. */
 export function SectionTitle({title, description, action}: {eyebrow?: string; title: string; description?: string; action?: ReactNode}) {
-  const firstSentence = description?.trim().split(/(?<=[.!?])\s+/)[0];
-  const shortDescription = firstSentence && firstSentence.length > 132
-    ? firstSentence.slice(0, 129).trimEnd() + '…'
-    : firstSentence;
+  const text = description?.trim();
+  const sentences = text ? text.split(/(?<=[.!?])\s+/) : [];
+  let short = sentences.slice(0, 2).join(' ');
+  if (short.length > 260) short = (sentences[0] ?? short).slice(0, 257).trimEnd() + '…';
   return (
-    <div className="section-title">
-      <div className="section-title-text">
+    <div className="section-head">
+      <div className="section-head-text">
         <h2>{title}</h2>
-        {shortDescription ? <p>{shortDescription}</p> : null}
+        {short ? <p>{short}</p> : null}
       </div>
-      {action}
+      {action ? <div className="section-head-action">{action}</div> : null}
     </div>
   );
 }
@@ -74,90 +81,124 @@ export interface ProjectCardData {
   referenceNumber: string;
 }
 
-export function ProjectCard({p, t = en}: {p: ProjectCardData; t?: Dict}) {
-  const stage = stageIndex(p.status);
-  const c = t.explore.card;
-  const stageLabel = (t.tax.stages as Record<string, string>)[LIFECYCLE_STAGES[stage]] ?? LIFECYCLE_STAGES[stage];
+/**
+ * Departure-board rows: the portal's native way of listing projects.
+ * One line per project, readable left to right, linkable end to end.
+ */
+export function ProjectBoard({
+  projects,
+  t = en,
+  isOnDark = false,
+  isPlain = false,
+  showHead = true,
+  ariaLabel,
+}: {
+  projects: ProjectCardData[];
+  t?: Dict;
+  isOnDark?: boolean;
+  isPlain?: boolean;
+  showHead?: boolean;
+  ariaLabel?: string;
+}) {
+  const c = t.explore.home;
   return (
-    <ClickableCard href={`/projects/${p.slug}`} label={fmt(c.open, {title: p.title})} padding={5} height="100%">
-      <VStack gap={3} height="100%">
-        <HStack gap={1.5} wrap="wrap">
-          <SectorBadge sector={p.sector} t={t} />
-          <ProjectStatusBadge status={p.status} label={t.tax.status[p.status]} />
-        </HStack>
-        <VStack gap={1}>
-          <Text weight="semibold" size="lg" maxLines={2}>
-            {p.title}
-          </Text>
-          <Text type="supporting" size="sm">
-            {[p.village, p.panchayat && p.panchayat !== p.village ? p.panchayat : null, fmt(t.tax.blockSuffix, {name: p.blockName})].filter(Boolean).join(' · ')}
-          </Text>
-        </VStack>
-        <HStack gap={4} wrap="wrap">
-          <VStack gap={0}>
-            <Text type="supporting" size="xsm">
-              {c.estimatedCost}
-            </Text>
-            <Text weight="semibold" hasTabularNumbers>
-              {formatINRCompact(p.estimatedBudget)}
-            </Text>
-          </VStack>
-          <VStack gap={0}>
-            <Text type="supporting" size="xsm">
-              {c.beneficiaries}
-            </Text>
-            <Text weight="semibold" hasTabularNumbers>
-              {formatNumber(p.targetBeneficiaries)}
-            </Text>
-          </VStack>
-          <VStack gap={0}>
-            <Text type="supporting" size="xsm">
-              {c.readiness}
-            </Text>
-            <Text weight="semibold">{(t.tax.readiness as Record<string, string>)[p.readinessStatus] ?? READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus}</Text>
-          </VStack>
-        </HStack>
-        <VStack gap={1}>
-          <HStack hAlign="between">
-            <Text type="supporting" size="xsm">
-              {c.lifecycle}
-            </Text>
-            <Text type="supporting" size="xsm" weight="semibold">
-              {stageLabel} · {stage + 1}/{LIFECYCLE_STAGES.length}
-            </Text>
-          </HStack>
-          <ProgressBar label={fmt(c.lifecycleLabel, {stage: stageLabel})} isLabelHidden value={stage + 1} max={LIFECYCLE_STAGES.length} variant={p.status === 'DELAYED' ? 'warning' : 'accent'} />
-        </VStack>
-        <Divider />
-        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-          <Text type="supporting" size="xsm">
-            {p.referenceNumber} · {p.departmentName}
-          </Text>
-          <DemoTag isDemo={p.isDemo} compact />
-        </HStack>
-      </VStack>
-    </ClickableCard>
+    <div
+      className={`project-board${isOnDark ? ' is-on-dark' : ''}${isPlain ? ' is-plain' : ''}`}
+      role="region"
+      aria-label={ariaLabel ?? c.boardAria}
+    >
+      {showHead ? (
+        <div className="board-head" aria-hidden="true">
+          <span>{c.boardRef}</span>
+          <span>{c.boardColProject}</span>
+          <span>{c.boardStage}</span>
+          <span>{c.boardCost}</span>
+          <span />
+        </div>
+      ) : null}
+      <ol className="board-list">
+        {projects.map((p) => {
+          const stage = stageIndex(p.status);
+          const stageLabel = (t.tax.stages as Record<string, string>)[LIFECYCLE_STAGES[stage]] ?? LIFECYCLE_STAGES[stage];
+          const place = [p.village, p.panchayat && p.panchayat !== p.village ? p.panchayat : null, fmt(t.tax.blockSuffix, {name: p.blockName})]
+            .filter(Boolean)
+            .join(' · ');
+          return (
+            <li key={p.slug} className="board-row">
+              <Link className="board-link" href={`/projects/${p.slug}`}>
+                <span className="board-ref">{p.referenceNumber}</span>
+                <span className="board-project">
+                  <span className="board-name">{p.title}</span>
+                  <span className="board-place">{place}</span>
+                </span>
+                <span className="board-stage">
+                  <span className="stage-dot" data-tone={STATUS_META[p.status].tone} aria-hidden="true" />
+                  <span className="board-stage-label">{stageLabel}</span>
+                </span>
+                <span className="board-cost">{formatINRCompact(p.estimatedBudget)}</span>
+                <span className="board-arrow" aria-hidden="true">→</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
-/** Stat with a definition line — every public number states what it counts. */
-export function Stat({label, value, definition, href, t = en}: {label: string; value: ReactNode; definition: string; href?: string; t?: Dict}) {
-  const body = (
-    <VStack gap={1}>
-      <Text type="supporting">{label}</Text>
-      <Text size="3xl" weight="bold" hasTabularNumbers>
-        {value}
-      </Text>
-      <Text type="supporting" size="xsm" as="p">
-        {definition}
-      </Text>
-    </VStack>
-  );
-  return href ? (
-    <ClickableCard href={href} label={fmt(t.explore.card.viewDetails, {label})} padding={5} height="100%">
-      {body}
-    </ClickableCard>
-  ) : (
-    body
+/**
+ * The seven lifecycle stages as stations on one line.
+ * `active` is the 0-based current stage; earlier stations fill in.
+ */
+export function LifecycleLine({
+  active,
+  t = en,
+  dates,
+  counts,
+  hrefFor,
+  onMuted = false,
+  ariaLabel,
+}: {
+  active?: number;
+  t?: Dict;
+  dates?: Map<string, Date>;
+  counts?: Record<string, number>;
+  hrefFor?: (stage: (typeof LIFECYCLE_STAGES)[number]) => string;
+  onMuted?: boolean;
+  ariaLabel?: string;
+}) {
+  const progress = active === undefined || LIFECYCLE_STAGES.length < 2
+    ? 0
+    : (Math.max(0, Math.min(active, LIFECYCLE_STAGES.length - 1)) / (LIFECYCLE_STAGES.length - 1)) * 100;
+  return (
+    <ol
+      className={`route-line${onMuted ? ' is-on-muted' : ''}`}
+      style={{'--route-progress': `${progress}%`} as CSSProperties}
+      aria-label={ariaLabel ?? t.explore.home.stepsAria}
+    >
+      {LIFECYCLE_STAGES.map((stage, i) => {
+        const state = active === undefined ? 'overview' : i < active ? 'done' : i === active ? 'current' : 'next';
+        const label = (t.tax.stages as Record<string, string>)[stage] ?? stage;
+        const content = (
+          <>
+            <span className="route-dot" aria-hidden="true" />
+            <span className="route-label">{label}</span>
+            {dates?.get(stage) ? <span className="route-date">{formatDate(dates.get(stage)!)}</span> : null}
+            {counts ? <span className="route-count">{fmt(t.explore.home.routeCount, {n: formatNumber(counts[stage] ?? 0)})}</span> : null}
+          </>
+        );
+        return (
+          <li key={stage} className="route-stop" data-state={state}>
+            {hrefFor ? (
+              <Link className="route-link" href={hrefFor(stage)}>
+                {content}
+              </Link>
+            ) : (
+              <span className="route-link">{content}</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

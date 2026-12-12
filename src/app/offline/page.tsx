@@ -4,7 +4,6 @@ import {VStack, HStack} from '@astryxdesign/core/Stack';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
 import {Button} from '@astryxdesign/core/Button';
-import {Divider} from '@astryxdesign/core/Divider';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {RetryButton} from '@/components/pwa/retry-button';
 import {DICTIONARIES} from '@/lib/i18n/dictionaries';
@@ -40,10 +39,6 @@ export default function OfflinePage() {
           <RetryButton label={`${en.retry} / ${hi.retry}`} />
           <Button label={`${en.home} / ${hi.home}`} href="/" />
         </HStack>
-        <Divider />
-        <Text type="supporting" size="sm" as="p">
-          {en.offlineDemo} {hi.offlineDemo}
-        </Text>
       </VStack>
     </Center>
   );

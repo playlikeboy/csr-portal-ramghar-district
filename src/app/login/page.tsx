@@ -9,7 +9,6 @@ import {Card} from '@astryxdesign/core/Card';
 import {Link} from '@astryxdesign/core/Link';
 import {getActor} from '@/server/authz';
 import {homeForRole} from '@/server/rbac';
-import {isDemoMode} from '@/server/env';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {LoginForm} from './login-form';
 import {LanguageSwitcher} from '@/components/i18n/language-switcher';
@@ -23,7 +22,6 @@ export default async function LoginPage({searchParams}: {searchParams: Promise<{
   const {next} = await searchParams;
   const actor = await getActor();
   if (actor) redirect(homeForRole(actor.role));
-  const demo = isDemoMode();
   const l = (await getT()).auth.login;
 
   return (
@@ -60,7 +58,7 @@ export default async function LoginPage({searchParams}: {searchParams: Promise<{
             </VStack>
           </Card>
         </VStack>
-        <LoginForm next={next} demoAccounts={demo ? l.demoAccounts : []} demoPassword={demo ? (process.env.SEED_DEMO_PASSWORD ?? 'Ramgarh@Demo2026') : undefined} />
+        <LoginForm next={next} />
       </Grid>
     </Center>
   );

@@ -3,7 +3,6 @@ import {Grid} from '@astryxdesign/core/Grid';
 import {VStack, HStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {Link} from '@astryxdesign/core/Link';
-import {Divider} from '@astryxdesign/core/Divider';
 import {Center} from '@astryxdesign/core/Center';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {InstallAppButton} from '@/components/pwa/install-app';
@@ -56,17 +55,18 @@ function footerColumns(t: Dict): FooterCol[] {
 }
 
 /** `t` comes from the server layout (getT), so the footer stays a Server Component. */
-export function PublicFooter({disclaimer, t}: {disclaimer: string; t: Dict}) {
+export function PublicFooter({t}: {t: Dict}) {
   const cols = footerColumns(t);
   return (
-    <Section variant="muted" padding={8} dividers={['top']}>
+    <Section variant="muted" padding={8} dividers={['top']} className="site-footer">
       <Center axis="horizontal">
         <VStack gap={6} maxWidth={1200} width="100%">
           <Grid columns={{minWidth: 200, repeat: 'fit'}} gap={6}>
             <VStack gap={2}>
-              <HStack gap={2} vAlign="center">
+              <HStack gap={2} vAlign="center" className="footer-mark">
                 <BrandMark size={28} />
                 <Text weight="bold">{t.common.brand}</Text>
+                <span className="footer-word">Ramgarh · Jharkhand</span>
               </HStack>
               <Text type="supporting" as="p">
                 {t.footer.tagline}
@@ -89,15 +89,9 @@ export function PublicFooter({disclaimer, t}: {disclaimer: string; t: Dict}) {
               </VStack>
             ))}
           </Grid>
-          <Divider />
-          <VStack gap={1}>
-            <Text type="supporting" size="sm" as="p">
-              {disclaimer}
-            </Text>
-            <Text type="supporting" size="sm" as="p">
-              {t.footer.legal}
-            </Text>
-          </VStack>
+          <Text type="supporting" size="sm" as="p" className="footer-note">
+            {t.footer.devNote}
+          </Text>
         </VStack>
       </Center>
     </Section>
