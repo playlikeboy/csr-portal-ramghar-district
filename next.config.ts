@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
   ...(isNodeBuild ? {output: 'standalone' as const} : {}),
   poweredByHeader: false,
   images: {unoptimized: true},
-  experimental: {optimizePackageImports: ['@astryxdesign/core', '@heroicons/react']},
+  experimental: {optimizePackageImports: ['@astryxdesign/core', '@heroicons/react'], useTypeScriptCli: false},
   serverExternalPackages: ['ws'],
   async headers() {
     // On Cloudflare, files in public/ are served by Workers Assets and use public/_headers instead; keep both in step.
@@ -63,4 +63,4 @@ export default nextConfig;
 
 // Gives `next dev` access to Cloudflare bindings (R2) through Wrangler's local emulation.
 // Skipped for self-hosted Node.js builds, which use STORAGE_DRIVER=local instead of R2.
-if (!isNodeBuild) initOpenNextCloudflareForDev();
+if (!isNodeBuild && process.env.NODE_ENV === 'development') initOpenNextCloudflareForDev();

@@ -2,16 +2,13 @@ import type {Metadata} from 'next';
 import {VStack} from '@astryxdesign/core/Stack';
 import {Button} from '@astryxdesign/core/Button';
 import {Link} from '@astryxdesign/core/Link';
-import {SECTORS} from '@/server/db/schema';
 import {getPublicStats, getPublicProjectRows} from '@/server/services/public';
-import {SECTOR_META, formatINRCompact, formatNumber} from '@/lib/format';
-import {Band, SectionTitle, ProjectBoard, LifecycleLine, stageIndex} from '@/components/public/blocks';
-import {MoneyFlow} from '@/components/public/home/money-flow';
+import {formatINRCompact, formatNumber} from '@/lib/format';
+import {Band, SectionTitle, ProjectBoard} from '@/components/public/blocks';
 import {DistrictMap} from '@/components/map/district-map';
 import {toMapPoints} from '@/components/map/map-points';
 import {localizePoints} from './projects/facets';
 import {getLocale, getT} from '@/lib/i18n/server';
-import {LIFECYCLE_STAGES} from '@/server/workflow';
 import {fmt} from '@/lib/i18n/config';
 import {publicPageMetadata} from '@/lib/seo-server';
 import {organizationJsonLd, websiteJsonLd} from '@/lib/seo';
@@ -23,36 +20,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata('home', '/', {isAbsoluteTitle: true});
 }
 
-/** Short operational codes for the sector lines. */
-const SECTOR_CODE: Record<string, string> = {
-  EDUCATION: 'EDU',
-  HEALTHCARE: 'HLT',
-  NUTRITION: 'NUT',
-  WATER_SANITATION: 'WTR',
-  ENVIRONMENT: 'ENV',
-  LIVELIHOODS: 'LIV',
-  WOMEN_EMPOWERMENT: 'WOM',
-  SPORTS: 'SPT',
-  RURAL_DEVELOPMENT: 'RUR',
-};
-
 export default async function HomePage() {
-  const [stats, rows, t] = await Promise.all([getPublicStats(), getPublicProjectRows(), getT()]);
-  const isHi = (await getLocale()) === 'hi';
+  const [stats, rows, t, locale] = await Promise.all([getPublicStats(), getPublicProjectRows(), getT(), getLocale()]);
+  const isHi = locale === 'hi';
   const h = t.explore.home;
-  const sec = t.tax.sectors;
 
-  const boardProjects = [...rows]
+  const seekingProjects = rows
+    .filter((project) => project.funding.includes('SEEKING'))
     .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
-    .slice(0, 6);
-  const seeking = rows.filter((project) => project.funding.includes('SEEKING')).length;
-  const sectorCounts = new Map(stats.bySector.map((item) => [item.sector, item]));
-  const stageCounts: Record<string, number> = {};
-  for (const row of rows) {
-    const stage = LIFECYCLE_STAGES[stageIndex(row.status)];
-    stageCounts[stage] = (stageCounts[stage] ?? 0) + 1;
-  }
-  const verifiedShare = stats.finance.csrCommitment > 0 ? Math.round((stats.finance.expenditureVerified / stats.finance.csrCommitment) * 100) : 0;
+  const boardProjects = seekingProjects.slice(0, 3);
+  const seeking = seekingProjects.length;
 
   return (
     <VStack gap={0}>
@@ -69,7 +46,7 @@ export default async function HomePage() {
                 <span>{h.badgeDistrict}</span>
               </div>
               <h1 className="station-title">{h.headline}</h1>
-              <p className="station-intro">{h.intro}</p>
+              <p className="station-intro">{isHi ? 'रामगढ़ की स्थानीय परियोजनाएँ देखें और उनकी प्रगति जानें।' : 'Explore local projects and follow their progress across Ramgarh.'}</p>
               <div className="station-actions">
                 <Button label={h.explore} variant="secondary" size="lg" href="/projects" />
                 <Link className="station-link" href="/register">
@@ -86,7 +63,7 @@ export default async function HomePage() {
                   <dd>{formatNumber(seeking)}</dd>
                 </div>
                 <div>
-                  <dt>{h.stats.promised.label}</dt>
+                  <dt title={h.stats.promised.def}>{h.stats.promised.label}</dt>
                   <dd>{formatINRCompact(stats.finance.csrCommitment)}</dd>
                 </div>
                 <div>
@@ -114,79 +91,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Where the money went: four separate measures, never summed. */}
-      <Band>
-        <SectionTitle
-          title={h.moneyTitle}
-          description={h.moneyText}
-          action={<Link href="/impact">{h.moneyLink}</Link>}
-        />
-        <div className="money-layout">
-          <MoneyFlow
-            commit={stats.finance.csrCommitment}
-            released={stats.finance.fundsReleased}
-            reported={stats.finance.expenditureReported}
-            verified={stats.finance.expenditureVerified}
-            t={t}
-          />
-          <div className="money-stamp">
-            <span className="money-stamp-label">{h.moneyChecked}</span>
-            <span className="money-stamp-value">{formatINRCompact(stats.finance.expenditureVerified)}</span>
-            <span className="money-stamp-note">{h.moneyCheckedNote}</span>
-            <Link className="money-stamp-link" href="/impact">
-              {fmt(h.moneyOfCommit, {amount: formatINRCompact(stats.finance.csrCommitment)})}
-            </Link>
-          </div>
-        </div>
-      </Band>
-
-      {/* Lifecycle as one line of stations. */}
-      <Band variant="muted">
-        <SectionTitle
-          title={h.stepsTitle}
-          description={h.stepsText}
-          action={<Button label={h.stepsLink} href="/guide" />}
-        />
-        <LifecycleLine counts={stageCounts} t={t} onMuted />
-      </Band>
-
-      {/* Sector lines: one row per sector, like a route index. */}
-      <Band>
-        <SectionTitle
-          title={h.sectorsTitle}
-          description={h.sectorsText}
-          action={<Button label={h.latestAll} href="/projects" />}
-        />
-        <div className="sector-list" role="list" aria-label={h.sectorLineAria}>
-          {SECTORS.map((sector) => {
-            const row = sectorCounts.get(sector);
-            return (
-              <Link key={sector} className="sector-row" href={`/projects?sector=${sector}`} role="listitem">
-                <span className="sector-code" aria-hidden="true">
-                  {SECTOR_CODE[sector]}
-                </span>
-                <span className="sector-name">
-                  {sec[sector].label}
-                  <small>{isHi ? SECTOR_META[sector].label : SECTOR_META[sector].hi}</small>
-                </span>
-                <span className="sector-count">
-                  {formatNumber(row?.projects ?? 0)} {h.projects}
-                </span>
-                <span className="sector-cost">{formatINRCompact(row?.estimated ?? 0)}</span>
-                <span className="sector-arrow" aria-hidden="true">
-                  →
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </Band>
-
       {/* The district map, framed as one plate. */}
       <Band variant="muted">
         <SectionTitle
           title={h.mapTitle}
-          description={h.mapText}
           action={<Button label={h.mapOpen} href="/map" />}
         />
         <figure className="home-map">
@@ -210,7 +118,7 @@ export default async function HomePage() {
           <div className="closing-inner">
             <div>
               <h2>{h.finishTitle}</h2>
-              <p>{h.finishText}</p>
+              <p>{isHi ? 'स्थानीय परियोजना खोजें या साझेदार बनें।' : 'Find a local project or become a partner.'}</p>
             </div>
             <div className="closing-actions">
               <Button label={h.becomePartner} variant="secondary" href="/register" />
