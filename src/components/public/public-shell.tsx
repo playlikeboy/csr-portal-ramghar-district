@@ -65,7 +65,7 @@ export function PublicShell({
           }
         />
       }>
-      {children}
+      <section className="public-route-content">{children}</section>
       {footer}
       <InstallBanner />
     </AppShell>

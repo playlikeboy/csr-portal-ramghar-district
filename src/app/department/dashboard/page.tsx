@@ -21,16 +21,13 @@ export const metadata = {title: 'Department dashboard'};
 
 const STAGE_TO_TAB: Record<string, string> = {Proposal: 'drafts', Verification: 'review', Approval: 'review', Listing: 'listed', Partnership: 'listed', Implementation: 'implementation', Impact: 'closed'};
 
-function Kpi({label, value, href, hint}: {label: string; value: number | string; href: string; hint: string}) {
+function Kpi({label, value, href}: {label: string; value: number | string; href: string; hint: string}) {
   return (
     <ClickableCard href={href} label={`${label}: ${value}. ${hint}`}>
       <VStack gap={1}>
         <Text type="supporting">{label}</Text>
         <Text size="3xl" weight="semibold" hasTabularNumbers>
           {value}
-        </Text>
-        <Text type="supporting" size="xsm">
-          {hint}
         </Text>
       </VStack>
     </ClickableCard>
@@ -52,8 +49,8 @@ export default async function DepartmentDashboard() {
         <LayoutContent padding={6}>
           <VStack gap={6}>
             <PageHeader
-              title={`Namaste, ${firstName}`}
-              description={`${dept?.name ?? 'Your department'} · ${isReviewer ? 'Review and verify proposals before they reach the district.' : 'Prepare proposals, respond to reviewers and track your projects.'}`}
+              title={`Hello, ${firstName}`}
+              description={`${dept?.name ?? 'Your department'} · Your projects and tasks.`}
               actions={
                 <>
                   {can(actor.role, 'project.create') ? <Button href="/department/projects/new" variant="primary" label="New proposal" /> : null}
@@ -79,9 +76,6 @@ export default async function DepartmentDashboard() {
                 <VStack gap={3}>
                   <HStack hAlign="between" vAlign="center">
                     <Heading level={2}>Pipeline by stage</Heading>
-                    <Text type="supporting" size="sm">
-                      Click a bar to drill in
-                    </Text>
                   </HStack>
                   <DrillBarChart label="Department projects by lifecycle stage" data={d.stageFunnel.map((s) => ({label: s.stage, value: s.n, href: `/department/projects?tab=${STAGE_TO_TAB[s.stage]}`}))} color="teal" />
                 </VStack>
@@ -103,7 +97,7 @@ export default async function DepartmentDashboard() {
 
             <VStack gap={3}>
               <HStack gap={2} vAlign="center">
-                <Heading level={2}>Your action needed</Heading>
+                <Heading level={2}>Needs attention</Heading>
                 {hasDemo ? <DemoTag compact /> : null}
               </HStack>
               <Grid columns={{minWidth: 320, repeat: 'fit'}} gap={4} align="start">

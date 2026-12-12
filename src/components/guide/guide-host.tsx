@@ -84,10 +84,10 @@ export function GuideHost({role, autoOpen}: {role: Role | 'PUBLIC'; autoOpen?: b
   return (
     <Dialog isOpen={isOpen} onOpenChange={(o) => (o ? setIsOpen(true) : void close())} width={720} purpose="info" padding={6}>
       <VStack gap={5}>
-        <DialogHeader title={`Guide · ${guide.title}`} subtitle={guide.summary} onOpenChange={(o) => (o ? undefined : void close())} />
-        <Stepper activeStep={step} onStepClick={setStep} label="Guide steps" density="compact" horizontalOptions={{minimumStepWidth: 96, collapsedVariant: 'hiddenLabel'}}>
+        <DialogHeader title={`Quick tour · ${guide.title}`} subtitle={guide.summary} onOpenChange={(o) => (o ? undefined : void close())} />
+        <Stepper activeStep={step} onStepClick={setStep} label="Tour steps" density="compact" horizontalOptions={{minimumStepWidth: 96, collapsedVariant: 'hiddenLabel'}}>
           {guide.steps.map((s, i) => (
-            <Step key={s.title} step={i} label={i === 0 ? 'Welcome' : `Step ${i}`} />
+            <Step key={s.title} step={i} label={i === 0 ? 'Start' : `Step ${i}`} />
           ))}
         </Stepper>
         <VStack gap={2}>
@@ -103,27 +103,27 @@ export function GuideHost({role, autoOpen}: {role: Role | 'PUBLIC'; autoOpen?: b
         </VStack>
         <ProgressBar label="Guide progress" value={step + 1} max={total} hasValueLabel formatValueLabel={(v, m) => `${v} of ${m}`} />
         <HStack hAlign="between" vAlign="center" wrap="wrap" gap={3}>
-          <CheckboxInput label="Don’t show this automatically again" value={dontShow} onChange={setDontShow} size="sm" />
+          <CheckboxInput label="Do not show this tour again" value={dontShow} onChange={setDontShow} size="sm" />
           <HStack gap={2}>
-            <Button label="Skip" variant="ghost" onClick={() => void close()} />
+            <Button label="Skip tour" variant="ghost" onClick={() => void close()} />
             <Button label="Back" isDisabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))} />
             {step < total - 1 ? (
               <Button label="Next" variant="primary" onClick={() => setStep((s) => Math.min(total - 1, s + 1))} />
             ) : (
-              <Button label="Finish" variant="primary" onClick={() => void close()} />
+              <Button label="Finish tour" variant="primary" onClick={() => void close()} />
             )}
           </HStack>
         </HStack>
         <HStack gap={2} vAlign="center" wrap="wrap">
           <Text type="supporting" size="sm">
-            Reopen anytime with
+            Press
           </Text>
           <Kbd keys="?" />
           <Text type="supporting" size="sm">
-            or read the full
+            to reopen the
           </Text>
           <Link href="/guide" type="supporting">
-            portal guide
+            tour
           </Link>
         </HStack>
       </VStack>

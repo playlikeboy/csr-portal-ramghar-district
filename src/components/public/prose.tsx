@@ -42,7 +42,8 @@ export async function ProsePage({
       <PageHeader title={title} description={description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: crumb}]} />
       {intro}
       <Card padding={6}>
-        <VStack gap={6} maxWidth={760}>
+        <section className="public-prose-content">
+          <VStack gap={5} maxWidth={820}>
           {sections.map((s) => (
             <VStack key={s.heading} gap={2}>
               <Heading level={2}>{s.heading}</Heading>
@@ -65,7 +66,8 @@ export async function ProsePage({
               {fmt(t.common.updatedNote, {date: updated})}
             </Text>
           ) : null}
-        </VStack>
+          </VStack>
+        </section>
       </Card>
       {aside}
     </Band>

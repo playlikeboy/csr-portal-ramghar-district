@@ -39,7 +39,7 @@ export async function CorporateDashboard({actor}: {actor: Actor}) {
       <VStack gap={5}>
         <PageHeader
           title={`Welcome, ${firstName}`}
-          description={`${org.displayName ?? org.legalName} · CSR partner workspace for Ramgarh district. Find listed projects, follow up interests, and track partnered projects.`}
+          description={`Hello, ${firstName}. Find projects and track your requests.`}
           actions={<Button variant="primary" label="Discover projects" href="/corporate/projects" />}
         />
         <VerificationBanner org={org} profileHref="/corporate/profile" documentsHref="/corporate/documents" />
@@ -143,7 +143,7 @@ export async function AgencyDashboard({actor}: {actor: Actor}) {
       <VStack gap={5}>
         <PageHeader
           title={`Welcome, ${firstName}`}
-          description={`${org.displayName ?? org.legalName} · Implementing agency workspace. Report progress, impact and expenditure on your assigned projects.`}
+          description={`Hello, ${firstName}. Send updates for your assigned projects.`}
           actions={
             <HStack gap={2}>
               <Button label="Report impact" href="/agency/impact" />

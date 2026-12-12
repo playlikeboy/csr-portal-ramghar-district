@@ -67,8 +67,11 @@ export function PageHeader({
           {eyebrow}
           <Heading level={1}>{title}</Heading>
           {description ? (
-            <Text type="supporting" as="p">
-              {description}
+            <Text type="supporting" as="p" maxLines={2}>
+              {typeof description === 'string' ? (() => {
+                const first = description.trim().split(/(?<=[.!?])\s+/)[0] ?? description;
+                return first.length > 132 ? first.slice(0, 129).trimEnd() + '…' : first;
+              })() : description}
             </Text>
           ) : null}
         </VStack>
@@ -91,7 +94,7 @@ export function KpiTile({label, value, definition, tone}: {label: string; value:
         <Text size="3xl" weight="semibold" hasTabularNumbers>
           {value}
         </Text>
-        {definition ? <Text type="supporting" size="xsm">{definition}</Text> : null}
+        {definition ? <Text type="supporting" size="xsm" maxLines={1}>{definition}</Text> : null}
       </VStack>
     </Card>
   );

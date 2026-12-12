@@ -32,7 +32,7 @@ const q = (params: Record<string, string | string[] | undefined>) => {
   return s ? `?${s}` : '';
 };
 
-function KpiLink({label, value, definition, href, tone}: {label: string; value: number; definition: string; href: string; tone?: 'warning' | 'danger'}) {
+function KpiLink({label, value, href, tone}: {label: string; value: number; definition: string; href: string; tone?: 'warning' | 'danger'}) {
   return (
     <ClickableCard label={`${label}: ${value}. Open filtered list`} href={href} variant={tone === 'danger' && value > 0 ? 'red' : tone === 'warning' && value > 0 ? 'orange' : 'default'}>
       <VStack gap={1}>
@@ -41,9 +41,6 @@ function KpiLink({label, value, definition, href, tone}: {label: string; value: 
         </Text>
         <Text size="3xl" weight="semibold" hasTabularNumbers>
           {formatNumber(value)}
-        </Text>
-        <Text type="supporting" size="xsm">
-          {definition}
         </Text>
       </VStack>
     </ClickableCard>
@@ -74,8 +71,8 @@ export default async function CommandCentre({searchParams}: {searchParams: Promi
   return (
     <VStack gap={6} padding={6}>
       <PageHeader
-        title={`Command centre`}
-        description={`Welcome, ${actor.name}. A live view of Ramgarh's CSR project bank — click any number, bar or slice to drill into the records behind it.`}
+        title="District overview"
+        description="Projects, partners, and progress across Ramgarh."
         eyebrow={isDemoMode() ? <DemoTag compact /> : undefined}
       />
       <Card variant="muted">
@@ -129,9 +126,6 @@ export default async function CommandCentre({searchParams}: {searchParams: Promi
                 Verification coverage
               </Text>
               <ProgressBar label="Share of reported expenditure verified" value={Math.round((money.verified / money.reported) * 100)} hasValueLabel variant={money.verified / money.reported < 0.8 ? 'warning' : 'success'} />
-              <Text type="supporting" size="xsm">
-                Verified ÷ reported expenditure across all financial reports in this period.
-              </Text>
             </VStack>
           </Card>
         ) : null}
@@ -142,9 +136,6 @@ export default async function CommandCentre({searchParams}: {searchParams: Promi
         <Card>
           <VStack gap={2}>
             <Heading level={3}>Projects by block</Heading>
-            <Text type="supporting" size="sm">
-              Click a bar to open that block&apos;s projects.
-            </Text>
             <DrillBarChart
               label="Projects"
               data={d.byBlock.map((b) => ({label: b.block, value: b.n, href: list({block: b.block}), secondary: formatINRCompact(b.cost)}))}
@@ -155,9 +146,6 @@ export default async function CommandCentre({searchParams}: {searchParams: Promi
         <Card>
           <VStack gap={2}>
             <Heading level={3}>Estimated cost by block</Heading>
-            <Text type="supporting" size="sm">
-              Department estimates at proposal stage.
-            </Text>
             <DrillBarChart label="Estimated cost" unit="inr" data={d.byBlock.map((b) => ({label: b.block, value: b.cost, href: list({block: b.block}), secondary: `${b.n} projects`}))} color="indigo" />
           </VStack>
         </Card>

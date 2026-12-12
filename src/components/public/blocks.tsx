@@ -31,11 +31,15 @@ export function Band({children, variant = 'transparent', padding = 8}: {children
 
 /** Section heading for public pages. `eyebrow` is accepted for older call sites but no longer rendered: the heading carries the section on its own. */
 export function SectionTitle({title, description, action}: {eyebrow?: string; title: string; description?: string; action?: ReactNode}) {
+  const firstSentence = description?.trim().split(/(?<=[.!?])\s+/)[0];
+  const shortDescription = firstSentence && firstSentence.length > 132
+    ? firstSentence.slice(0, 129).trimEnd() + '…'
+    : firstSentence;
   return (
     <div className="section-title">
       <div className="section-title-text">
         <h2>{title}</h2>
-        {description ? <p>{description}</p> : null}
+        {shortDescription ? <p>{shortDescription}</p> : null}
       </div>
       {action}
     </div>

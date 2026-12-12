@@ -63,7 +63,7 @@ export function WorkspaceShell({workspaceLabel, sections, userName, roleLabel, u
                 isSelected={pathname === '/notifications'}
                 endContent={unreadCount > 0 ? <Badge variant="error" label={String(unreadCount)} /> : undefined}
               />
-              <SideNavItem label={t.workspace.guide} icon={QuestionMarkCircleIcon} onClick={() => openGuide()} />
+              <SideNavItem label="Quick tour" icon={QuestionMarkCircleIcon} onClick={() => openGuide()} />
               <SideNavItem label={t.workspace.publicPortal} icon={GlobeAltIcon} href="/" />
               <LanguageNavItem />
               <SideNavItem label={`${userName} · ${roleLabel}`} icon={UserCircleIcon} href={profileHref ?? '/account'} isSelected={pathname === (profileHref ?? '/account')} />
@@ -94,7 +94,7 @@ export function WorkspaceShell({workspaceLabel, sections, userName, roleLabel, u
           ))}
         </SideNav>
       }>
-      {children}
+      <section className="workspace-content">{children}</section>
     </AppShell>
   );
 }
