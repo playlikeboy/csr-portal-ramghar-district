@@ -216,7 +216,7 @@ export default async function HomePage() {
       </Band>
 
       <Band variant="muted" padding={6}>
-        <Card variant="teal" padding={7}>
+        <Card variant="teal" padding={6}>
           <Grid columns={{minWidth: 280, repeat: 'fit'}} gap={5} align="center">
             <VStack gap={2}>
               <Heading level={2}>

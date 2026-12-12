@@ -21,7 +21,7 @@ export const metadata = {title: 'Department dashboard'};
 
 const STAGE_TO_TAB: Record<string, string> = {Proposal: 'drafts', Verification: 'review', Approval: 'review', Listing: 'listed', Partnership: 'listed', Implementation: 'implementation', Impact: 'closed'};
 
-function Kpi({label, value, href}: {label: string; value: number | string; href: string; hint: string}) {
+function Kpi({label, value, href, hint}: {label: string; value: number | string; href: string; hint: string}) {
   return (
     <ClickableCard href={href} label={`${label}: ${value}. ${hint}`}>
       <VStack gap={1}>
