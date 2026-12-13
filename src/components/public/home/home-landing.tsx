@@ -22,7 +22,6 @@ import {
 import {ButtonLink} from '@/components/base/buttons/button';
 import {Accordion, AccordionItem} from '@/components/base/accordion/accordion';
 import {Chip} from '@/components/base/badges/chip';
-import {Carousel, CarouselItem} from '@/components/base/carousel/carousel';
 import {DistrictMap} from '@/components/map/district-map';
 import {toMapPoints} from '@/components/map/map-points';
 import {formatINRCompact, formatNumber} from '@/lib/format';
@@ -31,6 +30,7 @@ import type {PublicProjectRow, getPublicStats} from '@/server/services/public';
 import type {Dict} from '@/lib/i18n/dictionaries';
 import type {Locale} from '@/lib/i18n/config';
 import {localizePoints} from '@/app/(public)/projects/facets';
+import {HomeCarousel} from './home-carousel';
 import {HOME_LANDING_COPY} from './home-landing-copy';
 import {GALLERY_SLIDES} from './gallery-slides';
 
@@ -66,8 +66,11 @@ export function HomeLanding({rows, stats, t, locale}: {rows: PublicProjectRow[];
               {c.intro}
             </p>
             <nav aria-label="Primary actions" className="flex flex-wrap items-center gap-3 pt-1">
-              <ButtonLink href="/projects" variant="primary" trailingIcon={RiArrowRightLine}>
-                {c.explore}
+              <ButtonLink href="/projects" variant="primary">
+                <span className="inline-flex items-center gap-1.5">
+                  <span>{c.explore}</span>
+                  <RiArrowRightLine className="size-4 shrink-0" aria-hidden="true" />
+                </span>
               </ButtonLink>
               <ButtonLink href="/#process" variant="secondary">
                 {c.how}
@@ -81,43 +84,7 @@ export function HomeLanding({rows, stats, t, locale}: {rows: PublicProjectRow[];
 
           <section aria-label={isHi ? 'रामगढ़ ज़िले के दृश्यों की तस्वीरें' : 'Ramgarh district photo gallery'} className="relative lg:col-span-6">
             <div className="overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default shadow-sm">
-              <Carousel
-                aria-label={isHi ? 'रामगढ़ ज़िले के स्थान' : 'Places in Ramgarh district'}
-                controlLabels={{
-                  previous: isHi ? 'पिछली तस्वीर' : 'Previous photo',
-                  next: isHi ? 'अगली तस्वीर' : 'Next photo',
-                  goToSlide: (position) => (isHi ? `तस्वीर ${position} पर जाएँ` : `Go to photo ${position}`),
-                  slidePosition: (position, total) => (isHi ? `${total} में से तस्वीर ${position}` : `Photo ${position} of ${total}`),
-                }}
-              >
-                {GALLERY_SLIDES.map((slide, index) => (
-                  <CarouselItem key={slide.src}>
-                    <figure className="relative aspect-[1.12] w-full overflow-hidden bg-background-secondary-default">
-                      <Image
-                        src={slide.src}
-                        alt={slide.alt}
-                        fill
-                        priority={index === 0}
-                        sizes="(max-width: 1024px) 100vw, 50vw"
-                        className="object-cover object-center"
-                      />
-                      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-black/75 to-transparent" />
-                      <figcaption className="absolute inset-x-5 bottom-11 z-10 flex flex-col gap-0.5 text-white">
-                        <strong className="text-body-medium font-semibold">{slide.place}</strong>
-                        <span className="text-caption-1-regular text-white/80">
-                          <Link href={slide.sourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                            {isHi ? `फ़ोटो ${slide.author}` : `Photo ${slide.author}`}
-                          </Link>
-                          {' · '}
-                          <Link href={slide.licenseUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                            {slide.license}
-                          </Link>
-                        </span>
-                      </figcaption>
-                    </figure>
-                  </CarouselItem>
-                ))}
-              </Carousel>
+              <HomeCarousel slides={GALLERY_SLIDES} isHi={isHi} />
             </div>
             <aside
               aria-label={isHi ? 'प्रस्तावित ज़िला मंच' : 'Proposed district platform'}
@@ -293,8 +260,11 @@ export function HomeLanding({rows, stats, t, locale}: {rows: PublicProjectRow[];
           )}
 
           <div>
-            <ButtonLink href="/projects" variant="secondary" trailingIcon={RiArrowRightLine}>
-              {c.projects.all}
+            <ButtonLink href="/projects" variant="secondary">
+              <span className="inline-flex items-center gap-1.5">
+                <span>{c.projects.all}</span>
+                <RiArrowRightLine className="size-4 shrink-0" aria-hidden="true" />
+              </span>
             </ButtonLink>
           </div>
 
@@ -465,8 +435,11 @@ export function HomeLanding({rows, stats, t, locale}: {rows: PublicProjectRow[];
             <p className="text-caption-1-semibold uppercase tracking-widest text-accent-600">{c.tokrie.eyebrow}</p>
             <h2 id="tokrie-title" className="text-title-1-semibold text-text-primary">{c.tokrie.title}</h2>
             <p className="text-body-regular text-text-secondary">{c.tokrie.description}</p>
-            <ButtonLink href="https://ramgarh.tokrie.in/" target="_blank" rel="noreferrer" variant="secondary" trailingIcon={RiArrowRightLine}>
-              {c.tokrie.cta}
+            <ButtonLink href="https://ramgarh.tokrie.in/" target="_blank" rel="noreferrer" variant="secondary">
+              <span className="inline-flex items-center gap-1.5">
+                <span>{c.tokrie.cta}</span>
+                <RiArrowRightLine className="size-4 shrink-0" aria-hidden="true" />
+              </span>
             </ButtonLink>
           </article>
         </div>
@@ -481,8 +454,11 @@ export function HomeLanding({rows, stats, t, locale}: {rows: PublicProjectRow[];
             <ButtonLink href="/concept" variant="secondary">
               {c.close.concept}
             </ButtonLink>
-            <ButtonLink href="/contact" variant="primary" trailingIcon={RiArrowRightLine}>
-              {c.close.pilot}
+            <ButtonLink href="/contact" variant="primary">
+              <span className="inline-flex items-center gap-1.5">
+                <span>{c.close.pilot}</span>
+                <RiArrowRightLine className="size-4 shrink-0" aria-hidden="true" />
+              </span>
             </ButtonLink>
           </nav>
         </div>
