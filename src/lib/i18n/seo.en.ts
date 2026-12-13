@@ -5,9 +5,9 @@
  */
 export const enSeo = {
   home: {
-    title: 'Ramgarh CSR Connect — CSR projects in Ramgarh district, Jharkhand',
+    title: 'Ramgarh CSR Connect — Proposed district CSR platform',
     description:
-      'Find CSR projects in Ramgarh district, Jharkhand. See local needs in Ramgarh, Patratu, Gola, Mandu, Chitarpur and Dulmi blocks, and how CSR funding is tracked. Demo portal.',
+      'A proposed district platform connecting development needs, corporate CSR partners and implementing agencies across Ramgarh, Jharkhand. Demonstration website with illustrative records; not an official government portal.',
   },
   projects: {
     title: 'CSR projects in Ramgarh district',

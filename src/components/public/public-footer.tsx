@@ -31,6 +31,7 @@ function footerColumns(t: Dict): FooterCol[] {
         {label: f.initiative.national, href: '/national-context'},
         {label: f.initiative.guide, href: '/guide'},
         {label: f.initiative.contact, href: '/contact'},
+        {label: 'Tokrie Ramgarh', href: 'https://ramgarh.tokrie.in/', external: true},
       ],
     },
     {

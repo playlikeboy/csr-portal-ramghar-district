@@ -229,6 +229,13 @@ export const hiExplore: typeof enExplore = {
   },
 
   home: {
+    landingNav: {
+      how: 'यह कैसे काम करता है',
+      projects: 'परियोजनाएँ देखें',
+      impact: 'प्रभाव और रिपोर्ट',
+      partners: 'साझेदारों के लिए',
+      about: 'परिचय',
+    },
     badgeDistrict: 'रामगढ़ ज़िला · झारखंड',
     badgeOther: 'Ramgarh CSR Connect',
     boardAria: 'लाइव परियोजना बोर्ड',

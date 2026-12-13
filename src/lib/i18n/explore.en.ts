@@ -234,6 +234,13 @@ export const enExplore = {
   },
 
   home: {
+    landingNav: {
+      how: 'How it works',
+      projects: 'Explore projects',
+      impact: 'Impact & reports',
+      partners: 'For partners',
+      about: 'About',
+    },
     badgeDistrict: 'Ramgarh district · Jharkhand',
     badgeOther: 'रामगढ़ CSR कनेक्ट',
     boardAria: 'Live project board',

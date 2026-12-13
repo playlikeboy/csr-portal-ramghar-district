@@ -1,4 +1,5 @@
 import type {ReactNode} from 'react';
+import '@/styles/home-landing.css';
 import {PublicShell} from '@/components/public/public-shell';
 import {PublicFooter} from '@/components/public/public-footer';
 import {GuideHost} from '@/components/guide/guide-host';
