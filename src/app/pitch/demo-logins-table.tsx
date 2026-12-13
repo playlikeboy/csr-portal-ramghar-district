@@ -1,50 +1,44 @@
-'use client';
-
-import {Table, type TableColumn} from '@astryxdesign/core/Table';
-import {VStack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
-import {Code} from '@astryxdesign/core/Code';
-import {Button} from '@astryxdesign/core/Button';
-import {DEMO_LOGINS, type DemoLogin} from './pitch-content';
-
-/** Demo accounts for the /pitch page. Client component because Table cells are render functions. */
-const LOGIN_COLUMNS: TableColumn<DemoLogin>[] = [
-  {
-    key: 'role',
-    header: 'Role',
-    width: {type: 'proportional', value: 2, minWidth: 140},
-    renderCell: (r: DemoLogin) => <Text weight="semibold">{r.role}</Text>,
-  },
-  {
-    key: 'emails',
-    header: 'Email',
-    width: {type: 'proportional', value: 3, minWidth: 230},
-    renderCell: (r: DemoLogin) =>
-      r.emails.length ? (
-        <VStack gap={0.5}>
-          {r.emails.map((e) => (
-            <Code key={e}>{e}</Code>
-          ))}
-        </VStack>
-      ) : (
-        <Text color="secondary">No login needed</Text>
-      ),
-  },
-  {
-    key: 'can',
-    header: 'What this role can do',
-    width: {type: 'proportional', value: 3, minWidth: 200},
-    renderCell: (r: DemoLogin) => <Text type="supporting">{r.can}</Text>,
-  },
-  {
-    key: 'action',
-    header: '',
-    width: {type: 'proportional', value: 1, minWidth: 100},
-    renderCell: (r: DemoLogin) =>
-      r.emails.length ? <Button href="/login" label="Sign in" size="sm" variant="primary" /> : <Button href="/" label="Visit" size="sm" />,
-  },
-];
+import {ButtonLink} from '@/components/base/buttons/button';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {DEMO_LOGINS} from './pitch-content';
 
 export function DemoLoginsTable() {
-  return <Table data={DEMO_LOGINS} columns={LOGIN_COLUMNS} idKey="id" verticalAlign="top" />;
+  return (
+    <SimpleTable headers={['Role', 'Email', 'What this role can do', '']}>
+      {DEMO_LOGINS.map((r) => (
+        <SimpleRow key={r.id}>
+          <SimpleCell>
+            <span className="font-semibold text-text-primary">{r.role}</span>
+          </SimpleCell>
+          <SimpleCell>
+            {r.emails.length ? (
+              <div className="flex flex-col gap-1">
+                {r.emails.map((e) => (
+                  <code key={e} className="rounded bg-background-secondary-default px-1.5 py-0.5 font-mono text-caption-1-regular text-text-primary">
+                    {e}
+                  </code>
+                ))}
+              </div>
+            ) : (
+              <span className="text-text-secondary">No login needed</span>
+            )}
+          </SimpleCell>
+          <SimpleCell>
+            <span className="text-text-secondary">{r.can}</span>
+          </SimpleCell>
+          <SimpleCell align="end">
+            {r.emails.length ? (
+              <ButtonLink href="/login" size="small" variant="primary">
+                Sign in
+              </ButtonLink>
+            ) : (
+              <ButtonLink href="/" size="small" variant="secondary">
+                Visit
+              </ButtonLink>
+            )}
+          </SimpleCell>
+        </SimpleRow>
+      ))}
+    </SimpleTable>
+  );
 }

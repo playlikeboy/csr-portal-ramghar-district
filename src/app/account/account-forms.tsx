@@ -2,17 +2,12 @@
 
 import {useCallback, useEffect, useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
-import {List, ListItem} from '@astryxdesign/core/List';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Spinner} from '@astryxdesign/core/Spinner';
-import {useToast} from '@astryxdesign/core/Toast';
+import {Button, ButtonLink} from '@/components/base/buttons/button';
+import {Chip} from '@/components/base/badges/chip';
+import {Input} from '@/components/base/input/input';
+import {Spinner} from '@/components/base/spinner/spinner';
+import {toast} from '@/components/base/toast/toast';
+import {AlertBanner, SurfaceCard} from '@/components/ui/common';
 import {authClient} from '@/lib/auth-client';
 import {updateMyProfile, recordPasswordChanged} from '@/server/actions/account';
 import {markGuideSeen} from '@/server/actions/guide';
@@ -21,53 +16,51 @@ import {formatDateTime} from '@/lib/format';
 
 export function ProfileForm({initial}: {initial: {name: string; designation: string | null; phone: string | null}}) {
   const router = useRouter();
-  const showToast = useToast();
   const [name, setName] = useState(initial.name);
   const [designation, setDesignation] = useState(initial.designation ?? '');
   const [phone, setPhone] = useState(initial.phone ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
 
   return (
-    <Card>
+    <SurfaceCard>
       <form
-        onSubmit={(e) => {
+        className="flex flex-col gap-4"
+        onSubmit={async (e) => {
           e.preventDefault();
-        }}>
-        <VStack gap={3}>
-          <Heading level={2}>Profile</Heading>
-          <TextInput label="Full name" value={name} onChange={setName} isRequired status={errors.name ? {type: 'error', message: errors.name} : undefined} />
-          <TextInput label="Designation" value={designation} onChange={setDesignation} isOptional />
-          <TextInput label="Phone" type="tel" value={phone} onChange={setPhone} isOptional status={errors.phone ? {type: 'error', message: errors.phone} : undefined} />
-          <HStack>
-            <Button
-              type="submit"
-              variant="primary"
-              label="Save profile"
-              clickAction={async () => {
-                const res = await updateMyProfile({name, designation, phone});
-                if (res.ok) {
-                  setErrors({});
-                  showToast({body: 'Profile saved.'});
-                  router.refresh();
-                } else {
-                  setErrors(('fieldErrors' in res && res.fieldErrors) || {});
-                  showToast({body: res.error, type: 'error'});
-                }
-              }}
-            />
-          </HStack>
-        </VStack>
+          setBusy(true);
+          const res = await updateMyProfile({name, designation, phone});
+          setBusy(false);
+          if (res.ok) {
+            setErrors({});
+            toast.success('Profile saved.');
+            router.refresh();
+          } else {
+            setErrors(('fieldErrors' in res && res.fieldErrors) || {});
+            toast.error(res.error);
+          }
+        }}
+      >
+        <h2 className="text-title-3-semibold text-text-primary">Profile</h2>
+        <Input label="Full name" value={name} onChange={setName} isRequired isInvalid={Boolean(errors.name)} errorMessage={errors.name} />
+        <Input label="Designation" value={designation} onChange={setDesignation} />
+        <Input label="Phone" type="tel" value={phone} onChange={setPhone} isInvalid={Boolean(errors.phone)} errorMessage={errors.phone} />
+        <div>
+          <Button type="submit" variant="primary" size="small" disabled={busy}>
+            {busy ? 'Saving…' : 'Save profile'}
+          </Button>
+        </div>
       </form>
-    </Card>
+    </SurfaceCard>
   );
 }
 
 export function PasswordForm() {
-  const showToast = useToast();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     setError(null);
@@ -79,7 +72,9 @@ export function PasswordForm() {
       setError('The new passwords do not match.');
       return;
     }
+    setBusy(true);
     const res = await authClient.changePassword({currentPassword: current, newPassword: next, revokeOtherSessions: true});
+    setBusy(false);
     if (res.error) {
       setError(res.error.status === 400 || res.error.status === 401 ? 'The current password is incorrect.' : 'The password could not be changed. Try again.');
       return;
@@ -88,25 +83,33 @@ export function PasswordForm() {
     setCurrent('');
     setNext('');
     setConfirm('');
-    showToast({body: 'Password changed. You were signed out on your other devices.'});
+    toast.success('Password changed. You were signed out on your other devices.');
   };
 
   return (
-    <Card>
-      <form onSubmit={(e) => e.preventDefault()}>
-        <VStack gap={3}>
-          <Heading level={2}>Change password</Heading>
-          <Text type="supporting">Changing your password signs you out of all other devices.</Text>
-          {error ? <Banner status="error" title={error} /> : null}
-          <TextInput label="Current password" type="password" value={current} onChange={setCurrent} autoComplete="current-password" isRequired />
-          <TextInput label="New password" type="password" value={next} onChange={setNext} autoComplete="new-password" description="At least 10 characters, with letters and numbers." isRequired />
-          <TextInput label="Confirm new password" type="password" value={confirm} onChange={setConfirm} autoComplete="new-password" isRequired />
-          <HStack>
-            <Button type="submit" variant="primary" label="Change password" clickAction={submit} />
-          </HStack>
-        </VStack>
+    <SurfaceCard>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <div>
+          <h2 className="text-title-3-semibold text-text-primary">Change password</h2>
+          <p className="text-body-2-regular text-text-secondary">Changing your password signs you out of all other devices.</p>
+        </div>
+        {error ? <AlertBanner tone="danger" title={error} /> : null}
+        <Input label="Current password" type="password" value={current} onChange={setCurrent} autoComplete="current-password" isRequired />
+        <Input label="New password" type="password" value={next} onChange={setNext} autoComplete="new-password" hint="At least 10 characters, with letters and numbers." isRequired />
+        <Input label="Confirm new password" type="password" value={confirm} onChange={setConfirm} autoComplete="new-password" isRequired />
+        <div>
+          <Button type="submit" variant="primary" size="small" disabled={busy}>
+            {busy ? 'Changing…' : 'Change password'}
+          </Button>
+        </div>
       </form>
-    </Card>
+    </SurfaceCard>
   );
 }
 
@@ -120,7 +123,6 @@ function describeAgent(ua?: string | null) {
 }
 
 export function SessionsCard({currentToken}: {currentToken: string | null}) {
-  const showToast = useToast();
   const [sessions, setSessions] = useState<SessionRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -143,73 +145,91 @@ export function SessionsCard({currentToken}: {currentToken: string | null}) {
   }, []);
 
   return (
-    <Card>
-      <VStack gap={3}>
-        <Heading level={2}>Signed-in devices</Heading>
-        <Text type="supporting">Sessions expire after 8 hours. Sign out any device you do not recognise.</Text>
-        {error ? <Banner status="error" title={error} /> : null}
+    <SurfaceCard>
+      <div className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-title-3-semibold text-text-primary">Signed-in devices</h2>
+          <p className="text-body-2-regular text-text-secondary">Sessions expire after 8 hours. Sign out any device you do not recognise.</p>
+        </div>
+        {error ? <AlertBanner tone="danger" title={error} /> : null}
         {sessions === null && !error ? (
-          <HStack gap={2} vAlign="center">
+          <div className="flex items-center gap-2 text-body-2-regular text-text-secondary">
             <Spinner size="sm" />
-            <Text type="supporting">Loading sessions…</Text>
-          </HStack>
+            <span>Loading sessions…</span>
+          </div>
         ) : null}
         {sessions ? (
-          <List hasDividers>
+          <ul className="divide-y divide-separator-border">
             {sessions.map((s) => {
               const isCurrent = s.token === currentToken;
               return (
-                <ListItem
-                  key={s.id}
-                  label={describeAgent(s.userAgent)}
-                  description={`Signed in ${formatDateTime(s.createdAt)} · expires ${formatDateTime(s.expiresAt)}`}
-                  endContent={
-                    isCurrent ? (
-                      <Badge variant="success" label="This device" />
-                    ) : (
-                      <Button
-                        size="sm"
-                        label="Sign out"
-                        clickAction={async () => {
-                          const res = await authClient.revokeSession({token: s.token});
-                          if (res.error) showToast({body: 'That session could not be signed out.', type: 'error'});
-                          else {
-                            showToast({body: 'Device signed out.'});
-                            await load();
-                          }
-                        }}
-                      />
-                    )
-                  }
-                />
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div>
+                    <div className="text-body-medium text-text-primary">{describeAgent(s.userAgent)}</div>
+                    <div className="text-caption-1-regular text-text-tertiary">
+                      Signed in {formatDateTime(s.createdAt)} · expires {formatDateTime(s.expiresAt)}
+                    </div>
+                  </div>
+                  {isCurrent ? (
+                    <Chip variant="caption" color="lime">
+                      This device
+                    </Chip>
+                  ) : (
+                    <Button
+                      size="small"
+                      variant="secondary"
+                      onClick={async () => {
+                        const res = await authClient.revokeSession({token: s.token});
+                        if (res.error) toast.error('That session could not be signed out.');
+                        else {
+                          toast.success('Device signed out.');
+                          await load();
+                        }
+                      }}
+                    >
+                      Sign out
+                    </Button>
+                  )}
+                </li>
               );
             })}
-          </List>
+          </ul>
         ) : null}
-      </VStack>
-    </Card>
+      </div>
+    </SurfaceCard>
   );
 }
 
 export function GuideCard() {
-  const showToast = useToast();
   return (
-    <Card variant="muted">
-      <VStack gap={2}>
-        <Heading level={2}>Guide & help</Heading>
-        <Text type="supporting">Replay the guided tour for your role, or show it again automatically next time you sign in.</Text>
-        <HStack gap={2} wrap="wrap">
-          <Button label="Open the guide" variant="primary" onClick={() => openGuide()} />
+    <SurfaceCard tone="muted">
+      <div className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-title-3-semibold text-text-primary">Guide & help</h2>
+          <p className="text-body-2-regular text-text-secondary">
+            Replay the guided tour for your role, or show it again automatically next time you sign in.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" size="small" onClick={() => openGuide()}>
+            Open the guide
+          </Button>
           <Button
-            label="Show the guide at next sign-in"
-            clickAction={async () => {
+            variant="secondary"
+            size="small"
+            onClick={async () => {
               const res = await markGuideSeen(false);
-              showToast(res.ok ? {body: 'The guide will open next time you sign in.'} : {body: res.error, type: 'error'});
+              if (res.ok) toast.success('The guide will open next time you sign in.');
+              else toast.error(res.error);
             }}
-          />
-          <Button label="Read the full portal guide" variant="ghost" href="/guide" />
-        </HStack>
-      </VStack>
-    </Card>
+          >
+            Show the guide at next sign-in
+          </Button>
+          <ButtonLink href="/guide" variant="ghost" size="small">
+            Read the full portal guide
+          </ButtonLink>
+        </div>
+      </div>
+    </SurfaceCard>
   );
 }

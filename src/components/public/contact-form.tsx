@@ -1,12 +1,11 @@
 'use client';
 
 import {useState} from 'react';
-import {VStack} from '@astryxdesign/core/Stack';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {TextArea} from '@astryxdesign/core/TextArea';
-import {Selector} from '@astryxdesign/core/Selector';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
+import {Button} from '@/components/base/buttons/button';
+import {Input} from '@/components/base/input/input';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {Textarea} from '@/components/base/textarea/textarea';
+import {AlertBanner} from '@/components/ui/common';
 import {submitContact} from '@/server/actions/public';
 import {useT} from '@/lib/i18n/client';
 
@@ -16,19 +15,27 @@ export function ContactForm({defaultSubject}: {defaultSubject?: string}) {
   const t = useT();
   const f = t.contactForm;
   const SUBJECTS = SUBJECT_KEYS.map((k) => ({value: k, label: f.subjects[k]}));
-  const [v, setV] = useState({name: '', email: '', organization: '', subject: SUBJECT_KEYS.some((s) => s === defaultSubject) ? defaultSubject! : 'GENERAL', message: '', website: ''});
+  const [v, setV] = useState({
+    name: '',
+    email: '',
+    organization: '',
+    subject: SUBJECT_KEYS.some((s) => s === defaultSubject) ? defaultSubject! : 'GENERAL',
+    message: '',
+    website: '',
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<{ok: boolean; text: string} | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
   const set = (k: keyof typeof v) => (val: string) => setV((s) => ({...s, [k]: val}));
-  const err = (k: string) => (errors[k] ? {type: 'error' as const, message: errors[k]} : undefined);
 
   if (result?.ok) {
-    return <Banner status="success" title={result.text} description={f.sentText} />;
+    return <AlertBanner tone="success" title={result.text} description={f.sentText} />;
   }
 
   return (
     <form
+      className="flex flex-col gap-4"
       onSubmit={async (e) => {
         e.preventDefault();
         setIsLoading(true);
@@ -39,20 +46,63 @@ export function ContactForm({defaultSubject}: {defaultSubject?: string}) {
           setErrors(res.fieldErrors ?? {});
           setResult({ok: false, text: res.error});
         }
-      }}>
-      <VStack gap={4}>
-        {result && !result.ok ? <Banner status="error" title={result.text} /> : null}
-        <TextInput label={f.name} value={v.name} onChange={set('name')} isRequired autoComplete="name" status={err('name')} />
-        <TextInput label={f.email} type="email" value={v.email} onChange={set('email')} isRequired autoComplete="email" status={err('email')} />
-        <TextInput label={f.organization} value={v.organization} onChange={set('organization')} isOptional autoComplete="organization" />
-        <Selector label={f.topic} options={SUBJECTS} value={v.subject} onChange={(x) => set('subject')(x ?? 'GENERAL')} status={err('subject')} />
-        <TextArea label={f.message} value={v.message} onChange={set('message')} rows={6} maxLength={4000} isRequired status={err('message')} description={f.messageHelp} />
-        {/* Honeypot field, hidden from people and assistive technology. */}
-        <div hidden aria-hidden="true">
-          <input tabIndex={-1} autoComplete="off" name="website" value={v.website} onChange={(e) => set('website')(e.target.value)} />
-        </div>
-        <Button type="submit" variant="primary" label={f.send} isLoading={isLoading} />
-      </VStack>
+      }}
+    >
+      {result && !result.ok ? <AlertBanner tone="danger" title={result.text} /> : null}
+      <Input
+        label={f.name}
+        value={v.name}
+        onChange={set('name')}
+        isRequired
+        autoComplete="name"
+        isInvalid={Boolean(errors.name)}
+        errorMessage={errors.name}
+      />
+      <Input
+        label={f.email}
+        type="email"
+        value={v.email}
+        onChange={set('email')}
+        isRequired
+        autoComplete="email"
+        isInvalid={Boolean(errors.email)}
+        errorMessage={errors.email}
+      />
+      <Input
+        label={f.organization}
+        value={v.organization}
+        onChange={set('organization')}
+        autoComplete="organization"
+      />
+      <Select
+        label={f.topic}
+        selectedKey={v.subject}
+        onSelectionChange={(k) => set('subject')(String(k ?? 'GENERAL'))}
+      >
+        {SUBJECTS.map((s) => (
+          <SelectItem key={s.value} id={s.value}>
+            {s.label}
+          </SelectItem>
+        ))}
+      </Select>
+      <Textarea
+        label={f.message}
+        value={v.message}
+        onChange={set('message')}
+        rows={6}
+        maxLength={4000}
+        isRequired
+        isInvalid={Boolean(errors.message)}
+        hint={errors.message || f.messageHelp}
+      />
+      <div hidden aria-hidden="true">
+        <input tabIndex={-1} autoComplete="off" name="website" value={v.website} onChange={(e) => set('website')(e.target.value)} />
+      </div>
+      <div>
+        <Button type="submit" variant="primary" disabled={isLoading}>
+          {isLoading ? 'Sending…' : f.send}
+        </Button>
+      </div>
     </form>
   );
 }

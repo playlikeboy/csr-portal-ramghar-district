@@ -2,14 +2,14 @@
 
 import {useTransition} from 'react';
 import {useRouter} from 'next/navigation';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {SideNavItem} from '@astryxdesign/core/SideNav';
-import {LanguageIcon} from '@heroicons/react/24/outline';
+import {RiTranslate2} from '@remixicon/react';
+import {SegmentedControl, SegmentedControlItem} from '@/components/base/segmented-control/segmented-control';
 import {LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, isLocale, type Locale} from '@/lib/i18n/config';
 import {useLocale, useT} from '@/lib/i18n/client';
+import {cx} from '@/utils/cx';
 
 /** Saves the choice in the `lang` cookie and re-renders the current page on the server in that language. */
-function useSetLocale() {
+export function useSetLocale() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const setLocale = (next: Locale) => {
@@ -20,30 +20,47 @@ function useSetLocale() {
   return {setLocale, isPending};
 }
 
-/** "English | हिन्दी" toggle for headers and the mobile menu. */
-export function LanguageSwitcher({size = 'sm'}: {size?: 'sm' | 'md'}) {
+/** "English | हिन्दी" toggle for headers and mobile menus. */
+export function LanguageSwitcher({className}: {size?: 'sm' | 'md'; className?: string}) {
   const locale = useLocale();
   const t = useT();
   const {setLocale, isPending} = useSetLocale();
   return (
     <SegmentedControl
-      label={t.lang.groupLabel}
-      size={size}
-      value={locale}
+      aria-label={t.lang.groupLabel}
+      selectedKeys={new Set([locale])}
       isDisabled={isPending}
-      onChange={(v) => {
-        if (isLocale(v) && v !== locale) setLocale(v);
-      }}>
-      <SegmentedControlItem value="en" label={t.lang.en} />
-      <SegmentedControlItem value="hi" label={t.lang.hi} />
+      className={className}
+      onSelectionChange={(keys) => {
+        const next = [...keys][0];
+        if (isLocale(next) && next !== locale) setLocale(next);
+      }}
+    >
+      <SegmentedControlItem id="en">{t.lang.en}</SegmentedControlItem>
+      <SegmentedControlItem id="hi">{t.lang.hi}</SegmentedControlItem>
     </SegmentedControl>
   );
 }
 
-/** Side-navigation row that flips to the other language (works when the side nav is collapsed too). */
-export function LanguageNavItem() {
+/** Sidebar row button that toggles between English and Hindi. */
+export function LanguageNavItem({collapsed = false}: {collapsed?: boolean}) {
   const locale = useLocale();
   const t = useT();
-  const {setLocale} = useSetLocale();
-  return <SideNavItem label={t.lang.switchToOther} icon={LanguageIcon} onClick={() => setLocale(locale === 'en' ? 'hi' : 'en')} />;
+  const {setLocale, isPending} = useSetLocale();
+  return (
+    <button
+      type="button"
+      disabled={isPending}
+      onClick={() => setLocale(locale === 'en' ? 'hi' : 'en')}
+      title={collapsed ? t.lang.switchToOther : undefined}
+      className={cx(
+        'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-body-medium text-text-secondary transition-colors hover:bg-background-tertiary-default hover:text-text-primary',
+        'outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:opacity-50',
+        collapsed && 'justify-center px-0',
+      )}
+    >
+      <RiTranslate2 className="size-4.5 shrink-0 text-foreground-icon-secondary" aria-hidden />
+      {!collapsed && <span className="truncate">{t.lang.switchToOther}</span>}
+    </button>
+  );
 }

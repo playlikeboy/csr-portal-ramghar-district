@@ -1,12 +1,9 @@
 import {notFound} from 'next/navigation';
-import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
-import {VStack} from '@astryxdesign/core/Stack';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Button} from '@astryxdesign/core/Button';
-import {requirePageActor} from '@/server/authz';
-import {getEditableProject, getDeptProjectDetail, listBlocks} from '@/server/services/department';
-import {PageHeader, ProjectStatusBadge} from '@/components/ui/common';
+import {ButtonLink} from '@/components/base/buttons/button';
 import {ProposalWizard, type WizardValues} from '@/components/department/proposal-wizard';
+import {AlertBanner, PageHeader, ProjectStatusBadge} from '@/components/ui/common';
+import {requirePageActor} from '@/server/authz';
+import {getDeptProjectDetail, getEditableProject, listBlocks} from '@/server/services/department';
 
 export const metadata = {title: 'Edit proposal'};
 
@@ -17,7 +14,10 @@ export default async function EditProposalPage({params}: {params: Promise<{id: s
   const p = await getEditableProject(actor, id);
   if (!p) notFound();
   const editable = p.status === 'DRAFT' || p.status === 'CHANGES_REQUESTED';
-  const [blocks, detail] = await Promise.all([listBlocks(), p.status === 'CHANGES_REQUESTED' ? getDeptProjectDetail(actor, id) : Promise.resolve(null)]);
+  const [blocks, detail] = await Promise.all([
+    listBlocks(),
+    p.status === 'CHANGES_REQUESTED' ? getDeptProjectDetail(actor, id) : Promise.resolve(null),
+  ]);
   const initial: WizardValues = {
     title: p.title,
     sector: p.sector,
@@ -48,30 +48,40 @@ export default async function EditProposalPage({params}: {params: Promise<{id: s
     operationMaintenancePlan: p.operationMaintenancePlan ?? '',
     schemeConvergence: p.schemeConvergence ?? '',
   };
+
   return (
-    <Layout
-      height="auto"
-      contentWidth={1040}
-      content={
-        <LayoutContent padding={6}>
-          <VStack gap={5}>
-            <PageHeader
-              title={`Edit · ${p.title}`}
-              eyebrow={<ProjectStatusBadge status={p.status} />}
-              breadcrumbs={[{label: 'Department', href: '/department/dashboard'}, {label: 'Projects', href: '/department/projects'}, {label: p.referenceNumber, href: `/department/projects/${p.id}`}, {label: 'Edit'}]}
-              actions={<Button href={`/department/projects/${p.id}`} label="View project" />}
-            />
-            {detail?.latestReturn ? (
-              <Banner status="warning" title="Returned for changes" description={detail.latestReturn.comments ?? 'See the review thread on the project page.'} />
-            ) : null}
-            {editable ? (
-              <ProposalWizard projectId={p.id} initial={initial} blocks={blocks} status={p.status} referenceNumber={p.referenceNumber} />
-            ) : (
-              <Banner status="info" title="This proposal is locked" description="Only drafts and proposals returned for changes can be edited. Ask the reviewer to return it if a correction is needed." />
-            )}
-          </VStack>
-        </LayoutContent>
-      }
-    />
+    <div className="mx-auto flex max-w-5xl flex-col gap-5 p-4 sm:p-6">
+      <PageHeader
+        title={`Edit · ${p.title}`}
+        eyebrow={<ProjectStatusBadge status={p.status} />}
+        breadcrumbs={[
+          {label: 'Department', href: '/department/dashboard'},
+          {label: 'Projects', href: '/department/projects'},
+          {label: p.referenceNumber, href: `/department/projects/${p.id}`},
+          {label: 'Edit'},
+        ]}
+        actions={
+          <ButtonLink href={`/department/projects/${p.id}`} variant="secondary">
+            View project
+          </ButtonLink>
+        }
+      />
+      {detail?.latestReturn ? (
+        <AlertBanner
+          tone="warning"
+          title="Returned for changes"
+          description={detail.latestReturn.comments ?? 'See the review thread on the project page.'}
+        />
+      ) : null}
+      {editable ? (
+        <ProposalWizard projectId={p.id} initial={initial} blocks={blocks} status={p.status} referenceNumber={p.referenceNumber} />
+      ) : (
+        <AlertBanner
+          tone="info"
+          title="This proposal is locked"
+          description="Only drafts and proposals returned for changes can be edited. Ask the reviewer to return it if a correction is needed."
+        />
+      )}
+    </div>
   );
 }

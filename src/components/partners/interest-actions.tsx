@@ -1,125 +1,197 @@
 'use client';
 
 import {useState} from 'react';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Selector} from '@astryxdesign/core/Selector';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {TextArea} from '@astryxdesign/core/TextArea';
-import {DateInput} from '@astryxdesign/core/DateInput';
-import type {ISODateString} from '@astryxdesign/core/utils';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
+import {Button} from '@/components/base/buttons/button';
+import {Input} from '@/components/base/input/input';
+import {SegmentedControl, SegmentedControlItem} from '@/components/base/segmented-control/segmented-control';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {Textarea} from '@/components/base/textarea/textarea';
+import {AlertBanner, SurfaceCard} from '@/components/ui/common';
+import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {INTEREST_LABEL} from '@/lib/format';
 import {assignInterestAction, logInterestActivityAction, setInterestStatusAction} from '@/server/actions/interests-admin';
-import {useActionRunner} from '@/components/monitoring/use-action-runner';
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
-export function AssignFollowUp({interestId, officers, currentId}: {interestId: string; officers: Array<{id: string; name: string; designation: string | null}>; currentId: string | null}) {
+export function AssignFollowUp({
+  interestId,
+  officers,
+  currentId,
+}: {
+  interestId: string;
+  officers: Array<{id: string; name: string; designation: string | null}>;
+  currentId: string | null;
+}) {
   const {run, isPending, error} = useActionRunner();
   const [officer, setOfficer] = useState<string | null>(currentId);
   const [nextAction, setNextAction] = useState('');
-  const [due, setDue] = useState<ISODateString | undefined>();
+  const [due, setDue] = useState('');
+
   return (
-    <Card>
-      <VStack gap={3}>
-        <Heading level={3}>Follow-up owner</Heading>
-        {error ? <Banner status="error" title={error} /> : null}
-        <Selector
+    <SurfaceCard title="Follow-up owner">
+      <div className="flex flex-col gap-3">
+        {error ? <AlertBanner status="error" title={error} /> : null}
+        <Select
           label="District officer"
-          options={officers.map((o) => ({value: o.id, label: o.designation ? `${o.name} — ${o.designation}` : o.name}))}
-          value={officer ?? undefined}
-          onChange={setOfficer}
+          placeholder="Select officer"
+          selectedKey={officer ?? undefined}
+          onSelectionChange={(k) => setOfficer(k ? String(k) : null)}
+        >
+          {officers.map((o) => (
+            <SelectItem key={o.id} id={o.id}>
+              {o.designation ? `${o.name} — ${o.designation}` : o.name}
+            </SelectItem>
+          ))}
+        </Select>
+        <Input
+          label="Next action"
+          value={nextAction}
+          onChange={setNextAction}
+          placeholder="e.g. Joint site visit with department engineer"
         />
-        <TextInput label="Next action" value={nextAction} onChange={setNextAction} isOptional placeholder="e.g. Joint site visit with department engineer" />
-        <DateInput label="Next action due" value={due} onChange={setDue} isOptional min={todayISO() as ISODateString} />
-        <HStack hAlign="end">
+        <Input label="Next action due" type="date" value={due} onChange={setDue} />
+        <div className="flex justify-end">
           <Button
-            label={currentId ? 'Reassign' : 'Assign'}
             variant="primary"
             isLoading={isPending}
             isDisabled={!officer}
-            onClick={() => void run(() => assignInterestAction({interestId, assignedUserId: officer ?? '', nextAction, nextActionDue: due ?? ''}))}
-          />
-        </HStack>
-      </VStack>
-    </Card>
+            onClick={() => void run(() => assignInterestAction({interestId, assignedUserId: officer ?? '', nextAction, nextActionDue: due}))}
+          >
+            {currentId ? 'Reassign' : 'Assign'}
+          </Button>
+        </div>
+      </div>
+    </SurfaceCard>
   );
 }
 
 export function LogActivity({interestId}: {interestId: string}) {
-  const {run, isPending, error, fieldStatus} = useActionRunner();
+  const {run, isPending, error, fieldError} = useActionRunner();
   const [type, setType] = useState<'MEETING' | 'CALL' | 'NOTE' | 'SITE_VISIT'>('MEETING');
-  const [date, setDate] = useState<ISODateString | undefined>(todayISO() as ISODateString);
+  const [date, setDate] = useState(todayISO());
   const [participants, setParticipants] = useState('');
   const [summary, setSummary] = useState('');
   const [nextAction, setNextAction] = useState('');
-  const [due, setDue] = useState<ISODateString | undefined>();
+  const [due, setDue] = useState('');
+
   return (
-    <Card>
-      <VStack gap={3}>
-        <Heading level={3}>Log meeting, call or note</Heading>
-        {error ? <Banner status="error" title={error} /> : null}
-        <SegmentedControl value={type} onChange={(v) => setType(v as typeof type)} label="Activity type">
-          <SegmentedControlItem value="MEETING" label="Meeting" />
-          <SegmentedControlItem value="CALL" label="Call" />
-          <SegmentedControlItem value="SITE_VISIT" label="Site visit" />
-          <SegmentedControlItem value="NOTE" label="Note" />
-        </SegmentedControl>
-        <HStack gap={3} wrap="wrap">
-          <DateInput label="Date" value={date} onChange={setDate} isRequired max={todayISO() as ISODateString} />
-          <TextInput label="Participants" value={participants} onChange={setParticipants} isOptional width={280} />
-        </HStack>
-        <TextArea label="Summary" value={summary} onChange={setSummary} rows={3} isRequired status={fieldStatus('summary')} />
-        <HStack gap={3} wrap="wrap">
-          <TextInput label="Next action" value={nextAction} onChange={setNextAction} isOptional width={300} />
-          <DateInput label="Due" value={due} onChange={setDue} isOptional min={todayISO() as ISODateString} />
-        </HStack>
-        <HStack hAlign="end">
+    <SurfaceCard title="Log meeting, call or note">
+      <div className="flex flex-col gap-3">
+        {error ? <AlertBanner status="error" title={error} /> : null}
+        <div className="flex flex-col gap-1">
+          <span className="text-body-2-medium text-text-secondary">Activity type</span>
+          <SegmentedControl
+            aria-label="Activity type"
+            selectedKeys={new Set([type])}
+            onSelectionChange={(keys) => {
+              const first = keys.values().next().value;
+              if (first) setType(first as typeof type);
+            }}
+          >
+            <SegmentedControlItem id="MEETING">Meeting</SegmentedControlItem>
+            <SegmentedControlItem id="CALL">Call</SegmentedControlItem>
+            <SegmentedControlItem id="SITE_VISIT">Site visit</SegmentedControlItem>
+            <SegmentedControlItem id="NOTE">Note</SegmentedControlItem>
+          </SegmentedControl>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Input label="Date" type="date" value={date} onChange={setDate} isRequired />
+          <Input label="Participants" value={participants} onChange={setParticipants} />
+        </div>
+        <Textarea
+          label="Summary"
+          value={summary}
+          onChange={setSummary}
+          rows={3}
+          isRequired
+          isInvalid={Boolean(fieldError('summary'))}
+          hint={fieldError('summary')}
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Input label="Next action" value={nextAction} onChange={setNextAction} />
+          <Input label="Due" type="date" value={due} onChange={setDue} />
+        </div>
+        <div className="flex justify-end">
           <Button
-            label="Save activity"
             variant="primary"
             isLoading={isPending}
             isDisabled={!summary.trim() || !date}
             onClick={async () => {
-              const res = await run(() => logInterestActivityAction({interestId, activityType: type, occurredOn: date ?? '', participants, summary, nextAction, nextActionDue: due ?? ''}));
+              const res = await run(() =>
+                logInterestActivityAction({
+                  interestId,
+                  activityType: type,
+                  occurredOn: date,
+                  participants,
+                  summary,
+                  nextAction,
+                  nextActionDue: due,
+                }),
+              );
               if (res.ok) {
                 setSummary('');
                 setParticipants('');
                 setNextAction('');
-                setDue(undefined);
+                setDue('');
               }
             }}
-          />
-        </HStack>
-      </VStack>
-    </Card>
+          >
+            Save activity
+          </Button>
+        </div>
+      </div>
+    </SurfaceCard>
   );
 }
 
-export function InterestStatusControl({interestId, current, next}: {interestId: string; current: string; next: string[]}) {
+export function InterestStatusControl({
+  interestId,
+  current,
+  next,
+}: {
+  interestId: string;
+  current: string;
+  next: string[];
+}) {
   const {run, isPending, error} = useActionRunner();
   const [status, setStatus] = useState<string | null>(null);
   const [note, setNote] = useState('');
+
   if (next.length === 0) {
     return (
-      <Text type="supporting">
-        {current === 'CONVERTED' ? 'Converted to a partnership record. No further status changes.' : 'No further status changes available.'}
-      </Text>
+      <p className="text-body-2-regular text-text-secondary">
+        {current === 'CONVERTED'
+          ? 'Converted to a partnership record. No further status changes.'
+          : 'No further status changes available.'}
+      </p>
     );
   }
+
   return (
-    <VStack gap={3}>
-      {error ? <Banner status="error" title={error} /> : null}
-      <Selector label="Move to" options={next.map((s) => ({value: s, label: INTEREST_LABEL[s] ?? s}))} value={status ?? undefined} onChange={setStatus} />
-      <TextArea label={status === 'CLOSED' ? 'Reason for closing' : 'Note'} value={note} onChange={setNote} rows={2} isRequired={status === 'CLOSED'} isOptional={status !== 'CLOSED'} />
-      <HStack hAlign="end">
+    <div className="flex flex-col gap-3">
+      {error ? <AlertBanner status="error" title={error} /> : null}
+      <Select
+        label="Move to"
+        placeholder="Choose status"
+        selectedKey={status ?? undefined}
+        onSelectionChange={(k) => setStatus(k ? String(k) : null)}
+      >
+        {next.map((s) => (
+          <SelectItem key={s} id={s}>
+            {INTEREST_LABEL[s] ?? s}
+          </SelectItem>
+        ))}
+      </Select>
+      <Textarea
+        label={status === 'CLOSED' ? 'Reason for closing' : 'Note'}
+        value={note}
+        onChange={setNote}
+        rows={2}
+        isRequired={status === 'CLOSED'}
+      />
+      <div className="flex justify-end">
         <Button
-          label="Update status"
+          variant="primary"
           isLoading={isPending}
           isDisabled={!status || (status === 'CLOSED' && !note.trim())}
           onClick={async () => {
@@ -129,8 +201,10 @@ export function InterestStatusControl({interestId, current, next}: {interestId: 
               setNote('');
             }
           }}
-        />
-      </HStack>
-    </VStack>
+        >
+          Update status
+        </Button>
+      </div>
+    </div>
   );
 }

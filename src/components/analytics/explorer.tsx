@@ -1,24 +1,18 @@
 'use client';
 
 import {useTransition} from 'react';
+import Link from 'next/link';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Text} from '@astryxdesign/core/Text';
-import {Heading} from '@astryxdesign/core/Heading';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {Selector} from '@astryxdesign/core/Selector';
-import {Breadcrumbs, BreadcrumbItem} from '@astryxdesign/core/Breadcrumbs';
-import {Table, TableHeader, TableBody, TableFooter, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
-import {Link} from '@astryxdesign/core/Link';
-import {Button} from '@astryxdesign/core/Button';
-import {InfoTip} from '@astryxdesign/core/InfoTip';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {ProgressBar} from '@astryxdesign/core/ProgressBar';
-import {Spinner} from '@astryxdesign/core/Spinner';
-import {Divider} from '@astryxdesign/core/Divider';
+import {Breadcrumb, BreadcrumbItem} from '@/components/base/breadcrumb/breadcrumb';
+import {Button, ButtonLink} from '@/components/base/buttons/button';
+import {ProgressBar} from '@/components/base/progress/progress';
+import {SegmentedControl, SegmentedControlItem} from '@/components/base/segmented-control/segmented-control';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {Spinner} from '@/components/base/spinner/spinner';
+import {EmptyStateCard, SurfaceCard} from '@/components/ui/common';
+import {HelpTip} from '@/components/guide/help-tip';
 import {formatINR, formatINRCompact, formatNumber} from '@/lib/format';
+import {cx} from '@/utils/cx';
 import type {ExplorerData, MeasureDef} from './types';
 import {BarView, DonutView, StackedView, TrendView, CompareView} from './charts';
 
@@ -33,7 +27,7 @@ const MONEY_ORDER = ['estimatedBudget', 'approvedBudget', 'csrCommitment', 'fund
 
 export function AnalyticsExplorer({data}: {data: ExplorerData}) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '/admin/analytics';
   const sp = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const go = (href: string) => startTransition(() => router.push(href, {scroll: false}));
@@ -44,98 +38,134 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
     go(`${pathname}?${p.toString()}`);
   };
   const measureDef = data.measures.find((m) => m.key === data.measure)!;
-  const tableMeasures = ['count', ...MONEY_ORDER, 'targetBeneficiaries', 'milestoneCompletion', 'indicatorAchievement'].map((k) => data.measures.find((m) => m.key === k)!);
+  const tableMeasures = ['count', ...MONEY_ORDER, 'targetBeneficiaries', 'milestoneCompletion', 'indicatorAchievement'].map(
+    (k) => data.measures.find((m) => m.key === k)!,
+  );
 
   return (
-    <VStack gap={5}>
-      {/* Controls */}
-      <Card>
-        <VStack gap={3}>
-          <HStack gap={4} wrap="wrap" vAlign="end">
-            <VStack gap={1}>
-              <Text type="label">Explore by</Text>
-              <SegmentedControl label="Dimension" value={data.dimension} onChange={(v) => go(data.dimensions.find((d) => d.key === v)!.href)} size="sm">
+    <div className="flex flex-col gap-5">
+      <SurfaceCard>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="flex flex-col gap-1">
+              <span className="text-caption-1-medium text-text-secondary">Explore by</span>
+              <SegmentedControl
+                aria-label="Dimension"
+                selectedKeys={new Set([data.dimension])}
+                onSelectionChange={(keys) => {
+                  const v = String([...keys][0] ?? '');
+                  const found = data.dimensions.find((d) => d.key === v);
+                  if (found) go(found.href);
+                }}
+              >
                 {data.dimensions.map((d) => (
-                  <SegmentedControlItem key={d.key} value={d.key} label={d.label} />
+                  <SegmentedControlItem key={d.key} id={d.key}>
+                    {d.label}
+                  </SegmentedControlItem>
                 ))}
               </SegmentedControl>
-            </VStack>
-            <Selector
+            </div>
+
+            <Select
               label="Measure"
               size="sm"
-              width={260}
-              value={data.measure}
-              onChange={(v) => setParam('measure', v === 'estimatedBudget' ? null : v)}
-              options={data.measures.map((m) => ({value: m.key, label: m.label, description: m.definition}))}
-            />
-            <VStack gap={1}>
-              <Text type="label">Chart</Text>
-              <SegmentedControl label="Chart type" value={data.chart} onChange={(v) => setParam('chart', v === 'bar' ? null : v)} size="sm">
-                <SegmentedControlItem value="bar" label="Ranked bars" />
-                <SegmentedControlItem value="stacked" label="Stacked" />
-                <SegmentedControlItem value="donut" label="Share" />
+              selectedKey={data.measure}
+              onSelectionChange={(k) => setParam('measure', k === 'estimatedBudget' ? null : String(k ?? ''))}
+              className="w-64"
+            >
+              {data.measures.map((m) => (
+                <SelectItem key={m.key} id={m.key}>
+                  {m.label}
+                </SelectItem>
+              ))}
+            </Select>
+
+            <div className="flex flex-col gap-1">
+              <span className="text-caption-1-medium text-text-secondary">Chart</span>
+              <SegmentedControl
+                aria-label="Chart type"
+                selectedKeys={new Set([data.chart])}
+                onSelectionChange={(keys) => {
+                  const v = String([...keys][0] ?? 'bar');
+                  setParam('chart', v === 'bar' ? null : v);
+                }}
+              >
+                <SegmentedControlItem id="bar">Ranked bars</SegmentedControlItem>
+                <SegmentedControlItem id="stacked">Stacked</SegmentedControlItem>
+                <SegmentedControlItem id="donut">Share</SegmentedControlItem>
               </SegmentedControl>
-            </VStack>
+            </div>
+
             {isPending ? <Spinner size="sm" aria-label="Loading view" /> : null}
-          </HStack>
-          <Divider />
-          <HStack gap={2} vAlign="center" wrap="wrap" hAlign="between">
-            <Breadcrumbs>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator-border pt-3">
+            <Breadcrumb>
               {data.breadcrumbs.map((b, i) => (
-                <BreadcrumbItem key={b.href} href={i < data.breadcrumbs.length - 1 ? b.href : undefined} onClick={i < data.breadcrumbs.length - 1 ? (e) => (e.preventDefault(), go(b.href)) : undefined}>
+                <BreadcrumbItem
+                  key={b.href}
+                  href={i < data.breadcrumbs.length - 1 ? b.href : undefined}
+                  current={i === data.breadcrumbs.length - 1}
+                  onClick={i < data.breadcrumbs.length - 1 ? () => go(b.href) : undefined}
+                >
                   {b.label}
                 </BreadcrumbItem>
               ))}
-            </Breadcrumbs>
-            <HStack gap={2} vAlign="center">
-              <Text type="supporting" size="sm">
+            </Breadcrumb>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-caption-1-regular text-text-secondary">
                 Showing {data.levelLabel.toLowerCase()}
                 {data.nextLevelLabel ? ` · click to drill into ${data.nextLevelLabel.toLowerCase()}` : ' · click a project to open it'}
-              </Text>
-              <Button size="sm" href={data.projectsHref} label={`View ${data.scopeCount} projects`} />
-            </HStack>
-          </HStack>
-        </VStack>
-      </Card>
+              </span>
+              <ButtonLink href={data.projectsHref} size="small" variant="secondary">
+                View {data.scopeCount} projects
+              </ButtonLink>
+            </div>
+          </div>
+        </div>
+      </SurfaceCard>
 
-      {/* KPIs for current scope */}
-      <Grid columns={{minWidth: 175, repeat: 'fill'}} gap={2}>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {tableMeasures.map((m) => (
-          <Card key={m.key} variant={m.key === data.measure ? 'teal' : 'default'} padding={3}>
-            <VStack gap={0.5}>
-              <HStack gap={1} vAlign="center">
-                <Text type="supporting" size="sm">
-                  {m.label}
-                </Text>
-                <InfoTip content={m.definition} label={`About ${m.label}`} size="xsm" />
-              </HStack>
-              <Text size="xl" weight="semibold" hasTabularNumbers>
-                {fmtMeasure(data.totals[m.key], m.kind)}
-              </Text>
-            </VStack>
-          </Card>
+          <div
+            key={m.key}
+            className={cx(
+              'flex flex-col gap-1 rounded-2xl border p-3.5',
+              m.key === data.measure
+                ? 'border-accent-500 bg-accent-50/40 dark:bg-accent-950/30'
+                : 'border-border-button-default bg-background-primary-default',
+            )}
+          >
+            <div className="flex items-center gap-1">
+              <span className="truncate text-caption-1-medium text-text-secondary">{m.label}</span>
+              <HelpTip label={m.label}>{m.definition}</HelpTip>
+            </div>
+            <span className="font-mono text-title-3-semibold text-text-primary tabular-nums">{fmtMeasure(data.totals[m.key], m.kind)}</span>
+          </div>
         ))}
-      </Grid>
+      </div>
 
       {data.rows.length === 0 ? (
-        <Card>
-          <EmptyState title="No projects match these filters" description="Remove a filter or go back up the drill path." actions={<Button href={data.breadcrumbs[0].href} label="Back to the top level" />} />
-        </Card>
+        <EmptyStateCard
+          title="No projects match these filters"
+          description="Remove a filter or go back up the drill path."
+          action={
+            <ButtonLink href={data.breadcrumbs[0].href} variant="primary" size="small">
+              Back to the top level
+            </ButtonLink>
+          }
+        />
       ) : (
         <>
-          <Grid columns={{minWidth: 420, repeat: 'fit'}} gap={4} align="stretch">
-            <Card>
-              <VStack gap={3}>
-                <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
-                  <VStack gap={0}>
-                    <Heading level={3}>
-                      {measureDef.label} by {data.levelLabel.toLowerCase()}
-                    </Heading>
-                    <Text type="supporting" size="sm">
-                      {measureDef.definition}
-                    </Text>
-                  </VStack>
-                </HStack>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <SurfaceCard>
+              <div className="flex flex-col gap-3">
+                <div>
+                  <h3 className="text-headline-medium text-text-primary">
+                    {measureDef.label} by {data.levelLabel.toLowerCase()}
+                  </h3>
+                  <p className="text-caption-1-regular text-text-secondary">{measureDef.definition}</p>
+                </div>
                 {data.chart === 'donut' ? (
                   <DonutView rows={data.rows} measure={measureDef} onSelect={(h) => go(h)} />
                 ) : data.chart === 'stacked' ? (
@@ -143,225 +173,238 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
                 ) : (
                   <BarView rows={data.rows} measure={measureDef} onSelect={(h) => go(h)} />
                 )}
-              </VStack>
-            </Card>
-            <Card>
-              <VStack gap={3}>
-                <VStack gap={0}>
-                  <Heading level={3}>Trend by financial-year quarter</Heading>
-                  <Text type="supporting" size="sm">
-                    {measureDef.label} for the current scope. Period assigned by: {data.basisLabel.toLowerCase()}.
-                  </Text>
-                </VStack>
-                {data.trend.length ? <TrendView data={data.trend} measure={measureDef} /> : <EmptyState isCompact title="No dated records in scope" />}
-              </VStack>
-            </Card>
-          </Grid>
+              </div>
+            </SurfaceCard>
 
-          {/* Drill table */}
-          <Card padding={0}>
-            <VStack gap={0}>
-              <HStack padding={4} hAlign="between" vAlign="center" wrap="wrap" gap={2}>
-                <VStack gap={0}>
-                  <Heading level={3}>{data.levelLabel} breakdown</Heading>
-                  <Text type="supporting" size="sm">
-                    Sorted by {measureDef.label.toLowerCase()}. Financial categories are separate columns and are never added together. Tick rows to compare them.
-                  </Text>
-                </VStack>
-              </HStack>
-              <Table density="compact" hasHover textOverflow="truncate">
-                <TableHeader>
-                  <TableRow>
-                    <TableHeaderCell>{data.levelLabel}</TableHeaderCell>
+            <SurfaceCard>
+              <div className="flex flex-col gap-3">
+                <div>
+                  <h3 className="text-headline-medium text-text-primary">Trend by financial-year quarter</h3>
+                  <p className="text-caption-1-regular text-text-secondary">
+                    {measureDef.label} for the current scope. Period assigned by: {data.basisLabel.toLowerCase()}.
+                  </p>
+                </div>
+                {data.trend.length ? (
+                  <TrendView data={data.trend} measure={measureDef} />
+                ) : (
+                  <EmptyStateCard title="No dated records in scope" />
+                )}
+              </div>
+            </SurfaceCard>
+          </div>
+
+          <SurfaceCard padding="none">
+            <div className="border-b border-separator-border px-5 py-4">
+              <h3 className="text-headline-medium text-text-primary">{data.levelLabel} breakdown</h3>
+              <p className="text-caption-1-regular text-text-secondary">
+                Sorted by {measureDef.label.toLowerCase()}. Financial categories are separate columns and are never added together.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-start text-body-2-regular">
+                <thead>
+                  <tr className="border-b border-border-table bg-background-secondary-default">
+                    <th className="px-4 py-2.5 text-start text-caption-1-semibold text-text-secondary">{data.levelLabel}</th>
                     {tableMeasures.map((m) => (
-                      <TableHeaderCell key={m.key}>{m.label}</TableHeaderCell>
+                      <th key={m.key} className="px-3 py-2.5 text-start text-caption-1-semibold whitespace-nowrap text-text-secondary">
+                        {m.label}
+                      </th>
                     ))}
-                    <TableHeaderCell>Actions</TableHeaderCell>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+                    <th className="px-4 py-2.5 text-end text-caption-1-semibold text-text-secondary">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-separator-border">
                   {data.rows.map((r) => (
-                    <TableRow key={r.key}>
-                      <TableCell>
+                    <tr key={r.key} className="hover:bg-background-secondary-default/60">
+                      <td className="px-4 py-2.5 font-medium">
                         {r.drillHref ? (
-                          <Link href={r.drillHref} onClick={(e) => (e.preventDefault(), go(r.drillHref!))}>
+                          <button type="button" onClick={() => go(r.drillHref!)} className="cursor-pointer text-start text-accent-600 hover:underline">
+                            {r.label}
+                          </button>
+                        ) : (
+                          <Link href={r.projectHref ?? r.projectsHref} className="text-accent-600 hover:underline">
                             {r.label}
                           </Link>
-                        ) : (
-                          <Link href={r.projectHref ?? r.projectsHref}>{r.label}</Link>
                         )}
-                      </TableCell>
+                      </td>
                       {tableMeasures.map((m) => (
-                        <TableCell key={m.key}>
+                        <td key={m.key} className="px-3 py-2.5 whitespace-nowrap">
                           {m.kind === 'percent' && r.values[m.key] !== null ? (
-                            <ProgressBar label={m.label} isLabelHidden value={Math.round((r.values[m.key] ?? 0) * 100)} hasValueLabel />
+                            <div className="w-28">
+                              <ProgressBar aria-label={m.label} value={Math.round((r.values[m.key] ?? 0) * 100)} showValueLabel />
+                            </div>
                           ) : (
-                            <Text hasTabularNumbers weight={m.key === data.measure ? 'semibold' : undefined}>
+                            <span className={cx('font-mono tabular-nums', m.key === data.measure && 'font-semibold')}>
                               {fmtMeasure(r.values[m.key], m.kind)}
-                            </Text>
+                            </span>
                           )}
-                        </TableCell>
+                        </td>
                       ))}
-                      <TableCell>
-                        <HStack gap={1}>
-                          {r.drillHref ? <Button size="sm" variant={r.isCompared ? 'primary' : 'ghost'} label={r.isCompared ? 'Comparing' : 'Compare'} onClick={() => go(r.compareHref)} /> : null}
-                          <Button size="sm" variant="ghost" label={r.projectHref ? 'Open' : 'Projects'} href={r.projectHref ?? r.projectsHref} />
-                        </HStack>
-                      </TableCell>
-                    </TableRow>
+                      <td className="px-4 py-2.5 text-end">
+                        <div className="inline-flex gap-1">
+                          {r.drillHref ? (
+                            <Button size="xs" variant={r.isCompared ? 'primary' : 'ghost'} onClick={() => go(r.compareHref)}>
+                              {r.isCompared ? 'Comparing' : 'Compare'}
+                            </Button>
+                          ) : null}
+                          <ButtonLink size="xs" variant="ghost" href={r.projectHref ?? r.projectsHref}>
+                            {r.projectHref ? 'Open' : 'Projects'}
+                          </ButtonLink>
+                        </div>
+                      </td>
+                    </tr>
                   ))}
-                </TableBody>
-                <TableFooter>
-                  <TableRow>
-                    <TableCell>
-                      <Text weight="semibold">Total (distinct projects)</Text>
-                    </TableCell>
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-border-table bg-background-secondary-default font-semibold">
+                    <td className="px-4 py-2.5">Total (distinct projects)</td>
                     {tableMeasures.map((m) => (
-                      <TableCell key={m.key}>
-                        <Text weight="semibold" hasTabularNumbers>
-                          {fmtMeasure(data.totals[m.key], m.kind)}
-                        </Text>
-                      </TableCell>
+                      <td key={m.key} className="px-3 py-2.5 font-mono tabular-nums">
+                        {fmtMeasure(data.totals[m.key], m.kind)}
+                      </td>
                     ))}
-                    <TableCell>{null}</TableCell>
-                  </TableRow>
-                </TableFooter>
-              </Table>
-            </VStack>
-          </Card>
+                    <td />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </SurfaceCard>
 
           {data.compare.length > 0 ? (
-            <Card>
-              <VStack gap={3}>
-                <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
-                  <VStack gap={0}>
-                    <Heading level={3}>Comparison</Heading>
-                    <Text type="supporting" size="sm">
-                      {data.compare.map((c) => c.label).join(' vs ')}
-                    </Text>
-                  </VStack>
-                  <Button size="sm" label="Clear comparison" onClick={() => go(data.clearCompareHref)} />
-                </HStack>
-                {data.compare.length >= 2 ? <CompareView items={data.compare} measures={data.measures.filter((m) => MONEY_ORDER.includes(m.key))} /> : <Text type="supporting">Tick “Compare” on one more row to see them side by side.</Text>}
-                <Table density="compact">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHeaderCell>Measure</TableHeaderCell>
-                      {data.compare.map((c) => (
-                        <TableHeaderCell key={c.label}>{c.label}</TableHeaderCell>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {tableMeasures.map((m) => (
-                      <TableRow key={m.key}>
-                        <TableCell>{m.label}</TableCell>
+            <SurfaceCard>
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-headline-medium text-text-primary">Comparison</h3>
+                    <p className="text-caption-1-regular text-text-secondary">{data.compare.map((c) => c.label).join(' vs ')}</p>
+                  </div>
+                  <Button size="small" variant="secondary" onClick={() => go(data.clearCompareHref)}>
+                    Clear comparison
+                  </Button>
+                </div>
+                {data.compare.length >= 2 ? (
+                  <CompareView items={data.compare} measures={data.measures.filter((m) => MONEY_ORDER.includes(m.key))} />
+                ) : (
+                  <p className="text-body-2-regular text-text-secondary">Tick “Compare” on one more row to see them side by side.</p>
+                )}
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-start text-body-2-regular">
+                    <thead>
+                      <tr className="border-b border-border-table bg-background-secondary-default">
+                        <th className="px-3 py-2 text-start text-caption-1-semibold text-text-secondary">Measure</th>
                         {data.compare.map((c) => (
-                          <TableCell key={c.label}>
-                            <Text hasTabularNumbers>{fmtMeasure(c.values[m.key], m.kind, false)}</Text>
-                          </TableCell>
+                          <th key={c.label} className="px-3 py-2 text-start text-caption-1-semibold text-text-secondary">
+                            {c.label}
+                          </th>
                         ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </VStack>
-            </Card>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-separator-border">
+                      {tableMeasures.map((m) => (
+                        <tr key={m.key}>
+                          <td className="px-3 py-2">{m.label}</td>
+                          {data.compare.map((c) => (
+                            <td key={c.label} className="px-3 py-2 font-mono tabular-nums">
+                              {fmtMeasure(c.values[m.key], m.kind, false)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </SurfaceCard>
           ) : null}
 
-          {/* Pivot */}
-          <Card padding={0}>
-            <VStack gap={0}>
-              <HStack padding={4} hAlign="between" vAlign="end" wrap="wrap" gap={3}>
-                <VStack gap={0}>
-                  <Heading level={3}>
-                    Pivot: {data.levelLabel.toLowerCase()} × {data.pivotBy === 'stage' ? 'lifecycle stage' : 'sector'}
-                  </Heading>
-                  <Text type="supporting" size="sm">
-                    Cells show {measureDef.label.toLowerCase()}.
-                  </Text>
-                </VStack>
-                <SegmentedControl label="Pivot columns" value={data.pivotBy} onChange={(v) => setParam('pivot', v === 'stage' ? null : v)} size="sm">
-                  <SegmentedControlItem value="stage" label="By stage" />
-                  <SegmentedControlItem value="sector" label="By sector" />
-                </SegmentedControl>
-              </HStack>
-              <Table density="compact" dividers="grid">
-                <TableHeader>
-                  <TableRow>
-                    <TableHeaderCell>{data.levelLabel}</TableHeaderCell>
+          <SurfaceCard padding="none">
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-separator-border px-5 py-4">
+              <div>
+                <h3 className="text-headline-medium text-text-primary">
+                  Pivot: {data.levelLabel.toLowerCase()} × {data.pivotBy === 'stage' ? 'lifecycle stage' : 'sector'}
+                </h3>
+                <p className="text-caption-1-regular text-text-secondary">Cells show {measureDef.label.toLowerCase()}.</p>
+              </div>
+              <SegmentedControl
+                aria-label="Pivot columns"
+                selectedKeys={new Set([data.pivotBy])}
+                onSelectionChange={(keys) => {
+                  const v = String([...keys][0] ?? 'stage');
+                  setParam('pivot', v === 'stage' ? null : v);
+                }}
+              >
+                <SegmentedControlItem id="stage">By stage</SegmentedControlItem>
+                <SegmentedControlItem id="sector">By sector</SegmentedControlItem>
+              </SegmentedControl>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-start text-body-2-regular">
+                <thead>
+                  <tr className="border-b border-border-table bg-background-secondary-default">
+                    <th className="px-4 py-2.5 text-start text-caption-1-semibold text-text-secondary">{data.levelLabel}</th>
                     {data.pivot.columns.map((c) => (
-                      <TableHeaderCell key={c.key}>{c.label}</TableHeaderCell>
+                      <th key={c.key} className="px-3 py-2.5 text-start text-caption-1-semibold whitespace-nowrap text-text-secondary">
+                        {c.label}
+                      </th>
                     ))}
-                    <TableHeaderCell>Total</TableHeaderCell>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+                    <th className="px-4 py-2.5 text-end text-caption-1-semibold text-text-secondary">Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-separator-border">
                   {data.pivot.matrix.map((m) => (
-                    <TableRow key={m.key}>
-                      <TableCell>{m.drillHref ? <Link href={m.drillHref}>{m.label}</Link> : m.label}</TableCell>
+                    <tr key={m.key}>
+                      <td className="px-4 py-2.5">
+                        {m.drillHref ? (
+                          <Link href={m.drillHref} className="text-accent-600 hover:underline">
+                            {m.label}
+                          </Link>
+                        ) : (
+                          m.label
+                        )}
+                      </td>
                       {m.cells.map((v, i) => (
-                        <TableCell key={data.pivot.columns[i].key}>
-                          <Text hasTabularNumbers color={v ? undefined : 'disabled'}>
-                            {v ? fmtMeasure(v, measureDef.kind) : '·'}
-                          </Text>
-                        </TableCell>
+                        <td key={data.pivot.columns[i].key} className={cx('px-3 py-2.5 font-mono tabular-nums', !v && 'text-text-tertiary')}>
+                          {v ? fmtMeasure(v, measureDef.kind) : '·'}
+                        </td>
                       ))}
-                      <TableCell>
-                        <Text weight="semibold" hasTabularNumbers>
-                          {fmtMeasure(m.total, measureDef.kind)}
-                        </Text>
-                      </TableCell>
-                    </TableRow>
+                      <td className="px-4 py-2.5 text-end font-mono font-semibold tabular-nums">{fmtMeasure(m.total, measureDef.kind)}</td>
+                    </tr>
                   ))}
-                </TableBody>
-                <TableFooter>
-                  <TableRow>
-                    <TableCell>
-                      <Text weight="semibold">Total</Text>
-                    </TableCell>
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-border-table bg-background-secondary-default font-semibold">
+                    <td className="px-4 py-2.5">Total</td>
                     {data.pivot.columnTotals.map((v, i) => (
-                      <TableCell key={data.pivot.columns[i].key}>
-                        <Text weight="semibold" hasTabularNumbers>
-                          {fmtMeasure(v, measureDef.kind)}
-                        </Text>
-                      </TableCell>
+                      <td key={data.pivot.columns[i].key} className="px-3 py-2.5 font-mono tabular-nums">
+                        {fmtMeasure(v, measureDef.kind)}
+                      </td>
                     ))}
-                    <TableCell>
-                      <Text weight="semibold" hasTabularNumbers>
-                        {fmtMeasure(data.pivot.grandTotal, measureDef.kind)}
-                      </Text>
-                    </TableCell>
-                  </TableRow>
-                </TableFooter>
-              </Table>
-            </VStack>
-          </Card>
+                    <td className="px-4 py-2.5 text-end font-mono tabular-nums">{fmtMeasure(data.pivot.grandTotal, measureDef.kind)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </SurfaceCard>
         </>
       )}
 
-      <Card variant="muted">
-        <VStack gap={2}>
-          <HStack gap={2} vAlign="center">
-            <Heading level={3}>Definitions</Heading>
-          </HStack>
-          <Grid columns={{minWidth: 300, repeat: 'fill'}} gap={2}>
+      <SurfaceCard tone="muted">
+        <div className="flex flex-col gap-3">
+          <h3 className="text-headline-medium text-text-primary">Definitions</h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {data.measures.map((m) => (
-              <VStack key={m.key} gap={0}>
-                <Text weight="semibold" size="sm">
-                  {m.label}
-                </Text>
-                <Text type="supporting" size="sm">
-                  {m.definition}
-                </Text>
-              </VStack>
+              <div key={m.key}>
+                <div className="text-body-2-medium font-semibold text-text-primary">{m.label}</div>
+                <div className="text-caption-1-regular text-text-secondary">{m.definition}</div>
+              </div>
             ))}
-          </Grid>
-          <Text type="supporting" size="sm">
-            Source: Ramgarh CSR Connect project bank — department submissions, partner reports and district verification records. Figures describe reported outputs and do not by themselves establish causal social impact.
-          </Text>
-        </VStack>
-      </Card>
-    </VStack>
+          </div>
+          <p className="text-caption-1-regular text-text-tertiary">
+            Source: Ramgarh CSR Connect project bank — department submissions, partner reports and district verification records. Figures describe
+            reported outputs and do not by themselves establish causal social impact.
+          </p>
+        </div>
+      </SurfaceCard>
+    </div>
   );
 }

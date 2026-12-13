@@ -1,18 +1,10 @@
-import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Button} from '@astryxdesign/core/Button';
-import {Text} from '@astryxdesign/core/Text';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Heading} from '@astryxdesign/core/Heading';
-import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
-import {Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow} from '@astryxdesign/core/Table';
+import {ButtonLink} from '@/components/base/buttons/button';
+import {MetadataGrid, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {formatDateTime} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {ROLE_LABELS, ROLE_PERMISSIONS} from '@/server/rbac';
 import {deptProfile} from '@/server/services/department';
-import {PageHeader} from '@/components/ui/common';
-import {formatDateTime} from '@/lib/format';
 
 export const metadata = {title: 'Department profile'};
 
@@ -22,92 +14,81 @@ export default async function DepartmentProfilePage() {
   const nodal = users.find((u) => u.id === dept?.nodalContactUserId);
 
   return (
-    <Layout
-      height="auto"
-      contentWidth={1200}
-      content={
-        <LayoutContent padding={6}>
-          <VStack gap={5}>
-            <PageHeader
-              title={dept?.name ?? 'Department'}
-              description={dept?.description ?? 'Department profile, team and your account.'}
-              breadcrumbs={[{label: 'Department', href: '/department/dashboard'}, {label: 'Profile'}]}
-              actions={<Button href="/account" label="Manage my account" />}
+    <div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 sm:p-6">
+      <PageHeader
+        title={dept?.name ?? 'Department'}
+        description={dept?.description ?? 'Department profile, team and your account.'}
+        breadcrumbs={[{label: 'Department', href: '/department/dashboard'}, {label: 'Profile'}]}
+        actions={
+          <ButtonLink href="/account" variant="secondary">
+            Manage my account
+          </ButtonLink>
+        }
+      />
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <SurfaceCard title="Department">
+          <MetadataGrid
+            className="!grid-cols-1 sm:!grid-cols-2"
+            items={[
+              {label: 'Name', value: dept?.name ?? '—'},
+              {label: 'Short name', value: dept?.shortName ?? '—'},
+              {label: 'Official code', value: dept?.officialCode ?? '—'},
+              {
+                label: 'Nodal contact',
+                value: nodal ? `${nodal.name}${nodal.designation ? `, ${nodal.designation}` : ''}` : '—',
+              },
+              {label: 'Status', value: dept?.active === false ? 'Inactive' : 'Active'},
+            ]}
+          />
+        </SurfaceCard>
+
+        <SurfaceCard title="You">
+          <div className="flex flex-col gap-3">
+            <MetadataGrid
+              className="!grid-cols-1 sm:!grid-cols-2"
+              items={[
+                {label: 'Name', value: actor.name},
+                {label: 'Email', value: actor.email},
+                {label: 'Role', value: ROLE_LABELS[actor.role].label},
+              ]}
             />
-            <Grid columns={{minWidth: 320, repeat: 'fit'}} gap={4} align="start">
-              <Card>
-                <MetadataList title="Department">
-                  <MetadataListItem label="Name">{dept?.name ?? '—'}</MetadataListItem>
-                  <MetadataListItem label="Short name">{dept?.shortName ?? '—'}</MetadataListItem>
-                  <MetadataListItem label="Official code">{dept?.officialCode ?? '—'}</MetadataListItem>
-                  <MetadataListItem label="Nodal contact">{nodal ? `${nodal.name}${nodal.designation ? `, ${nodal.designation}` : ''}` : '—'}</MetadataListItem>
-                  <MetadataListItem label="Status">{dept?.active === false ? 'Inactive' : 'Active'}</MetadataListItem>
-                </MetadataList>
-              </Card>
-              <Card>
-                <VStack gap={3}>
-                  <MetadataList title="You">
-                    <MetadataListItem label="Name">{actor.name}</MetadataListItem>
-                    <MetadataListItem label="Email">{actor.email}</MetadataListItem>
-                    <MetadataListItem label="Role">{ROLE_LABELS[actor.role].label}</MetadataListItem>
-                  </MetadataList>
-                  <Text type="supporting" size="sm">
-                    {ROLE_LABELS[actor.role].description}
-                  </Text>
-                  <VStack gap={1}>
-                    <Text weight="semibold" size="sm">
-                      What you can do
-                    </Text>
-                    <HStack gap={1} wrap="wrap">
-                      {ROLE_PERMISSIONS[actor.role].map((perm) => (
-                        <Badge key={perm} label={perm} />
-                      ))}
-                    </HStack>
-                  </VStack>
-                </VStack>
-              </Card>
-            </Grid>
-            <Card padding={0}>
-              <VStack gap={0}>
-                <Card variant="transparent">
-                  <Heading level={2}>Department team</Heading>
-                </Card>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHeaderCell>Name</TableHeaderCell>
-                      <TableHeaderCell>Designation</TableHeaderCell>
-                      <TableHeaderCell>Role</TableHeaderCell>
-                      <TableHeaderCell>Email</TableHeaderCell>
-                      <TableHeaderCell>Last sign-in</TableHeaderCell>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {users.map((u) => (
-                      <TableRow key={u.id}>
-                        <TableCell>
-                          <HStack gap={1} vAlign="center" wrap="wrap">
-                            <Text>{u.name}</Text>
-                            {u.id === actor.id ? <Badge variant="info" label="You" /> : null}
-                            {!u.isActive ? <Badge label="Inactive" /> : null}
-                          </HStack>
-                        </TableCell>
-                        <TableCell>{u.designation ?? '—'}</TableCell>
-                        <TableCell>{ROLE_LABELS[u.role].label}</TableCell>
-                        <TableCell>{u.email}</TableCell>
-                        <TableCell>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Never'}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </VStack>
-            </Card>
-            <Text type="supporting" size="sm">
-              Team members and roles are managed by the District CSR Cell administrator.
-            </Text>
-          </VStack>
-        </LayoutContent>
-      }
-    />
+            <p className="text-body-2-regular text-text-secondary">{ROLE_LABELS[actor.role].description}</p>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-caption-1-semibold text-text-secondary">What you can do</span>
+              <div className="flex flex-wrap gap-1.5">
+                {ROLE_PERMISSIONS[actor.role].map((perm) => (
+                  <ToneChip key={perm} tone="neutral" label={perm} />
+                ))}
+              </div>
+            </div>
+          </div>
+        </SurfaceCard>
+      </div>
+
+      <SurfaceCard title="Department team" padding="none">
+        <SimpleTable headers={['Name', 'Designation', 'Role', 'Email', 'Last sign-in']}>
+          {users.map((u) => (
+            <SimpleRow key={u.id}>
+              <SimpleCell>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-body-medium text-text-primary">{u.name}</span>
+                  {u.id === actor.id ? <ToneChip tone="info" label="You" /> : null}
+                  {!u.isActive ? <ToneChip tone="neutral" label="Inactive" /> : null}
+                </div>
+              </SimpleCell>
+              <SimpleCell>{u.designation ?? '—'}</SimpleCell>
+              <SimpleCell>{ROLE_LABELS[u.role].label}</SimpleCell>
+              <SimpleCell>{u.email}</SimpleCell>
+              <SimpleCell>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Never'}</SimpleCell>
+            </SimpleRow>
+          ))}
+        </SimpleTable>
+      </SurfaceCard>
+
+      <p className="text-caption-1-regular text-text-secondary">
+        Team members and roles are managed by the District CSR Cell administrator.
+      </p>
+    </div>
   );
 }

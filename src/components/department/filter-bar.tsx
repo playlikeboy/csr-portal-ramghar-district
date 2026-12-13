@@ -1,17 +1,14 @@
 'use client';
 
-import {MobileFold} from '@/components/ui/mobile-fold';
-import {useEffect, useState, useTransition} from 'react';
+import {useState, useTransition} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
-import {HStack, VStack} from '@astryxdesign/core/Stack';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {MultiSelector} from '@astryxdesign/core/MultiSelector';
-import {Selector} from '@astryxdesign/core/Selector';
-import {NumberInput} from '@astryxdesign/core/NumberInput';
-import {Token} from '@astryxdesign/core/Token';
-import {Button} from '@astryxdesign/core/Button';
-import {Text} from '@astryxdesign/core/Text';
-import {MagnifyingGlassIcon} from '@heroicons/react/24/outline';
+import {RiCloseLine} from '@remixicon/react';
+import {Button} from '@/components/base/buttons/button';
+import {NumberField} from '@/components/base/number-field/number-field';
+import {SearchField} from '@/components/base/search-field/search-field';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {MobileFold} from '@/components/ui/mobile-fold';
+import {MultiSelect} from '@/components/ui/multi-select';
 
 export interface FilterOption {
   value: string;
@@ -42,15 +39,21 @@ export function FilterBar({
   const pathname = usePathname();
   const params = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  const [q, setQ] = useState(params.get('q') ?? '');
+  const urlQ = params.get('q') ?? '';
+  const [prevUrlQ, setPrevUrlQ] = useState(urlQ);
+  const [q, setQ] = useState(urlQ);
 
-  useEffect(() => setQ(params.get('q') ?? ''), [params]);
+  if (urlQ !== prevUrlQ) {
+    setPrevUrlQ(urlQ);
+    setQ(urlQ);
+  }
 
   const push = (mutate: (p: URLSearchParams) => void) => {
     const next = new URLSearchParams(params.toString());
     mutate(next);
     next.delete('page');
-    startTransition(() => router.push(`${pathname}?${next.toString()}`, {scroll: false}));
+    const qs = next.toString();
+    startTransition(() => router.push(qs ? `${pathname}?${qs}` : pathname, {scroll: false}));
   };
   const setParam = (key: string, value: string | null) =>
     push((p) => {
@@ -67,88 +70,111 @@ export function FilterBar({
   if (params.get('budgetMin')) chips.push({key: 'budgetMin', label: `Min ₹${Number(params.get('budgetMin')).toLocaleString('en-IN')}`});
   if (params.get('budgetMax')) chips.push({key: 'budgetMax', label: `Max ₹${Number(params.get('budgetMax')).toLocaleString('en-IN')}`});
 
+  const minVal = params.get('budgetMin') ? Number(params.get('budgetMin')) : NaN;
+  const maxVal = params.get('budgetMax') ? Number(params.get('budgetMax')) : NaN;
+
   return (
     <MobileFold>
-    <VStack gap={3}>
-      <HStack gap={2} wrap="wrap" vAlign="end">
-        <TextInput
-          label="Search"
-          isLabelHidden
-          placeholder="Search title, reference, village…"
-          startIcon={MagnifyingGlassIcon}
-          value={q}
-          onChange={setQ}
-          onEnter={() => setParam('q', q.trim() || null)}
-          hasClear
-          width={280}
-        />
-        {multi.map((m) => (
-          <MultiSelector
-            key={m.key}
-            label={m.label}
-            isLabelHidden
-            placeholder={m.label}
-            options={m.options}
-            value={list(m.key)}
-            onChange={(v) => setParam(m.key, v.join(',') || null)}
-            hasSearch={m.options.length > 8}
-            variant="secondary"
-            formatValue={(items) => (items.length === 1 ? items[0].label : `${m.label} (${items.length})`)}
-          />
-        ))}
-        {hasBudget ? (
-          <>
-            <NumberInput
-              label="Minimum budget (₹)"
-              isLabelHidden
-              placeholder="Min ₹"
-              value={params.get('budgetMin') ? Number(params.get('budgetMin')) : null}
-              onChange={(v) => setParam('budgetMin', Number.isFinite(v) ? String(v) : null)}
-              min={0}
-              width={130}
-              hasClear
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="w-full sm:w-72">
+            <SearchField
+              aria-label="Search proposals"
+              placeholder="Search title, reference, village…"
+              shape="rounded"
+              value={q}
+              onChange={setQ}
+              onSubmit={(val) => setParam('q', val.trim() || null)}
+              onClear={() => setParam('q', null)}
             />
-            <NumberInput
-              label="Maximum budget (₹)"
-              isLabelHidden
-              placeholder="Max ₹"
-              value={params.get('budgetMax') ? Number(params.get('budgetMax')) : null}
-              onChange={(v) => setParam('budgetMax', Number.isFinite(v) ? String(v) : null)}
-              min={0}
-              width={130}
-              hasClear
-            />
-          </>
-        ) : null}
-        {sortOptions ? (
-          <Selector label="Sort by" isLabelHidden variant="secondary" options={sortOptions} value={params.get('sort') ?? sortOptions[0].value} onChange={(v) => setParam('sort', v)} />
-        ) : null}
-        <Button label="Apply search" variant="secondary" onClick={() => setParam('q', q.trim() || null)} isLoading={isPending} />
-      </HStack>
-      <HStack gap={1.5} wrap="wrap" vAlign="center">
-        <Text type="supporting" size="sm">
-          {resultLabel}
-        </Text>
-        {chips.map((c) => (
-          <Token
-            key={`${c.key}-${c.value ?? ''}`}
-            label={c.label}
-            size="sm"
-            onRemove={() =>
-              c.value
-                ? setParam(
-                    c.key,
-                    list(c.key)
-                      .filter((x) => x !== c.value)
-                      .join(',') || null,
-                  )
-                : setParam(c.key, null)
-            }
-          />
-        ))}
-        {chips.length > 0 ? <Button label="Clear all filters" variant="ghost" size="sm" onClick={() => push((p) => [...p.keys()].forEach((k) => k !== 'tab' && p.delete(k)))} /> : null}
-      </HStack>
-    </VStack>
+          </div>
+          {multi.map((m) => (
+            <div key={m.key} className="w-48">
+              <MultiSelect
+                label={m.label}
+                options={m.options}
+                value={list(m.key)}
+                onChange={(v) => setParam(m.key, v.join(',') || null)}
+                hasSearch={m.options.length > 8}
+              />
+            </div>
+          ))}
+          {hasBudget ? (
+            <>
+              <div className="w-36">
+                <NumberField
+                  aria-label="Minimum budget (₹)"
+                  placeholder="Min ₹"
+                  value={minVal}
+                  minValue={0}
+                  hideSteppers
+                  onChange={(v) => setParam('budgetMin', Number.isFinite(v) ? String(v) : null)}
+                />
+              </div>
+              <div className="w-36">
+                <NumberField
+                  aria-label="Maximum budget (₹)"
+                  placeholder="Max ₹"
+                  value={maxVal}
+                  minValue={0}
+                  hideSteppers
+                  onChange={(v) => setParam('budgetMax', Number.isFinite(v) ? String(v) : null)}
+                />
+              </div>
+            </>
+          ) : null}
+          {sortOptions ? (
+            <div className="w-44">
+              <Select
+                aria-label="Sort by"
+                selectedKey={params.get('sort') ?? sortOptions[0].value}
+                onSelectionChange={(k) => setParam('sort', k ? String(k) : null)}
+              >
+                {sortOptions.map((o) => (
+                  <SelectItem key={o.value} id={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </Select>
+            </div>
+          ) : null}
+          <Button variant="secondary" isLoading={isPending} onClick={() => setParam('q', q.trim() || null)}>
+            Apply search
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-body-2-regular text-text-secondary tabular-nums">{resultLabel}</span>
+          {chips.map((c) => (
+            <button
+              key={`${c.key}-${c.value ?? ''}`}
+              type="button"
+              onClick={() =>
+                c.value
+                  ? setParam(
+                      c.key,
+                      list(c.key)
+                        .filter((x) => x !== c.value)
+                        .join(',') || null,
+                    )
+                  : setParam(c.key, null)
+              }
+              className="inline-flex items-center gap-1 rounded-full border border-border-button-default bg-background-secondary-default px-2.5 py-0.5 text-caption-1-medium text-text-primary transition-colors hover:bg-background-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            >
+              <span>{c.label}</span>
+              <RiCloseLine className="size-3.5 text-foreground-icon-secondary" aria-hidden />
+            </button>
+          ))}
+          {chips.length > 0 ? (
+            <Button
+              variant="ghost"
+              size="small"
+              onClick={() => push((p) => [...p.keys()].forEach((k) => k !== 'tab' && p.delete(k)))}
+            >
+              Clear all filters
+            </Button>
+          ) : null}
+        </div>
+      </div>
     </MobileFold>
   );
 }

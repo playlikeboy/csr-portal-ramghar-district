@@ -1,19 +1,16 @@
 import type {Metadata} from 'next';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
-import {Link} from '@astryxdesign/core/Link';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
-import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
+import Link from 'next/link';
+import {ButtonLink} from '@/components/base/buttons/button';
+import {Chip} from '@/components/base/badges/chip';
 import {parsePublicFilters, searchPublicProjects, PAGE_SIZE, getBlocks, filtersToParams, FUNDING_STATUS, SCHEDULE_STATUS} from '@/server/services/public';
 import {READINESS_LABEL, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
-import {Band, ProjectBoard, SectorBadge} from '@/components/public/blocks';
+import {Band, ProjectCards, SectorBadge} from '@/components/public/blocks';
 import {ProjectFilters} from '@/components/public/project-filters';
 import {facetDefs, filterState, withMapMeta, localizePoints, localizedSorts, MORE_FACETS} from './facets';
 import {UrlPagination} from '@/components/public/url-pagination';
 import {fmt, getT} from '@/lib/i18n/server';
-import {ProjectStatusBadge, PageHeader} from '@/components/ui/common';
+import {AlertBanner, EmptyStateCard, PageHeader, ProjectStatusBadge} from '@/components/ui/common';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {DistrictMap} from '@/components/map/district-map';
 import {toMapPoints} from '@/components/map/map-points';
 import {publicPageMetadata} from '@/lib/seo-server';
@@ -29,128 +26,130 @@ export const dynamic = 'force-dynamic';
 export default async function ProjectsPage({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const sp = await searchParams;
   const f = parsePublicFilters(sp);
-  const [res, blocks, t, updatedAt] = await Promise.all([searchPublicProjects(f), f.view === 'map' ? getBlocks() : Promise.resolve([]), getT(), getPublicDataUpdatedAt().catch(() => null)]);
+  const [res, blocks, t, updatedAt] = await Promise.all([
+    searchPublicProjects(f),
+    f.view === 'map' ? getBlocks() : Promise.resolve([]),
+    getT(),
+    getPublicDataUpdatedAt().catch(() => null),
+  ]);
   const c = t.explore.projects;
+  const hasIllustrativeRecords = res.allMatching.some((project) => project.isDemo);
 
   const facets = facetDefs(t, res.facets, ['sector', 'block', 'panchayat', 'village', 'status', 'funding'], MORE_FACETS.filter((k) => k !== 'funding'));
+  const csvParams = new URLSearchParams(
+    Object.entries(sp).flatMap(([k, v]) => (v === undefined || k === 'page' || k === 'view' ? [] : [[k === 'dept' ? 'department' : k, Array.isArray(v) ? v.join(',') : v]])),
+  ).toString();
 
   return (
-    <VStack gap={0}>
-      <Band padding={6}>
-        <JsonLd data={[breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}]), projectListJsonLd(t.seo.projectListName, res.items)]} />
-        <PageHeader
-          title={c.title}
-          description={c.description}
-          breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
-          actions={<Button label={c.download} href={`/api/reports/public?report=portfolio&format=csv&${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (v === undefined || k === 'page' || k === 'view' ? [] : [[k === 'dept' ? 'department' : k, Array.isArray(v) ? v.join(',') : v]]))).toString()}`} />}
-        />
-        <ProjectFilters
-          facets={facets}
-          state={filterState(f)}
-          sorts={localizedSorts(t)}
-          total={res.total}
-          totalAll={res.totalAll}
-        />
-        <HStack gap={4} wrap="wrap">
-          <Text type="supporting">
-            {c.totalsCost} <Text weight="semibold">{formatINRCompact(res.totals.estimated)}</Text> {c.totalsPeople}{' '}
-            <Text weight="semibold">{formatNumber(res.totals.beneficiaries)}</Text>
-          </Text>
-          <Link href={`/impact?${filtersToParams(f, ['page', 'view', 'sort']).toString()}`}>{c.analytics}</Link>
-          {updatedAt ? (
-            <Text type="supporting" size="sm">
-              {fmt(t.seo.dataUpdated, {date: formatDate(updatedAt)})}
-            </Text>
-          ) : null}
-        </HStack>
+    <Band>
+      <JsonLd data={[breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}]), projectListJsonLd(t.seo.projectListName, res.items)]} />
+      <PageHeader
+        title={c.title}
+        description={c.description}
+        breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
+        actions={
+          <ButtonLink href={`/api/reports/public?report=portfolio&format=csv&${csvParams}`} variant="secondary" size="small">
+            {c.download}
+          </ButtonLink>
+        }
+      />
 
-        {res.total === 0 ? (
-          <Card>
-            <EmptyState title={c.emptyTitle} description={c.emptyText} actions={<Button label={c.clear} href="/projects" />} />
-          </Card>
-        ) : f.view === 'map' ? (
-          <DistrictMap
-            points={localizePoints(toMapPoints(withMapMeta(res.allMatching, t)), t)}
-            blocks={blocks.map((b) => ({name: b.name, nameHi: b.nameHi, lat: b.lat, lng: b.lng, count: res.allMatching.filter((p) => p.blockName === b.name).length}))}
-          />
-        ) : f.view === 'list' ? (
-          <Card padding={0}>
-            <Table density="balanced" hasHover>
-              <TableHeader>
-                <TableRow>
-                  <TableHeaderCell>{c.colProject}</TableHeaderCell>
-                  <TableHeaderCell>{c.colSector}</TableHeaderCell>
-                  <TableHeaderCell>{c.colLocation}</TableHeaderCell>
-                  <TableHeaderCell>{c.colStage}</TableHeaderCell>
-                  <TableHeaderCell>{c.colFunding}</TableHeaderCell>
-                  <TableHeaderCell>{c.colWork}</TableHeaderCell>
-                  <TableHeaderCell>{c.colCost}</TableHeaderCell>
-                  <TableHeaderCell>{c.colPeople}</TableHeaderCell>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {res.items.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell>
-                      <VStack gap={0.5}>
-                        <Link href={`/projects/${p.slug}`}>{p.title}</Link>
-                        <HStack gap={1} vAlign="center" wrap="wrap">
-                          <Text type="supporting" size="xsm">
-                            {p.referenceNumber} · {p.departmentName}
-                          </Text>
-                        </HStack>
-                      </VStack>
-                    </TableCell>
-                    <TableCell>
-                      <SectorBadge sector={p.sector} t={t} />
-                    </TableCell>
-                    <TableCell>
-                      <VStack gap={0}>
-                        <Link href={`/projects?block=${encodeURIComponent(p.blockName)}`}>{p.blockName}</Link>
-                        {p.panchayat ? (
-                          <Link href={`/projects?block=${encodeURIComponent(p.blockName)}&panchayat=${encodeURIComponent(p.panchayat)}`} type="supporting">
-                            {p.panchayat}
-                          </Link>
-                        ) : null}
-                      </VStack>
-                    </TableCell>
-                    <TableCell>
-                      <ProjectStatusBadge status={p.status} label={t.tax.status[p.status]} />
-                    </TableCell>
-                    <TableCell>
-                      <VStack gap={0}>
-                        <Text size="sm">{p.funding.map((x) => t.tax.funding[x] ?? FUNDING_STATUS[x].label).join(' · ')}</Text>
-                        <Text type="supporting" size="xsm">
-                          {(t.tax.readiness as Record<string, string>)[p.readinessStatus] ?? READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus}
-                        </Text>
-                      </VStack>
-                    </TableCell>
-                    <TableCell>
-                      <VStack gap={0}>
-                        <Text size="sm" hasTabularNumbers>
-                          {p.progressPct === null ? '—' : `${p.progressPct}%`}
-                        </Text>
-                        <Text type="supporting" size="xsm">
-                          {t.tax.schedule[p.schedule] ?? SCHEDULE_STATUS[p.schedule].label}
-                        </Text>
-                      </VStack>
-                    </TableCell>
-                    <TableCell>
-                      <Text hasTabularNumbers>{formatINRCompact(p.estimatedBudget)}</Text>
-                    </TableCell>
-                    <TableCell>
-                      <Text hasTabularNumbers>{formatNumber(p.targetBeneficiaries)}</Text>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
-        ) : (
-          <ProjectBoard projects={res.items} t={t} isPlain />
-        )}
-        {f.view !== 'map' ? <UrlPagination page={res.page} totalPages={res.totalPages} totalItems={res.total} pageSize={PAGE_SIZE} /> : null}
-      </Band>
-    </VStack>
+      {hasIllustrativeRecords ? <AlertBanner tone="warning" title={c.demoLabel} description={c.demoBanner} /> : null}
+
+      <ProjectFilters facets={facets} state={filterState(f)} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} />
+
+      <div className="flex flex-wrap items-center gap-4 text-body-2-regular text-text-secondary">
+        <span>
+          {c.totalsCost} <strong className="font-mono font-semibold text-text-primary">{formatINRCompact(res.totals.estimated)}</strong> {c.totalsPeople}{' '}
+          <strong className="font-mono font-semibold text-text-primary">{formatNumber(res.totals.beneficiaries)}</strong>
+        </span>
+        <Link href={`/impact?${filtersToParams(f, ['page', 'view', 'sort']).toString()}`} className="font-medium text-accent-600 hover:underline">
+          {c.analytics}
+        </Link>
+        {updatedAt ? <span className="text-caption-1-regular text-text-tertiary">{fmt(t.seo.dataUpdated, {date: formatDate(updatedAt)})}</span> : null}
+      </div>
+
+      {res.total === 0 ? (
+        <EmptyStateCard
+          title={c.emptyTitle}
+          description={c.emptyText}
+          action={
+            <ButtonLink href="/projects" variant="primary" size="small">
+              {c.clear}
+            </ButtonLink>
+          }
+        />
+      ) : f.view === 'map' ? (
+        <DistrictMap
+          points={localizePoints(toMapPoints(withMapMeta(res.allMatching, t)), t)}
+          blocks={blocks.map((b) => ({name: b.name, nameHi: b.nameHi, lat: b.lat, lng: b.lng, count: res.allMatching.filter((p) => p.blockName === b.name).length}))}
+        />
+      ) : f.view === 'list' ? (
+        <SimpleTable headers={[c.colProject, c.colSector, c.colLocation, c.colStage, c.colFunding, c.colWork, c.colCost, c.colPeople]}>
+          {res.items.map((p) => (
+            <SimpleRow key={p.id}>
+              <SimpleCell>
+                <div className="flex flex-col gap-0.5">
+                  <Link href={`/projects/${p.slug}`} className="font-medium text-accent-600 hover:underline">
+                    {p.title}
+                  </Link>
+                  <div className="flex flex-wrap items-center gap-1.5 text-caption-1-regular text-text-tertiary">
+                    <span>
+                      {p.referenceNumber} · {p.departmentName}
+                    </span>
+                    {p.isDemo ? (
+                      <Chip color="orange" variant="caption">
+                        {c.demoLabel}
+                      </Chip>
+                    ) : null}
+                  </div>
+                </div>
+              </SimpleCell>
+              <SimpleCell>
+                <SectorBadge sector={p.sector} t={t} />
+              </SimpleCell>
+              <SimpleCell>
+                <div className="flex flex-col">
+                  <Link href={`/projects?block=${encodeURIComponent(p.blockName)}`} className="hover:underline">
+                    {p.blockName}
+                  </Link>
+                  {p.panchayat ? (
+                    <Link href={`/projects?block=${encodeURIComponent(p.blockName)}&panchayat=${encodeURIComponent(p.panchayat)}`} className="text-caption-1-regular text-text-tertiary hover:underline">
+                      {p.panchayat}
+                    </Link>
+                  ) : null}
+                </div>
+              </SimpleCell>
+              <SimpleCell>
+                <ProjectStatusBadge status={p.status} label={t.tax.status[p.status]} />
+              </SimpleCell>
+              <SimpleCell>
+                <div className="flex flex-col">
+                  <span>{p.funding.map((x) => t.tax.funding[x] ?? FUNDING_STATUS[x].label).join(' · ')}</span>
+                  <span className="text-caption-1-regular text-text-tertiary">
+                    {(t.tax.readiness as Record<string, string>)[p.readinessStatus] ?? READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus}
+                  </span>
+                </div>
+              </SimpleCell>
+              <SimpleCell>
+                <div className="flex flex-col">
+                  <span className="font-mono tabular-nums">{p.progressPct === null ? '—' : `${p.progressPct}%`}</span>
+                  <span className="text-caption-1-regular text-text-tertiary">{t.tax.schedule[p.schedule] ?? SCHEDULE_STATUS[p.schedule].label}</span>
+                </div>
+              </SimpleCell>
+              <SimpleCell align="end">
+                <span className="font-mono font-medium tabular-nums">{formatINRCompact(p.estimatedBudget)}</span>
+              </SimpleCell>
+              <SimpleCell align="end">
+                <span className="font-mono tabular-nums">{formatNumber(p.targetBeneficiaries)}</span>
+              </SimpleCell>
+            </SimpleRow>
+          ))}
+        </SimpleTable>
+      ) : (
+        <ProjectCards projects={res.items} t={t} />
+      )}
+      {f.view !== 'map' ? <UrlPagination page={res.page} totalPages={res.totalPages} totalItems={res.total} pageSize={PAGE_SIZE} /> : null}
+    </Band>
   );
 }

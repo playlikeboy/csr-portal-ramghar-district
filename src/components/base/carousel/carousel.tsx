@@ -51,6 +51,13 @@ export interface CarouselProps
   align?: "start" | "center";
   /** Gap between cards, in px. */
   gap?: number;
+  /** Optional localized labels for the built-in controls and slide positions. */
+  controlLabels?: {
+    previous: string;
+    next: string;
+    goToSlide: (position: number) => string;
+    slidePosition: (position: number, total: number) => string;
+  };
   ref?: Ref<HTMLDivElement>;
 }
 
@@ -84,6 +91,7 @@ export function Carousel({
   showDots = true,
   align = "start",
   gap = 16,
+  controlLabels,
   className,
   ref,
   ...props
@@ -183,7 +191,7 @@ export function Carousel({
             iconOnly
             leadingIcon={RiArrowLeftSLine}
             size="small"
-            aria-label="Previous slide"
+            aria-label={controlLabels?.previous ?? "Previous slide"}
             disabled={atStart}
             onClick={() => scrollToIndex(active - 1)}
           />
@@ -192,7 +200,7 @@ export function Carousel({
             iconOnly
             leadingIcon={RiArrowRightSLine}
             size="small"
-            aria-label="Next slide"
+            aria-label={controlLabels?.next ?? "Next slide"}
             disabled={atEnd}
             onClick={() => scrollToIndex(active + 1)}
           />
@@ -218,7 +226,7 @@ export function Carousel({
             hand-number their own slides. */}
         {Children.map(children, (child, index) =>
           isValidElement<CarouselItemProps>(child)
-            ? cloneElement(child, { "aria-label": `${index + 1} of ${count}` })
+            ? cloneElement(child, { "aria-label": controlLabels?.slidePosition(index + 1, count) ?? `${index + 1} of ${count}` })
             : child,
         )}
       </div>
@@ -229,7 +237,7 @@ export function Carousel({
             <button
               key={index}
               type="button"
-              aria-label={`Go to slide ${index + 1}`}
+              aria-label={controlLabels?.goToSlide(index + 1) ?? `Go to slide ${index + 1}`}
               aria-current={index === active}
               onClick={() => scrollToIndex(index)}
               className={cx(

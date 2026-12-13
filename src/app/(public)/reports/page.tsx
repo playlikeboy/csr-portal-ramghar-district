@@ -1,13 +1,7 @@
 import type {Metadata} from 'next';
-import {Grid} from '@astryxdesign/core/Grid';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Text} from '@astryxdesign/core/Text';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Button} from '@astryxdesign/core/Button';
-import {List, ListItem} from '@astryxdesign/core/List';
+import {ButtonLink} from '@/components/base/buttons/button';
 import {Band} from '@/components/public/blocks';
-import {PageHeader} from '@/components/ui/common';
+import {PageHeader, SurfaceCard} from '@/components/ui/common';
 import {getT} from '@/lib/i18n/server';
 import {publicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
@@ -28,43 +22,51 @@ export default async function ReportsPage() {
   const t = await getT();
   const c = t.pages.reports;
   return (
-    <Band padding={6}>
+    <Band>
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
-      <PageHeader
-        title={c.title}
-        description={c.description}
-        breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
-      />
-      <Grid columns={{minWidth: 300, repeat: 'fill'}} gap={4}>
+      <PageHeader title={c.title} description={c.description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]} />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {c.list.map((r) => (
-          <Card key={r.key} padding={5}>
-            <VStack gap={3}>
-              <Heading level={2}>{r.title}</Heading>
-              <Text as="p" color="secondary">
-                {r.description}
-              </Text>
-              <HStack gap={2} wrap="wrap">
+          <SurfaceCard key={r.key}>
+            <div className="flex flex-col gap-3">
+              <h2 className="text-title-3-semibold text-text-primary">{r.title}</h2>
+              <p className="text-body-regular text-text-secondary">{r.description}</p>
+              <div className="flex flex-wrap gap-2 pt-1">
                 {FORMATS.map((f) => (
-                  <Button key={f.key} label={`${f.label}`} variant={f.key === 'pdf' ? 'primary' : 'secondary'} href={`/api/reports/public?report=${r.key}&format=${f.key}`} />
+                  <ButtonLink
+                    key={f.key}
+                    href={`/api/reports/public?report=${r.key}&format=${f.key}`}
+                    variant={f.key === 'pdf' ? 'primary' : 'secondary'}
+                    size="small"
+                  >
+                    {f.label}
+                  </ButtonLink>
                 ))}
-              </HStack>
-            </VStack>
-          </Card>
+              </div>
+            </div>
+          </SurfaceCard>
         ))}
-      </Grid>
-      <Card padding={5} variant="muted">
-        <VStack gap={2}>
-          <Heading level={2}>{c.includedTitle}</Heading>
-          <List>
-            <ListItem label={c.included} description={c.includedText} />
-            <ListItem label={c.notIncluded} description={c.notIncludedText} />
-            <ListItem label={c.filtered} description={c.filteredText} />
-          </List>
-          <Text type="supporting" size="sm" as="p">
-            {c.nationalNote}
-          </Text>
-        </VStack>
-      </Card>
+      </div>
+      <SurfaceCard tone="muted">
+        <div className="flex flex-col gap-3">
+          <h2 className="text-title-3-semibold text-text-primary">{c.includedTitle}</h2>
+          <ul className="flex flex-col gap-2 border-s-2 border-separator-border ps-4">
+            <li>
+              <div className="text-body-medium text-text-primary">{c.included}</div>
+              <div className="text-body-2-regular text-text-secondary">{c.includedText}</div>
+            </li>
+            <li>
+              <div className="text-body-medium text-text-primary">{c.notIncluded}</div>
+              <div className="text-body-2-regular text-text-secondary">{c.notIncludedText}</div>
+            </li>
+            <li>
+              <div className="text-body-medium text-text-primary">{c.filtered}</div>
+              <div className="text-body-2-regular text-text-secondary">{c.filteredText}</div>
+            </li>
+          </ul>
+          <p className="text-caption-1-regular text-text-tertiary">{c.nationalNote}</p>
+        </div>
+      </SurfaceCard>
     </Band>
   );
 }

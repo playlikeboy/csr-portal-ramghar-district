@@ -2,14 +2,12 @@
 
 import {useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {FileInput} from '@astryxdesign/core/FileInput';
-import {Selector} from '@astryxdesign/core/Selector';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Grid} from '@astryxdesign/core/Grid';
-import {HStack, VStack} from '@astryxdesign/core/Stack';
-import {useToast} from '@astryxdesign/core/Toast';
+import {RiUploadCloud2Line} from '@remixicon/react';
+import {Button} from '@/components/base/buttons/button';
+import {Input} from '@/components/base/input/input';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {toast} from '@/components/base/toast/toast';
+import {AlertBanner} from '@/components/ui/common';
 
 export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   DPR: 'Detailed project report (DPR)',
@@ -32,10 +30,6 @@ export const CLASSIFICATION_LABELS: Record<string, {label: string; description: 
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.xlsx,.docx,.csv';
 
-/**
- * Upload a document to a project or an organization. Files go to private R2 storage via /api/documents;
- * validation (type, magic bytes, 15 MB) and authorization happen on the server.
- */
 export function DocumentUploader({
   projectId,
   organizationId,
@@ -54,7 +48,6 @@ export function DocumentUploader({
   supersedes?: Array<{id: string; title: string}>;
 }) {
   const router = useRouter();
-  const showToast = useToast();
   const types = allowedTypes ?? Object.keys(DOCUMENT_TYPE_LABELS);
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
@@ -66,7 +59,12 @@ export function DocumentUploader({
 
   const classOptions = Object.entries(CLASSIFICATION_LABELS)
     .filter(([k]) => allowPublic || k !== 'PUBLIC')
-    .map(([value, v]) => ({value, label: v.label, description: v.description}));
+    .map(([value, v]) => ({value, label: `${v.label} — ${v.description}`}));
+
+  const pickFile = (picked: File | null) => {
+    setFile(picked);
+    if (picked && !title) setTitle(picked.name.replace(/\.[^.]+$/, ''));
+  };
 
   const upload = async () => {
     if (!file) return;
@@ -87,7 +85,7 @@ export function DocumentUploader({
         setError(json.error ?? 'Upload failed.');
         return;
       }
-      showToast({body: `Uploaded “${json.data?.title}” (version ${json.data?.version}).`});
+      toast.success(`Uploaded “${json.data?.title}” (version ${json.data?.version}).`);
       setFile(null);
       setTitle('');
       setSupersedesId(null);
@@ -100,37 +98,61 @@ export function DocumentUploader({
   };
 
   return (
-    <VStack gap={3}>
-      {error ? <Banner status="error" title={error} /> : null}
-      <FileInput
-        label="File"
-        mode="dropzone"
-        value={file}
-        onChange={(f) => {
-          const one = Array.isArray(f) ? (f[0] ?? null) : f;
-          setFile(one);
-          if (one && !title) setTitle(one.name.replace(/\.[^.]+$/, ''));
-        }}
-        accept={ACCEPT}
-        maxSize={15 * 1024 * 1024}
-        description="PDF, images, XLSX, DOCX or CSV — up to 15 MB. Do not upload personal data of beneficiaries."
-      />
-      <Grid columns={{minWidth: 200, repeat: 'fit'}} gap={3}>
-        <TextInput label="Title" value={title} onChange={setTitle} placeholder="e.g. DPR – revised March" />
-        <Selector label="Document type" options={types.map((t) => ({value: t, label: DOCUMENT_TYPE_LABELS[t] ?? t}))} value={docType} onChange={(v) => v && setDocType(v)} />
-        <Selector label="Who can see it" options={classOptions} value={classification} onChange={(v) => v && setClassification(v)} />
+    <div className="flex flex-col gap-4">
+      {error ? <AlertBanner tone="danger" title={error} /> : null}
+      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border-button-default bg-background-secondary-default px-4 py-6 text-center transition-colors hover:border-border-button-hover">
+        <RiUploadCloud2Line className="size-6 text-foreground-icon-secondary" aria-hidden />
+        <span className="text-body-medium text-text-primary">
+          {file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)` : 'Choose a file to upload'}
+        </span>
+        <span className="text-caption-1-regular text-text-tertiary">
+          PDF, images, XLSX, DOCX or CSV — up to 15 MB. Do not upload personal data of beneficiaries.
+        </span>
+        <input
+          type="file"
+          accept={ACCEPT}
+          className="sr-only"
+          onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+        />
+      </label>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Input label="Title" value={title} onChange={setTitle} placeholder="e.g. DPR – revised March" />
+        <Select label="Document type" selectedKey={docType} onSelectionChange={(k) => k && setDocType(String(k))}>
+          {types.map((t) => (
+            <SelectItem key={t} id={t}>
+              {DOCUMENT_TYPE_LABELS[t] ?? t}
+            </SelectItem>
+          ))}
+        </Select>
+        <Select label="Who can see it" selectedKey={classification} onSelectionChange={(k) => k && setClassification(String(k))}>
+          {classOptions.map((c) => (
+            <SelectItem key={c.value} id={c.value}>
+              {c.label}
+            </SelectItem>
+          ))}
+        </Select>
         {supersedes && supersedes.length > 0 ? (
-          <Selector
+          <Select
             label="Replaces (new version of)"
-            options={[{value: '', label: 'Not a new version'}, ...supersedes.map((d) => ({value: d.id, label: d.title}))]}
-            value={supersedesId ?? ''}
-            onChange={(v) => setSupersedesId(v ? v : null)}
-          />
+            selectedKey={supersedesId ?? ''}
+            onSelectionChange={(k) => setSupersedesId(k ? String(k) : null)}
+          >
+            <SelectItem id="">Not a new version</SelectItem>
+            {supersedes.map((d) => (
+              <SelectItem key={d.id} id={d.id}>
+                {d.title}
+              </SelectItem>
+            ))}
+          </Select>
         ) : null}
-      </Grid>
-      <HStack hAlign="end">
-        <Button label="Upload document" variant="primary" isLoading={isUploading} isDisabled={!file} onClick={() => void upload()} />
-      </HStack>
-    </VStack>
+      </div>
+
+      <div className="flex justify-end">
+        <Button variant="primary" size="small" disabled={!file || isUploading} onClick={() => void upload()}>
+          {isUploading ? 'Uploading…' : 'Upload document'}
+        </Button>
+      </div>
+    </div>
   );
 }

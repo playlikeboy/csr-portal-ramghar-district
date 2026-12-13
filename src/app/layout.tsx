@@ -1,14 +1,14 @@
 import type {Metadata, Viewport} from 'next';
-import {Archivo, IBM_Plex_Mono, Noto_Sans} from 'next/font/google';
-import './globals.css';
+import {Inter, JetBrains_Mono} from 'next/font/google';
+import '@/styles/globals.css';
 import {Providers} from '@/components/providers';
 import {ServiceWorkerRegister} from '@/components/pwa/sw-register';
 import {getLocale, getT} from '@/lib/i18n/server';
 import {OG_IMAGE, SITE_NAME, siteUrl} from '@/lib/seo';
+import {cx} from '@/utils/cx';
 
-const sans = Noto_Sans({variable: '--font-sans', subsets: ['latin', 'devanagari'], display: 'swap'});
-const heading = Archivo({variable: '--font-heading', subsets: ['latin'], weight: ['500', '600', '700'], display: 'swap'});
-const mono = IBM_Plex_Mono({variable: '--font-mono', subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap'});
+const inter = Inter({variable: '--font-inter', subsets: ['latin'], display: 'swap'});
+const mono = JetBrains_Mono({variable: '--font-mono-source', subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap'});
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -21,7 +21,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t.meta.siteDescription,
     applicationName: SITE_NAME,
     // Safe default: pages are NOT indexed unless they opt in (public pages use publicPageMetadata / buildPageMetadata).
-    // Workspaces, sign-in pages, /pitch and /offline inherit this.
     robots: {index: false, follow: false},
     icons: {
       icon: [
@@ -38,14 +37,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0e3b2c',
+  themeColor: '#121212',
 };
 
 export default async function RootLayout({children}: {children: React.ReactNode}) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${sans.variable} ${heading.variable} ${mono.variable}`} data-theme="light">
-      <body>
+    <html lang={locale} dir="ltr" className={cx(inter.variable, mono.variable)}>
+      <body className="min-h-dvh bg-background-full font-sans text-body-regular text-text-primary antialiased">
         <Providers locale={locale}>{children}</Providers>
         <ServiceWorkerRegister />
       </body>

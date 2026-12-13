@@ -1,27 +1,28 @@
 'use client';
 
-import {Button} from '@astryxdesign/core/Button';
-import {useToast} from '@astryxdesign/core/Toast';
-import {LinkIcon} from '@heroicons/react/24/outline';
-import {Icon} from '@astryxdesign/core/Icon';
+import {RiLinkM} from '@remixicon/react';
+import {Button} from '@/components/base/buttons/button';
+import {toast} from '@/components/base/toast/toast';
 import {useT} from '@/lib/i18n/client';
 
 /** Copies the current page URL (with its filters) to the clipboard. */
 export function ShareButton({label}: {label?: string}) {
-  const toast = useToast();
   const sh = useT().explore.share;
   return (
     <Button
-      label={label ?? sh.copy}
-      icon={<Icon icon={LinkIcon} size="sm" />}
+      variant="secondary"
+      size="small"
+      leadingIcon={RiLinkM}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(window.location.href);
-          toast({body: sh.copied, uniqueID: 'share'});
+          toast.success(sh.copied, {id: 'share'});
         } catch {
-          toast({body: sh.failed, type: 'error', uniqueID: 'share'});
+          toast.error(sh.failed, {id: 'share'});
         }
       }}
-    />
+    >
+      {label ?? sh.copy}
+    </Button>
   );
 }

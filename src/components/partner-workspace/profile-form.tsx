@@ -2,18 +2,13 @@
 
 import {useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {TextArea} from '@astryxdesign/core/TextArea';
-import {NumberInput} from '@astryxdesign/core/NumberInput';
-import {MultiSelector} from '@astryxdesign/core/MultiSelector';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
-import {useToast} from '@astryxdesign/core/Toast';
+import {Button} from '@/components/base/buttons/button';
+import {Input} from '@/components/base/input/input';
+import {NumberField} from '@/components/base/number-field/number-field';
+import {Textarea} from '@/components/base/textarea/textarea';
+import {toast} from '@/components/base/toast/toast';
+import {AlertBanner, SurfaceCard} from '@/components/ui/common';
+import {MultiSelect} from '@/components/ui/multi-select';
 import {updateOrganizationProfileAction} from '@/server/actions/partner';
 
 export interface ProfileValues {
@@ -51,13 +46,13 @@ export function ProfileForm({
   isVerified: boolean;
 }) {
   const router = useRouter();
-  const showToast = useToast();
   const [v, setV] = useState<ProfileValues>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
   const set = <K extends keyof ProfileValues>(k: K) => (val: ProfileValues[K]) => setV((p) => ({...p, [k]: val}));
-  const err = (k: string) => (errors[k] ? {type: 'error' as const, message: errors[k]} : undefined);
+  const err = (k: string) => errors[k] || undefined;
   const legalChanged = (['legalName', 'cin', 'crn', 'registrationReference', 'pan'] as const).some((k) => (v[k] ?? '') !== (initial[k] ?? ''));
   const isCorporate = kind === 'CORPORATE';
 
@@ -72,80 +67,146 @@ export function ProfileForm({
       return;
     }
     setErrors({});
-    showToast({body: res.data.resetVerification ? 'Profile saved. Verification reset to pending because legal identifiers changed.' : 'Profile saved.'});
+    toast.success(
+      res.data.resetVerification
+        ? 'Profile saved. Verification reset to pending because legal identifiers changed.'
+        : 'Profile saved.',
+    );
     router.refresh();
   };
 
   return (
-    <VStack gap={4}>
-      {formError ? <Banner status="error" title={formError} /> : null}
+    <div className="flex flex-col gap-4">
+      {formError ? <AlertBanner tone="danger" title={formError} /> : null}
       {isVerified && legalChanged ? (
-        <Banner
-          status="warning"
+        <AlertBanner
+          tone="warning"
           title="Saving will reset your verification"
           description="You changed a legal identifier. The District CSR Cell must verify your organization again before you can express new interest."
         />
       ) : null}
-      <Card>
-        <VStack gap={3}>
-          <Heading level={2}>Legal identity</Heading>
-          <Grid columns={{minWidth: 260, repeat: 'fill'}} gap={3}>
-            <TextInput label="Legal name" value={v.legalName} onChange={set('legalName')} isRequired status={err('legalName')} />
-            <TextInput label="Display name" description="Shown on public partner pages if approved." value={v.displayName} onChange={set('displayName')} isOptional />
+
+      <SurfaceCard title="Legal identity">
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Input
+              label="Legal name"
+              value={v.legalName}
+              onChange={set('legalName')}
+              isRequired
+              isInvalid={Boolean(err('legalName'))}
+              errorMessage={err('legalName')}
+            />
+            <Input label="Display name" hint="Shown on public partner pages if approved." value={v.displayName} onChange={set('displayName')} />
             {isCorporate ? (
-              <TextInput label="CIN" description="Corporate Identification Number (MCA)." value={v.cin} onChange={set('cin')} isOptional status={err('cin')} />
+              <Input
+                label="CIN"
+                hint="Corporate Identification Number (MCA)."
+                value={v.cin}
+                onChange={set('cin')}
+                isInvalid={Boolean(err('cin'))}
+                errorMessage={err('cin')}
+              />
             ) : (
-              <TextInput label="CSR-1 registration number (CRN)" description="Required to implement CSR projects under the CSR Rules." value={v.crn} onChange={set('crn')} isOptional status={err('crn')} />
+              <Input
+                label="CSR-1 registration number (CRN)"
+                hint="Required to implement CSR projects under the CSR Rules."
+                value={v.crn}
+                onChange={set('crn')}
+                isInvalid={Boolean(err('crn'))}
+                errorMessage={err('crn')}
+              />
             )}
-            <TextInput label={isCorporate ? 'Other registration reference' : 'Society / trust / Section 8 registration'} value={v.registrationReference} onChange={set('registrationReference')} isOptional />
-            <TextInput label="PAN" value={v.pan} onChange={set('pan')} isOptional status={err('pan')} />
+            <Input
+              label={isCorporate ? 'Other registration reference' : 'Society / trust / Section 8 registration'}
+              value={v.registrationReference}
+              onChange={set('registrationReference')}
+            />
+            <Input label="PAN" value={v.pan} onChange={set('pan')} isInvalid={Boolean(err('pan'))} errorMessage={err('pan')} />
             {!isCorporate ? (
-              <NumberInput label="Year established" value={v.yearEstablished} onChange={(n) => set('yearEstablished')(Number.isFinite(n) ? n : null)} isIntegerOnly isOptional hasClear status={err('yearEstablished')} />
+              <NumberField
+                label="Year established"
+                value={v.yearEstablished ?? NaN}
+                onChange={(n) => set('yearEstablished')(Number.isFinite(n) ? Math.round(n) : null)}
+                isInvalid={Boolean(err('yearEstablished'))}
+                hint={err('yearEstablished')}
+              />
             ) : null}
-          </Grid>
-          <TextArea label="Registered address" description="Restricted: visible to the district team only." value={v.registeredAddress} onChange={set('registeredAddress')} rows={2} isOptional />
-        </VStack>
-      </Card>
-      <Card>
-        <VStack gap={3}>
-          <Heading level={2}>{isCorporate ? 'CSR contact' : 'Contact'}</Heading>
-          <Grid columns={{minWidth: 260, repeat: 'fill'}} gap={3}>
-            <TextInput label="Contact person" value={v.csrContactName} onChange={set('csrContactName')} isOptional />
-            <TextInput label="Contact email" type="email" value={v.csrContactEmail} onChange={set('csrContactEmail')} isOptional status={err('csrContactEmail')} />
-            <TextInput label="Contact phone" type="tel" value={v.csrContactPhone} onChange={set('csrContactPhone')} isOptional />
-            <TextInput label="Website" type="url" value={v.website} onChange={set('website')} isOptional status={err('website')} />
-          </Grid>
-        </VStack>
-      </Card>
-      <Card>
-        <VStack gap={3}>
-          <Heading level={2}>{isCorporate ? 'CSR preferences' : 'Focus areas'}</Heading>
-          <Text type="supporting">These drive your match scores and recommendations. They are never shared publicly.</Text>
-          <Grid columns={{minWidth: 260, repeat: 'fill'}} gap={3}>
-            <MultiSelector label="Sectors of interest" options={sectorOptions} value={v.sectorsOfInterest} onChange={set('sectorsOfInterest')} triggerDisplay="badges" hasSelectAll />
-            <MultiSelector label="Preferred blocks" options={blockOptions} value={v.blockPreferences} onChange={set('blockPreferences')} triggerDisplay="badges" hasSelectAll />
-          </Grid>
+          </div>
+          <Textarea
+            label="Registered address"
+            hint="Restricted: visible to the district team only."
+            value={v.registeredAddress}
+            onChange={set('registeredAddress')}
+            rows={2}
+          />
+        </div>
+      </SurfaceCard>
+
+      <SurfaceCard title={isCorporate ? 'CSR contact' : 'Contact'}>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Input label="Contact person" value={v.csrContactName} onChange={set('csrContactName')} />
+          <Input
+            label="Contact email"
+            type="email"
+            value={v.csrContactEmail}
+            onChange={set('csrContactEmail')}
+            isInvalid={Boolean(err('csrContactEmail'))}
+            errorMessage={err('csrContactEmail')}
+          />
+          <Input label="Contact phone" type="tel" value={v.csrContactPhone} onChange={set('csrContactPhone')} />
+          <Input label="Website" type="url" value={v.website} onChange={set('website')} isInvalid={Boolean(err('website'))} errorMessage={err('website')} />
+        </div>
+      </SurfaceCard>
+
+      <SurfaceCard title={isCorporate ? 'CSR preferences' : 'Focus areas'} subtitle="These drive your match scores and recommendations. They are never shared publicly.">
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <MultiSelect
+              label="Sectors of interest"
+              options={sectorOptions}
+              value={v.sectorsOfInterest}
+              onChange={set('sectorsOfInterest')}
+              hasSearch
+            />
+            <MultiSelect
+              label="Preferred blocks"
+              options={blockOptions.map((b) => ({value: b, label: b}))}
+              value={v.blockPreferences}
+              onChange={set('blockPreferences')}
+            />
+          </div>
           {isCorporate ? (
-            <TextArea
+            <Textarea
               label="Annual CSR programme (optional)"
-              description="Voluntary summary of focus areas or plans. Not treated as a commitment."
+              hint="Voluntary summary of focus areas or plans. Not treated as a commitment."
               value={v.annualCsrProgramme}
               onChange={set('annualCsrProgramme')}
               rows={3}
-              isOptional
             />
           ) : (
             <>
-              <TextArea label="Experience summary" value={v.experienceSummary} onChange={set('experienceSummary')} rows={3} isOptional />
-              <TextArea label="Past projects" description="Project, location, year, funder, outcome — one per line." value={v.pastProjects} onChange={set('pastProjects')} rows={5} isOptional />
+              <Textarea label="Experience summary" value={v.experienceSummary} onChange={set('experienceSummary')} rows={3} />
+              <Textarea
+                label="Past projects"
+                hint="Project, location, year, funder, outcome — one per line."
+                value={v.pastProjects}
+                onChange={set('pastProjects')}
+                rows={5}
+              />
             </>
           )}
-        </VStack>
-      </Card>
-      <HStack hAlign="end" gap={2}>
-        <Button label="Reset changes" variant="ghost" onClick={() => setV(initial)} />
-        <Button label="Save profile" variant="primary" isLoading={isSaving} onClick={() => void save()} />
-      </HStack>
-    </VStack>
+        </div>
+      </SurfaceCard>
+
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={() => setV(initial)}>
+          Reset changes
+        </Button>
+        <Button variant="primary" isLoading={isSaving} onClick={() => void save()}>
+          Save profile
+        </Button>
+      </div>
+    </div>
   );
 }

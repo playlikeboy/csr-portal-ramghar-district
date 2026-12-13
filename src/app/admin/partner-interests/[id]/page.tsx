@@ -1,26 +1,24 @@
 import type {Metadata} from 'next';
+import Link from 'next/link';
 import {notFound} from 'next/navigation';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Link} from '@astryxdesign/core/Link';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Button} from '@astryxdesign/core/Button';
-import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
+import {ButtonLink} from '@/components/base/buttons/button';
+import {AssignFollowUp, InterestStatusControl, LogActivity} from '@/components/partners/interest-actions';
+import {DemoTag, EmptyStateCard, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {INTEREST_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatINR} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
+import type {Sector} from '@/server/db/schema';
 import {can} from '@/server/rbac';
 import {getInterestDetail, listFollowUpOfficers, nextInterestStatuses} from '@/server/services/partnerships';
-import {INTEREST_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatINR} from '@/lib/format';
-import type {Sector} from '@/server/db/schema';
-import {DemoTag, PageHeader, ProjectStatusBadge} from '@/components/ui/common';
-import {AssignFollowUp, InterestStatusControl, LogActivity} from '@/components/partners/interest-actions';
 
 export const metadata: Metadata = {title: 'Partner interest'};
 
-const ACTIVITY_LABEL: Record<string, string> = {MEETING: 'Meeting', CALL: 'Call', NOTE: 'Note', SITE_VISIT: 'Site visit', STATUS: 'Status change'};
+const ACTIVITY_LABEL: Record<string, string> = {
+  MEETING: 'Meeting',
+  CALL: 'Call',
+  NOTE: 'Note',
+  SITE_VISIT: 'Site visit',
+  STATUS: 'Status change',
+};
 
 export default async function InterestDetailPage({params}: {params: Promise<{id: string}>}) {
   const actor = await requirePageActor({workspace: 'admin', permission: 'interest.view_all'});
@@ -34,138 +32,154 @@ export default async function InterestDetailPage({params}: {params: Promise<{id:
   const isOpen = i.status !== 'CONVERTED' && i.status !== 'CLOSED';
 
   return (
-    <VStack gap={5} padding={6}>
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
         title={`${i.organizationName} → ${i.projectRef}`}
         description={i.projectTitle}
-        breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Partner interests', href: '/admin/partner-interests'}, {label: i.organizationName}]}
+        breadcrumbs={[
+          {label: 'Command centre', href: '/admin/dashboard'},
+          {label: 'Partner interests', href: '/admin/partner-interests'},
+          {label: i.organizationName},
+        ]}
         eyebrow={
-          <HStack gap={1}>
-            <Badge variant={i.status === 'CONVERTED' ? 'success' : i.status === 'CLOSED' ? 'neutral' : 'info'} label={INTEREST_LABEL[i.status]} />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToneChip
+              tone={i.status === 'CONVERTED' ? 'success' : i.status === 'CLOSED' ? 'neutral' : 'info'}
+              label={INTEREST_LABEL[i.status]}
+            />
             {i.isDemo ? <DemoTag /> : null}
-          </HStack>
+          </div>
         }
         actions={
           canManage && isOpen && can(actor.role, 'partnership.manage') ? (
-            <Button label="Record partnership" variant="primary" href={`/admin/partnerships/new?interest=${i.id}&project=${i.projectId}&org=${i.organizationId}`} />
+            <ButtonLink
+              variant="primary"
+              href={`/admin/partnerships/new?interest=${i.id}&project=${i.projectId}&org=${i.organizationId}`}
+            >
+              Record partnership
+            </ButtonLink>
           ) : undefined
         }
       />
-      <Grid columns={{minWidth: 360, repeat: 'fit'}} gap={4} align="start">
-        <VStack gap={4}>
-          <Card>
-            <VStack gap={3}>
-              <Heading level={2}>Interest</Heading>
-              <MetadataList columns={2}>
-                <MetadataListItem label="Company">
-                  <VStack gap={0.5}>
-                    <Link href={`/admin/corporates/${i.organizationId}`}>{i.organizationName}</Link>
-                    <Badge variant={v.tone} label={v.label} />
-                  </VStack>
-                </MetadataListItem>
-                <MetadataListItem label="Project">
-                  <VStack gap={0.5}>
-                    <Link href={`/admin/projects/${i.projectId}`}>{i.projectRef}</Link>
-                    <ProjectStatusBadge status={i.projectStatus} />
-                  </VStack>
-                </MetadataListItem>
-                <MetadataListItem label="Sector / block">
-                  {SECTOR_META[i.sector as Sector]?.label ?? i.sector} · {i.blockName}
-                </MetadataListItem>
-                <MetadataListItem label="Scope">{i.interestScope === 'FULL' ? 'Full project' : i.interestScope === 'PARTIAL' ? 'Part of project' : i.interestScope}</MetadataListItem>
-                <MetadataListItem label="Indicative amount">{formatINR(i.indicativeAmount)}</MetadataListItem>
-                <MetadataListItem label="Received">{formatDate(i.createdAt)}</MetadataListItem>
-                <MetadataListItem label="Company contact">
-                  {i.contactName ? `${i.contactName}${i.contactDesignation ? `, ${i.contactDesignation}` : ''}` : '—'}
-                </MetadataListItem>
-                <MetadataListItem label="Contact email">{i.contactEmail ?? '—'}</MetadataListItem>
-              </MetadataList>
+
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        <div className="flex flex-col gap-4 lg:col-span-2">
+          <SurfaceCard title="Interest">
+            <div className="flex flex-col gap-4">
+              <MetadataGrid
+                items={[
+                  {
+                    label: 'Company',
+                    value: (
+                      <div className="flex flex-col items-start gap-1">
+                        <Link href={`/admin/corporates/${i.organizationId}`} className="text-text-brand hover:underline">
+                          {i.organizationName}
+                        </Link>
+                        <ToneChip tone={v.tone} label={v.label} />
+                      </div>
+                    ),
+                  },
+                  {
+                    label: 'Project',
+                    value: (
+                      <div className="flex flex-col items-start gap-1">
+                        <Link href={`/admin/projects/${i.projectId}`} className="text-text-brand hover:underline">
+                          {i.projectRef}
+                        </Link>
+                        <ProjectStatusBadge status={i.projectStatus} />
+                      </div>
+                    ),
+                  },
+                  {label: 'Sector / block', value: `${SECTOR_META[i.sector as Sector]?.label ?? i.sector} · ${i.blockName}`},
+                  {
+                    label: 'Scope',
+                    value: i.interestScope === 'FULL' ? 'Full project' : i.interestScope === 'PARTIAL' ? 'Part of project' : i.interestScope,
+                  },
+                  {label: 'Indicative amount', value: formatINR(i.indicativeAmount)},
+                  {label: 'Received', value: formatDate(i.createdAt)},
+                  {
+                    label: 'Company contact',
+                    value: i.contactName ? `${i.contactName}${i.contactDesignation ? `, ${i.contactDesignation}` : ''}` : '—',
+                  },
+                  {label: 'Contact email', value: i.contactEmail ?? '—'},
+                ]}
+              />
               {i.proposedSupport ? (
-                <VStack gap={1}>
-                  <Text weight="medium">Proposed support</Text>
-                  <Text as="p">{i.proposedSupport}</Text>
-                </VStack>
+                <div className="flex flex-col gap-1">
+                  <span className="text-body-2-medium text-text-primary">Proposed support</span>
+                  <p className="text-body-2-regular text-text-secondary">{i.proposedSupport}</p>
+                </div>
               ) : null}
-              <Text type="supporting" size="sm">
+              <p className="text-caption-1-regular text-text-secondary">
                 An expression of interest is not a commitment. The indicative amount is shown for follow-up planning only.
-              </Text>
-            </VStack>
-          </Card>
-          <Card>
-            <VStack gap={3}>
-              <Heading level={2}>Follow-up log</Heading>
-              {i.activities.length === 0 ? (
-                <EmptyState isCompact title="No activity yet" description="Log the first call or meeting to start the follow-up trail." />
-              ) : (
-                i.activities.map((a) => (
-                  <VStack key={a.id} gap={0.5}>
-                    <HStack gap={1} vAlign="center" wrap="wrap">
-                      <Badge variant="neutral" label={ACTIVITY_LABEL[a.activityType] ?? a.activityType} />
-                      <Text weight="medium" size="sm">
-                        {formatDate(a.occurredOn)}
-                      </Text>
-                      <Text type="supporting" size="sm">
-                        by {a.actorName ?? 'System'}
-                      </Text>
-                    </HStack>
-                    <Text as="p">{a.summary}</Text>
-                    {a.participants ? (
-                      <Text type="supporting" size="sm">
-                        Participants: {a.participants}
-                      </Text>
-                    ) : null}
-                    {a.nextAction ? (
-                      <Text type="supporting" size="sm">
-                        Next: {a.nextAction}
-                      </Text>
-                    ) : null}
-                  </VStack>
-                ))
-              )}
-            </VStack>
-          </Card>
+              </p>
+            </div>
+          </SurfaceCard>
+
+          <SurfaceCard title="Follow-up log">
+            {i.activities.length === 0 ? (
+              <EmptyStateCard title="No activity yet" description="Log the first call or meeting to start the follow-up trail." />
+            ) : (
+              <div className="flex flex-col divide-y divide-separator-border">
+                {i.activities.map((a) => (
+                  <div key={a.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ToneChip tone="neutral" label={ACTIVITY_LABEL[a.activityType] ?? a.activityType} />
+                      <span className="text-body-2-medium text-text-primary">{formatDate(a.occurredOn)}</span>
+                      <span className="text-caption-1-regular text-text-secondary">by {a.actorName ?? 'System'}</span>
+                    </div>
+                    <p className="text-body-2-regular text-text-primary">{a.summary}</p>
+                    {a.participants ? <span className="text-caption-1-regular text-text-secondary">Participants: {a.participants}</span> : null}
+                    {a.nextAction ? <span className="text-caption-1-regular text-text-secondary">Next: {a.nextAction}</span> : null}
+                  </div>
+                ))}
+              </div>
+            )}
+          </SurfaceCard>
+
           {canManage && isOpen ? <LogActivity interestId={i.id} /> : null}
-        </VStack>
-        <VStack gap={4}>
-          <Card>
-            <VStack gap={2}>
-              <Heading level={3}>Next action</Heading>
-              <Text>{i.nextAction ?? 'Not set'}</Text>
-              {i.nextActionDue ? <Text type="supporting">Due {formatDate(i.nextActionDue)}</Text> : null}
-              <Text type="supporting" size="sm">
-                Owner: {i.assignedName ?? 'Unassigned'}
-              </Text>
-            </VStack>
-          </Card>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <SurfaceCard title="Next action">
+            <div className="flex flex-col gap-1">
+              <p className="text-body-medium text-text-primary">{i.nextAction ?? 'Not set'}</p>
+              {i.nextActionDue ? <span className="text-body-2-regular text-text-secondary">Due {formatDate(i.nextActionDue)}</span> : null}
+              <span className="text-caption-1-regular text-text-secondary">Owner: {i.assignedName ?? 'Unassigned'}</span>
+            </div>
+          </SurfaceCard>
+
           {canManage && isOpen ? <AssignFollowUp interestId={i.id} officers={officers} currentId={i.assignedUserId} /> : null}
+
           {canManage ? (
-            <Card>
-              <VStack gap={3}>
-                <Heading level={3}>Stage</Heading>
+            <SurfaceCard title="Stage">
+              <div className="flex flex-col gap-3">
                 <InterestStatusControl interestId={i.id} current={i.status} next={nextInterestStatuses(i.status)} />
                 {isOpen ? (
-                  <Text type="supporting" size="sm">
+                  <p className="text-caption-1-regular text-text-secondary">
                     To mark this interest converted, record the partnership agreement. Conversion happens automatically.
-                  </Text>
+                  </p>
                 ) : null}
-              </VStack>
-            </Card>
+              </div>
+            </SurfaceCard>
           ) : null}
+
           {i.partnerships.length ? (
-            <Card>
-              <VStack gap={2}>
-                <Heading level={3}>Partnership records</Heading>
+            <SurfaceCard title="Partnership records">
+              <div className="flex flex-col gap-2">
                 {i.partnerships.map((p) => (
-                  <HStack key={p.id} gap={1} vAlign="center">
-                    <Link href={`/admin/partnerships/${p.id}`}>{p.agreementReference}</Link>
-                    <Badge variant="neutral" label={p.status.toLowerCase()} />
-                  </HStack>
+                  <div key={p.id} className="flex items-center gap-2">
+                    <Link href={`/admin/partnerships/${p.id}`} className="text-body-2-medium text-text-brand hover:underline">
+                      {p.agreementReference}
+                    </Link>
+                    <ToneChip tone="neutral" label={p.status.toLowerCase()} />
+                  </div>
                 ))}
-              </VStack>
-            </Card>
+              </div>
+            </SurfaceCard>
           ) : null}
-        </VStack>
-      </Grid>
-    </VStack>
+        </div>
+      </div>
+    </div>
   );
 }

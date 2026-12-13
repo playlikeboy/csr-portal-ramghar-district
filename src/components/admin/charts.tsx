@@ -2,27 +2,34 @@
 
 import {useRouter} from 'next/navigation';
 import {Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, Pie, PieChart, Legend} from 'recharts';
-import {VisuallyHidden} from '@astryxdesign/core/VisuallyHidden';
 
 export type ChartColor = 'blue' | 'brown' | 'cyan' | 'green' | 'indigo' | 'orange' | 'pink' | 'purple' | 'red' | 'teal';
+
+const COLOR_VAR: Record<ChartColor, string> = {
+  teal: 'var(--color-chart-1)',
+  blue: 'var(--color-chart-6)',
+  orange: 'var(--color-orange-500)',
+  purple: 'var(--color-chart-5)',
+  green: 'var(--color-chart-7)',
+  pink: 'var(--color-chart-3)',
+  cyan: 'var(--color-chart-4)',
+  indigo: 'var(--color-chart-9)',
+  red: 'var(--color-red-500)',
+  brown: 'var(--color-amber-600)',
+};
+
 const PALETTE: ChartColor[] = ['teal', 'blue', 'orange', 'purple', 'green', 'pink', 'cyan', 'indigo', 'red', 'brown'];
-const v = (c: ChartColor) => `var(--color-data-categorical-${c})`;
 
 export interface DrillDatum {
   label: string;
   value: number;
   href?: string;
-  /** Optional secondary measure shown in the tooltip (e.g. cost alongside count). */
   secondary?: string;
 }
 
 const fmt = (n: number, unit: 'count' | 'inr') =>
   unit === 'inr' ? (n >= 1e7 ? `₹${(n / 1e7).toFixed(2)} Cr` : n >= 1e5 ? `₹${(n / 1e5).toFixed(1)} L` : `₹${n.toLocaleString('en-IN')}`) : n.toLocaleString('en-IN');
 
-/**
- * Clickable bar chart: each bar drills down by navigating to its href (adds a filter).
- * A visually hidden table carries the same numbers for screen-reader users.
- */
 export function DrillBarChart({
   data,
   unit = 'count',
@@ -46,21 +53,21 @@ export function DrillBarChart({
     <>
       <ResponsiveContainer width="100%" height={height}>
         <BarChart data={data} layout={horizontalBars ? 'vertical' : 'horizontal'} margin={{top: 8, right: 16, bottom: 8, left: horizontalBars ? 8 : 0}} accessibilityLayer>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={!horizontalBars} horizontal={horizontalBars ? false : true} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-separator-border)" vertical={!horizontalBars} horizontal={!horizontalBars} />
           {horizontalBars ? (
             <>
-              <XAxis type="number" tickFormatter={(n: number) => fmt(n, unit)} tick={{fontSize: 11, fill: 'var(--color-text-secondary)'}} stroke="var(--color-border)" />
-              <YAxis type="category" dataKey="label" width={140} tick={{fontSize: 12, fill: 'var(--color-text-primary)'}} stroke="var(--color-border)" />
+              <XAxis type="number" tickFormatter={(n: number) => fmt(n, unit)} tick={{fontSize: 11, fill: 'var(--color-text-secondary)'}} stroke="var(--color-separator-border)" />
+              <YAxis type="category" dataKey="label" width={140} tick={{fontSize: 12, fill: 'var(--color-text-primary)'}} stroke="var(--color-separator-border)" />
             </>
           ) : (
             <>
-              <XAxis dataKey="label" tick={{fontSize: 11, fill: 'var(--color-text-primary)'}} interval={0} stroke="var(--color-border)" />
-              <YAxis tickFormatter={(n: number) => fmt(n, unit)} width={64} tick={{fontSize: 11, fill: 'var(--color-text-secondary)'}} stroke="var(--color-border)" allowDecimals={false} />
+              <XAxis dataKey="label" tick={{fontSize: 11, fill: 'var(--color-text-primary)'}} interval={0} stroke="var(--color-separator-border)" />
+              <YAxis tickFormatter={(n: number) => fmt(n, unit)} width={64} tick={{fontSize: 11, fill: 'var(--color-text-secondary)'}} stroke="var(--color-separator-border)" allowDecimals={false} />
             </>
           )}
           <Tooltip
-            cursor={{fill: 'var(--color-background-muted)'}}
-            contentStyle={{background: 'var(--color-background-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-element)', fontSize: 12}}
+            cursor={{fill: 'var(--color-background-secondary-default)'}}
+            contentStyle={{background: 'var(--color-background-primary-default)', border: '1px solid var(--color-border-button-default)', borderRadius: 12, fontSize: 12}}
             formatter={(value, _n, item) => {
               const d = (item as {payload?: DrillDatum}).payload;
               return [`${fmt(Number(value), unit)}${d?.secondary ? ` · ${d.secondary}` : ''}`, label];
@@ -75,29 +82,26 @@ export function DrillBarChart({
               if (href) router.push(href);
             }}>
             {data.map((d, i) => (
-              <Cell key={d.label} fill={v(multicolor ? PALETTE[i % PALETTE.length] : (color ?? 'teal'))} />
+              <Cell key={d.label} fill={COLOR_VAR[multicolor ? PALETTE[i % PALETTE.length] : (color ?? 'teal')]} />
             ))}
           </Bar>
         </BarChart>
       </ResponsiveContainer>
-      <VisuallyHidden>
-        <table>
-          <caption>{label}</caption>
-          <tbody>
-            {data.map((d) => (
-              <tr key={d.label}>
-                <th scope="row">{d.label}</th>
-                <td>{fmt(d.value, unit)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </VisuallyHidden>
+      <table className="sr-only">
+        <caption>{label}</caption>
+        <tbody>
+          {data.map((d) => (
+            <tr key={d.label}>
+              <th scope="row">{d.label}</th>
+              <td>{fmt(d.value, unit)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   );
 }
 
-/** Donut for part-of-whole views (e.g. status mix). Slices drill down via href. */
 export function DrillDonut({data, label, height = 260}: {data: DrillDatum[]; label: string; height?: number}) {
   const router = useRouter();
   return (
@@ -117,26 +121,24 @@ export function DrillDonut({data, label, height = 260}: {data: DrillDatum[]; lab
               if (href) router.push(href);
             }}>
             {data.map((d, i) => (
-              <Cell key={d.label} fill={v(PALETTE[i % PALETTE.length])} stroke="var(--color-background-surface)" />
+              <Cell key={d.label} fill={COLOR_VAR[PALETTE[i % PALETTE.length]]} stroke="var(--color-background-primary-default)" />
             ))}
           </Pie>
-          <Tooltip contentStyle={{background: 'var(--color-background-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-element)', fontSize: 12}} />
+          <Tooltip contentStyle={{background: 'var(--color-background-primary-default)', border: '1px solid var(--color-border-button-default)', borderRadius: 12, fontSize: 12}} />
           <Legend iconType="circle" wrapperStyle={{fontSize: 12}} />
         </PieChart>
       </ResponsiveContainer>
-      <VisuallyHidden>
-        <table>
-          <caption>{label}</caption>
-          <tbody>
-            {data.map((d) => (
-              <tr key={d.label}>
-                <th scope="row">{d.label}</th>
-                <td>{d.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </VisuallyHidden>
+      <table className="sr-only">
+        <caption>{label}</caption>
+        <tbody>
+          {data.map((d) => (
+            <tr key={d.label}>
+              <th scope="row">{d.label}</th>
+              <td>{d.value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   );
 }

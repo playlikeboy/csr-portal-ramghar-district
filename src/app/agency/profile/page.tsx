@@ -1,16 +1,15 @@
 import type {Metadata} from 'next';
-import {requirePageActor} from '@/server/authz';
-import {VStack} from '@astryxdesign/core/Stack';
 import {OrgProfileView, OrgSettingsView} from '@/components/partner-workspace/views';
+import {requirePageActor} from '@/server/authz';
 
 export const metadata: Metadata = {title: 'Organization profile'};
 
 export default async function Page() {
   const actor = await requirePageActor({workspace: 'agency', permission: 'org.manage_own', next: '/agency/profile'});
   return (
-    <VStack gap={0}>
+    <div className="flex flex-col">
       <OrgProfileView actor={actor} />
       <OrgSettingsView actor={actor} title="Members and password" />
-    </VStack>
+    </div>
   );
 }

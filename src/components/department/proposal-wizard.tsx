@@ -1,33 +1,20 @@
 'use client';
 
-import type {ISODateString} from '@astryxdesign/core/utils';
-
 import {useMemo, useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Stepper, Step} from '@astryxdesign/core/Stepper';
-import {FormLayout} from '@astryxdesign/core/FormLayout';
-import {Grid} from '@astryxdesign/core/Grid';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {TextArea} from '@astryxdesign/core/TextArea';
-import {Selector} from '@astryxdesign/core/Selector';
-import {NumberInput} from '@astryxdesign/core/NumberInput';
-import {DateInput} from '@astryxdesign/core/DateInput';
-import {Switch} from '@astryxdesign/core/Switch';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {List, ListItem} from '@astryxdesign/core/List';
-import {StatusDot} from '@astryxdesign/core/StatusDot';
-import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
-import {useToast} from '@astryxdesign/core/Toast';
-import {saveProposalAction, deptTransitionAction, type ProposalInput} from '@/server/actions/department';
-type ISO = ISODateString;
-const iso = (x: string): ISO | undefined => (x ? (x as ISO) : undefined);
-
-import {SECTOR_META, READINESS_LABEL, formatINR, formatINRCompact} from '@/lib/format';
+import {RiCheckLine, RiErrorWarningLine} from '@remixicon/react';
+import {Button} from '@/components/base/buttons/button';
+import {StatusDot} from '@/components/base/badges/status-dot';
+import {Input} from '@/components/base/input/input';
+import {NumberField} from '@/components/base/number-field/number-field';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {Switch} from '@/components/base/switch/switch';
+import {Textarea} from '@/components/base/textarea/textarea';
+import {toast} from '@/components/base/toast/toast';
+import {AlertBanner, MetadataGrid, SurfaceCard} from '@/components/ui/common';
+import {READINESS_LABEL, SECTOR_META, formatINR, formatINRCompact} from '@/lib/format';
+import {deptTransitionAction, saveProposalAction, type ProposalInput} from '@/server/actions/department';
+import {cx} from '@/utils/cx';
 
 export interface WizardValues {
   title: string;
@@ -131,7 +118,6 @@ export function ProposalWizard({
   referenceNumber?: string;
 }) {
   const router = useRouter();
-  const showToast = useToast();
   const [v, setV] = useState<WizardValues>(initial);
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -146,8 +132,8 @@ export function ProposalWizard({
     setIsDirty(true);
     if (errors[k]) setErrors((e) => ({...e, [k]: ''}));
   };
-  const st = (k: Key) => (errors[k] ? {type: 'error' as const, message: errors[k]} : undefined);
-  const stepHasError = (i: number) => STEPS[i].fields.some((f) => errors[f]);
+  const err = (k: Key) => errors[k] || undefined;
+  const stepHasError = (i: number) => STEPS[i].fields.some((f) => Boolean(errors[f]));
   const checks = useMemo(() => CHECKS.map((c) => ({...c, done: c.ok(v)})), [v]);
   const ready = checks.every((c) => c.done);
 
@@ -182,7 +168,7 @@ export function ProposalWizard({
     const id = await save();
     setSaving(null);
     if (!id) return;
-    showToast({body: projectId ? 'Draft saved.' : 'Draft created. You can come back to it anytime.'});
+    toast.success(projectId ? 'Draft saved.' : 'Draft created. You can come back to it anytime.');
     if (!projectId) router.replace(`/department/projects/${id}/edit`);
     else router.refresh();
   };
@@ -205,179 +191,401 @@ export function ProposalWizard({
       if (!projectId) router.replace(`/department/projects/${id}/edit`);
       return;
     }
-    showToast({body: 'Submitted for department review. The reviewer and district CSR cell have been notified.'});
+    toast.success('Submitted for department review. The reviewer and district CSR cell have been notified.');
     router.push(`/department/projects/${id}`);
     router.refresh();
   };
 
   const blockOptions = blocks.map((b) => ({value: b.id, label: b.name}));
-  const sectorOptions = Object.entries(SECTOR_META).map(([value, m]) => ({value, label: `${m.label} · ${m.hi}`, description: m.description}));
+  const sectorOptions = Object.entries(SECTOR_META).map(([value, m]) => ({value, label: `${m.label} · ${m.hi}`}));
   const readinessOptions = Object.entries(READINESS_LABEL).map(([value, label]) => ({value, label}));
 
   return (
-    <VStack gap={5}>
-      <Card>
-        <Stepper activeStep={step} onStepClick={setStep} label="Proposal steps" density="compact" horizontalOptions={{minimumStepWidth: 110, collapsedVariant: 'withLabelAndControls'}}>
-          {STEPS.map((s, i) => (
-            <Step key={s.label} step={i} label={s.label} description={s.description} status={stepHasError(i) ? 'error' : i < step ? 'success' : undefined} />
-          ))}
-        </Stepper>
-      </Card>
+    <div className="flex flex-col gap-5">
+      <nav aria-label="Proposal steps" className="rounded-3xl border border-border-button-default bg-background-primary-default p-3">
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+          {STEPS.map((s, i) => {
+            const active = i === step;
+            const hasErr = stepHasError(i);
+            const past = i < step && !hasErr;
+            return (
+              <li key={s.label}>
+                <button
+                  type="button"
+                  onClick={() => setStep(i)}
+                  aria-current={active ? 'step' : undefined}
+                  className={cx(
+                    'flex w-full items-start gap-2 rounded-2xl p-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                    active ? 'bg-accent-50 text-accent-700' : 'hover:bg-background-secondary-hover text-text-primary',
+                  )}
+                >
+                  <span
+                    className={cx(
+                      'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-caption-1-semibold',
+                      hasErr
+                        ? 'bg-red-100 text-text-error-primary'
+                        : active
+                          ? 'bg-accent-600 text-white'
+                          : past
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-background-tertiary-default text-text-secondary',
+                    )}
+                  >
+                    {hasErr ? (
+                      <RiErrorWarningLine className="size-3.5" aria-hidden />
+                    ) : past ? (
+                      <RiCheckLine className="size-3.5" aria-hidden />
+                    ) : (
+                      i + 1
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-caption-1-semibold">{s.label}</span>
+                    <span className="block truncate text-caption-1-regular text-text-tertiary">{s.description}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
 
-      {formError ? <Banner status="error" title={formError} /> : null}
+      {formError ? <AlertBanner status="error" title={formError} /> : null}
 
-      <Card padding={6}>
-        <VStack gap={5}>
-          <VStack gap={1}>
-            <Heading level={2}>{STEPS[step].label}</Heading>
-            <Text type="supporting">
-              Step {step + 1} of {STEPS.length}
-              {referenceNumber ? ` · ${referenceNumber}` : ' · A reference number is generated when you first save.'}
-            </Text>
-          </VStack>
-
+      <SurfaceCard
+        title={STEPS[step].label}
+        subtitle={`Step ${step + 1} of ${STEPS.length}${referenceNumber ? ` · ${referenceNumber}` : ' · A reference number is generated when you first save.'}`}
+      >
+        <div className="flex flex-col gap-4">
           {step === 0 ? (
-            <FormLayout>
-              <TextInput label="Project title" description="Say what will be done and where, e.g. “Solar water supply for 6 tolas in Dulmi”." value={v.title} onChange={(x) => set('title', x)} isRequired status={st('title')} />
-              <Grid columns={{minWidth: 240, repeat: 'fit'}} gap={4}>
-                <Selector label="Sector" options={sectorOptions} value={v.sector || undefined} onChange={(x) => set('sector', x ?? '')} isRequired status={st('sector')} placeholder="Choose a sector" />
-                <TextInput label="Subsector" description="Optional, e.g. “Digital learning”." value={v.subsector} onChange={(x) => set('subsector', x)} isOptional />
-                <Selector label="Readiness" description="How ready is the project to start?" options={readinessOptions} value={v.readinessStatus} onChange={(x) => set('readinessStatus', x ?? 'CONCEPT')} />
-              </Grid>
-            </FormLayout>
+            <>
+              <Input
+                label="Project title"
+                hint="Say what will be done and where, e.g. “Solar water supply for 6 tolas in Dulmi”."
+                value={v.title}
+                onChange={(x) => set('title', x)}
+                isRequired
+                isInvalid={Boolean(err('title'))}
+                errorMessage={err('title')}
+              />
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="flex flex-col gap-1">
+                  <Select
+                    label="Sector"
+                    placeholder="Choose a sector"
+                    selectedKey={v.sector || undefined}
+                    onSelectionChange={(k) => set('sector', k ? String(k) : '')}
+                    isRequired
+                    isInvalid={Boolean(err('sector'))}
+                  >
+                    {sectorOptions.map((o) => (
+                      <SelectItem key={o.value} id={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                  {err('sector') ? <span className="text-caption-1-regular text-text-error-primary">{err('sector')}</span> : null}
+                </div>
+                <Input label="Subsector" hint="Optional, e.g. “Digital learning”." value={v.subsector} onChange={(x) => set('subsector', x)} />
+                <div className="flex flex-col gap-1">
+                  <Select
+                    label="Readiness"
+                    selectedKey={v.readinessStatus}
+                    onSelectionChange={(k) => set('readinessStatus', k ? String(k) : 'CONCEPT')}
+                  >
+                    {readinessOptions.map((o) => (
+                      <SelectItem key={o.value} id={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                  <span className="text-caption-1-regular text-text-tertiary">How ready is the project to start?</span>
+                </div>
+              </div>
+            </>
           ) : null}
 
           {step === 1 ? (
-            <FormLayout>
-              <TextArea label="Need / problem statement" description="Describe the gap with evidence (records, surveys). Avoid unverified figures." value={v.needStatement} onChange={(x) => set('needStatement', x)} rows={5} isRequired status={st('needStatement')} maxLength={5000} />
-              <TextArea label="Objectives" value={v.objectives} onChange={(x) => set('objectives', x)} rows={3} status={st('objectives')} maxLength={5000} />
-              <TextArea label="Proposed intervention" description="What will be built, supplied or delivered." value={v.proposedIntervention} onChange={(x) => set('proposedIntervention', x)} rows={4} status={st('proposedIntervention')} maxLength={5000} />
-              <TextArea label="Project description" description="Shown to companies on the public listing once approved." value={v.description} onChange={(x) => set('description', x)} rows={5} isOptional maxLength={8000} />
-            </FormLayout>
+            <>
+              <Textarea
+                label="Need / problem statement"
+                hint={err('needStatement') ?? 'Describe the gap with evidence (records, surveys). Avoid unverified figures.'}
+                value={v.needStatement}
+                onChange={(x) => set('needStatement', x)}
+                rows={5}
+                isRequired
+                isInvalid={Boolean(err('needStatement'))}
+                maxLength={5000}
+              />
+              <Textarea
+                label="Objectives"
+                hint={err('objectives')}
+                value={v.objectives}
+                onChange={(x) => set('objectives', x)}
+                rows={3}
+                isInvalid={Boolean(err('objectives'))}
+                maxLength={5000}
+              />
+              <Textarea
+                label="Proposed intervention"
+                hint={err('proposedIntervention') ?? 'What will be built, supplied or delivered.'}
+                value={v.proposedIntervention}
+                onChange={(x) => set('proposedIntervention', x)}
+                rows={4}
+                isInvalid={Boolean(err('proposedIntervention'))}
+                maxLength={5000}
+              />
+              <Textarea
+                label="Project description"
+                hint="Shown to companies on the public listing once approved."
+                value={v.description}
+                onChange={(x) => set('description', x)}
+                rows={5}
+                maxLength={8000}
+              />
+            </>
           ) : null}
 
           {step === 2 ? (
-            <FormLayout>
-              <Grid columns={{minWidth: 220, repeat: 'fit'}} gap={4}>
-                <Selector label="Block" options={blockOptions} value={v.blockId || undefined} onChange={(x) => set('blockId', x ?? '')} isRequired status={st('blockId')} placeholder="Choose a block" />
-                <TextInput label="Panchayat" value={v.panchayat} onChange={(x) => set('panchayat', x)} isOptional />
-                <TextInput label="Village / tola" value={v.village} onChange={(x) => set('village', x)} isOptional />
-              </Grid>
-              <TextInput label="Location description" description="Public-safe description of the site." value={v.locationDescription} onChange={(x) => set('locationDescription', x)} isOptional />
-              <Grid columns={{minWidth: 200, repeat: 'fit'}} gap={4}>
-                <NumberInput label="Latitude" description="Optional, decimal degrees" value={v.latitude} onChange={(x) => set('latitude', Number.isFinite(x) ? x : null)} step={0.0001} hasClear status={st('latitude')} />
-                <NumberInput label="Longitude" description="Optional, decimal degrees" value={v.longitude} onChange={(x) => set('longitude', Number.isFinite(x) ? x : null)} step={0.0001} hasClear status={st('longitude')} />
-              </Grid>
-              <Switch
-                label="Sensitive location"
-                description="Turn on for schools, health facilities, shelters or vulnerable groups. Exact coordinates will never be shown publicly — only the block."
-                value={v.isLocationSensitive}
-                onChange={(x) => set('isLocationSensitive', x)}
+            <>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="flex flex-col gap-1">
+                  <Select
+                    label="Block"
+                    placeholder="Choose a block"
+                    selectedKey={v.blockId || undefined}
+                    onSelectionChange={(k) => set('blockId', k ? String(k) : '')}
+                    isRequired
+                    isInvalid={Boolean(err('blockId'))}
+                  >
+                    {blockOptions.map((o) => (
+                      <SelectItem key={o.value} id={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                  {err('blockId') ? <span className="text-caption-1-regular text-text-error-primary">{err('blockId')}</span> : null}
+                </div>
+                <Input label="Panchayat" value={v.panchayat} onChange={(x) => set('panchayat', x)} />
+                <Input label="Village / tola" value={v.village} onChange={(x) => set('village', x)} />
+              </div>
+              <Input
+                label="Location description"
+                hint="Public-safe description of the site."
+                value={v.locationDescription}
+                onChange={(x) => set('locationDescription', x)}
               />
-            </FormLayout>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <NumberField
+                  label="Latitude"
+                  hint={err('latitude') ?? 'Optional, decimal degrees'}
+                  value={v.latitude ?? NaN}
+                  onChange={(x) => set('latitude', Number.isFinite(x) ? x : null)}
+                  step={0.0001}
+                  isInvalid={Boolean(err('latitude'))}
+                />
+                <NumberField
+                  label="Longitude"
+                  hint={err('longitude') ?? 'Optional, decimal degrees'}
+                  value={v.longitude ?? NaN}
+                  onChange={(x) => set('longitude', Number.isFinite(x) ? x : null)}
+                  step={0.0001}
+                  isInvalid={Boolean(err('longitude'))}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Switch isSelected={v.isLocationSensitive} onChange={(x) => set('isLocationSensitive', x)}>
+                  Sensitive location
+                </Switch>
+                <p className="text-caption-1-regular text-text-secondary">
+                  Turn on for schools, health facilities, shelters or vulnerable groups. Exact coordinates will never be shown publicly — only the block.
+                </p>
+              </div>
+            </>
           ) : null}
 
           {step === 3 ? (
-            <FormLayout>
-              <NumberInput label="Target beneficiaries" description="Direct beneficiaries expected." value={v.targetBeneficiaries} onChange={(x) => set('targetBeneficiaries', Number.isFinite(x) ? x : null)} min={0} isIntegerOnly hasClear status={st('targetBeneficiaries')} formatValue={(n) => n.toLocaleString('en-IN')} />
-              <TextArea label="Who counts as a beneficiary?" description="e.g. “Students enrolled in classes 9–10”, “Households with a tap connection”. Distinguish individuals from households." value={v.beneficiaryDefinition} onChange={(x) => set('beneficiaryDefinition', x)} rows={2} />
-              <TextArea label="How was the number estimated?" description="Source records and method. Required before submission." value={v.beneficiaryMethodology} onChange={(x) => set('beneficiaryMethodology', x)} rows={3} status={st('beneficiaryMethodology')} />
-            </FormLayout>
+            <>
+              <div className="max-w-sm">
+                <NumberField
+                  label="Target beneficiaries"
+                  hint={err('targetBeneficiaries') ?? 'Direct beneficiaries expected.'}
+                  value={v.targetBeneficiaries ?? NaN}
+                  onChange={(x) => set('targetBeneficiaries', Number.isFinite(x) ? Math.round(x) : null)}
+                  minValue={0}
+                  isInvalid={Boolean(err('targetBeneficiaries'))}
+                />
+              </div>
+              <Textarea
+                label="Who counts as a beneficiary?"
+                hint="e.g. “Students enrolled in classes 9–10”, “Households with a tap connection”. Distinguish individuals from households."
+                value={v.beneficiaryDefinition}
+                onChange={(x) => set('beneficiaryDefinition', x)}
+                rows={2}
+              />
+              <Textarea
+                label="How was the number estimated?"
+                hint={err('beneficiaryMethodology') ?? 'Source records and method. Required before submission.'}
+                value={v.beneficiaryMethodology}
+                onChange={(x) => set('beneficiaryMethodology', x)}
+                rows={3}
+                isInvalid={Boolean(err('beneficiaryMethodology'))}
+              />
+            </>
           ) : null}
 
           {step === 4 ? (
-            <FormLayout>
-              <Grid columns={{minWidth: 220, repeat: 'fit'}} gap={4}>
-                <NumberInput
+            <>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <NumberField
                   label="Estimated project cost (₹)"
-                  description={v.estimatedBudget ? `${formatINR(v.estimatedBudget)} · ${formatINRCompact(v.estimatedBudget)}` : 'Department estimate in rupees'}
-                  value={v.estimatedBudget}
+                  hint={
+                    err('estimatedBudget') ??
+                    (v.estimatedBudget ? `${formatINR(v.estimatedBudget)} · ${formatINRCompact(v.estimatedBudget)}` : 'Department estimate in rupees')
+                  }
+                  value={v.estimatedBudget ?? NaN}
                   onChange={(x) => set('estimatedBudget', Number.isFinite(x) ? x : null)}
-                  min={0}
+                  minValue={0}
                   isRequired
-                  status={st('estimatedBudget')}
-                  formatValue={(n) => n.toLocaleString('en-IN')}
+                  isInvalid={Boolean(err('estimatedBudget'))}
                 />
-                <DateInput label="Estimate date" description="When the estimate was prepared" value={iso(v.estimateDate)} onChange={(x) => set('estimateDate', x ?? '')} hasClear />
-                <NumberInput label="Expected duration" value={v.durationMonths} onChange={(x) => set('durationMonths', Number.isFinite(x) ? x : null)} min={1} max={120} isIntegerOnly units="months" hasClear status={st('durationMonths')} />
-              </Grid>
-              <Grid columns={{minWidth: 220, repeat: 'fit'}} gap={4}>
-                <DateInput label="Proposed start date" value={iso(v.startDate)} onChange={(x) => set('startDate', x ?? '')} hasClear isOptional />
-                <DateInput label="Expected completion date" value={iso(v.expectedCompletionDate)} onChange={(x) => set('expectedCompletionDate', x ?? '')} min={iso(v.startDate)} hasClear isOptional />
-              </Grid>
-              <Banner status="info" title="The portal does not collect or transfer money" description="This is an estimate for discovery and planning. Any CSR funding follows the company's own approvals and a separate agreement." />
-            </FormLayout>
+                <Input label="Estimate date" type="date" hint="When the estimate was prepared" value={v.estimateDate} onChange={(x) => set('estimateDate', x)} />
+                <NumberField
+                  label="Expected duration (months)"
+                  hint={err('durationMonths') ?? 'Between 1 and 120 months'}
+                  value={v.durationMonths ?? NaN}
+                  onChange={(x) => set('durationMonths', Number.isFinite(x) ? Math.round(x) : null)}
+                  minValue={1}
+                  maxValue={120}
+                  isInvalid={Boolean(err('durationMonths'))}
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input label="Proposed start date" type="date" value={v.startDate} onChange={(x) => set('startDate', x)} />
+                <Input label="Expected completion date" type="date" value={v.expectedCompletionDate} onChange={(x) => set('expectedCompletionDate', x)} />
+              </div>
+              <AlertBanner
+                status="info"
+                title="The portal does not collect or transfer money"
+                description="This is an estimate for discovery and planning. Any CSR funding follows the company's own approvals and a separate agreement."
+              />
+            </>
           ) : null}
 
           {step === 5 ? (
-            <FormLayout>
-              <TextArea label="Expected outputs" description="Tangible deliverables (assets, trainings, services)." value={v.expectedOutputs} onChange={(x) => set('expectedOutputs', x)} rows={3} />
-              <TextArea label="Expected outcomes" description="Changes you expect to measure against a baseline." value={v.expectedOutcomes} onChange={(x) => set('expectedOutcomes', x)} rows={3} />
-              <TextArea label="Environmental considerations" value={v.environmentalConsiderations} onChange={(x) => set('environmentalConsiderations', x)} rows={2} isOptional />
-              <TextArea label="Operation & maintenance plan" description="Who maintains the asset after handover, and how it is funded. Required before submission." value={v.operationMaintenancePlan} onChange={(x) => set('operationMaintenancePlan', x)} rows={3} status={st('operationMaintenancePlan')} />
-              <TextArea label="Scheme convergence" description="Other schemes funding related components. Must not duplicate CSR funding; DMFT records are kept separate." value={v.schemeConvergence} onChange={(x) => set('schemeConvergence', x)} rows={2} isOptional />
-            </FormLayout>
+            <>
+              <Textarea
+                label="Expected outputs"
+                hint="Tangible deliverables (assets, trainings, services)."
+                value={v.expectedOutputs}
+                onChange={(x) => set('expectedOutputs', x)}
+                rows={3}
+              />
+              <Textarea
+                label="Expected outcomes"
+                hint="Changes you expect to measure against a baseline."
+                value={v.expectedOutcomes}
+                onChange={(x) => set('expectedOutcomes', x)}
+                rows={3}
+              />
+              <Textarea label="Environmental considerations" value={v.environmentalConsiderations} onChange={(x) => set('environmentalConsiderations', x)} rows={2} />
+              <Textarea
+                label="Operation & maintenance plan"
+                hint={err('operationMaintenancePlan') ?? 'Who maintains the asset after handover, and how it is funded. Required before submission.'}
+                value={v.operationMaintenancePlan}
+                onChange={(x) => set('operationMaintenancePlan', x)}
+                rows={3}
+                isInvalid={Boolean(err('operationMaintenancePlan'))}
+              />
+              <Textarea
+                label="Scheme convergence"
+                hint="Other schemes funding related components. Must not duplicate CSR funding; DMFT records are kept separate."
+                value={v.schemeConvergence}
+                onChange={(x) => set('schemeConvergence', x)}
+                rows={2}
+              />
+            </>
           ) : null}
 
           {step === 6 ? (
-            <VStack gap={4}>
-              <Grid columns={{minWidth: 280, repeat: 'fit'}} gap={4} align="start">
-                <Card variant="muted">
-                  <VStack gap={2}>
-                    <Text weight="semibold">Submission checklist</Text>
-                    <List density="compact">
-                      {checks.map((c) => (
-                        <ListItem
-                          key={c.label}
-                          label={c.label}
-                          startContent={<StatusDot variant={c.done ? 'success' : 'warning'} label={c.done ? 'Complete' : 'Missing'} />}
-                          endContent={c.done ? undefined : <Button size="sm" variant="ghost" label="Fix" onClick={() => setStep(c.step)} />}
-                        />
-                      ))}
-                    </List>
-                  </VStack>
-                </Card>
-                <MetadataList title="Summary">
-                  <MetadataListItem label="Title">{v.title || '—'}</MetadataListItem>
-                  <MetadataListItem label="Sector">{v.sector ? SECTOR_META[v.sector as keyof typeof SECTOR_META].label : '—'}</MetadataListItem>
-                  <MetadataListItem label="Block">{blocks.find((b) => b.id === v.blockId)?.name ?? '—'}</MetadataListItem>
-                  <MetadataListItem label="Estimated cost">{formatINR(v.estimatedBudget)}</MetadataListItem>
-                  <MetadataListItem label="Beneficiaries">{v.targetBeneficiaries ? v.targetBeneficiaries.toLocaleString('en-IN') : '—'}</MetadataListItem>
-                  <MetadataListItem label="Duration">{v.durationMonths ? `${v.durationMonths} months` : '—'}</MetadataListItem>
-                  <MetadataListItem label="Location visibility">{v.isLocationSensitive ? 'Block only (sensitive)' : 'Village shown'}</MetadataListItem>
-                </MetadataList>
-              </Grid>
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="rounded-2xl border border-separator-border bg-background-secondary-default p-4">
+                  <p className="mb-3 text-body-medium text-text-primary">Submission checklist</p>
+                  <ul className="flex flex-col gap-2">
+                    {checks.map((c) => (
+                      <li key={c.label} className="flex items-center justify-between gap-2 text-body-2-regular text-text-primary">
+                        <span className="flex items-center gap-2">
+                          <StatusDot color={c.done ? 'green' : 'yellow'} halo={false} />
+                          <span>{c.label}</span>
+                        </span>
+                        {!c.done ? (
+                          <Button size="xs" variant="ghost" onClick={() => setStep(c.step)}>
+                            Fix
+                          </Button>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <MetadataGrid
+                  items={[
+                    {label: 'Title', value: v.title || '—'},
+                    {label: 'Sector', value: v.sector ? SECTOR_META[v.sector as keyof typeof SECTOR_META].label : '—'},
+                    {label: 'Block', value: blocks.find((b) => b.id === v.blockId)?.name ?? '—'},
+                    {label: 'Estimated cost', value: formatINR(v.estimatedBudget)},
+                    {label: 'Beneficiaries', value: v.targetBeneficiaries ? v.targetBeneficiaries.toLocaleString('en-IN') : '—'},
+                    {label: 'Duration', value: v.durationMonths ? `${v.durationMonths} months` : '—'},
+                    {label: 'Location visibility', value: v.isLocationSensitive ? 'Block only (sensitive)' : 'Village shown'},
+                  ]}
+                />
+              </div>
               {isReturned ? (
-                <TextArea label="What did you change?" description="Required to resubmit. The reviewer sees this note." value={changeNote} onChange={setChangeNote} rows={3} isRequired />
+                <Textarea
+                  label="What did you change?"
+                  hint="Required to resubmit. The reviewer sees this note."
+                  value={changeNote}
+                  onChange={setChangeNote}
+                  rows={3}
+                  isRequired
+                />
               ) : null}
-              <Text type="supporting" as="p">
+              <p className="text-body-2-regular text-text-secondary">
                 After submission the proposal is locked for editing. The department reviewer verifies it, the District CSR Cell recommends it, and only the competent authority can approve it for public listing.
-              </Text>
-            </VStack>
+              </p>
+            </div>
           ) : null}
-        </VStack>
-      </Card>
+        </div>
+      </SurfaceCard>
 
-      <HStack hAlign="between" wrap="wrap" gap={2}>
-        <HStack gap={2}>
-          <Button label="Back" isDisabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))} />
-          {step < STEPS.length - 1 ? <Button label="Next" variant="secondary" onClick={() => setStep((s) => s + 1)} /> : null}
-        </HStack>
-        <HStack gap={2} vAlign="center">
-          {isDirty ? <Text type="supporting" size="sm">Unsaved changes</Text> : null}
-          <Button label={projectId ? 'Save draft' : 'Create draft'} onClick={() => void saveDraft()} isLoading={saving === 'draft'} isDisabled={saving !== null} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" isDisabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>
+            Back
+          </Button>
+          {step < STEPS.length - 1 ? (
+            <Button variant="secondary" onClick={() => setStep((s) => s + 1)}>
+              Next
+            </Button>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {isDirty ? <span className="text-caption-1-regular text-text-secondary">Unsaved changes</span> : null}
+          <Button variant="secondary" onClick={() => void saveDraft()} isLoading={saving === 'draft'} isDisabled={saving !== null}>
+            {projectId ? 'Save draft' : 'Create draft'}
+          </Button>
           {step === STEPS.length - 1 ? (
             <Button
-              label={isReturned ? 'Save & resubmit' : 'Save & submit for review'}
               variant="primary"
               onClick={() => void saveAndSubmit()}
               isLoading={saving === 'submit'}
               isDisabled={!ready || saving !== null}
-              tooltip={ready ? undefined : 'Complete the checklist first'}
-            />
+            >
+              {isReturned ? 'Save & resubmit' : 'Save & submit for review'}
+            </Button>
           ) : null}
-        </HStack>
-      </HStack>
-    </VStack>
+        </div>
+      </div>
+    </div>
   );
 }

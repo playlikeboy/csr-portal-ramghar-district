@@ -1,98 +1,82 @@
 import 'server-only';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Text} from '@astryxdesign/core/Text';
-import {Link} from '@astryxdesign/core/Link';
-import {Badge} from '@astryxdesign/core/Badge';
-import {ProgressBar} from '@/components/ui/progress';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Section} from '@astryxdesign/core/Section';
-import type {Actor} from '@/server/authz';
-import {discoverProjects, parseDiscoveryFilters, type DiscoveryRow} from '@/server/services/partner';
-import {PageHeader, ProjectStatusBadge, DemoTag} from '@/components/ui/common';
+import Link from 'next/link';
+import {ButtonLink} from '@/components/base/buttons/button';
 import {FilterBar} from '@/components/partners/filter-bar';
 import {Paginator} from '@/components/partners/paginator';
-import {DiscoveryControls} from './discovery-controls';
-import {BookmarkButton} from './bookmark-button';
-import {SECTOR_META, READINESS_LABEL, INTEREST_LABEL, formatINRCompact, formatNumber} from '@/lib/format';
+import {AlertBanner, DemoTag, EmptyStateCard, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ProgressBar} from '@/components/ui/progress';
+import {INTEREST_LABEL, READINESS_LABEL, SECTOR_META, formatINRCompact, formatNumber} from '@/lib/format';
+import type {Actor} from '@/server/authz';
+import {discoverProjects, parseDiscoveryFilters, type DiscoveryRow} from '@/server/services/partner';
 import {STATUS_META} from '@/server/workflow';
+import {BookmarkButton} from './bookmark-button';
+import {DiscoveryControls} from './discovery-controls';
 
 function ProjectCard({row, basePath, canBookmark}: {row: DiscoveryRow; basePath: string; canBookmark: boolean}) {
   const cpb = row.targetBeneficiaries ? Number(row.estimatedBudget) / row.targetBeneficiaries : null;
   return (
-    <Card>
-      <VStack gap={3}>
-        <HStack hAlign="between" vAlign="start" gap={2}>
-          <HStack gap={1} wrap="wrap">
-            <Badge variant={SECTOR_META[row.sector].color} label={SECTOR_META[row.sector].label} />
+    <SurfaceCard>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToneChip tone={SECTOR_META[row.sector].color} label={SECTOR_META[row.sector].label} />
             <ProjectStatusBadge status={row.status} />
-          </HStack>
+          </div>
           {canBookmark ? <BookmarkButton projectId={row.id} isSaved={row.isBookmarked} /> : null}
-        </HStack>
-        <VStack gap={1}>
-          <Link href={`${basePath}/${row.id}`} isStandalone>
-            <Text weight="semibold" size="lg">
-              {row.title}
-            </Text>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <Link href={`${basePath}/${row.id}`} className="text-headline-medium text-text-primary hover:text-text-brand hover:underline">
+            {row.title}
           </Link>
-          <Text type="supporting" size="sm">
+          <span className="text-caption-1-regular text-text-secondary">
             {row.referenceNumber} · {row.village ? `${row.village}, ` : ''}
             {row.blockName} block · {row.departmentName}
-          </Text>
-        </VStack>
-        <Text type="supporting" as="p" maxLines={3}>
-          {row.needStatement}
-        </Text>
-        <Grid columns={3} gap={2}>
-          <VStack gap={0}>
-            <Text type="supporting" size="sm">
-              Estimated cost
-            </Text>
-            <Text weight="semibold" hasTabularNumbers>
-              {formatINRCompact(row.estimatedBudget)}
-            </Text>
-          </VStack>
-          <VStack gap={0}>
-            <Text type="supporting" size="sm">
-              Beneficiaries
-            </Text>
-            <Text weight="semibold" hasTabularNumbers>
-              {formatNumber(row.targetBeneficiaries)}
-            </Text>
-          </VStack>
-          <VStack gap={0}>
-            <Text type="supporting" size="sm">
-              Cost / beneficiary
-            </Text>
-            <Text weight="semibold" hasTabularNumbers>
-              {cpb ? formatINRCompact(cpb) : '—'}
-            </Text>
-          </VStack>
-        </Grid>
+          </span>
+        </div>
+
+        <p className="line-clamp-3 text-body-2-regular text-text-secondary">{row.needStatement}</p>
+
+        <div className="grid grid-cols-3 gap-2">
+          <div className="flex flex-col">
+            <span className="text-caption-1-regular text-text-tertiary">Estimated cost</span>
+            <span className="text-body-medium text-text-primary tabular-nums">{formatINRCompact(row.estimatedBudget)}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-caption-1-regular text-text-tertiary">Beneficiaries</span>
+            <span className="text-body-medium text-text-primary tabular-nums">{formatNumber(row.targetBeneficiaries)}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-caption-1-regular text-text-tertiary">Cost / beneficiary</span>
+            <span className="text-body-medium text-text-primary tabular-nums">{cpb ? formatINRCompact(cpb) : '—'}</span>
+          </div>
+        </div>
+
         <ProgressBar
           label={`Match score: ${row.match.score} of 100`}
           value={row.match.score}
-          hasValueLabel
-          variant={row.match.score >= 70 ? 'success' : row.match.score >= 50 ? 'accent' : 'neutral'}
+          showValue
+          tone={row.match.score >= 70 ? 'success' : row.match.score >= 50 ? 'accent' : 'neutral'}
         />
+
         {row.match.reasons.length ? (
-          <Text type="supporting" size="sm">
-            {row.match.reasons.join(' · ')}
-          </Text>
+          <p className="text-caption-1-regular text-text-secondary">{row.match.reasons.join(' · ')}</p>
         ) : null}
-        <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
-          <HStack gap={1} wrap="wrap">
-            <Badge label={READINESS_LABEL[row.readinessStatus] ?? row.readinessStatus} variant="neutral" />
-            {row.ownInterestStatus ? <Badge variant="teal" label={`Your interest: ${INTEREST_LABEL[row.ownInterestStatus] ?? row.ownInterestStatus}`} /> : null}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToneChip tone="neutral" label={READINESS_LABEL[row.readinessStatus] ?? row.readinessStatus} />
+            {row.ownInterestStatus ? (
+              <ToneChip tone="cyan" label={`Your interest: ${INTEREST_LABEL[row.ownInterestStatus] ?? row.ownInterestStatus}`} />
+            ) : null}
             <DemoTag isDemo={row.isDemo} compact />
-          </HStack>
-          <Button size="sm" label="View details" href={`${basePath}/${row.id}`} />
-        </HStack>
-      </VStack>
-    </Card>
+          </div>
+          <ButtonLink size="small" variant="secondary" href={`${basePath}/${row.id}`}>
+            View details
+          </ButtonLink>
+        </div>
+      </div>
+    </SurfaceCard>
   );
 }
 
@@ -119,61 +103,105 @@ export async function DiscoveryView({
   const prefsSet = res.org.sectorsOfInterest.length > 0 || res.org.blockPreferences.length > 0;
 
   return (
-    <Section variant="transparent" padding={6}>
-      <VStack gap={5}>
-        <PageHeader title={title} description={description} />
-        {!prefsSet ? (
-          <Banner
-            status="info"
-            title="Set your sectors and blocks to get better matches"
-            description="Match scores use your sectors of interest, preferred blocks, project readiness and your typical contribution size."
-            endContent={<Button size="sm" label="Update preferences" href={basePath.startsWith('/agency') ? '/agency/profile' : '/corporate/profile'} />}
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+      <PageHeader title={title} description={description} />
+
+      {!prefsSet ? (
+        <AlertBanner
+          tone="info"
+          title="Set your sectors and blocks to get better matches"
+          description="Match scores use your sectors of interest, preferred blocks, project readiness and your typical contribution size."
+          action={
+            <ButtonLink size="small" variant="secondary" href={basePath.startsWith('/agency') ? '/agency/profile' : '/corporate/profile'}>
+              Update preferences
+            </ButtonLink>
+          }
+        />
+      ) : null}
+
+      <SurfaceCard tone="muted">
+        <div className="flex flex-col gap-4">
+          <FilterBar
+            searchLabel="Search projects"
+            resultCount={res.total}
+            facets={[
+              {
+                key: 'sector',
+                label: 'Sector',
+                options: res.facets.sector.map((x) => ({
+                  value: x.value,
+                  label: SECTOR_META[x.value as keyof typeof SECTOR_META]?.label ?? x.value,
+                  count: x.count,
+                })),
+              },
+              {
+                key: 'block',
+                label: 'Block',
+                options: res.facets.block.map((x) => ({value: x.value, label: x.value, count: x.count})),
+              },
+              {
+                key: 'readiness',
+                label: 'Readiness',
+                options: res.facets.readiness.map((x) => ({
+                  value: x.value,
+                  label: READINESS_LABEL[x.value] ?? x.value,
+                  count: x.count,
+                })),
+              },
+              {
+                key: 'status',
+                label: 'Stage',
+                options: res.facets.status.map((x) => ({
+                  value: x.value,
+                  label: STATUS_META[x.value as keyof typeof STATUS_META]?.label ?? x.value,
+                  count: x.count,
+                })),
+              },
+            ]}
           />
-        ) : null}
-        <Card variant="muted">
-          <VStack gap={3}>
-            <FilterBar
-              searchLabel="Search projects"
-              resultCount={res.total}
-              facets={[
-                {key: 'sector', label: 'Sector', options: res.facets.sector.map((x) => ({value: x.value, label: SECTOR_META[x.value as keyof typeof SECTOR_META]?.label ?? x.value, count: x.count}))},
-                {key: 'block', label: 'Block', options: res.facets.block.map((x) => ({value: x.value, label: x.value, count: x.count}))},
-                {key: 'readiness', label: 'Readiness', options: res.facets.readiness.map((x) => ({value: x.value, label: READINESS_LABEL[x.value] ?? x.value, count: x.count}))},
-                {key: 'status', label: 'Stage', options: res.facets.status.map((x) => ({value: x.value, label: STATUS_META[x.value as keyof typeof STATUS_META]?.label ?? x.value, count: x.count}))},
-              ]}
-            />
-            <DiscoveryControls showSaved={!forceSaved} />
-          </VStack>
-        </Card>
-        <HStack gap={6} wrap="wrap">
-          <Text type="supporting">
-            Showing <Text weight="semibold">{res.total}</Text> of {res.totalAll} listed projects
-          </Text>
-          <Text type="supporting">
-            Combined estimated cost <Text weight="semibold">{formatINRCompact(res.totals.estimatedBudget)}</Text>
-          </Text>
-          <Text type="supporting">
-            Target beneficiaries <Text weight="semibold">{formatNumber(res.totals.beneficiaries)}</Text>
-          </Text>
-        </HStack>
-        {res.rows.length === 0 ? (
-          <EmptyState
-            title={forceSaved ? 'No saved projects yet' : 'No projects match these filters'}
-            description={forceSaved ? 'Use “Save” on any project to build a shortlist for your CSR committee.' : 'Try removing a filter or widening the cost range.'}
-            actions={<Button label={forceSaved ? 'Discover projects' : 'Clear all filters'} href={basePath} variant="primary" />}
-          />
-        ) : (
-          <Grid columns={{minWidth: 340, repeat: 'fill'}} gap={4}>
-            {res.rows.map((r) => (
-              <ProjectCard key={r.id} row={r} basePath={basePath} canBookmark={canBookmark} />
-            ))}
-          </Grid>
-        )}
-        <Paginator page={res.page} totalItems={res.total} pageSize={f.pageSize} />
-        <Text type="supporting" size="sm" as="p">
-          Listings are approved for discovery by the competent authority. A listing is not a confirmed partnership.
-        </Text>
-      </VStack>
-    </Section>
+          <DiscoveryControls showSaved={!forceSaved} />
+        </div>
+      </SurfaceCard>
+
+      <div className="flex flex-wrap items-center gap-6 text-body-2-regular text-text-secondary">
+        <span>
+          Showing <strong className="font-semibold text-text-primary">{res.total}</strong> of {res.totalAll} listed projects
+        </span>
+        <span>
+          Combined estimated cost <strong className="font-semibold text-text-primary">{formatINRCompact(res.totals.estimatedBudget)}</strong>
+        </span>
+        <span>
+          Target beneficiaries <strong className="font-semibold text-text-primary">{formatNumber(res.totals.beneficiaries)}</strong>
+        </span>
+      </div>
+
+      {res.rows.length === 0 ? (
+        <EmptyStateCard
+          title={forceSaved ? 'No saved projects yet' : 'No projects match these filters'}
+          description={
+            forceSaved
+              ? 'Use “Save” on any project to build a shortlist for your CSR committee.'
+              : 'Try removing a filter or widening the cost range.'
+          }
+          action={
+            <ButtonLink href={basePath} variant="primary">
+              {forceSaved ? 'Discover projects' : 'Clear all filters'}
+            </ButtonLink>
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {res.rows.map((r) => (
+            <ProjectCard key={r.id} row={r} basePath={basePath} canBookmark={canBookmark} />
+          ))}
+        </div>
+      )}
+
+      <Paginator page={res.page} totalItems={res.total} pageSize={f.pageSize} />
+
+      <p className="text-caption-1-regular text-text-secondary">
+        Listings are approved for discovery by the competent authority. A listing is not a confirmed partnership.
+      </p>
+    </div>
   );
 }

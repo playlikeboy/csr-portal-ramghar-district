@@ -1,17 +1,12 @@
 import type {Metadata} from 'next';
+import Link from 'next/link';
 import {redirect} from 'next/navigation';
-import {Center} from '@astryxdesign/core/Center';
-import {Grid} from '@astryxdesign/core/Grid';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Card} from '@astryxdesign/core/Card';
-import {Link} from '@astryxdesign/core/Link';
 import {getActor} from '@/server/authz';
 import {homeForRole} from '@/server/rbac';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {LoginForm} from './login-form';
 import {LanguageSwitcher} from '@/components/i18n/language-switcher';
+import {SurfaceCard} from '@/components/ui/common';
 import {getT} from '@/lib/i18n/server';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,41 +20,36 @@ export default async function LoginPage({searchParams}: {searchParams: Promise<{
   const l = (await getT()).auth.login;
 
   return (
-    <Center axis="both" padding={6} minHeight="100dvh">
-      <Grid columns={{minWidth: 320, repeat: 'fit'}} gap={8} maxWidth={1120} width="100%" align="start">
-        <VStack gap={5}>
-          <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
-            <HStack gap={2} vAlign="center">
+    <div className="flex min-h-dvh w-full items-center justify-center bg-background-full px-4 py-10">
+      <div className="grid w-full max-w-5xl grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        <div className="flex flex-col gap-5 lg:col-span-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link href="/" className="flex items-center gap-2.5">
               <BrandMark size={36} />
-              <VStack gap={0}>
-                <Text weight="bold" size="lg">
-                  Ramgarh CSR Connect
-                </Text>
-                <Text type="supporting" size="sm">
-                  {l.subtitle}
-                </Text>
-              </VStack>
-            </HStack>
+              <div className="flex flex-col">
+                <span className="text-headline-medium text-text-primary">Ramgarh CSR Connect</span>
+                <span className="text-caption-1-regular text-text-tertiary">{l.subtitle}</span>
+              </div>
+            </Link>
             <LanguageSwitcher />
-          </HStack>
-          <Heading level={2} type="display-2">
-            {l.headline}
-          </Heading>
-          <Text type="large" color="secondary" as="p">
-            {l.intro}
-          </Text>
-          <Card variant="muted">
-            <VStack gap={2}>
-              <Text weight="semibold">{l.roleTitle}</Text>
-              <Text type="supporting" as="p">
-                {l.roleText}
-              </Text>
-              <Link href="/">{l.back}</Link>
-            </VStack>
-          </Card>
-        </VStack>
-        <LoginForm next={next} />
-      </Grid>
-    </Center>
+          </div>
+          <h1 className="text-title-1-semibold text-text-primary sm:text-3xl">{l.headline}</h1>
+          <p className="text-body-regular leading-relaxed text-text-secondary">{l.intro}</p>
+          <SurfaceCard tone="muted">
+            <div className="flex flex-col gap-2">
+              <div className="text-body-medium font-semibold text-text-primary">{l.roleTitle}</div>
+              <p className="text-body-2-regular text-text-secondary">{l.roleText}</p>
+              <Link href="/" className="text-body-2-medium text-accent-600 hover:underline">
+                {l.back}
+              </Link>
+            </div>
+          </SurfaceCard>
+        </div>
+
+        <div className="lg:col-span-6">
+          <LoginForm next={next} />
+        </div>
+      </div>
+    </div>
   );
 }

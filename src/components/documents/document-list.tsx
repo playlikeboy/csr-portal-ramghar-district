@@ -1,12 +1,6 @@
-/**
- * Document list (server-component safe). Downloads go through /api/documents/[id], which re-checks access.
- */
-import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
-import {Link} from '@astryxdesign/core/Link';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Text} from '@astryxdesign/core/Text';
-import {VStack} from '@astryxdesign/core/Stack';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
+import {Chip, type ChipColor} from '@/components/base/badges/chip';
+import {EmptyStateCard} from '@/components/ui/common';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {formatDate} from '@/lib/format';
 
 export interface DocumentListItem {
@@ -34,54 +28,45 @@ const TYPE: Record<string, string> = {
   IMPACT_REPORT: 'Impact report',
   OTHER: 'Other',
 };
-const CLASS_BADGE: Record<string, 'success' | 'info' | 'warning'> = {PUBLIC: 'success', INTERNAL: 'info', RESTRICTED: 'warning'};
+const CLASS_CHIP: Record<string, ChipColor> = {PUBLIC: 'lime', INTERNAL: 'blue', RESTRICTED: 'orange'};
 
 const size = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 export function DocumentList({documents, emptyText}: {documents: DocumentListItem[]; emptyText?: string}) {
-  if (documents.length === 0) return <EmptyState isCompact title={emptyText ?? 'No documents yet'} description="Uploaded DPRs, estimates, orders and evidence appear here." />;
+  if (documents.length === 0) {
+    return <EmptyStateCard title={emptyText ?? 'No documents yet'} description="Uploaded DPRs, estimates, orders and evidence appear here." />;
+  }
   return (
-    <Table density="compact" hasHover>
-      <TableHeader>
-        <TableRow>
-          <TableHeaderCell>Document</TableHeaderCell>
-          <TableHeaderCell>Type</TableHeaderCell>
-          <TableHeaderCell>Access</TableHeaderCell>
-          <TableHeaderCell>Version</TableHeaderCell>
-          <TableHeaderCell>Uploaded</TableHeaderCell>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {documents.map((d) => (
-          <TableRow key={d.id}>
-            <TableCell>
-              <VStack gap={0.5}>
-                <Link href={`/api/documents/${d.id}`} download>
-                  {d.title}
-                </Link>
-                <Text type="supporting" size="sm">
-                  {d.fileName} · {size(d.sizeBytes)}
-                </Text>
-              </VStack>
-            </TableCell>
-            <TableCell>{TYPE[d.documentType] ?? d.documentType}</TableCell>
-            <TableCell>
-              <Badge variant={CLASS_BADGE[d.classification] ?? 'neutral'} label={d.classification.charAt(0) + d.classification.slice(1).toLowerCase()} />
-            </TableCell>
-            <TableCell>v{d.version}</TableCell>
-            <TableCell>
-              <VStack gap={0.5}>
-                <Text size="sm">{formatDate(d.createdAt)}</Text>
-                {d.uploaderName ? (
-                  <Text type="supporting" size="sm">
-                    {d.uploaderName}
-                  </Text>
-                ) : null}
-              </VStack>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <SimpleTable headers={['Document', 'Type', 'Access', 'Version', 'Uploaded']}>
+      {documents.map((d) => (
+        <SimpleRow key={d.id}>
+          <SimpleCell>
+            <div className="flex flex-col gap-0.5">
+              <a href={`/api/documents/${d.id}`} download className="font-medium text-accent-600 hover:underline">
+                {d.title}
+              </a>
+              <span className="text-caption-1-regular text-text-tertiary">
+                {d.fileName} · {size(d.sizeBytes)}
+              </span>
+            </div>
+          </SimpleCell>
+          <SimpleCell>{TYPE[d.documentType] ?? d.documentType}</SimpleCell>
+          <SimpleCell>
+            <Chip variant="caption" color={CLASS_CHIP[d.classification] ?? 'neutral'}>
+              {d.classification.charAt(0) + d.classification.slice(1).toLowerCase()}
+            </Chip>
+          </SimpleCell>
+          <SimpleCell>
+            <span className="font-mono">v{d.version}</span>
+          </SimpleCell>
+          <SimpleCell>
+            <div className="flex flex-col">
+              <span>{formatDate(d.createdAt)}</span>
+              {d.uploaderName ? <span className="text-caption-1-regular text-text-tertiary">{d.uploaderName}</span> : null}
+            </div>
+          </SimpleCell>
+        </SimpleRow>
+      ))}
+    </SimpleTable>
   );
 }

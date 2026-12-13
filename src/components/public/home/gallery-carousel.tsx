@@ -1,31 +1,26 @@
 'use client';
 
 import {useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent} from 'react';
-import {IconButton} from '@astryxdesign/core/IconButton';
-import {Icon} from '@astryxdesign/core/Icon';
-import {Button} from '@astryxdesign/core/Button';
-import {ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon} from '@heroicons/react/24/solid';
-import type {GallerySlide} from './gallery-slides';
+import {RiArrowLeftSLine, RiArrowRightSLine, RiPauseFill, RiPlayFill} from '@remixicon/react';
+import {Button, ButtonLink} from '@/components/base/buttons/button';
 import {fmt, useT} from '@/lib/i18n/client';
+import {cx} from '@/utils/cx';
+import type {GallerySlide} from './gallery-slides';
 
 const INTERVAL_MS = 6500;
 
 /**
- * Accessible photo slideshow (WAI-ARIA carousel pattern).
- * - Auto-advances, but starts paused when the user prefers reduced motion.
- * - Pauses while hovered or focused, and has a visible pause / play button.
- * - Arrow keys, prev / next buttons, dots and touch swipe all change the slide.
+ * Accessible photo slideshow (WAI-ARIA carousel pattern) built on BoardUI semantic tokens.
  */
 export function GalleryCarousel({slides: baseSlides}: {slides: GallerySlide[]}) {
   const g = useT().explore.gallery;
-  // Slide text comes from the dictionary (same order as GALLERY_SLIDES); files, credits and links stay as defined.
   const slides = baseSlides.map((sl, i) => {
     const tx = g.slides[i];
     return tx ? {...sl, alt: tx.alt, place: tx.place, message: tx.message, cta: {...sl.cta, label: tx.cta}} : sl;
   });
   const [index, setIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [isHeld, setIsHeld] = useState(false); // hover or keyboard focus inside
+  const [isHeld, setIsHeld] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const startX = useRef<number | null>(null);
   const count = slides.length;
@@ -73,7 +68,7 @@ export function GalleryCarousel({slides: baseSlides}: {slides: GallerySlide[]}) 
 
   return (
     <section
-      className="gallery"
+      className="flex flex-col gap-3"
       aria-roledescription="carousel"
       aria-label={g.regionLabel}
       onKeyDown={onKeyDown}
@@ -84,30 +79,60 @@ export function GalleryCarousel({slides: baseSlides}: {slides: GallerySlide[]}) 
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setIsHeld(false);
       }}
     >
-      <div className="gallery-viewport" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => (startX.current = null)}>
-        <div className="gallery-track" aria-live={live} data-reduced={reducedMotion ? 'true' : undefined}>
+      <div
+        className="relative overflow-hidden rounded-3xl border border-border-button-default bg-background-secondary-default"
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => (startX.current = null)}
+      >
+        <div aria-live={live} className="relative aspect-[16/9] w-full sm:aspect-[21/9]">
           {slides.map((sl, i) => (
             <figure
               key={sl.src}
-              className="gallery-slide"
               role="group"
               aria-roledescription="slide"
               aria-label={fmt(g.slideOf, {n: i + 1, count, place: sl.place})}
               aria-hidden={i !== index}
-              data-active={i === index ? 'true' : undefined}
+              className={cx(
+                'absolute inset-0 m-0',
+                reducedMotion ? '' : 'transition-opacity duration-500',
+                i === index ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none',
+              )}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- static files; images are unoptimized in this build */}
-              <img src={sl.src} width={sl.width} height={sl.height} alt={sl.alt} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'low'} decoding="async" draggable={false} />
-              <figcaption className="gallery-caption">
-                <span className="gallery-place">{sl.place}</span>
-                <span className="gallery-message">{sl.message}</span>
-                <span className="gallery-credit">
+              <img
+                src={sl.src}
+                width={sl.width}
+                height={sl.height}
+                alt={sl.alt}
+                loading={i === 0 ? 'eager' : 'lazy'}
+                fetchPriority={i === 0 ? 'high' : 'low'}
+                decoding="async"
+                draggable={false}
+                className="h-full w-full object-cover"
+              />
+              <figcaption className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-gradient-to-t from-black/80 via-black/45 to-transparent p-4 text-white sm:p-6">
+                <span className="text-caption-1-semibold uppercase tracking-wide text-white/80">{sl.place}</span>
+                <span className="max-w-2xl text-body-medium sm:text-headline-medium">{sl.message}</span>
+                <span className="text-caption-1-regular text-white/75">
                   {fmt(g.photoBy, {author: sl.author})} ·{' '}
-                  <a href={sl.licenseUrl} target="_blank" rel="noopener noreferrer license" tabIndex={i === index ? 0 : -1}>
+                  <a
+                    href={sl.licenseUrl}
+                    target="_blank"
+                    rel="noopener noreferrer license"
+                    tabIndex={i === index ? 0 : -1}
+                    className="underline hover:text-white"
+                  >
                     {sl.license}
                   </a>{' '}
                   ·{' '}
-                  <a href={sl.sourceUrl} target="_blank" rel="noopener noreferrer" tabIndex={i === index ? 0 : -1}>
+                  <a
+                    href={sl.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    tabIndex={i === index ? 0 : -1}
+                    className="underline hover:text-white"
+                  >
                     Wikimedia Commons
                   </a>
                 </span>
@@ -117,17 +142,51 @@ export function GalleryCarousel({slides: baseSlides}: {slides: GallerySlide[]}) 
         </div>
       </div>
 
-      <div className="gallery-controls">
-        <IconButton label={isPlaying ? g.pause : g.play} icon={<Icon icon={isPlaying ? PauseIcon : PlayIcon} />} size="sm" onClick={() => setIsPlaying((p) => !p)} />
-        <IconButton label={g.previous} icon={<Icon icon={ChevronLeftIcon} />} size="sm" onClick={() => go(index - 1)} />
-        <div className="gallery-dots" role="group" aria-label={g.choose}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="small"
+          variant="secondary"
+          iconOnly
+          aria-label={isPlaying ? g.pause : g.play}
+          leadingIcon={isPlaying ? RiPauseFill : RiPlayFill}
+          onClick={() => setIsPlaying((p) => !p)}
+        />
+        <Button
+          size="small"
+          variant="secondary"
+          iconOnly
+          aria-label={g.previous}
+          leadingIcon={RiArrowLeftSLine}
+          onClick={() => go(index - 1)}
+        />
+        <div className="flex items-center gap-1.5 px-1" role="group" aria-label={g.choose}>
           {slides.map((sl, i) => (
-            <button key={sl.src} type="button" className="gallery-dot" aria-label={fmt(g.show, {n: i + 1, place: sl.place})} aria-current={i === index ? 'true' : undefined} onClick={() => go(i)} />
+            <button
+              key={sl.src}
+              type="button"
+              aria-label={fmt(g.show, {n: i + 1, place: sl.place})}
+              aria-current={i === index ? 'true' : undefined}
+              onClick={() => go(i)}
+              className={cx(
+                'h-2 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                i === index ? 'w-6 bg-accent-600' : 'w-2 bg-border-button-default hover:bg-text-tertiary',
+              )}
+            />
           ))}
         </div>
-        <IconButton label={g.next} icon={<Icon icon={ChevronRightIcon} />} size="sm" onClick={() => go(index + 1)} />
-        <span className="gallery-spacer" />
-        <Button label={s.cta.label} href={s.cta.href} size="sm" variant="primary" />
+        <Button
+          size="small"
+          variant="secondary"
+          iconOnly
+          aria-label={g.next}
+          leadingIcon={RiArrowRightSLine}
+          onClick={() => go(index + 1)}
+        />
+        <div className="ms-auto">
+          <ButtonLink href={s.cta.href} size="small" variant="primary">
+            {s.cta.label}
+          </ButtonLink>
+        </div>
       </div>
     </section>
   );

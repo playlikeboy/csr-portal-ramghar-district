@@ -1,23 +1,20 @@
 'use client';
 
 import {useState} from 'react';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Button} from '@astryxdesign/core/Button';
-import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
-import {TextArea} from '@astryxdesign/core/TextArea';
-import {NumberInput} from '@astryxdesign/core/NumberInput';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Text} from '@astryxdesign/core/Text';
-import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
+import {Button} from '@/components/base/buttons/button';
+import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
+import {NumberField} from '@/components/base/number-field/number-field';
+import {Textarea} from '@/components/base/textarea/textarea';
+import {AlertBanner, MetadataGrid} from '@/components/ui/common';
 import {formatINR} from '@/lib/format';
 import {reviewFinancialAction, reviewObservationAction, reviewProgressAction} from '@/server/actions/monitoring-review';
 import {useActionRunner} from './use-action-runner';
 
 type Decision = 'ACCEPTED' | 'RETURNED' | 'FLAGGED';
-const DECISION_COPY: Record<Decision, {label: string; title: string; variant: 'primary' | 'secondary' | 'destructive'; needsComment: boolean}> = {
+const DECISION_COPY: Record<Decision, {label: string; title: string; variant: 'primary' | 'secondary' | 'danger'; needsComment: boolean}> = {
   ACCEPTED: {label: 'Accept', title: 'Accept this report', variant: 'primary', needsComment: false},
   RETURNED: {label: 'Return', title: 'Return for correction', variant: 'secondary', needsComment: true},
-  FLAGGED: {label: 'Flag', title: 'Flag a discrepancy', variant: 'destructive', needsComment: true},
+  FLAGGED: {label: 'Flag', title: 'Flag a discrepancy', variant: 'danger', needsComment: true},
 };
 
 function DecisionDialog({
@@ -38,37 +35,50 @@ function DecisionDialog({
   const [comment, setComment] = useState('');
   const copy = DECISION_COPY[decision];
   return (
-    <Dialog isOpen onOpenChange={(o) => (o ? undefined : onClose())} width={520} purpose="form" padding={5}>
-      <VStack gap={4}>
-        <DialogHeader title={copy.title} subtitle={context} onOpenChange={(o) => (o ? undefined : onClose())} />
-        {error ? <Banner status="error" title={error} /> : null}
-        <TextArea
+    <Modal size="md" isOpen onOpenChange={(o) => (!o ? onClose() : undefined)}>
+      <ModalHeader title={copy.title} description={context} />
+      <ModalBody className="flex flex-col gap-4">
+        {error ? <AlertBanner tone="danger" title={error} /> : null}
+        <Textarea
           label={copy.needsComment ? 'What must be corrected / why' : 'Review remarks'}
           value={comment}
           onChange={setComment}
           rows={4}
           isRequired={copy.needsComment}
-          isOptional={!copy.needsComment}
-          description="Shared with the submitting organization and kept in the audit trail."
+          hint="Shared with the submitting organization and kept in the audit trail."
         />
-        <HStack gap={2} hAlign="end">
-          <Button label="Cancel" variant="ghost" onClick={onClose} />
-          <Button label={copy.label} variant={copy.variant} isLoading={isPending} isDisabled={copy.needsComment && !comment.trim()} onClick={() => onSubmit(comment)} />
-        </HStack>
-      </VStack>
-    </Dialog>
+      </ModalBody>
+      <ModalFooter>
+        <Button variant="ghost" size="small" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button
+          variant={copy.variant}
+          size="small"
+          disabled={isPending || (copy.needsComment && !comment.trim())}
+          onClick={() => onSubmit(comment)}
+        >
+          {isPending ? 'Saving…' : copy.label}
+        </Button>
+      </ModalFooter>
+    </Modal>
   );
 }
 
-/** Accept / return / flag a progress update. */
 export function ProgressReviewButtons({updateId, context}: {updateId: string; context: string}) {
   const {run, isPending, error} = useActionRunner();
   const [decision, setDecision] = useState<Decision | null>(null);
   return (
-    <HStack gap={1} wrap="wrap">
-      <Button size="sm" variant="primary" label="Accept" onClick={() => setDecision('ACCEPTED')} />
-      <Button size="sm" label="Return" onClick={() => setDecision('RETURNED')} />
-      <Button size="sm" variant="ghost" label="Flag" onClick={() => setDecision('FLAGGED')} />
+    <div className="flex flex-wrap gap-1.5">
+      <Button size="small" variant="primary" onClick={() => setDecision('ACCEPTED')}>
+        Accept
+      </Button>
+      <Button size="small" variant="secondary" onClick={() => setDecision('RETURNED')}>
+        Return
+      </Button>
+      <Button size="small" variant="ghost" onClick={() => setDecision('FLAGGED')}>
+        Flag
+      </Button>
       {decision ? (
         <DecisionDialog
           decision={decision}
@@ -82,19 +92,24 @@ export function ProgressReviewButtons({updateId, context}: {updateId: string; co
           }}
         />
       ) : null}
-    </HStack>
+    </div>
   );
 }
 
-/** Accept / return / flag an impact observation. */
 export function ObservationReviewButtons({observationId, context}: {observationId: string; context: string}) {
   const {run, isPending, error} = useActionRunner();
   const [decision, setDecision] = useState<Decision | null>(null);
   return (
-    <HStack gap={1} wrap="wrap">
-      <Button size="sm" variant="primary" label="Accept" onClick={() => setDecision('ACCEPTED')} />
-      <Button size="sm" label="Return" onClick={() => setDecision('RETURNED')} />
-      <Button size="sm" variant="ghost" label="Flag" onClick={() => setDecision('FLAGGED')} />
+    <div className="flex flex-wrap gap-1.5">
+      <Button size="small" variant="primary" onClick={() => setDecision('ACCEPTED')}>
+        Accept
+      </Button>
+      <Button size="small" variant="secondary" onClick={() => setDecision('RETURNED')}>
+        Return
+      </Button>
+      <Button size="small" variant="ghost" onClick={() => setDecision('FLAGGED')}>
+        Flag
+      </Button>
       {decision ? (
         <DecisionDialog
           decision={decision}
@@ -108,71 +123,105 @@ export function ObservationReviewButtons({observationId, context}: {observationI
           }}
         />
       ) : null}
-    </HStack>
+    </div>
   );
 }
 
-/**
- * Verify / return a financial report. The reviewer types the verified amount — it is never pre-filled
- * from the reported figure, so verification is a deliberate act.
- */
-export function FinancialReviewButtons({reportId, context, reported, released}: {reportId: string; context: string; reported: string | null; released: string | null}) {
-  const {run, isPending, error, fieldStatus} = useActionRunner();
+export function FinancialReviewButtons({
+  reportId,
+  context,
+  reported,
+  released,
+}: {
+  reportId: string;
+  context: string;
+  reported: string | null;
+  released: string | null;
+}) {
+  const {run, isPending, error, fieldErrors} = useActionRunner();
   const [mode, setMode] = useState<'VERIFIED' | 'RETURNED' | null>(null);
-  const [amount, setAmount] = useState<number | null>(null);
+  const [amount, setAmount] = useState<number | undefined>(undefined);
   const [comment, setComment] = useState('');
   const close = () => {
     setMode(null);
-    setAmount(null);
+    setAmount(undefined);
     setComment('');
   };
+
   return (
-    <HStack gap={1} wrap="wrap">
-      <Button size="sm" variant="primary" label="Verify" onClick={() => setMode('VERIFIED')} />
-      <Button size="sm" label="Return" onClick={() => setMode('RETURNED')} />
-      {mode ? (
-        <Dialog isOpen onOpenChange={(o) => (o ? undefined : close())} width={560} purpose="form" padding={5}>
-          <VStack gap={4}>
-            <DialogHeader title={mode === 'VERIFIED' ? 'Verify expenditure' : 'Return financial report'} subtitle={context} onOpenChange={(o) => (o ? undefined : close())} />
-            {error ? <Banner status="error" title={error} /> : null}
-            <MetadataList columns={2}>
-              <MetadataListItem label="Funds released (as reported)">{formatINR(released)}</MetadataListItem>
-              <MetadataListItem label="Expenditure reported">{formatINR(reported)}</MetadataListItem>
-            </MetadataList>
-            {mode === 'VERIFIED' ? (
-              <>
-                <NumberInput
-                  label="Expenditure verified (₹)"
-                  description="Enter only the amount you have checked against bills, measurement books or site evidence. Cannot exceed the reported amount."
-                  value={amount}
-                  onChange={setAmount}
-                  min={0}
-                  max={reported ? Number(reported) : undefined}
-                  isRequired
-                  status={fieldStatus('expenditureVerified')}
-                />
-                <Text type="supporting" size="sm">
-                  The portal records verification only. It does not transfer or hold any funds.
-                </Text>
-              </>
-            ) : null}
-            <TextArea label={mode === 'VERIFIED' ? 'Verification notes' : 'What must be corrected'} value={comment} onChange={setComment} rows={3} isRequired={mode === 'RETURNED'} isOptional={mode === 'VERIFIED'} />
-            <HStack gap={2} hAlign="end">
-              <Button label="Cancel" variant="ghost" onClick={close} />
+    <div className="flex flex-wrap gap-1.5">
+      <Button size="small" variant="primary" onClick={() => setMode('VERIFIED')}>
+        Verify
+      </Button>
+      <Button size="small" variant="secondary" onClick={() => setMode('RETURNED')}>
+        Return
+      </Button>
+      <Modal size="md" isOpen={mode !== null} onOpenChange={(o) => (!o ? close() : undefined)}>
+        {mode ? (
+          <>
+            <ModalHeader title={mode === 'VERIFIED' ? 'Verify expenditure' : 'Return financial report'} description={context} />
+            <ModalBody className="flex flex-col gap-4">
+              {error ? <AlertBanner tone="danger" title={error} /> : null}
+              <MetadataGrid
+                className="sm:grid-cols-2 lg:grid-cols-2"
+                items={[
+                  {label: 'Funds released (as reported)', value: formatINR(released)},
+                  {label: 'Expenditure reported', value: formatINR(reported)},
+                ]}
+              />
+              {mode === 'VERIFIED' ? (
+                <>
+                  <NumberField
+                    label="Expenditure verified (₹)"
+                    hint="Enter only the amount checked against bills, measurement books or site evidence. Cannot exceed the reported amount."
+                    value={amount}
+                    onChange={(v) => setAmount(Number.isFinite(v) ? v : undefined)}
+                    minValue={0}
+                    maxValue={reported ? Number(reported) : undefined}
+                    isRequired
+                  />
+                  {fieldErrors.expenditureVerified ? (
+                    <p className="text-caption-1-regular text-text-error-primary">{fieldErrors.expenditureVerified}</p>
+                  ) : null}
+                  <p className="text-caption-1-regular text-text-tertiary">
+                    The portal records verification only. It does not transfer or hold any funds.
+                  </p>
+                </>
+              ) : null}
+              <Textarea
+                label={mode === 'VERIFIED' ? 'Verification notes' : 'What must be corrected'}
+                value={comment}
+                onChange={setComment}
+                rows={3}
+                isRequired={mode === 'RETURNED'}
+              />
+            </ModalBody>
+            <ModalFooter>
+              <Button variant="ghost" size="small" onClick={close}>
+                Cancel
+              </Button>
               <Button
-                label={mode === 'VERIFIED' ? 'Record verification' : 'Return report'}
                 variant={mode === 'VERIFIED' ? 'primary' : 'secondary'}
-                isLoading={isPending}
-                isDisabled={mode === 'VERIFIED' ? amount === null : !comment.trim()}
+                size="small"
+                disabled={isPending || (mode === 'VERIFIED' ? amount === undefined : !comment.trim())}
                 onClick={async () => {
-                  const res = await run(() => reviewFinancialAction({reportId, decision: mode, expenditureVerified: mode === 'VERIFIED' ? amount : null, comment}));
+                  const res = await run(() =>
+                    reviewFinancialAction({
+                      reportId,
+                      decision: mode,
+                      expenditureVerified: mode === 'VERIFIED' ? amount ?? null : null,
+                      comment,
+                    }),
+                  );
                   if (res.ok) close();
                 }}
-              />
-            </HStack>
-          </VStack>
-        </Dialog>
-      ) : null}
-    </HStack>
+              >
+                {isPending ? 'Saving…' : mode === 'VERIFIED' ? 'Record verification' : 'Return report'}
+              </Button>
+            </ModalFooter>
+          </>
+        ) : null}
+      </Modal>
+    </div>
   );
 }

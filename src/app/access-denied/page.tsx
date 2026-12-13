@@ -1,8 +1,6 @@
-import {Center} from '@astryxdesign/core/Center';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Button} from '@astryxdesign/core/Button';
 import type {Metadata} from 'next';
-import {HStack} from '@astryxdesign/core/Stack';
+import {ButtonLink} from '@/components/base/buttons/button';
+import {EmptyStateCard} from '@/components/ui/common';
 import {getT} from '@/lib/i18n/server';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,18 +10,22 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AccessDenied() {
   const d = (await getT()).auth.denied;
   return (
-    <Center axis="both" padding={6} minHeight="100dvh">
-      <EmptyState
-        headingLevel={1}
+    <div className="flex min-h-dvh items-center justify-center bg-background-full p-6">
+      <EmptyStateCard
         title={d.title}
         description={d.text}
-        actions={
-          <HStack gap={2}>
-            <Button href="/workspace" variant="primary" label={d.workspace} />
-            <Button href="/" label={d.publicPortal} />
-          </HStack>
+        className="max-w-lg"
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <ButtonLink href="/workspace" variant="primary" size="small">
+              {d.workspace}
+            </ButtonLink>
+            <ButtonLink href="/" variant="secondary" size="small">
+              {d.publicPortal}
+            </ButtonLink>
+          </div>
         }
       />
-    </Center>
+    </div>
   );
 }

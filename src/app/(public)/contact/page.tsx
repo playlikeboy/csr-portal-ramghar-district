@@ -1,15 +1,10 @@
 import type {Metadata} from 'next';
-import {Grid} from '@astryxdesign/core/Grid';
-import {VStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Text} from '@astryxdesign/core/Text';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Link} from '@astryxdesign/core/Link';
+import Link from 'next/link';
+import {eq} from 'drizzle-orm';
 import {Band} from '@/components/public/blocks';
-import {PageHeader} from '@/components/ui/common';
+import {PageHeader, SurfaceCard} from '@/components/ui/common';
 import {ContactForm} from '@/components/public/contact-form';
 import {getT} from '@/lib/i18n/server';
-import {eq} from 'drizzle-orm';
 import {getDb, schema} from '@/server/db';
 import {publicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
@@ -23,7 +18,6 @@ export default async function ContactPage({searchParams}: {searchParams: Promise
   const [{topic}, t, supportNote] = await Promise.all([
     searchParams,
     getT(),
-    // "Support contact note" from System settings (support_contact_note); hidden when empty.
     getDb()
       .select({value: schema.systemSetting.value})
       .from(schema.systemSetting)
@@ -33,53 +27,43 @@ export default async function ContactPage({searchParams}: {searchParams: Promise
   ]);
   const c = t.pages.contact;
   return (
-    <Band padding={6}>
+    <Band>
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
-      <PageHeader
-        title={c.title}
-        description={c.description}
-        breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
-      />
-      <Grid columns={{minWidth: 320, repeat: 'fit'}} gap={6} align="start">
-        <Card padding={6}>
+      <PageHeader title={c.title} description={c.description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]} />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <SurfaceCard padding="lg" className="lg:col-span-7">
           <ContactForm defaultSubject={topic} />
-        </Card>
-        <VStack gap={4}>
-          <Card padding={5}>
-            <VStack gap={2}>
-              <Heading level={2}>{c.beforeTitle}</Heading>
-              <Text as="p" color="secondary">
+        </SurfaceCard>
+        <div className="flex flex-col gap-4 lg:col-span-5">
+          <SurfaceCard>
+            <div className="flex flex-col gap-2">
+              <h2 className="text-title-3-semibold text-text-primary">{c.beforeTitle}</h2>
+              <p className="text-body-regular text-text-secondary">
                 {c.registerBefore}
-                <Link href="/register">{c.registerLink}</Link>
-                {c.registerAfter}
-              </Text>
-              <Text as="p" color="secondary">
-                {c.correction}
-              </Text>
-            </VStack>
-          </Card>
-          <Card padding={5} variant="muted">
-            <VStack gap={2}>
-              <Heading level={2}>{c.officialTitle}</Heading>
-              <Text as="p" color="secondary">
-                {c.officialBefore}
-                <Link href="https://ramgarh.nic.in" target="_blank">
-                  {c.officialLink}
+                <Link href="/register" className="font-medium text-accent-600 hover:underline">
+                  {c.registerLink}
                 </Link>
+                {c.registerAfter}
+              </p>
+              <p className="text-body-regular text-text-secondary">{c.correction}</p>
+            </div>
+          </SurfaceCard>
+          <SurfaceCard tone="muted">
+            <div className="flex flex-col gap-2">
+              <h2 className="text-title-3-semibold text-text-primary">{c.officialTitle}</h2>
+              <p className="text-body-regular text-text-secondary">
+                {c.officialBefore}
+                <a href="https://ramgarh.nic.in" target="_blank" rel="noopener noreferrer" className="font-medium text-accent-600 hover:underline">
+                  {c.officialLink}
+                </a>
                 {c.officialAfter}
-              </Text>
-              {supportNote ? (
-                <Text as="p" color="secondary">
-                  {supportNote}
-                </Text>
-              ) : null}
-              <Text type="supporting" size="sm" as="p">
-                {c.notGrievance}
-              </Text>
-            </VStack>
-          </Card>
-        </VStack>
-      </Grid>
+              </p>
+              {supportNote ? <p className="text-body-regular text-text-secondary">{supportNote}</p> : null}
+              <p className="text-caption-1-regular text-text-tertiary">{c.notGrievance}</p>
+            </div>
+          </SurfaceCard>
+        </div>
+      </div>
     </Band>
   );
 }

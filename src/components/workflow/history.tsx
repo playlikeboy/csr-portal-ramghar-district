@@ -1,32 +1,45 @@
-/**
- * Read-only workflow views: lifecycle stepper, status timeline, review thread. Server-component safe.
- */
-import {Stepper, Step} from '@astryxdesign/core/Stepper';
-import {List, ListItem} from '@astryxdesign/core/List';
-import {Text} from '@astryxdesign/core/Text';
-import {Badge} from '@astryxdesign/core/Badge';
-import {HStack, VStack} from '@astryxdesign/core/Stack';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
+import {Chip, type ChipColor} from '@/components/base/badges/chip';
+import {StatusDot} from '@/components/base/badges/status-dot';
+import {EmptyStateCard, ProjectStatusBadge} from '@/components/ui/common';
 import type {ProjectStatus} from '@/server/db/schema';
 import {LIFECYCLE_STAGES, STATUS_META} from '@/server/workflow';
 import {formatDateTime} from '@/lib/format';
-import {ProjectStatusBadge} from '@/components/ui/common';
+import {cx} from '@/utils/cx';
 
 export function LifecycleStepper({status}: {status: ProjectStatus}) {
   const stage = STATUS_META[status].stage;
   const idx = Math.max(0, LIFECYCLE_STAGES.indexOf(stage as (typeof LIFECYCLE_STAGES)[number]));
   const halted = status === 'REJECTED' || status === 'ARCHIVED';
+
   return (
-    <Stepper activeStep={halted ? 2 : idx} label="Project lifecycle" density="compact" horizontalOptions={{minimumStepWidth: 96, collapsedVariant: 'withLabel'}}>
-      {LIFECYCLE_STAGES.map((s, i) => (
-        <Step
-          key={s}
-          step={i}
-          label={s}
-          status={i < idx || (status === 'COMPLETED' || status === 'CLOSED') ? 'success' : i === idx ? (status === 'DELAYED' || halted ? 'error' : 'accent') : undefined}
-        />
-      ))}
-    </Stepper>
+    <ol aria-label="Project lifecycle" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      {LIFECYCLE_STAGES.map((s, i) => {
+        const done = i < idx || status === 'COMPLETED' || status === 'CLOSED';
+        const current = !done && i === idx;
+        const err = current && (status === 'DELAYED' || halted);
+        return (
+          <li
+            key={s}
+            className={cx(
+              'flex flex-col gap-1 rounded-2xl border p-3',
+              err
+                ? 'border-border-error-default bg-background-tertiary-error'
+                : current
+                  ? 'border-accent-500 bg-accent-50/50 dark:bg-accent-950/30'
+                  : done
+                    ? 'border-border-button-default bg-background-primary-default'
+                    : 'border-separator-border bg-background-secondary-default',
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-caption-1-semibold text-text-tertiary">0{i + 1}</span>
+              <StatusDot color={done ? 'green' : err ? 'yellow' : 'indigo'} halo={current} />
+            </div>
+            <span className="text-body-2-medium font-semibold text-text-primary">{s}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -42,37 +55,29 @@ export interface HistoryRow {
 }
 
 export function StatusTimeline({rows}: {rows: HistoryRow[]}) {
-  if (rows.length === 0) return <EmptyState isCompact title="No status changes yet" />;
+  if (rows.length === 0) return <EmptyStateCard title="No status changes yet" />;
   return (
-    <List hasDividers density="compact">
+    <ul className="divide-y divide-separator-border">
       {rows.map((r) => (
-        <ListItem
-          key={r.id}
-          align="start"
-          label={
-            <HStack gap={2} vAlign="center" wrap="wrap">
-              {r.fromStatus ? (
-                <>
-                  <Text type="supporting">{STATUS_META[r.fromStatus].label}</Text>
-                  <Text type="supporting">→</Text>
-                </>
-              ) : null}
-              <ProjectStatusBadge status={r.toStatus} />
-            </HStack>
-          }
-          description={
-            <VStack gap={0.5}>
-              <Text type="supporting" size="sm">
-                {formatDateTime(r.createdAt)} · {r.actorName ?? 'System'}
-                {r.actorRole ? ` (${r.actorRole.replaceAll('_', ' ').toLowerCase()})` : ''}
-              </Text>
-              {r.reason ? <Text size="sm">{r.reason}</Text> : null}
-              {r.reference ? <Text size="sm" weight="semibold">Reference: {r.reference}</Text> : null}
-            </VStack>
-          }
-        />
+        <li key={r.id} className="flex flex-col gap-1.5 py-3 first:pt-1 last:pb-1">
+          <div className="flex flex-wrap items-center gap-2">
+            {r.fromStatus ? (
+              <>
+                <span className="text-body-2-regular text-text-secondary">{STATUS_META[r.fromStatus].label}</span>
+                <span className="text-text-tertiary">→</span>
+              </>
+            ) : null}
+            <ProjectStatusBadge status={r.toStatus} />
+          </div>
+          <div className="text-caption-1-regular text-text-tertiary">
+            {formatDateTime(r.createdAt)} · {r.actorName ?? 'System'}
+            {r.actorRole ? ` (${r.actorRole.replaceAll('_', ' ').toLowerCase()})` : ''}
+          </div>
+          {r.reason ? <p className="text-body-2-regular text-text-primary">{r.reason}</p> : null}
+          {r.reference ? <p className="font-mono text-caption-1-semibold text-text-secondary">Reference: {r.reference}</p> : null}
+        </li>
       ))}
-    </List>
+    </ul>
   );
 }
 
@@ -87,46 +92,46 @@ export interface ReviewRow {
   reviewerName: string | null;
 }
 
-const DECISION_BADGE: Record<string, {label: string; variant: 'neutral' | 'success' | 'warning' | 'error' | 'info'}> = {
-  RECOMMEND: {label: 'Recommended', variant: 'success'},
-  RETURN: {label: 'Returned', variant: 'warning'},
-  APPROVE: {label: 'Approved for listing', variant: 'success'},
-  REJECT: {label: 'Rejected', variant: 'error'},
-  COMMENT: {label: 'Comment', variant: 'neutral'},
-  PENDING: {label: 'Pending', variant: 'info'},
+const DECISION_CHIP: Record<string, {label: string; color: ChipColor}> = {
+  RECOMMEND: {label: 'Recommended', color: 'lime'},
+  RETURN: {label: 'Returned', color: 'orange'},
+  APPROVE: {label: 'Approved for listing', color: 'lime'},
+  REJECT: {label: 'Rejected', color: 'rose'},
+  COMMENT: {label: 'Comment', color: 'neutral'},
+  PENDING: {label: 'Pending', color: 'blue'},
 };
 const LEVEL_LABEL: Record<string, string> = {DEPARTMENT: 'Department', NODAL: 'District nodal', COMPETENT_AUTHORITY: 'Competent authority'};
 
 export function ReviewThread({rows}: {rows: ReviewRow[]}) {
-  if (rows.length === 0) return <EmptyState isCompact title="No reviews or comments yet" />;
+  if (rows.length === 0) return <EmptyStateCard title="No reviews or comments yet" />;
   return (
-    <List hasDividers density="compact">
+    <ul className="divide-y divide-separator-border">
       {rows.map((r) => {
-        const d = DECISION_BADGE[r.decision] ?? DECISION_BADGE.COMMENT;
+        const d = DECISION_CHIP[r.decision] ?? DECISION_CHIP.COMMENT;
         return (
-          <ListItem
-            key={r.id}
-            align="start"
-            label={
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                <Text weight="semibold">{r.reviewerName ?? 'Reviewer'}</Text>
-                <Badge variant="neutral" label={LEVEL_LABEL[r.reviewLevel] ?? r.reviewLevel} />
-                <Badge variant={d.variant} label={d.label} />
-                {r.isInternal ? <Badge variant="purple" label="Internal" /> : null}
-              </HStack>
-            }
-            description={
-              <VStack gap={0.5}>
-                <Text type="supporting" size="sm">
-                  {formatDateTime(r.decidedAt)}
-                </Text>
-                {r.comments ? <Text size="sm">{r.comments}</Text> : null}
-                {r.decisionReference ? <Text size="sm" weight="semibold">Reference: {r.decisionReference}</Text> : null}
-              </VStack>
-            }
-          />
+          <li key={r.id} className="flex flex-col gap-1 py-3 first:pt-1 last:pb-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-body-medium font-semibold text-text-primary">{r.reviewerName ?? 'Reviewer'}</span>
+              <Chip variant="caption" color="neutral">
+                {LEVEL_LABEL[r.reviewLevel] ?? r.reviewLevel}
+              </Chip>
+              <Chip variant="caption" color={d.color}>
+                {d.label}
+              </Chip>
+              {r.isInternal ? (
+                <Chip variant="caption" color="purple">
+                  Internal
+                </Chip>
+              ) : null}
+            </div>
+            <div className="text-caption-1-regular text-text-tertiary">{formatDateTime(r.decidedAt)}</div>
+            {r.comments ? <p className="text-body-2-regular text-text-primary">{r.comments}</p> : null}
+            {r.decisionReference ? (
+              <p className="font-mono text-caption-1-semibold text-text-secondary">Reference: {r.decisionReference}</p>
+            ) : null}
+          </li>
         );
       })}
-    </List>
+    </ul>
   );
 }

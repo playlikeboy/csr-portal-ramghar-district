@@ -1,36 +1,36 @@
-import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {ClickableCard} from '@astryxdesign/core/ClickableCard';
-import {Button} from '@astryxdesign/core/Button';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Badge} from '@astryxdesign/core/Badge';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {List, ListItem} from '@astryxdesign/core/List';
+import Link from 'next/link';
+import {DrillBarChart, DrillDonut} from '@/components/admin/charts';
+import {ButtonLink} from '@/components/base/buttons/button';
+import {DemoTag, EmptyStateCard, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {SECTOR_META, formatDate, formatDateTime, formatINRCompact} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {can} from '@/server/rbac';
 import {deptDashboard, getDepartment} from '@/server/services/department';
 import {STATUS_META} from '@/server/workflow';
-import {PageHeader, ProjectStatusBadge, DemoTag} from '@/components/ui/common';
-import {DrillBarChart, DrillDonut} from '@/components/admin/charts';
-import {SECTOR_META, formatDate, formatDateTime, formatINRCompact} from '@/lib/format';
 
 export const metadata = {title: 'Department dashboard'};
 
-const STAGE_TO_TAB: Record<string, string> = {Proposal: 'drafts', Verification: 'review', Approval: 'review', Listing: 'listed', Partnership: 'listed', Implementation: 'implementation', Impact: 'closed'};
+const STAGE_TO_TAB: Record<string, string> = {
+  Proposal: 'drafts',
+  Verification: 'review',
+  Approval: 'review',
+  Listing: 'listed',
+  Partnership: 'listed',
+  Implementation: 'implementation',
+  Impact: 'closed',
+};
 
-function Kpi({label, value, href, hint}: {label: string; value: number | string; href: string; hint: string}) {
+function KpiLink({label, value, href, hint}: {label: string; value: number | string; href: string; hint: string}) {
   return (
-    <ClickableCard href={href} label={`${label}: ${value}. ${hint}`}>
-      <VStack gap={1}>
-        <Text type="supporting">{label}</Text>
-        <Text size="3xl" weight="semibold" hasTabularNumbers>
-          {value}
-        </Text>
-      </VStack>
-    </ClickableCard>
+    <Link
+      href={href}
+      title={hint}
+      className="flex flex-col gap-1 rounded-3xl border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-colors hover:bg-background-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+    >
+      <span className="text-body-2-medium text-text-secondary">{label}</span>
+      <span className="text-title-1-semibold text-text-primary tabular-nums">{value}</span>
+      <span className="truncate text-caption-1-regular text-text-tertiary">{hint}</span>
+    </Link>
   );
 }
 
@@ -42,152 +42,167 @@ export default async function DepartmentDashboard() {
   const firstName = actor.name.replace(/\s*\(Demo\)$/, '').split(' ')[0];
 
   return (
-    <Layout
-      height="auto"
-      contentWidth={1280}
-      content={
-        <LayoutContent padding={6}>
-          <VStack gap={6}>
-            <PageHeader
-              title={`Hello, ${firstName}`}
-              description={`${dept?.name ?? 'Your department'} · Your projects and tasks.`}
-              actions={
-                <>
-                  {can(actor.role, 'project.create') ? <Button href="/department/projects/new" variant="primary" label="New proposal" /> : null}
-                  {isReviewer ? <Button href="/department/reviews" variant={can(actor.role, 'project.create') ? 'secondary' : 'primary'} label="Open review queue" /> : null}
-                  <Button href="/department/projects" label="All projects" />
-                </>
-              }
+    <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 sm:p-6">
+      <PageHeader
+        title={`Hello, ${firstName}`}
+        description={`${dept?.name ?? 'Your department'} · Your projects and tasks.`}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {can(actor.role, 'project.create') ? (
+              <ButtonLink href="/department/projects/new" variant="primary">
+                New proposal
+              </ButtonLink>
+            ) : null}
+            {isReviewer ? (
+              <ButtonLink href="/department/reviews" variant={can(actor.role, 'project.create') ? 'secondary' : 'primary'}>
+                Open review queue
+              </ButtonLink>
+            ) : null}
+            <ButtonLink href="/department/projects" variant="secondary">
+              All projects
+            </ButtonLink>
+          </div>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiLink label="Drafts" value={d.kpis.drafts} href="/department/projects?status=DRAFT" hint="Not yet submitted" />
+        <KpiLink label="Submitted" value={d.kpis.submitted} href="/department/projects?status=SUBMITTED" hint="Awaiting department review" />
+        <KpiLink label="Under review" value={d.kpis.underReview} href="/department/projects?tab=review" hint="Department, district or authority" />
+        <KpiLink label="Changes requested" value={d.kpis.changesRequested} href="/department/projects?status=CHANGES_REQUESTED" hint="Returned to you" />
+        <KpiLink label="Approved & listed" value={d.kpis.approvedListed} href="/department/projects?tab=listed" hint="Open to CSR partners" />
+        <KpiLink label="In implementation" value={d.kpis.implementation} href="/department/projects?tab=implementation" hint="Including delayed" />
+        <KpiLink label="Delayed" value={d.kpis.delayed} href="/department/projects?status=DELAYED" hint="Needs attention" />
+        <KpiLink label="Pipeline value" value={formatINRCompact(d.kpis.pipelineBudget)} href="/department/reports" hint="Estimated cost, excl. rejected/archived" />
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <SurfaceCard title="Pipeline by stage">
+          <DrillBarChart
+            label="Department projects by lifecycle stage"
+            data={d.stageFunnel.map((s) => ({label: s.stage, value: s.n, href: `/department/projects?tab=${STAGE_TO_TAB[s.stage]}`}))}
+            color="teal"
+          />
+        </SurfaceCard>
+        <SurfaceCard title="Estimated cost by sector">
+          {d.budgetBySector.length === 0 ? (
+            <EmptyStateCard title="No proposals yet" />
+          ) : (
+            <DrillDonut
+              label="Estimated cost by sector"
+              data={d.budgetBySector.map((s) => ({
+                label: SECTOR_META[s.sector].label,
+                value: Number(s.budget),
+                href: `/department/projects?sector=${s.sector}`,
+                secondary: `${s.n} project${s.n === 1 ? '' : 's'}`,
+              }))}
             />
+          )}
+        </SurfaceCard>
+      </div>
 
-            <Grid columns={{minWidth: 150, max: 4, repeat: 'fill'}} gap={3}>
-              <Kpi label="Drafts" value={d.kpis.drafts} href="/department/projects?status=DRAFT" hint="Not yet submitted" />
-              <Kpi label="Submitted" value={d.kpis.submitted} href="/department/projects?status=SUBMITTED" hint="Awaiting department review" />
-              <Kpi label="Under review" value={d.kpis.underReview} href="/department/projects?tab=review" hint="Department, district or authority" />
-              <Kpi label="Changes requested" value={d.kpis.changesRequested} href="/department/projects?status=CHANGES_REQUESTED" hint="Returned to you" />
-              <Kpi label="Approved & listed" value={d.kpis.approvedListed} href="/department/projects?tab=listed" hint="Open to CSR partners" />
-              <Kpi label="In implementation" value={d.kpis.implementation} href="/department/projects?tab=implementation" hint="Including delayed" />
-              <Kpi label="Delayed" value={d.kpis.delayed} href="/department/projects?status=DELAYED" hint="Needs attention" />
-              <Kpi label="Pipeline value" value={formatINRCompact(d.kpis.pipelineBudget)} href="/department/reports" hint="Estimated cost, excl. rejected/archived" />
-            </Grid>
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-title-3-semibold text-text-primary">Needs attention</h2>
+          {hasDemo ? <DemoTag compact /> : null}
+        </div>
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+          <SurfaceCard
+            title="Returned for changes"
+            action={<ToneChip tone={d.returned.length ? 'warning' : 'neutral'} label={String(d.returned.length)} />}
+          >
+            {d.returned.length === 0 ? (
+              <p className="text-body-2-regular text-text-secondary">Nothing returned. Well done.</p>
+            ) : (
+              <div className="flex flex-col divide-y divide-separator-border">
+                {d.returned.map((r) => (
+                  <Link key={r.id} href={`/department/projects/${r.id}`} className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0 hover:opacity-90">
+                    <span className="text-body-2-medium text-text-primary">{r.title}</span>
+                    <span className="text-caption-1-regular text-text-secondary">
+                      {r.referenceNumber} · returned {formatDate(r.updatedAt)}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </SurfaceCard>
 
-            <Grid columns={{minWidth: 380, repeat: 'fit'}} gap={4} align="start">
-              <Card>
-                <VStack gap={3}>
-                  <HStack hAlign="between" vAlign="center">
-                    <Heading level={2}>Pipeline by stage</Heading>
-                  </HStack>
-                  <DrillBarChart label="Department projects by lifecycle stage" data={d.stageFunnel.map((s) => ({label: s.stage, value: s.n, href: `/department/projects?tab=${STAGE_TO_TAB[s.stage]}`}))} color="teal" />
-                </VStack>
-              </Card>
-              <Card>
-                <VStack gap={3}>
-                  <Heading level={2}>Estimated cost by sector</Heading>
-                  {d.budgetBySector.length === 0 ? (
-                    <EmptyState isCompact title="No proposals yet" />
-                  ) : (
-                    <DrillDonut
-                      label="Estimated cost by sector"
-                      data={d.budgetBySector.map((s) => ({label: SECTOR_META[s.sector].label, value: Number(s.budget), href: `/department/projects?sector=${s.sector}`, secondary: `${s.n} project${s.n === 1 ? '' : 's'}`}))}
-                    />
-                  )}
-                </VStack>
-              </Card>
-            </Grid>
+          <SurfaceCard
+            title={isReviewer ? 'Awaiting your review' : 'Waiting on department review'}
+            action={<ToneChip tone={d.reviewQueue.length ? 'info' : 'neutral'} label={String(d.reviewQueue.length)} />}
+          >
+            {d.reviewQueue.length === 0 ? (
+              <p className="text-body-2-regular text-text-secondary">The review queue is empty.</p>
+            ) : (
+              <div className="flex flex-col divide-y divide-separator-border">
+                {d.reviewQueue.map((r) => (
+                  <Link
+                    key={r.id}
+                    href={`/department/projects/${r.id}${isReviewer ? '?view=review' : ''}`}
+                    className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0 hover:opacity-90"
+                  >
+                    <span className="text-body-2-medium text-text-primary">{r.title}</span>
+                    <span className="text-caption-1-regular text-text-secondary">
+                      {r.referenceNumber} · {STATUS_META[r.status].label}
+                      {r.reviewerUserId === actor.id ? ' · assigned to you' : ''}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </SurfaceCard>
 
-            <VStack gap={3}>
-              <HStack gap={2} vAlign="center">
-                <Heading level={2}>Needs attention</Heading>
-                {hasDemo ? <DemoTag compact /> : null}
-              </HStack>
-              <Grid columns={{minWidth: 320, repeat: 'fit'}} gap={4} align="start">
-                <Card>
-                  <VStack gap={2}>
-                    <HStack hAlign="between" vAlign="center">
-                      <Text weight="semibold">Returned for changes</Text>
-                      <Badge variant={d.returned.length ? 'warning' : 'neutral'} label={String(d.returned.length)} />
-                    </HStack>
-                    {d.returned.length === 0 ? (
-                      <Text type="supporting">Nothing returned. Well done.</Text>
-                    ) : (
-                      <List hasDividers density="compact">
-                        {d.returned.map((r) => (
-                          <ListItem key={r.id} href={`/department/projects/${r.id}`} label={r.title} description={`${r.referenceNumber} · returned ${formatDate(r.updatedAt)}`} />
-                        ))}
-                      </List>
-                    )}
-                  </VStack>
-                </Card>
-                <Card>
-                  <VStack gap={2}>
-                    <HStack hAlign="between" vAlign="center">
-                      <Text weight="semibold">{isReviewer ? 'Awaiting your review' : 'Waiting on department review'}</Text>
-                      <Badge variant={d.reviewQueue.length ? 'info' : 'neutral'} label={String(d.reviewQueue.length)} />
-                    </HStack>
-                    {d.reviewQueue.length === 0 ? (
-                      <Text type="supporting">The review queue is empty.</Text>
-                    ) : (
-                      <List hasDividers density="compact">
-                        {d.reviewQueue.map((r) => (
-                          <ListItem
-                            key={r.id}
-                            href={`/department/projects/${r.id}${isReviewer ? '?view=review' : ''}`}
-                            label={r.title}
-                            description={`${r.referenceNumber} · ${STATUS_META[r.status].label}${r.reviewerUserId === actor.id ? ' · assigned to you' : ''}`}
-                          />
-                        ))}
-                      </List>
-                    )}
-                  </VStack>
-                </Card>
-                <Card>
-                  <VStack gap={2}>
-                    <HStack hAlign="between" vAlign="center">
-                      <Text weight="semibold">Overdue milestones</Text>
-                      <Badge variant={d.overdue.length ? 'error' : 'neutral'} label={String(d.overdue.length)} />
-                    </HStack>
-                    {d.overdue.length === 0 ? (
-                      <Text type="supporting">No overdue milestones.</Text>
-                    ) : (
-                      <List hasDividers density="compact">
-                        {d.overdue.map((m) => (
-                          <ListItem key={m.id} href={`/department/projects/${m.projectId}?view=milestones`} label={m.title} description={`${m.referenceNumber} · due ${formatDate(m.dueDate)}`} />
-                        ))}
-                      </List>
-                    )}
-                  </VStack>
-                </Card>
-              </Grid>
-            </VStack>
+          <SurfaceCard
+            title="Overdue milestones"
+            action={<ToneChip tone={d.overdue.length ? 'danger' : 'neutral'} label={String(d.overdue.length)} />}
+          >
+            {d.overdue.length === 0 ? (
+              <p className="text-body-2-regular text-text-secondary">No overdue milestones.</p>
+            ) : (
+              <div className="flex flex-col divide-y divide-separator-border">
+                {d.overdue.map((m) => (
+                  <Link
+                    key={m.id}
+                    href={`/department/projects/${m.projectId}?view=milestones`}
+                    className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0 hover:opacity-90"
+                  >
+                    <span className="text-body-2-medium text-text-primary">{m.title}</span>
+                    <span className="text-caption-1-regular text-text-secondary">
+                      {m.referenceNumber} · due {formatDate(m.dueDate)}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </SurfaceCard>
+        </div>
+      </section>
 
-            <Card>
-              <VStack gap={3}>
-                <Heading level={2}>Recent decisions on your projects</Heading>
-                {d.recent.length === 0 ? (
-                  <EmptyState isCompact title="No decisions yet" description="Recommendations, approvals and returns will appear here." />
-                ) : (
-                  <List hasDividers>
-                    {d.recent.map((r) => (
-                      <ListItem
-                        key={r.id}
-                        href={`/department/projects/${r.projectId}?view=history`}
-                        align="start"
-                        label={
-                          <HStack gap={2} vAlign="center" wrap="wrap">
-                            <Text weight="medium">{r.title}</Text>
-                            <ProjectStatusBadge status={r.toStatus} />
-                          </HStack>
-                        }
-                        description={`${r.referenceNumber} · ${r.actorName ?? 'System'} · ${formatDateTime(r.createdAt)}${r.reference ? ` · Ref ${r.reference}` : ''}${r.reason ? ` — ${r.reason}` : ''}`}
-                      />
-                    ))}
-                  </List>
-                )}
-              </VStack>
-            </Card>
-          </VStack>
-        </LayoutContent>
-      }
-    />
+      <SurfaceCard title="Recent decisions on your projects">
+        {d.recent.length === 0 ? (
+          <EmptyStateCard title="No decisions yet" description="Recommendations, approvals and returns will appear here." />
+        ) : (
+          <div className="flex flex-col divide-y divide-separator-border">
+            {d.recent.map((r) => (
+              <Link
+                key={r.id}
+                href={`/department/projects/${r.projectId}?view=history`}
+                className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 hover:opacity-90"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-body-medium text-text-primary">{r.title}</span>
+                  <ProjectStatusBadge status={r.toStatus} />
+                </div>
+                <span className="text-caption-1-regular text-text-secondary">
+                  {r.referenceNumber} · {r.actorName ?? 'System'} · {formatDateTime(r.createdAt)}
+                  {r.reference ? ` · Ref ${r.reference}` : ''}
+                  {r.reason ? ` — ${r.reason}` : ''}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </SurfaceCard>
+    </div>
   );
 }

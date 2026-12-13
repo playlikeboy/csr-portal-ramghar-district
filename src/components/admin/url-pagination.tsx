@@ -1,15 +1,15 @@
 'use client';
 
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
-import {Pagination} from '@astryxdesign/core/Pagination';
-import {HStack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
+import {Pagination} from '@/components/base/pagination/pagination';
+import {Select, SelectItem} from '@/components/base/select/select';
 
-/** Pagination that writes ?page= / ?pageSize= into the URL, preserving all filters. */
 export function UrlPagination({page, pageSize, total}: {page: number; pageSize: number; total: number}) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
   const sp = useSearchParams();
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
   const href = (p: number, size?: number) => {
     const next = new URLSearchParams(sp.toString());
     if (p <= 1) next.delete('page');
@@ -19,23 +19,31 @@ export function UrlPagination({page, pageSize, total}: {page: number; pageSize: 
     const s = next.toString();
     return `${pathname}${s ? `?${s}` : ''}`;
   };
+
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
+
   return (
-    <HStack gap={3} hAlign="between" vAlign="center" wrap="wrap">
-      <Text type="supporting" size="sm">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <span className="text-caption-1-regular text-text-secondary">
         Showing {from}–{to} of {total.toLocaleString('en-IN')}
-      </Text>
-      <Pagination
-        page={page}
-        totalItems={total}
-        pageSize={pageSize}
-        pageSizeOptions={[10, 20, 50, 100]}
-        onChange={(p) => router.push(href(p), {scroll: false})}
-        onPageSizeChange={(s) => router.push(href(1, s), {scroll: false})}
-        getPageHref={(p) => href(p)}
-        size="sm"
-      />
-    </HStack>
+      </span>
+      <div className="flex flex-wrap items-center gap-3">
+        <Select
+          aria-label="Rows per page"
+          size="sm"
+          selectedKey={String(pageSize)}
+          onSelectionChange={(k) => router.push(href(1, Number(k ?? 20)), {scroll: false})}
+          className="w-24"
+        >
+          {[10, 20, 50, 100].map((n) => (
+            <SelectItem key={n} id={String(n)}>
+              {n} / page
+            </SelectItem>
+          ))}
+        </Select>
+        <Pagination page={page} totalPages={totalPages} onChange={(p) => router.push(href(p), {scroll: false})} />
+      </div>
+    </div>
   );
 }

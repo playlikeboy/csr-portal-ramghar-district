@@ -36,9 +36,9 @@ Nine roles with a server-enforced permission matrix: `PUBLIC`, `CORPORATE_USER`,
 
 ## Technology
 
-Next.js 16 (App Router, React 19, TypeScript strict) · **Astryx design system** with a custom Ramgarh theme · **Cloudflare Workers** via OpenNext · **Neon Postgres** with Drizzle ORM · **Better Auth** · Cloudflare R2 for private documents · Recharts and Leaflet · pdf-lib and SheetJS for exports · Vitest and Playwright.
+Next.js 16 (App Router, React 19, TypeScript strict) · **BoardUI design system** (Tailwind CSS v4 + React Aria Components + Remix Icon) · **Cloudflare Workers** via OpenNext · **Neon Postgres** with Drizzle ORM · **Better Auth** · Cloudflare R2 for private documents · Recharts and Leaflet · pdf-lib and SheetJS for exports · Vitest and Playwright.
 
-The same code also runs on the district's own server (NIC / State Data Centre / any Linux VM) with plain PostgreSQL 16 and local disk storage, using Docker Compose or Node.js 22 directly. See [Self-hosting](docs/handover/SELF-HOSTING.md).
+The same code also runs on the district's own server (NIC / State Data Centre / any Linux VM) with plain PostgreSQL 16 and local disk storage, using Docker Compose or Node.js 22 directly.
 
 ## Quick start
 
@@ -50,7 +50,17 @@ npm run db:reset            # demo databases only: wipes data and loads illustra
 npm run dev                 # http://localhost:3000
 ```
 
-Details: [Local development](docs/handover/LOCAL-DEVELOPMENT.md). Deploy: [Deployment](docs/handover/DEPLOYMENT.md) (Cloudflare) or [Self-hosting](docs/handover/SELF-HOSTING.md) (own server).
+## Documentation
+
+Context documentation generated from the codebase:
+
+| Document | Contents |
+|---|---|
+| [Project overview](docs/01-PROJECT-OVERVIEW.md) | Domain, roles, lifecycle governance, stack, and scripts |
+| [Architecture & backend](docs/02-ARCHITECTURE-AND-BACKEND.md) | Directory map, server modules, actions, services, and API routes |
+| [Database & workflow](docs/03-DATABASE-AND-WORKFLOW.md) | Drizzle schema, enums, tables, and project state machine |
+| [Routes & frontend map](docs/04-ROUTES-AND-FRONTEND-MAP.md) | Public, auth, admin, department, corporate, and agency routes |
+| [BoardUI design system](docs/05-DESIGN-SYSTEM-BOARDUI.md) | BoardUI tokens, typography, rules, and installed component inventory |
 
 ### Demo accounts (demo database only)
 
@@ -76,39 +86,6 @@ npm test                                                   # unit tests
 INTEGRATION_BASE_URL=http://localhost:3000 npx vitest run -c vitest.integration.config.mts
 E2E_BASE_URL=http://localhost:3000 npm run test:e2e        # Playwright journeys
 ```
-
-## Documentation
-
-### Handover (technical)
-
-| Document | Contents |
-|---|---|
-| [Architecture](docs/handover/ARCHITECTURE.md) | Stack, module map, request flow on Workers, data model, security model, RBAC matrix, lifecycle diagram |
-| [Deployment](docs/handover/DEPLOYMENT.md) | Cloudflare Workers, secrets, R2, Neon branches, migrations, rollback, backups, monitoring |
-| [Self-hosting](docs/handover/SELF-HOSTING.md) | Run on the district's own Linux server: Docker Compose or Node.js + PostgreSQL 16, HTTPS, backups, updates |
-| [Local development](docs/handover/LOCAL-DEVELOPMENT.md) | Setup, scripts, tests, conventions, troubleshooting |
-| [Operations runbook](docs/handover/OPERATIONS-RUNBOOK.md) | Onboarding, deactivation, data correction, incidents, restore tests, releases |
-| [Security](docs/handover/SECURITY.md) | Controls in place, personal data, known gaps |
-| [Handover checklist](docs/handover/HANDOVER-CHECKLIST.md) | What is delivered, what the district must provide, sign-offs |
-
-### User guides
-
-[All roles](docs/user-guide/README.md) · [Public](docs/user-guide/PUBLIC-VISITOR.md) · [Company](docs/user-guide/CORPORATE-USER.md) · [Agency](docs/user-guide/IMPLEMENTING-AGENCY.md) · [Department](docs/user-guide/DEPARTMENT-USERS.md) · [Nodal officer](docs/user-guide/NODAL-OFFICER.md) · [Competent authority](docs/user-guide/COMPETENT-AUTHORITY.md) · [Auditor](docs/user-guide/AUDITOR.md) · [System administrator](docs/user-guide/ADMIN-GUIDE.md)
-
-### Concept and planning
-
-| Document | Contents |
-|---|---|
-| [Concept note](docs/01-concept-note.md) | Formal proposal for the DC Office |
-| [Product requirements](docs/02-product-requirements.md) | Users, workflows, modules, functional and non-functional requirements |
-| [Solution architecture](docs/03-solution-architecture.md) | Proposed application architecture, services, data model, and security |
-| [Governance and compliance](docs/04-governance-compliance.md) | Institutional roles, CSR guardrails, verification, privacy, and audit |
-| [Implementation roadmap](docs/05-implementation-roadmap.md) | Phased 10-week pilot plan and success measures |
-| [Presentation brief](docs/06-presentation-brief.md) | Eight-slide presentation structure and speaking notes |
-| [Research and references](docs/07-research-references.md) | Primary sources, context figures, and validation checklist |
-| [Initial backlog](docs/08-initial-backlog.md) | Epics and prioritized engineering tasks |
-| [Data dictionary](docs/09-data-dictionary.md) | Proposed entities and key fields |
-| [Demo content guidelines](docs/10-demo-content-guidelines.md) | Safe handling of illustrative and unverified data |
 
 ## Why this project
 

@@ -1,10 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import {Skeleton} from '@astryxdesign/core/Skeleton';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
-import {Card} from '@astryxdesign/core/Card';
+import {Skeleton} from '@/components/base/skeleton/skeleton';
 import type {Sector, ProjectStatus} from '@/server/db/schema';
 import {SECTOR_META} from '@/lib/format';
 import {SECTOR_COLOR_VAR} from './colors';
@@ -18,7 +15,6 @@ export interface MapPoint {
   sector: Sector;
   status: ProjectStatus;
   block: string;
-  /** True when the position is the block centroid (sensitive site or no verified coordinates). */
   approx: boolean;
   sectorLabel: string;
   statusLabel: string;
@@ -35,36 +31,35 @@ export interface MapBlock {
 
 const Inner = dynamic(() => import('./district-map-inner'), {
   ssr: false,
-  loading: () => <Skeleton height={480} width="100%" />,
+  loading: () => <Skeleton className="h-[480px] w-full rounded-3xl" />,
 });
 
 /**
  * Interactive district map (Leaflet + OpenStreetMap), client-only.
- * Sensitive sites are already reduced to block level by the server; they render as dashed markers.
  */
 export function DistrictMap({points, blocks = [], height = 520}: {points: MapPoint[]; blocks?: MapBlock[]; height?: number}) {
   const sectors = [...new Set(points.map((p) => p.sector))];
   return (
-    <VStack gap={2}>
-      <Card padding={0}>
+    <div className="flex flex-col gap-2.5">
+      <div className="overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default">
         <Inner points={points} blocks={blocks} height={height} />
-      </Card>
-      <HStack gap={3} wrap="wrap" vAlign="center">
-        {sectors.map((s) => (
-          <HStack key={s} gap={1} vAlign="center">
-            <svg width="12" height="12" aria-hidden="true">
-              <circle cx="6" cy="6" r="5" fill={SECTOR_COLOR_VAR[s]} />
-            </svg>
-            <Text type="supporting" size="sm">
-              {SECTOR_META[s].label}
-            </Text>
-          </HStack>
-        ))}
-      </HStack>
-      <Text type="supporting" size="sm" as="p">
+      </div>
+      {sectors.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-4">
+          {sectors.map((s) => (
+            <span key={s} className="inline-flex items-center gap-1.5 text-body-2-regular text-text-secondary">
+              <svg width="12" height="12" aria-hidden="true">
+                <circle cx="6" cy="6" r="5" fill={SECTOR_COLOR_VAR[s]} />
+              </svg>
+              <span>{SECTOR_META[s].label}</span>
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <p className="text-caption-1-regular text-text-tertiary">
         Positions are illustrative and unverified. Dashed markers show sites displayed at block level only (schools, health facilities and other sensitive
         locations are never pinned exactly). Block circles are approximate areas, not official boundaries.
-      </Text>
-    </VStack>
+      </p>
+    </div>
   );
 }

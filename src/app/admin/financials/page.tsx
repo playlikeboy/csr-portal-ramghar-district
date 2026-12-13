@@ -1,38 +1,29 @@
 import type {Metadata} from 'next';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Link} from '@astryxdesign/core/Link';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Banner} from '@astryxdesign/core/Banner';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
-import {requirePageActor} from '@/server/authz';
-import {can} from '@/server/rbac';
-import {listFinancialReports, type FinancialRow} from '@/server/services/monitoring-review';
-import {FINANCIAL_CATEGORIES, SECTOR_META, formatDate, formatINR, formatINRCompact} from '@/lib/format';
-import type {Sector} from '@/server/db/schema';
-import {DemoTag, KpiTile, PageHeader} from '@/components/ui/common';
+import Link from 'next/link';
 import {ViewTabs} from '@/components/admin/view-tabs';
+import {GroupedBars} from '@/components/monitoring/charts';
+import {FinancialReviewButtons} from '@/components/monitoring/review-actions';
 import {FilterBar} from '@/components/partners/filter-bar';
 import {Paginator} from '@/components/partners/paginator';
 import {facetCounts, getMany, getOne, getPage, matchesAny, paginate, PAGE_SIZE, textMatch, withParams, type SearchParams} from '@/components/partners/params';
-import {GroupedBars} from '@/components/monitoring/charts';
-import {FinancialReviewButtons} from '@/components/monitoring/review-actions';
+import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {FINANCIAL_CATEGORIES, SECTOR_META, formatDate, formatINR, formatINRCompact} from '@/lib/format';
+import {requirePageActor} from '@/server/authz';
+import type {Sector} from '@/server/db/schema';
+import {can} from '@/server/rbac';
+import {listFinancialReports, type FinancialRow} from '@/server/services/monitoring-review';
 
 export const metadata: Metadata = {title: 'Financials'};
 
 type CategoryKey = (typeof FINANCIAL_CATEGORIES)[number]['key'];
 const CATEGORY_KEYS: CategoryKey[] = FINANCIAL_CATEGORIES.map((c) => c.key);
 const CAT = Object.fromEntries(FINANCIAL_CATEGORIES.map((c) => [c.key, c])) as Record<CategoryKey, {key: CategoryKey; label: string; help: string}>;
-const STATUS_TONE = {SUBMITTED: 'info', ACCEPTED: 'teal', RETURNED: 'warning', VERIFIED: 'success'} as const;
+const STATUS_TONE = {SUBMITTED: 'info', ACCEPTED: 'cyan', RETURNED: 'warning', VERIFIED: 'success'} as const;
 const STATUS_LABEL = {SUBMITTED: 'Awaiting review', ACCEPTED: 'Accepted', RETURNED: 'Returned', VERIFIED: 'Verified'} as const;
 const GROUPS = {sector: 'Sector', block: 'Block', org: 'Agency', dept: 'Department', project: 'Project'} as const;
 type GroupKey = keyof typeof GROUPS;
 
-/** Indian financial year label for a date, e.g. 2026-05-10 → "FY 2026-27". */
 const fy = (d: string) => {
   const y = Number(d.slice(0, 4));
   const start = Number(d.slice(5, 7)) >= 4 ? y : y - 1;
@@ -40,10 +31,6 @@ const fy = (d: string) => {
 };
 const n = (v: string | null | undefined) => (v === null || v === undefined ? null : Number(v));
 
-/**
- * Per-project figures. Financial reports carry cumulative-to-date figures, so the latest report per project
- * is used (never a sum of reports). Budgets come from the project record. Categories are never added together.
- */
 function projectFigures(rows: FinancialRow[]) {
   const latest = new Map<string, FinancialRow>();
   for (const r of rows) {
@@ -104,7 +91,11 @@ export default async function FinancialsPage({searchParams}: {searchParams: Prom
     (skip === 'project' || matchesAny(r.projectId, f.project)) &&
     (skip === 'variance' || matchesAny(varianceBand(r), f.variance));
   const rows = all.filter((r) => pass(r));
-  const fc = (k: keyof typeof f, pick: (r: FinancialRow) => string | null) => facetCounts(all.filter((r) => pass(r, k)), pick);
+  const fc = (k: keyof typeof f, pick: (r: FinancialRow) => string | null) =>
+    facetCounts(
+      all.filter((r) => pass(r, k)),
+      pick,
+    );
   const stC = fc('status', (r) => r.status);
   const sC = fc('sector', (r) => r.sector);
   const bC = fc('block', (r) => r.blockName);
@@ -158,27 +149,43 @@ export default async function FinancialsPage({searchParams}: {searchParams: Prom
   const {items, page, totalItems} = paginate(rows, getPage(sp));
 
   return (
-    <VStack gap={5} padding={6}>
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
         title="Financials"
         description="Seven separate financial categories, tracked from budget to verified expenditure. Categories mean different things and are never added together."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Financials'}]}
       />
-      <Banner
-        status="info"
+
+      <AlertBanner
+        tone="info"
         title="How these figures are counted"
         description="Each financial report states cumulative figures to date, so totals use the latest report per project. Verified expenditure counts only reports a reviewer has verified. The portal records figures — it never handles money."
       />
-      <Grid columns={{minWidth: 190, repeat: 'fit'}} gap={3}>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {CATEGORY_KEYS.map((k) => (
-          <KpiTile key={k} label={CAT[k].label} value={formatINRCompact(totals[k].sum)} definition={`${CAT[k].help} (${totals[k].projects} project${totals[k].projects === 1 ? '' : 's'})`} />
+          <KpiTile
+            key={k}
+            label={CAT[k].label}
+            value={formatINRCompact(totals[k].sum)}
+            definition={`${CAT[k].help} (${totals[k].projects} project${totals[k].projects === 1 ? '' : 's'})`}
+          />
         ))}
-      </Grid>
+      </div>
+
       <FilterBar
         resultCount={rows.length}
         searchLabel="Search project, agency or scheme"
         facets={[
-          {key: 'status', label: 'Report status', options: (Object.keys(STATUS_LABEL) as Array<keyof typeof STATUS_LABEL>).map((s) => ({value: s, label: STATUS_LABEL[s], count: stC[s] ?? 0}))},
+          {
+            key: 'status',
+            label: 'Report status',
+            options: (Object.keys(STATUS_LABEL) as Array<keyof typeof STATUS_LABEL>).map((s) => ({
+              value: s,
+              label: STATUS_LABEL[s],
+              count: stC[s] ?? 0,
+            })),
+          },
           {key: 'period', label: 'Financial year', options: periods.map((p) => ({value: p, label: p, count: pC[p] ?? 0}))},
           {key: 'sector', label: 'Sector', options: Object.entries(SECTOR_META).map(([v, m]) => ({value: v, label: m.label, count: sC[v] ?? 0}))},
           {key: 'block', label: 'Block', options: blocks.map((b) => ({value: b, label: b, count: bC[b] ?? 0}))},
@@ -197,119 +204,110 @@ export default async function FinancialsPage({searchParams}: {searchParams: Prom
           },
         ]}
       />
-      <Card>
-        <VStack gap={3}>
-          <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
-            <Heading level={3}>Budget to verified expenditure, by {GROUPS[groupBy].toLowerCase()}</Heading>
-            <Text type="supporting" size="sm">
-              {pendingReview} awaiting review · {highVariance} with variance over 10%
-            </Text>
-          </HStack>
-          <ViewTabs current={groupBy} views={(Object.keys(GROUPS) as GroupKey[]).map((g) => ({value: g, label: `By ${GROUPS[g].toLowerCase()}`, href: withParams(base, sp, {group: g === 'sector' ? undefined : g})}))} />
+
+      <SurfaceCard
+        title={`Budget to verified expenditure, by ${GROUPS[groupBy].toLowerCase()}`}
+        action={
+          <span className="text-body-2-regular text-text-secondary">
+            {pendingReview} awaiting review · {highVariance} with variance over 10%
+          </span>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <ViewTabs
+            current={groupBy}
+            views={(Object.keys(GROUPS) as GroupKey[]).map((g) => ({
+              value: g,
+              label: `By ${GROUPS[g].toLowerCase()}`,
+              href: withParams(base, sp, {group: g === 'sector' ? undefined : g}),
+            }))}
+          />
           <GroupedBars
             data={chartData}
             series={chartKeys.map((k) => ({key: k, label: CAT[k].label}))}
             caption="Bars are side by side, never stacked: each category is a different stage. Click a group to drill down."
           />
-        </VStack>
-      </Card>
-      <Card padding={0}>
+        </div>
+      </SurfaceCard>
+
+      <SurfaceCard padding="none">
         {items.length === 0 ? (
-          <EmptyState title="No financial reports match these filters" description="Agencies submit financial reports from their workspace." />
+          <div className="p-4">
+            <EmptyStateCard title="No financial reports match these filters" description="Agencies submit financial reports from their workspace." />
+          </div>
         ) : (
-          <Table density="compact" hasHover>
-            <TableHeader>
-              <TableRow>
-                <TableHeaderCell>Project / period</TableHeaderCell>
-                <TableHeaderCell>Approved budget</TableHeaderCell>
-                <TableHeaderCell>CSR commitment</TableHeaderCell>
-                <TableHeaderCell>Released</TableHeaderCell>
-                <TableHeaderCell>Reported spend</TableHeaderCell>
-                <TableHeaderCell>Verified spend</TableHeaderCell>
-                <TableHeaderCell>Other scheme</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((r) => {
-                const v = variance(r);
-                return (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <VStack gap={0.5}>
-                        <Link href={`/admin/projects/${r.projectId}`}>{r.projectRef}</Link>
-                        <Text size="sm">{r.projectTitle}</Text>
-                        <Text type="supporting" size="sm">
-                          {r.organizationName ?? '—'} · {formatDate(r.periodStart)} – {formatDate(r.periodEnd)}
-                        </Text>
-                        <HStack gap={1}>
-                          <Link href={withParams(base, sp, {block: r.blockName})}>{r.blockName}</Link>
-                          {r.isDemo ? <DemoTag compact /> : null}
-                        </HStack>
-                      </VStack>
-                    </TableCell>
-                    <TableCell>
-                      <Text hasTabularNumbers>{formatINR(r.approvedBudget)}</Text>
-                    </TableCell>
-                    <TableCell>
-                      <Text hasTabularNumbers>{formatINR(r.csrCommitment)}</Text>
-                    </TableCell>
-                    <TableCell>
-                      <Text hasTabularNumbers>{formatINR(r.fundsReleased)}</Text>
-                    </TableCell>
-                    <TableCell>
-                      <Text hasTabularNumbers>{formatINR(r.expenditureReported)}</Text>
-                    </TableCell>
-                    <TableCell>
-                      <VStack gap={0.5}>
-                        <Text hasTabularNumbers>{r.status === 'VERIFIED' ? formatINR(r.expenditureVerified) : '—'}</Text>
-                        {v !== null ? <Badge variant={v === 0 ? 'success' : v <= 10 ? 'warning' : 'error'} label={v === 0 ? 'No variance' : `${v}% unverified`} /> : null}
-                      </VStack>
-                    </TableCell>
-                    <TableCell>
-                      <VStack gap={0.5}>
-                        <Text hasTabularNumbers>{formatINR(r.otherSchemeFunding)}</Text>
-                        {r.otherSchemeName ? (
-                          <Text type="supporting" size="sm">
-                            {r.otherSchemeName}
-                          </Text>
-                        ) : null}
-                      </VStack>
-                    </TableCell>
-                    <TableCell>
-                      <VStack gap={1}>
-                        <Badge variant={STATUS_TONE[r.status]} label={STATUS_LABEL[r.status]} />
-                        {r.reviewComment ? (
-                          <Text type="supporting" size="sm">
-                            {r.reviewComment}
-                          </Text>
-                        ) : null}
-                        {canReview && (r.status === 'SUBMITTED' || r.status === 'ACCEPTED') ? (
-                          <FinancialReviewButtons reportId={r.id} context={`${r.projectRef} · ${formatDate(r.periodStart)} – ${formatDate(r.periodEnd)}`} reported={r.expenditureReported} released={r.fundsReleased} />
-                        ) : null}
-                      </VStack>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <SimpleTable headers={['Project / period', 'Approved budget', 'CSR commitment', 'Released', 'Reported spend', 'Verified spend', 'Other scheme', 'Status']}>
+            {items.map((r) => {
+              const v = variance(r);
+              return (
+                <SimpleRow key={r.id}>
+                  <SimpleCell>
+                    <div className="flex flex-col gap-0.5">
+                      <Link href={`/admin/projects/${r.projectId}`} className="text-body-medium text-text-brand hover:underline">
+                        {r.projectRef}
+                      </Link>
+                      <span className="text-body-2-regular text-text-primary">{r.projectTitle}</span>
+                      <span className="text-caption-1-regular text-text-secondary">
+                        {r.organizationName ?? '—'} · {formatDate(r.periodStart)} – {formatDate(r.periodEnd)}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <Link href={withParams(base, sp, {block: r.blockName})} className="text-caption-1-medium text-text-brand hover:underline">
+                          {r.blockName}
+                        </Link>
+                        {r.isDemo ? <DemoTag compact /> : null}
+                      </div>
+                    </div>
+                  </SimpleCell>
+                  <SimpleCell className="tabular-nums">{formatINR(r.approvedBudget)}</SimpleCell>
+                  <SimpleCell className="tabular-nums">{formatINR(r.csrCommitment)}</SimpleCell>
+                  <SimpleCell className="tabular-nums">{formatINR(r.fundsReleased)}</SimpleCell>
+                  <SimpleCell className="tabular-nums">{formatINR(r.expenditureReported)}</SimpleCell>
+                  <SimpleCell>
+                    <div className="flex flex-col items-start gap-1">
+                      <span className="tabular-nums">{r.status === 'VERIFIED' ? formatINR(r.expenditureVerified) : '—'}</span>
+                      {v !== null ? (
+                        <ToneChip tone={v === 0 ? 'success' : v <= 10 ? 'warning' : 'danger'} label={v === 0 ? 'No variance' : `${v}% unverified`} />
+                      ) : null}
+                    </div>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <div className="flex flex-col">
+                      <span className="tabular-nums">{formatINR(r.otherSchemeFunding)}</span>
+                      {r.otherSchemeName ? <span className="text-caption-1-regular text-text-secondary">{r.otherSchemeName}</span> : null}
+                    </div>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <div className="flex flex-col items-start gap-1.5">
+                      <ToneChip tone={STATUS_TONE[r.status]} label={STATUS_LABEL[r.status]} />
+                      {r.reviewComment ? <span className="text-caption-1-regular text-text-secondary">{r.reviewComment}</span> : null}
+                      {canReview && (r.status === 'SUBMITTED' || r.status === 'ACCEPTED') ? (
+                        <FinancialReviewButtons
+                          reportId={r.id}
+                          context={`${r.projectRef} · ${formatDate(r.periodStart)} – ${formatDate(r.periodEnd)}`}
+                          reported={r.expenditureReported}
+                          released={r.fundsReleased}
+                        />
+                      ) : null}
+                    </div>
+                  </SimpleCell>
+                </SimpleRow>
+              );
+            })}
+          </SimpleTable>
         )}
-      </Card>
+      </SurfaceCard>
+
       <Paginator page={page} totalItems={totalItems} pageSize={PAGE_SIZE} />
-      <Card variant="muted">
-        <VStack gap={2}>
-          <Heading level={3}>Category definitions</Heading>
+
+      <SurfaceCard tone="muted" title="Category definitions">
+        <div className="flex flex-col gap-1.5 text-body-2-regular text-text-secondary">
           {CATEGORY_KEYS.map((k) => (
-            <Text key={k} size="sm">
-              <Text weight="medium" size="sm">
-                {CAT[k].label}:
-              </Text>{' '}
-              {CAT[k].help}
-            </Text>
+            <p key={k}>
+              <strong className="font-medium text-text-primary">{CAT[k].label}:</strong> {CAT[k].help}
+            </p>
           ))}
-        </VStack>
-      </Card>
-    </VStack>
+        </div>
+      </SurfaceCard>
+    </div>
   );
 }

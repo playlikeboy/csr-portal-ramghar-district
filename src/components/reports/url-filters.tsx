@@ -1,18 +1,16 @@
 'use client';
 
-import {MobileFold} from '@/components/ui/mobile-fold';
 import {useEffect, useMemo, useRef, useState, useTransition} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
-import {HStack, VStack} from '@astryxdesign/core/Stack';
-import {MultiSelector} from '@astryxdesign/core/MultiSelector';
-import {Selector} from '@astryxdesign/core/Selector';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {NumberInput} from '@astryxdesign/core/NumberInput';
-import {DateInput} from '@astryxdesign/core/DateInput';
-import {Token} from '@astryxdesign/core/Token';
-import {Button} from '@astryxdesign/core/Button';
-import {Text} from '@astryxdesign/core/Text';
-import {Spinner} from '@astryxdesign/core/Spinner';
+import {RiCloseLine} from '@remixicon/react';
+import {Button} from '@/components/base/buttons/button';
+import {Input} from '@/components/base/input/input';
+import {NumberField} from '@/components/base/number-field/number-field';
+import {SearchField} from '@/components/base/search-field/search-field';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {Spinner} from '@/components/base/spinner/spinner';
+import {MobileFold} from '@/components/ui/mobile-fold';
+import {MultiSelect} from '@/components/ui/multi-select';
 
 export interface FilterOption {
   value: string;
@@ -26,11 +24,21 @@ export type FilterField =
   | {key: string; label: string; type: 'number'; width?: number; placeholder?: string}
   | {key: string; label: string; type: 'date'; width?: number};
 
+const CLEAR_KEY = '__all__';
+
 /**
  * URL-driven filter bar: every filter lives in the query string, so views are shareable,
  * bookmarkable and exportable. Changing any filter resets `page`.
  */
-export function UrlFilters({fields, resultCount, resultLabel = 'results'}: {fields: FilterField[]; resultCount?: number; resultLabel?: string}) {
+export function UrlFilters({
+  fields,
+  resultCount,
+  resultLabel = 'results',
+}: {
+  fields: FilterField[];
+  resultCount?: number;
+  resultLabel?: string;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
@@ -45,7 +53,7 @@ export function UrlFilters({fields, resultCount, resultLabel = 'results'}: {fiel
   };
   const setKey = (key: string, value: string | null) =>
     push((p) => {
-      if (value === null || value === '') p.delete(key);
+      if (value === null || value === '' || value === CLEAR_KEY) p.delete(key);
       else p.set(key, value);
     });
 
@@ -57,102 +65,150 @@ export function UrlFilters({fields, resultCount, resultLabel = 'results'}: {fiel
     for (const f of fields) {
       const raw = sp.get(f.key);
       if (!raw) continue;
-      if (f.type === 'multi') for (const v of raw.split(',').filter(Boolean)) out.push({key: f.key, value: v, text: `${f.label}: ${label(f, v)}`});
-      else out.push({key: f.key, value: raw, text: `${f.label}: ${label(f, raw)}`});
+      if (f.type === 'multi') {
+        for (const v of raw.split(',').filter(Boolean)) out.push({key: f.key, value: v, text: `${f.label}: ${label(f, v)}`});
+      } else {
+        out.push({key: f.key, value: raw, text: `${f.label}: ${label(f, raw)}`});
+      }
     }
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sp, fields]);
 
   return (
     <MobileFold>
-    <VStack gap={2}>
-      <HStack gap={2} wrap="wrap" vAlign="end">
-        {fields.map((f) => {
-          switch (f.type) {
-            case 'multi':
-              return (
-                <MultiSelector
-                  key={f.key}
-                  label={f.label}
-                  size="sm"
-                  width={f.width ?? 200}
-                  hasClear
-                  options={f.options.map((o) => ({value: o.value, label: o.count !== undefined ? `${o.label} (${o.count})` : o.label}))}
-                  value={listOf(f.key)}
-                  onChange={(v) => setKey(f.key, v.join(','))}
-                />
-              );
-            case 'select':
-              return (
-                <Selector
-                  key={f.key}
-                  label={f.label}
-                  size="sm"
-                  width={f.width ?? 200}
-                  hasClear
-                  placeholder={f.placeholder ?? 'Any'}
-                  options={f.options.map((o) => ({value: o.value, label: o.count !== undefined ? `${o.label} (${o.count})` : o.label}))}
-                  value={sp.get(f.key) ?? null}
-                  onChange={(v) => setKey(f.key, v)}
-                />
-              );
-            case 'text':
-              return <DebouncedText key={f.key} label={f.label} placeholder={f.placeholder} width={f.width} value={sp.get(f.key) ?? ''} onCommit={(v) => setKey(f.key, v.trim() || null)} />;
-            case 'number':
-              return (
-                <NumberInput
-                  key={f.key}
-                  label={f.label}
-                  size="sm"
-                  width={f.width ?? 150}
-                  hasClear
-                  min={0}
-                  placeholder={f.placeholder}
-                  value={sp.get(f.key) ? Number(sp.get(f.key)) : null}
-                  onChange={(v) => setKey(f.key, Number.isFinite(v) ? String(v) : null)}
-                />
-              );
-            case 'date':
-              return <DateInput key={f.key} label={f.label} size="sm" width={f.width ?? 170} hasClear value={(sp.get(f.key) ?? undefined) as never} onChange={(v) => setKey(f.key, v ?? null)} />;
-          }
-        })}
-      </HStack>
-      <HStack gap={1.5} wrap="wrap" vAlign="center">
-        {isPending ? <Spinner size="sm" aria-label="Updating" /> : null}
-        {resultCount !== undefined ? (
-          <Text type="supporting" size="sm" hasTabularNumbers>
-            {resultCount.toLocaleString('en-IN')} {resultLabel}
-          </Text>
-        ) : null}
-        {chips.map((c) => (
-          <Token
-            key={`${c.key}:${c.value}`}
-            size="sm"
-            label={c.text}
-            onRemove={() =>
-              push((p) => {
-                const f = fields.find((x) => x.key === c.key);
-                if (f?.type === 'multi') {
-                  const rest = (p.get(c.key) ?? '').split(',').filter((v) => v && v !== c.value);
-                  if (rest.length) p.set(c.key, rest.join(','));
-                  else p.delete(c.key);
-                } else p.delete(c.key);
-              })
+      <div className="flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-end gap-2">
+          {fields.map((f) => {
+            switch (f.type) {
+              case 'multi':
+                return (
+                  <div key={f.key} className="w-48">
+                    <MultiSelect
+                      label={f.label}
+                      options={f.options.map((o) => ({
+                        value: o.value,
+                        label: o.count !== undefined ? `${o.label} (${o.count})` : o.label,
+                      }))}
+                      value={listOf(f.key)}
+                      onChange={(v) => setKey(f.key, v.join(','))}
+                      hasSearch={f.options.length > 8}
+                    />
+                  </div>
+                );
+              case 'select':
+                return (
+                  <div key={f.key} className="w-48">
+                    <Select
+                      label={f.label}
+                      size="sm"
+                      placeholder={f.placeholder ?? 'Any'}
+                      selectedKey={sp.get(f.key) ?? CLEAR_KEY}
+                      onSelectionChange={(k) => setKey(f.key, k ? String(k) : null)}
+                    >
+                      <SelectItem id={CLEAR_KEY}>{f.placeholder ?? 'Any'}</SelectItem>
+                      {f.options.map((o) => (
+                        <SelectItem key={o.value} id={o.value}>
+                          {o.count !== undefined ? `${o.label} (${o.count})` : o.label}
+                        </SelectItem>
+                      ))}
+                    </Select>
+                  </div>
+                );
+              case 'text':
+                return (
+                  <DebouncedText
+                    key={f.key}
+                    label={f.label}
+                    placeholder={f.placeholder}
+                    value={sp.get(f.key) ?? ''}
+                    onCommit={(v) => setKey(f.key, v.trim() || null)}
+                  />
+                );
+              case 'number':
+                return (
+                  <div key={f.key} className="w-36">
+                    <NumberField
+                      label={f.label}
+                      size="small"
+                      minValue={0}
+                      hideSteppers
+                      placeholder={f.placeholder}
+                      value={sp.get(f.key) ? Number(sp.get(f.key)) : NaN}
+                      onChange={(v) => setKey(f.key, Number.isFinite(v) ? String(v) : null)}
+                    />
+                  </div>
+                );
+              case 'date':
+                return (
+                  <div key={f.key} className="w-44">
+                    <Input
+                      label={f.label}
+                      type="date"
+                      size="small"
+                      value={sp.get(f.key) ?? ''}
+                      onChange={(v) => setKey(f.key, v || null)}
+                    />
+                  </div>
+                );
             }
-          />
-        ))}
-        {chips.length > 1 ? <Button size="sm" variant="ghost" label="Clear all filters" onClick={() => push((p) => fields.forEach((f) => p.delete(f.key)))} /> : null}
-      </HStack>
-    </VStack>
+          })}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {isPending ? <Spinner size="sm" aria-label="Updating" /> : null}
+          {resultCount !== undefined ? (
+            <span className="text-body-2-regular text-text-secondary tabular-nums">
+              {resultCount.toLocaleString('en-IN')} {resultLabel}
+            </span>
+          ) : null}
+          {chips.map((c) => (
+            <button
+              key={`${c.key}:${c.value}`}
+              type="button"
+              onClick={() =>
+                push((p) => {
+                  const f = fields.find((x) => x.key === c.key);
+                  if (f?.type === 'multi') {
+                    const rest = (p.get(c.key) ?? '').split(',').filter((v) => v && v !== c.value);
+                    if (rest.length) p.set(c.key, rest.join(','));
+                    else p.delete(c.key);
+                  } else p.delete(c.key);
+                })
+              }
+              className="inline-flex items-center gap-1 rounded-full border border-border-button-default bg-background-secondary-default px-2.5 py-0.5 text-caption-1-medium text-text-primary transition-colors hover:bg-background-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            >
+              <span>{c.text}</span>
+              <RiCloseLine className="size-3.5 text-foreground-icon-secondary" aria-hidden />
+            </button>
+          ))}
+          {chips.length > 1 ? (
+            <Button variant="ghost" size="small" onClick={() => push((p) => fields.forEach((f) => p.delete(f.key)))}>
+              Clear all filters
+            </Button>
+          ) : null}
+        </div>
+      </div>
     </MobileFold>
   );
 }
 
-function DebouncedText({label, placeholder, width, value, onCommit}: {label: string; placeholder?: string; width?: number; value: string; onCommit: (v: string) => void}) {
+function DebouncedText({
+  label,
+  placeholder,
+  value,
+  onCommit,
+}: {
+  label: string;
+  placeholder?: string;
+  value: string;
+  onCommit: (v: string) => void;
+}) {
+  const [prevValue, setPrevValue] = useState(value);
   const [v, setV] = useState(value);
   const first = useRef(true);
-  useEffect(() => setV(value), [value]);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    setV(value);
+  }
   useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -163,5 +219,18 @@ function DebouncedText({label, placeholder, width, value, onCommit}: {label: str
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v]);
-  return <TextInput label={label} size="sm" width={width ?? 240} placeholder={placeholder} value={v} onChange={setV} hasClear startIcon="search" onEnter={() => onCommit(v)} />;
+  return (
+    <div className="w-60">
+      <SearchField
+        label={label}
+        size="small"
+        shape="rounded"
+        placeholder={placeholder}
+        value={v}
+        onChange={setV}
+        onSubmit={() => onCommit(v)}
+        onClear={() => onCommit('')}
+      />
+    </div>
+  );
 }

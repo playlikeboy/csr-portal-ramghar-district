@@ -1,25 +1,17 @@
 import type {Metadata} from 'next';
+import Link from 'next/link';
 import {and, desc, eq, inArray, isNull, sql} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/pg-core';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Link} from '@astryxdesign/core/Link';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
+import {EmptyStateCard, KpiTile, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 import type {ProjectStatus} from '@/server/db/schema';
 import {STATUS_META} from '@/server/workflow';
-import {formatDate, formatINRCompact, SECTOR_META} from '@/lib/format';
-import {PageHeader} from '@/components/ui/common';
 
 export const metadata: Metadata = {title: 'Review queue'};
 
-/** Service-level targets (days in stage) used for the SLA colour. Indicative; set by the district. */
 const STAGES: Array<{status: ProjectStatus; title: string; who: string; slaDays: number}> = [
   {status: 'SUBMITTED', title: 'Submitted — to be picked up', who: 'District nodal officer assigns a reviewer or starts review', slaDays: 3},
   {status: 'UNDER_REVIEW', title: 'Under review', who: 'Department reviewer and nodal officer verify the proposal', slaDays: 10},
@@ -27,6 +19,13 @@ const STAGES: Array<{status: ProjectStatus; title: string; who: string; slaDays:
   {status: 'RECOMMENDED', title: 'Awaiting competent-authority decision', who: 'Deputy Commissioner or delegated authority', slaDays: 7},
   {status: 'APPROVED_FOR_LISTING', title: 'Approved — ready to publish', who: 'Nodal officer publishes the listing', slaDays: 5},
 ];
+
+function getQueueTiming(rows: Array<{since: Date | null; updatedAt: Date; status: ProjectStatus}>) {
+  const now = Date.now();
+  const age = (r: {since: Date | null; updatedAt: Date}) => Math.max(0, Math.floor((now - new Date(r.since ?? r.updatedAt).getTime()) / 86400000));
+  const overdue = rows.filter((r) => age(r) > (STAGES.find((s) => s.status === r.status)?.slaDays ?? 99)).length;
+  return {age, overdue};
+}
 
 export default async function ReviewQueuePage() {
   await requirePageActor({workspace: 'admin', permission: 'project.view_internal'});
@@ -61,117 +60,85 @@ export default async function ReviewQueuePage() {
     .where(and(isNull(schema.project.deletedAt), inArray(schema.project.status, STAGES.map((s) => s.status))))
     .orderBy(desc(schema.project.updatedAt));
 
-  const now = Date.now();
-  const age = (r: (typeof rows)[number]) => Math.max(0, Math.floor((now - new Date(r.since ?? r.updatedAt).getTime()) / 86400000));
-  const overdue = rows.filter((r) => age(r) > (STAGES.find((s) => s.status === r.status)?.slaDays ?? 99)).length;
+  const {age, overdue} = getQueueTiming(rows);
 
   return (
-    <VStack gap={5} padding={6}>
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
         title="Review queue"
         description="Proposals waiting on someone, grouped by stage and oldest first. Days in stage are counted from the last status change."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Projects', href: '/admin/projects'}, {label: 'Review queue'}]}
       />
-      <Grid columns={{minWidth: 170, repeat: 'fill'}} gap={3}>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
         {STAGES.map((s) => (
-          <Card key={s.status}>
-            <VStack gap={1}>
-              <Text type="supporting" size="sm">
-                {STATUS_META[s.status].label}
-              </Text>
-              <Text size="2xl" weight="semibold" hasTabularNumbers>
-                {rows.filter((r) => r.status === s.status).length}
-              </Text>
-              <Text type="supporting" size="xsm">
-                Target: {s.slaDays} days in stage
-              </Text>
-            </VStack>
-          </Card>
+          <KpiTile
+            key={s.status}
+            label={STATUS_META[s.status].label}
+            value={rows.filter((r) => r.status === s.status).length}
+            definition={`Target: ${s.slaDays} days in stage`}
+          />
         ))}
-        <Card>
-          <VStack gap={1}>
-            <Text type="supporting" size="sm">
-              Past target
-            </Text>
-            <Text size="2xl" weight="semibold" hasTabularNumbers>
-              {overdue}
-            </Text>
-            <Text type="supporting" size="xsm">
-              Items older than their stage target
-            </Text>
-          </VStack>
-        </Card>
-      </Grid>
+        <KpiTile label="Past target" value={overdue} definition="Items older than their stage target" />
+      </div>
+
       {STAGES.map((s) => {
         const items = rows.filter((r) => r.status === s.status).sort((a, b) => age(b) - age(a));
         return (
-          <Card key={s.status}>
-            <VStack gap={3}>
-              <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-                <VStack gap={0.5}>
-                  <HStack gap={2} vAlign="center">
-                    <Heading level={2}>{s.title}</Heading>
-                    <Badge variant="neutral" label={String(items.length)} />
-                  </HStack>
-                  <Text type="supporting" size="sm">
-                    {s.who}. Target {s.slaDays} days.
-                  </Text>
-                </VStack>
-                <Link href={`/admin/projects?status=${s.status}`}>Open in project bank →</Link>
-              </HStack>
-              {items.length === 0 ? (
-                <EmptyState isCompact title="Nothing waiting at this stage" />
-              ) : (
-                <Table density="compact" hasHover>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHeaderCell>Project</TableHeaderCell>
-                      <TableHeaderCell>Department</TableHeaderCell>
-                      <TableHeaderCell>Block</TableHeaderCell>
-                      <TableHeaderCell>Est. cost</TableHeaderCell>
-                      <TableHeaderCell>Reviewer</TableHeaderCell>
-                      <TableHeaderCell>In stage since</TableHeaderCell>
-                      <TableHeaderCell>Age</TableHeaderCell>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {items.map((r) => {
-                      const days = age(r);
-                      const late = days > s.slaDays;
-                      const near = !late && days >= s.slaDays * 0.7;
-                      return (
-                        <TableRow key={r.id}>
-                          <TableCell>
-                            <VStack gap={0.5}>
-                              <Link href={`/admin/projects/${r.id}?tab=review`}>{r.title}</Link>
-                              <HStack gap={1} vAlign="center">
-                                <Text type="supporting" size="sm">
-                                  {r.ref} · {SECTOR_META[r.sector].label}
-                                </Text>
-                                {r.isDemo ? <Badge variant="orange" label="Demo" /> : null}
-                              </HStack>
-                            </VStack>
-                          </TableCell>
-                          <TableCell>{r.dept ?? r.deptName}</TableCell>
-                          <TableCell>{r.block}</TableCell>
-                          <TableCell>
-                            <Text hasTabularNumbers>{formatINRCompact(r.cost)}</Text>
-                          </TableCell>
-                          <TableCell>{r.reviewerName ?? <Text type="supporting">Unassigned</Text>}</TableCell>
-                          <TableCell>{formatDate(r.since ?? r.updatedAt)}</TableCell>
-                          <TableCell>
-                            <Badge variant={late ? 'error' : near ? 'warning' : 'success'} label={`${days} d${late ? ' · past target' : ''}`} />
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              )}
-            </VStack>
-          </Card>
+          <SurfaceCard
+            key={s.status}
+            title={
+              <span className="inline-flex items-center gap-2">
+                <span>{s.title}</span>
+                <ToneChip tone="neutral" label={String(items.length)} />
+              </span>
+            }
+            subtitle={`${s.who}. Target ${s.slaDays} days.`}
+            action={
+              <Link href={`/admin/projects?status=${s.status}`} className="text-body-2-medium text-text-brand hover:underline">
+                Open in project bank →
+              </Link>
+            }
+          >
+            {items.length === 0 ? (
+              <EmptyStateCard title="Nothing waiting at this stage" />
+            ) : (
+              <SimpleTable headers={['Project', 'Department', 'Block', 'Est. cost', 'Reviewer', 'In stage since', 'Age']}>
+                {items.map((r) => {
+                  const days = age(r);
+                  const late = days > s.slaDays;
+                  const near = !late && days >= s.slaDays * 0.7;
+                  return (
+                    <SimpleRow key={r.id}>
+                      <SimpleCell>
+                        <div className="flex flex-col gap-0.5">
+                          <Link href={`/admin/projects/${r.id}?tab=review`} className="text-body-medium text-text-brand hover:underline">
+                            {r.title}
+                          </Link>
+                          <div className="flex flex-wrap items-center gap-1.5 text-caption-1-regular text-text-secondary">
+                            <span>
+                              {r.ref} · {SECTOR_META[r.sector].label}
+                            </span>
+                            {r.isDemo ? <ToneChip tone="warning" label="Demo" /> : null}
+                          </div>
+                        </div>
+                      </SimpleCell>
+                      <SimpleCell>{r.dept ?? r.deptName}</SimpleCell>
+                      <SimpleCell>{r.block}</SimpleCell>
+                      <SimpleCell className="tabular-nums">{formatINRCompact(r.cost)}</SimpleCell>
+                      <SimpleCell>{r.reviewerName ?? <span className="text-text-tertiary">Unassigned</span>}</SimpleCell>
+                      <SimpleCell>{formatDate(r.since ?? r.updatedAt)}</SimpleCell>
+                      <SimpleCell>
+                        <ToneChip tone={late ? 'danger' : near ? 'warning' : 'success'} label={`${days} d${late ? ' · past target' : ''}`} />
+                      </SimpleCell>
+                    </SimpleRow>
+                  );
+                })}
+              </SimpleTable>
+            )}
+          </SurfaceCard>
         );
       })}
-    </VStack>
+    </div>
   );
 }

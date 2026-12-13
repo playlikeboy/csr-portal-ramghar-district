@@ -1,38 +1,33 @@
 import type {Metadata} from 'next';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Link} from '@astryxdesign/core/Link';
-import {Badge} from '@astryxdesign/core/Badge';
-import {StatusDot} from '@astryxdesign/core/StatusDot';
-import {ProgressBar} from '@/components/ui/progress';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Divider} from '@astryxdesign/core/Divider';
-import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
+import Link from 'next/link';
 import {eq} from 'drizzle-orm';
+import {ViewTabs} from '@/components/admin/view-tabs';
+import {RankedBars} from '@/components/monitoring/charts';
+import {ProgressReviewButtons} from '@/components/monitoring/review-actions';
+import {FilterBar, type FacetDef} from '@/components/partners/filter-bar';
+import {Paginator} from '@/components/partners/paginator';
+import {facetCounts, getMany, getOne, getPage, matchesAny, paginate, PAGE_SIZE, textMatch, withParams, type SearchParams} from '@/components/partners/params';
+import {DemoTag, EmptyStateCard, KpiTile, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ProgressBar} from '@/components/ui/progress';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {StatusDot} from '@/components/base/badges/status-dot';
+import {MILESTONE_LABEL, SECTOR_META, formatDate, formatNumber} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 import {can} from '@/server/rbac';
 import {listAllMilestones, listEvidenceByProject, listProgressUpdates, milestoneTiming, projectHealth} from '@/server/services/monitoring-review';
-import {MILESTONE_LABEL, SECTOR_META, formatDate, formatNumber} from '@/lib/format';
-import {DemoTag, KpiTile, PageHeader, ProjectStatusBadge} from '@/components/ui/common';
-import {ViewTabs} from '@/components/admin/view-tabs';
-import {FilterBar, type FacetDef} from '@/components/partners/filter-bar';
-import {Paginator} from '@/components/partners/paginator';
-import {facetCounts, getMany, getOne, getPage, matchesAny, paginate, PAGE_SIZE, textMatch, withParams, type SearchParams} from '@/components/partners/params';
-import {ProgressReviewButtons} from '@/components/monitoring/review-actions';
-import {RankedBars} from '@/components/monitoring/charts';
 
 export const metadata: Metadata = {title: 'Monitoring'};
 
 const TIMING_LABEL_BASE = {OVERDUE: 'Overdue', DUE_SOON: 'Due in 14 days', UPCOMING: 'Upcoming', DONE: 'Completed'} as const;
-const TIMING_TONE = {OVERDUE: 'error', DUE_SOON: 'warning', UPCOMING: 'neutral', DONE: 'success'} as const;
-const UPDATE_TONE = {SUBMITTED: 'info', ACCEPTED: 'success', RETURNED: 'warning', FLAGGED: 'error'} as const;
+const TIMING_TONE = {OVERDUE: 'danger', DUE_SOON: 'warning', UPCOMING: 'neutral', DONE: 'success'} as const;
+const UPDATE_TONE = {SUBMITTED: 'info', ACCEPTED: 'success', RETURNED: 'warning', FLAGGED: 'danger'} as const;
 const UPDATE_LABEL = {SUBMITTED: 'Awaiting review', ACCEPTED: 'Accepted', RETURNED: 'Returned', FLAGGED: 'Discrepancy flagged'} as const;
-const HEALTH = {ON_TRACK: {label: 'On track', dot: 'success'}, WATCH: {label: 'Watch', dot: 'warning'}, CRITICAL: {label: 'Critical', dot: 'error'}} as const;
-const BADGE = {neutral: 'neutral', info: 'info', success: 'success', warning: 'warning', error: 'error'} as const;
+const HEALTH = {
+  ON_TRACK: {label: 'On track', dot: 'green' as const},
+  WATCH: {label: 'Watch', dot: 'yellow' as const},
+  CRITICAL: {label: 'Critical', dot: 'yellow' as const},
+} as const;
 
 const sectorOptions = (counts: Record<string, number>) => Object.entries(SECTOR_META).map(([v, m]) => ({value: v, label: m.label, count: counts[v] ?? 0}));
 const monthKey = (d: string) => d.slice(0, 7);
@@ -45,7 +40,6 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
   const view = (['milestones', 'timeline', 'updates', 'health'] as const).find((v) => v === getOne(sp, 'view')) ?? 'health';
   const [milestones, updates, health] = await Promise.all([listAllMilestones(), listProgressUpdates(), projectHealth()]);
   const today = new Date().toISOString().slice(0, 10);
-  // "Due soon" window from System settings (milestone_due_soon_days); 14 days when not set.
   const soonSetting = await getDb()
     .select({value: schema.systemSetting.value})
     .from(schema.systemSetting)
@@ -67,24 +61,30 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
   ].map((t) => ({...t, href: `${base}?view=${t.value}`}));
 
   return (
-    <VStack gap={5} padding={6}>
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
         title="Monitoring"
         description="Implementation health across all partnered projects: milestones, progress reports awaiting review, and projects that need attention."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Monitoring'}]}
       />
-      <Grid columns={{minWidth: 180, repeat: 'fit'}} gap={3}>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <KpiTile label="Projects monitored" value={health.length} definition="Partnership formalized, under implementation or delayed." />
         <KpiTile label="Critical" value={critical} definition="Flagged delayed, or more than one overdue milestone." />
         <KpiTile label="Overdue milestones" value={overdue} definition="Past due date and not completed." />
-        <KpiTile label={`Due in ${soonDays} days`} value={dueSoon} definition={`Not completed, due within the next ${soonDays} days (set in System settings).`} />
+        <KpiTile
+          label={`Due in ${soonDays} days`}
+          value={dueSoon}
+          definition={`Not completed, due within the next ${soonDays} days (set in System settings).`}
+        />
         <KpiTile label="Reports awaiting review" value={pending} definition="Progress updates submitted by agencies and not yet reviewed." />
-      </Grid>
+      </div>
       <ViewTabs current={view} views={tabs} />
       {view === 'health' ? <HealthView rows={health} sp={sp} /> : null}
-      {view === 'milestones' || view === 'timeline' ? <MilestonesView rows={milestones} sp={sp} today={today} soonDays={soonDays} timeline={view === 'timeline'} /> : null}
+      {view === 'milestones' || view === 'timeline' ? (
+        <MilestonesView rows={milestones} sp={sp} today={today} soonDays={soonDays} timeline={view === 'timeline'} />
+      ) : null}
       {view === 'updates' ? <UpdatesView rows={updates} sp={sp} canReview={can(actor.role, 'progress.review')} /> : null}
-    </VStack>
+    </div>
   );
 }
 
@@ -98,8 +98,14 @@ async function HealthView({rows: all, sp}: {rows: Awaited<ReturnType<typeof proj
     (skip === 'sector' || matchesAny(r.sector, f.sector)) &&
     (skip === 'block' || matchesAny(r.blockName, f.block)) &&
     (skip === 'dept' || matchesAny(r.departmentId, f.dept));
-  const rows = all.filter((r) => pass(r)).sort((a, b) => ['CRITICAL', 'WATCH', 'ON_TRACK'].indexOf(a.health) - ['CRITICAL', 'WATCH', 'ON_TRACK'].indexOf(b.health));
-  const fc = (k: keyof typeof f, pick: (r: (typeof all)[number]) => string) => facetCounts(all.filter((r) => pass(r, k)), pick);
+  const rows = all
+    .filter((r) => pass(r))
+    .sort((a, b) => ['CRITICAL', 'WATCH', 'ON_TRACK'].indexOf(a.health) - ['CRITICAL', 'WATCH', 'ON_TRACK'].indexOf(b.health));
+  const fc = (k: keyof typeof f, pick: (r: (typeof all)[number]) => string) =>
+    facetCounts(
+      all.filter((r) => pass(r, k)),
+      pick,
+    );
   const hC = fc('health', (r) => r.health);
   const sC = fc('sector', (r) => r.sector);
   const bC = fc('block', (r) => r.blockName);
@@ -107,7 +113,12 @@ async function HealthView({rows: all, sp}: {rows: Awaited<ReturnType<typeof proj
   const depts = [...new Map(all.map((r) => [r.departmentId, r.departmentName])).entries()];
   const blocks = [...new Set(all.map((r) => r.blockName))].sort();
   const evidence = await listEvidenceByProject(rows.map((r) => r.projectId));
-  const byBlock = Object.entries(facetCounts(rows.filter((r) => r.health !== 'ON_TRACK'), (r) => r.blockName))
+  const byBlock = Object.entries(
+    facetCounts(
+      rows.filter((r) => r.health !== 'ON_TRACK'),
+      (r) => r.blockName,
+    ),
+  )
     .sort((a, b) => b[1] - a[1])
     .map(([k, v]) => ({label: k, value: v, href: withParams('/admin/monitoring', sp, {block: k})}));
   const facets: FacetDef[] = [
@@ -118,72 +129,92 @@ async function HealthView({rows: all, sp}: {rows: Awaited<ReturnType<typeof proj
   ];
 
   return (
-    <VStack gap={4}>
+    <div className="flex flex-col gap-4">
       <FilterBar facets={facets} resultCount={rows.length} searchLabel="Search project" />
       {rows.length === 0 ? (
-        <EmptyState title="No projects under implementation match" description="Projects appear here once a partnership is formalized." />
+        <EmptyStateCard title="No projects under implementation match" description="Projects appear here once a partnership is formalized." />
       ) : (
-        <Grid columns={{minWidth: 340, repeat: 'fit'}} gap={3}>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {rows.map((r) => {
             const ev = evidence.filter((e) => e.projectId === r.projectId);
             return (
-              <Card key={r.projectId}>
-                <VStack gap={2}>
-                  <HStack gap={2} vAlign="center" hAlign="between">
-                    <StatusDot variant={HEALTH[r.health].dot} label={HEALTH[r.health].label} />
+              <SurfaceCard key={r.projectId}>
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-body-2-medium text-text-primary">
+                      <StatusDot color={HEALTH[r.health].dot} halo={false} />
+                      <span>{HEALTH[r.health].label}</span>
+                    </span>
                     <ProjectStatusBadge status={r.projectStatus} />
-                  </HStack>
-                  <VStack gap={0.5}>
-                    <Link href={`/admin/projects/${r.projectId}`}>{r.projectTitle}</Link>
-                    <Text type="supporting" size="sm">
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <Link href={`/admin/projects/${r.projectId}`} className="text-body-medium text-text-brand hover:underline">
+                      {r.projectTitle}
+                    </Link>
+                    <span className="text-caption-1-regular text-text-secondary">
                       {r.projectRef} · {r.blockName} · {r.departmentName}
-                    </Text>
-                  </VStack>
-                  <ProgressBar label="Average milestone progress" value={r.avgProgress} hasValueLabel variant={r.health === 'CRITICAL' ? 'error' : r.health === 'WATCH' ? 'warning' : 'success'} />
-                  <HStack gap={3} wrap="wrap">
-                    <Text size="sm">{r.milestoneCount} milestones</Text>
-                    <Text size="sm">{r.overdue} overdue</Text>
-                    <Text size="sm">Last report: {r.daysSinceUpdate === null ? 'never' : `${r.daysSinceUpdate} days ago`}</Text>
-                    <Text size="sm">{ev.length} evidence files</Text>
-                  </HStack>
+                    </span>
+                  </div>
+                  <ProgressBar
+                    label="Average milestone progress"
+                    value={r.avgProgress}
+                    showValue
+                    tone={r.health === 'CRITICAL' ? 'danger' : r.health === 'WATCH' ? 'warning' : 'success'}
+                  />
+                  <div className="flex flex-wrap gap-3 text-caption-1-regular text-text-secondary">
+                    <span>{r.milestoneCount} milestones</span>
+                    <span>{r.overdue} overdue</span>
+                    <span>Last report: {r.daysSinceUpdate === null ? 'never' : `${r.daysSinceUpdate} days ago`}</span>
+                    <span>{ev.length} evidence files</span>
+                  </div>
                   {r.flags.length ? (
-                    <HStack gap={1} wrap="wrap">
+                    <div className="flex flex-wrap gap-1.5">
                       {r.flags.map((fl) => (
-                        <Badge key={fl} variant={r.health === 'CRITICAL' ? 'error' : 'warning'} label={fl} />
+                        <ToneChip key={fl} tone={r.health === 'CRITICAL' ? 'danger' : 'warning'} label={fl} />
                       ))}
-                    </HStack>
+                    </div>
                   ) : (
-                    <Text type="supporting" size="sm">
-                      No issues detected.
-                    </Text>
+                    <span className="text-caption-1-regular text-text-secondary">No issues detected.</span>
                   )}
-                  <HStack gap={2}>
-                    <Link href={`/admin/monitoring?view=milestones&project=${r.projectId}`}>Milestones</Link>
-                    <Link href={`/admin/monitoring?view=updates&project=${r.projectId}`}>Reports</Link>
-                    <Link href={`/admin/financials?project=${r.projectId}`}>Financials</Link>
-                  </HStack>
-                </VStack>
-              </Card>
+                  <div className="flex flex-wrap gap-3 pt-1 text-caption-1-medium">
+                    <Link href={`/admin/monitoring?view=milestones&project=${r.projectId}`} className="text-text-brand hover:underline">
+                      Milestones
+                    </Link>
+                    <Link href={`/admin/monitoring?view=updates&project=${r.projectId}`} className="text-text-brand hover:underline">
+                      Reports
+                    </Link>
+                    <Link href={`/admin/financials?project=${r.projectId}`} className="text-text-brand hover:underline">
+                      Financials
+                    </Link>
+                  </div>
+                </div>
+              </SurfaceCard>
             );
           })}
-        </Grid>
+        </div>
       )}
-      <Card>
-        <VStack gap={2}>
-          <Heading level={3}>Projects needing attention, by block</Heading>
-          <Text type="supporting" size="sm">
-            Watch or critical projects. Click a bar to filter.
-          </Text>
-          <RankedBars data={byBlock} />
-        </VStack>
-      </Card>
-    </VStack>
+      <SurfaceCard title="Projects needing attention, by block" subtitle="Watch or critical projects. Click a bar to filter.">
+        <RankedBars data={byBlock} />
+      </SurfaceCard>
+    </div>
   );
 }
 
 /* ───────── Milestones + timeline ───────── */
 
-function MilestonesView({rows: all, sp, today, soonDays, timeline}: {rows: Awaited<ReturnType<typeof listAllMilestones>>; sp: SearchParams; today: string; soonDays: number; timeline: boolean}) {
+function MilestonesView({
+  rows: all,
+  sp,
+  today,
+  soonDays,
+  timeline,
+}: {
+  rows: Awaited<ReturnType<typeof listAllMilestones>>;
+  sp: SearchParams;
+  today: string;
+  soonDays: number;
+  timeline: boolean;
+}) {
   const timing = (m: (typeof all)[number]) => milestoneTiming(m, today, soonDays);
   const TIMING_LABEL = {...TIMING_LABEL_BASE, DUE_SOON: `Due in ${soonDays} days`} as const;
   const f = {q: getOne(sp, 'q'), timing: getMany(sp, 'timing'), status: getMany(sp, 'status'), sector: getMany(sp, 'sector'), block: getMany(sp, 'block'), project: getMany(sp, 'project')};
@@ -195,7 +226,11 @@ function MilestonesView({rows: all, sp, today, soonDays, timeline}: {rows: Await
     (skip === 'block' || matchesAny(m.blockName, f.block)) &&
     (skip === 'project' || matchesAny(m.projectId, f.project));
   const rows = all.filter((m) => pass(m));
-  const fc = (k: keyof typeof f, pick: (m: (typeof all)[number]) => string) => facetCounts(all.filter((m) => pass(m, k)), pick);
+  const fc = (k: keyof typeof f, pick: (m: (typeof all)[number]) => string) =>
+    facetCounts(
+      all.filter((m) => pass(m, k)),
+      pick,
+    );
   const tC = fc('timing', timing);
   const stC = fc('status', (m) => m.status);
   const sC = fc('sector', (m) => m.sector);
@@ -211,111 +246,113 @@ function MilestonesView({rows: all, sp, today, soonDays, timeline}: {rows: Await
     {key: 'project', label: 'Project', options: projects.map(([id, l]) => ({value: id, label: l, count: pC[id] ?? 0}))},
   ];
 
-  const row = (m: (typeof all)[number]) => {
-    const t = timing(m);
-    const meta = MILESTONE_LABEL[m.status];
-    return (
-      <TableRow key={m.id}>
-        <TableCell>
-          <VStack gap={0.5}>
-            <Text weight="medium">{m.title}</Text>
-            {m.ownerName ? (
-              <Text type="supporting" size="sm">
-                {m.ownerName}
-              </Text>
-            ) : null}
-          </VStack>
-        </TableCell>
-        <TableCell>
-          <VStack gap={0.5}>
-            <Link href={`/admin/projects/${m.projectId}`}>{m.projectRef}</Link>
-            <Text type="supporting" size="sm">
-              {m.blockName}
-            </Text>
-          </VStack>
-        </TableCell>
-        <TableCell>
-          <VStack gap={0.5}>
-            <Text hasTabularNumbers>{formatDate(m.dueDate)}</Text>
-            <Badge variant={TIMING_TONE[t]} label={TIMING_LABEL[t]} />
-          </VStack>
-        </TableCell>
-        <TableCell>
-          <Badge variant={BADGE[meta.tone]} label={meta.label} />
-        </TableCell>
-        <TableCell>
-          <ProgressBar label={`${m.title} progress`} isLabelHidden value={m.progressPercent} hasValueLabel variant={t === 'DONE' ? 'success' : t === 'OVERDUE' ? 'error' : 'accent'} />
-        </TableCell>
-      </TableRow>
-    );
-  };
-  const header = (
-    <TableHeader>
-      <TableRow>
-        <TableHeaderCell>Milestone</TableHeaderCell>
-        <TableHeaderCell>Project</TableHeaderCell>
-        <TableHeaderCell>Due</TableHeaderCell>
-        <TableHeaderCell>Status</TableHeaderCell>
-        <TableHeaderCell>Progress</TableHeaderCell>
-      </TableRow>
-    </TableHeader>
+  const renderRows = (list: (typeof all)[number][]) => (
+    <SimpleTable headers={['Milestone', 'Project', 'Due', 'Status', 'Progress']}>
+      {list.map((m) => {
+        const t = timing(m);
+        const meta = MILESTONE_LABEL[m.status];
+        return (
+          <SimpleRow key={m.id}>
+            <SimpleCell>
+              <div className="flex flex-col">
+                <span className="text-body-2-medium text-text-primary">{m.title}</span>
+                {m.ownerName ? <span className="text-caption-1-regular text-text-secondary">{m.ownerName}</span> : null}
+              </div>
+            </SimpleCell>
+            <SimpleCell>
+              <div className="flex flex-col">
+                <Link href={`/admin/projects/${m.projectId}`} className="text-body-2-medium text-text-brand hover:underline">
+                  {m.projectRef}
+                </Link>
+                <span className="text-caption-1-regular text-text-secondary">{m.blockName}</span>
+              </div>
+            </SimpleCell>
+            <SimpleCell>
+              <div className="flex flex-col items-start gap-1">
+                <span className="tabular-nums">{formatDate(m.dueDate)}</span>
+                <ToneChip tone={TIMING_TONE[t]} label={TIMING_LABEL[t]} />
+              </div>
+            </SimpleCell>
+            <SimpleCell>
+              <ToneChip tone={meta.tone} label={meta.label} />
+            </SimpleCell>
+            <SimpleCell>
+              <div className="min-w-28">
+                <ProgressBar
+                  label={`${m.title} progress`}
+                  value={m.progressPercent}
+                  showValue
+                  tone={t === 'DONE' ? 'success' : t === 'OVERDUE' ? 'danger' : 'accent'}
+                />
+              </div>
+            </SimpleCell>
+          </SimpleRow>
+        );
+      })}
+    </SimpleTable>
   );
 
   if (timeline) {
     const months = [...new Set(rows.map((m) => monthKey(m.dueDate)))].sort();
     const thisMonth = monthKey(today);
     return (
-      <VStack gap={4}>
+      <div className="flex flex-col gap-4">
         <FilterBar facets={facets} resultCount={rows.length} searchLabel="Search milestone, project or owner" />
-        {months.length === 0 ? <EmptyState title="No milestones match these filters" /> : null}
+        {months.length === 0 ? <EmptyStateCard title="No milestones match these filters" /> : null}
         {months.map((k) => {
           const ms = rows.filter((m) => monthKey(m.dueDate) === k);
           const late = ms.filter((m) => timing(m) === 'OVERDUE').length;
           return (
-            <Card key={k} variant={k === thisMonth ? 'default' : 'muted'}>
-              <VStack gap={2}>
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Heading level={3}>{monthLabel(k)}</Heading>
-                  {k === thisMonth ? <Badge variant="blue" label="This month" /> : null}
-                  <Text type="supporting">
+            <SurfaceCard
+              key={k}
+              tone={k === thisMonth ? 'default' : 'muted'}
+              title={
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <span>{monthLabel(k)}</span>
+                  {k === thisMonth ? <ToneChip tone="blue" label="This month" /> : null}
+                  <span className="text-body-2-regular text-text-secondary">
                     {ms.length} due{late ? ` · ${late} overdue` : ''}
-                  </Text>
-                </HStack>
-                <Divider />
-                <Table density="compact">
-                  {header}
-                  <TableBody>{ms.map(row)}</TableBody>
-                </Table>
-              </VStack>
-            </Card>
+                  </span>
+                </span>
+              }
+            >
+              {renderRows(ms)}
+            </SurfaceCard>
           );
         })}
-      </VStack>
+      </div>
     );
   }
 
   const {items, page, totalItems} = paginate(rows, getPage(sp));
   return (
-    <VStack gap={4}>
+    <div className="flex flex-col gap-4">
       <FilterBar facets={facets} resultCount={rows.length} searchLabel="Search milestone, project or owner" />
-      <Card padding={0}>
+      <SurfaceCard padding="none">
         {items.length === 0 ? (
-          <EmptyState title="No milestones match these filters" />
+          <div className="p-4">
+            <EmptyStateCard title="No milestones match these filters" />
+          </div>
         ) : (
-          <Table density="balanced" hasHover>
-            {header}
-            <TableBody>{items.map(row)}</TableBody>
-          </Table>
+          renderRows(items)
         )}
-      </Card>
+      </SurfaceCard>
       <Paginator page={page} totalItems={totalItems} pageSize={PAGE_SIZE} />
-    </VStack>
+    </div>
   );
 }
 
 /* ───────── Progress review queue ───────── */
 
-function UpdatesView({rows: all, sp, canReview}: {rows: Awaited<ReturnType<typeof listProgressUpdates>>; sp: SearchParams; canReview: boolean}) {
+function UpdatesView({
+  rows: all,
+  sp,
+  canReview,
+}: {
+  rows: Awaited<ReturnType<typeof listProgressUpdates>>;
+  sp: SearchParams;
+  canReview: boolean;
+}) {
   const f = {q: getOne(sp, 'q'), status: getMany(sp, 'status'), sector: getMany(sp, 'sector'), block: getMany(sp, 'block'), org: getMany(sp, 'org'), project: getMany(sp, 'project')};
   const pass = (u: (typeof all)[number], skip?: keyof typeof f) =>
     (skip === 'q' || textMatch(f.q, u.projectTitle, u.projectRef, u.narrative, u.organizationName, u.milestoneTitle)) &&
@@ -325,7 +362,11 @@ function UpdatesView({rows: all, sp, canReview}: {rows: Awaited<ReturnType<typeo
     (skip === 'org' || matchesAny(u.organizationName ?? '', f.org)) &&
     (skip === 'project' || matchesAny(u.projectId, f.project));
   const rows = all.filter((u) => pass(u)).sort((a, b) => (a.status === 'SUBMITTED' ? 0 : 1) - (b.status === 'SUBMITTED' ? 0 : 1));
-  const fc = (k: keyof typeof f, pick: (u: (typeof all)[number]) => string | null) => facetCounts(all.filter((u) => pass(u, k)), pick);
+  const fc = (k: keyof typeof f, pick: (u: (typeof all)[number]) => string | null) =>
+    facetCounts(
+      all.filter((u) => pass(u, k)),
+      pick,
+    );
   const stC = fc('status', (u) => u.status);
   const sC = fc('sector', (u) => u.sector);
   const bC = fc('block', (u) => u.blockName);
@@ -337,56 +378,69 @@ function UpdatesView({rows: all, sp, canReview}: {rows: Awaited<ReturnType<typeo
   const {items, page, totalItems} = paginate(rows, getPage(sp), 10);
 
   return (
-    <VStack gap={4}>
+    <div className="flex flex-col gap-4">
       <FilterBar
         resultCount={rows.length}
         searchLabel="Search project, narrative or organization"
         facets={[
-          {key: 'status', label: 'Review status', options: (['SUBMITTED', 'ACCEPTED', 'RETURNED', 'FLAGGED'] as const).map((s) => ({value: s, label: UPDATE_LABEL[s], count: stC[s] ?? 0}))},
+          {
+            key: 'status',
+            label: 'Review status',
+            options: (['SUBMITTED', 'ACCEPTED', 'RETURNED', 'FLAGGED'] as const).map((s) => ({
+              value: s,
+              label: UPDATE_LABEL[s],
+              count: stC[s] ?? 0,
+            })),
+          },
           {key: 'sector', label: 'Sector', options: sectorOptions(sC)},
           {key: 'block', label: 'Block', options: blocks.map((b) => ({value: b, label: b, count: bC[b] ?? 0}))},
           {key: 'org', label: 'Agency', options: orgs.map((o) => ({value: o, label: o, count: oC[o] ?? 0}))},
           {key: 'project', label: 'Project', options: projects.map(([id, l]) => ({value: id, label: l, count: pC[id] ?? 0}))},
         ]}
       />
-      {items.length === 0 ? <EmptyState title="No progress reports match" description="Agencies submit progress against milestones from their workspace." /> : null}
+      {items.length === 0 ? (
+        <EmptyStateCard title="No progress reports match" description="Agencies submit progress against milestones from their workspace." />
+      ) : null}
       {items.map((u) => (
-        <Card key={u.id}>
-          <VStack gap={3}>
-            <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
-              <VStack gap={0.5}>
-                <Link href={`/admin/projects/${u.projectId}`}>
+        <SurfaceCard key={u.id}>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <Link href={`/admin/projects/${u.projectId}`} className="text-body-medium text-text-brand hover:underline">
                   {u.projectRef} · {u.projectTitle}
                 </Link>
-                <Text type="supporting" size="sm">
-                  {u.organizationName ?? 'Organization'} · period {formatDate(u.periodStart)} – {formatDate(u.periodEnd)} · submitted {formatDate(u.createdAt)} by {u.submitterName ?? '—'}
-                </Text>
-              </VStack>
-              <HStack gap={1}>
-                <Badge variant={UPDATE_TONE[u.status]} label={UPDATE_LABEL[u.status]} />
+                <span className="text-caption-1-regular text-text-secondary">
+                  {u.organizationName ?? 'Organization'} · period {formatDate(u.periodStart)} – {formatDate(u.periodEnd)} · submitted{' '}
+                  {formatDate(u.createdAt)} by {u.submitterName ?? '—'}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <ToneChip tone={UPDATE_TONE[u.status]} label={UPDATE_LABEL[u.status]} />
                 {u.isDemo ? <DemoTag compact /> : null}
-              </HStack>
-            </HStack>
-            <Text as="p">{u.narrative}</Text>
-            <HStack gap={4} wrap="wrap">
-              {u.milestoneTitle ? <Text size="sm">Milestone: {u.milestoneTitle}</Text> : null}
-              {u.milestoneProgressPercent !== null ? <Text size="sm">Reported milestone progress: {u.milestoneProgressPercent}%</Text> : null}
+              </div>
+            </div>
+            <p className="text-body-2-regular text-text-primary">{u.narrative}</p>
+            <div className="flex flex-wrap gap-4 text-caption-1-regular text-text-secondary">
+              {u.milestoneTitle ? <span>Milestone: {u.milestoneTitle}</span> : null}
+              {u.milestoneProgressPercent !== null ? <span>Reported milestone progress: {u.milestoneProgressPercent}%</span> : null}
               {u.physicalProgressValue ? (
-                <Text size="sm">
+                <span>
                   Physical progress: {formatNumber(Number(u.physicalProgressValue))} {u.physicalProgressUnit ?? ''}
-                </Text>
+                </span>
               ) : null}
-            </HStack>
+            </div>
             {u.reviewComment ? (
-              <Text type="supporting" size="sm">
+              <p className="text-caption-1-regular text-text-secondary">
                 Review ({u.reviewerName ?? 'reviewer'}, {formatDate(u.reviewedAt)}): {u.reviewComment}
-              </Text>
+              </p>
             ) : null}
-            {canReview && u.status === 'SUBMITTED' ? <ProgressReviewButtons updateId={u.id} context={`${u.projectRef} · ${formatDate(u.periodStart)} – ${formatDate(u.periodEnd)}`} /> : null}
-          </VStack>
-        </Card>
+            {canReview && u.status === 'SUBMITTED' ? (
+              <ProgressReviewButtons updateId={u.id} context={`${u.projectRef} · ${formatDate(u.periodStart)} – ${formatDate(u.periodEnd)}`} />
+            ) : null}
+          </div>
+        </SurfaceCard>
       ))}
       <Paginator page={page} totalItems={totalItems} pageSize={10} />
-    </VStack>
+    </div>
   );
 }

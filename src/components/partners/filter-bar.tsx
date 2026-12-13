@@ -1,15 +1,13 @@
 'use client';
 
-import {MobileFold} from '@/components/ui/mobile-fold';
 import {useState} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
-import {HStack, VStack} from '@astryxdesign/core/Stack';
-import {MultiSelector} from '@astryxdesign/core/MultiSelector';
-import {Selector} from '@astryxdesign/core/Selector';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {Token} from '@astryxdesign/core/Token';
-import {Button} from '@astryxdesign/core/Button';
-import {Text} from '@astryxdesign/core/Text';
+import {RiCloseLine} from '@remixicon/react';
+import {Button} from '@/components/base/buttons/button';
+import {SearchField} from '@/components/base/search-field/search-field';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {MobileFold} from '@/components/ui/mobile-fold';
+import {MultiSelect} from '@/components/ui/multi-select';
 
 export interface FacetOption {
   value: string;
@@ -20,24 +18,34 @@ export interface FacetDef {
   key: string;
   label: string;
   options: FacetOption[];
-  /** single = one value (Selector); multi (default) = comma-separated values (MultiSelector). */
+  /** single = one value (Select); multi (default) = comma-separated values (MultiSelect). */
   mode?: 'single' | 'multi';
 }
+
+const ALL_KEY = '__all__';
 
 /**
  * URL-driven filter bar: every filter lives in the query string, so filtered views are shareable,
  * bookmarkable and survive reloads. Active filters render as removable chips.
  */
-export function FilterBar({facets, searchLabel = 'Search', resultCount}: {facets: FacetDef[]; searchLabel?: string; resultCount?: number}) {
+export function FilterBar({
+  facets,
+  searchLabel = 'Search',
+  resultCount,
+}: {
+  facets: FacetDef[];
+  searchLabel?: string;
+  resultCount?: number;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
 
-  const push = (patch: Record<string, string | null>) => {
+  const push = (mutate: Record<string, string | null>) => {
     const next = new URLSearchParams(params.toString());
-    for (const [k, v] of Object.entries(patch)) {
-      if (v === null || v === '') next.delete(k);
+    for (const [k, v] of Object.entries(mutate)) {
+      if (v === null || v === '' || v === ALL_KEY) next.delete(k);
       else next.set(k, v);
     }
     next.delete('page');
@@ -54,70 +62,106 @@ export function FilterBar({facets, searchLabel = 'Search', resultCount}: {facets
     }
   }
   const qParam = params.get('q');
-  const withCount = (o: FacetOption) => ({value: o.value, label: o.count !== undefined ? `${o.label} (${o.count})` : o.label});
+  const withCount = (o: FacetOption) => ({
+    value: o.value,
+    label: o.count !== undefined ? `${o.label} (${o.count})` : o.label,
+  });
 
   return (
     <MobileFold>
-    <VStack gap={2}>
-      <HStack gap={2} wrap="wrap" vAlign="end">
-        <TextInput
-          label={searchLabel}
-          type="search"
-          startIcon="search"
-          value={q}
-          onChange={setQ}
-          onEnter={() => push({q: q.trim() || null})}
-          hasClear
-          width={260}
-          placeholder="Type and press Enter"
-        />
-        {facets.map((f) => {
-          const current = (params.get(f.key) ?? '').split(',').filter(Boolean);
-          return f.mode === 'single' ? (
-            <Selector
-              key={f.key}
-              label={f.label}
-              options={f.options.map(withCount)}
-              value={current[0] ?? null}
-              hasClear
-              onChange={(v) => push({[f.key]: v})}
-              width={200}
-            />
-          ) : (
-            <MultiSelector
-              key={f.key}
-              label={f.label}
-              options={f.options.map(withCount)}
-              value={current}
-              onChange={(v) => push({[f.key]: v.join(',') || null})}
-              hasSearch={f.options.length > 8}
-              width={220}
-            />
-          );
-        })}
-      </HStack>
-      {active.length > 0 || qParam ? (
-        <HStack gap={1} wrap="wrap" vAlign="center">
-          {qParam ? <Token label={`Search: ${qParam}`} size="sm" onRemove={() => (setQ(''), push({q: null}))} /> : null}
-          {active.map((a) => (
-            <Token
-              key={`${a.key}:${a.value}`}
-              label={a.label}
-              size="sm"
-              color="teal"
-              onRemove={() => {
-                const rest = (params.get(a.key) ?? '').split(',').filter((x) => x && x !== a.value);
-                push({[a.key]: rest.join(',') || null});
+      <div className="flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="w-full sm:w-64">
+            <SearchField
+              label={searchLabel}
+              shape="rounded"
+              value={q}
+              onChange={setQ}
+              onSubmit={(val) => push({q: val.trim() || null})}
+              onClear={() => {
+                setQ('');
+                push({q: null});
               }}
+              placeholder="Type and press Enter"
             />
-          ))}
-          <Button size="sm" variant="ghost" label="Clear all filters" onClick={() => (setQ(''), router.push(pathname))} />
-          {resultCount !== undefined ? <Text type="supporting">{resultCount} matching</Text> : null}
-        </HStack>
-      ) : resultCount !== undefined ? (
-        <Text type="supporting">{resultCount} records</Text>
-      ) : null}
-    </VStack>
+          </div>
+          {facets.map((f) => {
+            const current = (params.get(f.key) ?? '').split(',').filter(Boolean);
+            return f.mode === 'single' ? (
+              <div key={f.key} className="w-48">
+                <Select
+                  label={f.label}
+                  selectedKey={current[0] ?? ALL_KEY}
+                  onSelectionChange={(k) => push({[f.key]: k ? String(k) : null})}
+                >
+                  <SelectItem id={ALL_KEY}>All</SelectItem>
+                  {f.options.map((o) => (
+                    <SelectItem key={o.value} id={o.value}>
+                      {o.count !== undefined ? `${o.label} (${o.count})` : o.label}
+                    </SelectItem>
+                  ))}
+                </Select>
+              </div>
+            ) : (
+              <div key={f.key} className="w-52">
+                <MultiSelect
+                  label={f.label}
+                  options={f.options.map(withCount)}
+                  value={current}
+                  onChange={(v) => push({[f.key]: v.join(',') || null})}
+                  hasSearch={f.options.length > 8}
+                />
+              </div>
+            );
+          })}
+        </div>
+        {active.length > 0 || qParam ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {qParam ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setQ('');
+                  push({q: null});
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-border-button-default bg-background-secondary-default px-2.5 py-0.5 text-caption-1-medium text-text-primary transition-colors hover:bg-background-secondary-hover"
+              >
+                <span>Search: {qParam}</span>
+                <RiCloseLine className="size-3.5 text-foreground-icon-secondary" aria-hidden />
+              </button>
+            ) : null}
+            {active.map((a) => (
+              <button
+                key={`${a.key}:${a.value}`}
+                type="button"
+                onClick={() => {
+                  const rest = (params.get(a.key) ?? '').split(',').filter((x) => x && x !== a.value);
+                  push({[a.key]: rest.join(',') || null});
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-border-button-default bg-background-secondary-default px-2.5 py-0.5 text-caption-1-medium text-text-primary transition-colors hover:bg-background-secondary-hover"
+              >
+                <span>{a.label}</span>
+                <RiCloseLine className="size-3.5 text-foreground-icon-secondary" aria-hidden />
+              </button>
+            ))}
+            <Button
+              size="small"
+              variant="ghost"
+              onClick={() => {
+                setQ('');
+                router.push(pathname);
+              }}
+            >
+              Clear all filters
+            </Button>
+            {resultCount !== undefined ? (
+              <span className="text-body-2-regular text-text-secondary tabular-nums">{resultCount} matching</span>
+            ) : null}
+          </div>
+        ) : resultCount !== undefined ? (
+          <span className="text-body-2-regular text-text-secondary tabular-nums">{resultCount} records</span>
+        ) : null}
+      </div>
     </MobileFold>
   );
 }

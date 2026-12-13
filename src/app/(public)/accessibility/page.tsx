@@ -1,5 +1,5 @@
 import type {Metadata} from 'next';
-import {Link} from '@astryxdesign/core/Link';
+import Link from 'next/link';
 import {ProsePage} from '@/components/public/prose';
 import {getT} from '@/lib/i18n/server';
 import {publicPageMetadata} from '@/lib/seo-server';
@@ -24,7 +24,9 @@ export default async function AccessibilityPage() {
           paragraphs: [
             <>
               {p.report.before}
-              <Link href="/contact?topic=ACCESSIBILITY">{p.report.link}</Link>
+              <Link href="/contact?topic=ACCESSIBILITY" className="font-medium text-accent-600 hover:underline">
+                {p.report.link}
+              </Link>
               {p.report.after}
             </>,
           ],

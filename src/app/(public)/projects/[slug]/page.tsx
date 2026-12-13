@@ -1,21 +1,16 @@
 import type {Metadata} from 'next';
 import type {ReactNode} from 'react';
+import Link from 'next/link';
 import {notFound} from 'next/navigation';
-import {Grid} from '@astryxdesign/core/Grid';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
-import {Button} from '@astryxdesign/core/Button';
-import {Divider} from '@astryxdesign/core/Divider';
+import {ButtonLink} from '@/components/base/buttons/button';
+import {Chip, type ChipColor} from '@/components/base/badges/chip';
 import {ProgressBar} from '@/components/ui/progress';
-import {List, ListItem} from '@astryxdesign/core/List';
-import {Link} from '@astryxdesign/core/Link';
-import {Badge} from '@astryxdesign/core/Badge';
 import {getPublicProjectBySlug} from '@/server/services/public';
 import {getActor} from '@/server/authz';
 import {READINESS_LABEL, MILESTONE_LABEL, formatINR, formatINRCompact, formatNumber, formatDate} from '@/lib/format';
 import {STATUS_META} from '@/server/workflow';
 import {Band, SectorBadge, stageIndex, LifecycleLine} from '@/components/public/blocks';
-import {ProjectStatusBadge, PageHeader} from '@/components/ui/common';
+import {PageHeader, ProjectStatusBadge, SurfaceCard} from '@/components/ui/common';
 import {ShareButton} from '@/components/public/share-button';
 import {DistrictMap} from '@/components/map/district-map';
 import {fmt, getLocale, getLocaleOverride, getT} from '@/lib/i18n/server';
@@ -24,7 +19,14 @@ import {breadcrumbJsonLd, buildPageMetadata, clip, projectPageJsonLd} from '@/li
 
 export const dynamic = 'force-dynamic';
 
-/** One-line search description built from the project's own data. */
+const MILESTONE_CHIP: Record<string, ChipColor> = {
+  neutral: 'neutral',
+  info: 'blue',
+  warning: 'orange',
+  success: 'lime',
+  error: 'rose',
+};
+
 function projectDescription(t: Awaited<ReturnType<typeof getT>>, data: NonNullable<Awaited<ReturnType<typeof getPublicProjectBySlug>>>): string {
   const p = data.project;
   const place = [p.village, data.block?.name ? fmt(t.tax.blockSuffix, {name: data.block.name}) : null].filter(Boolean).join(', ');
@@ -52,22 +54,21 @@ export async function generateMetadata({params}: {params: Promise<{slug: string}
   });
 }
 
-/** One prose block inside the record: a small operations label and the text. */
 function RecordPara({label, text}: {label: string; text: string | null}) {
   if (!text) return null;
   return (
-    <div>
-      <h3>{label}</h3>
-      <p>{text}</p>
+    <div className="flex flex-col gap-1">
+      <h3 className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">{label}</h3>
+      <p className="text-body-regular leading-relaxed text-text-secondary">{text}</p>
     </div>
   );
 }
 
 function Fact({label, children}: {label: string; children: ReactNode}) {
   return (
-    <div className="fact-row">
-      <dt>{label}</dt>
-      <dd>{children}</dd>
+    <div className="flex items-start justify-between gap-4 border-b border-separator-border py-2.5 last:border-b-0">
+      <dt className="text-body-2-regular text-text-tertiary">{label}</dt>
+      <dd className="text-end text-body-2-medium text-text-primary">{children}</dd>
     </div>
   );
 }
@@ -98,7 +99,7 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
   const openForInterest = p.status === 'PUBLISHED' || p.status === 'INTEREST_RECEIVED' || p.status === 'PARTNERSHIP_IN_PROGRESS';
 
   return (
-    <VStack gap={0}>
+    <Band>
       <JsonLd
         data={[
           projectPageJsonLd({
@@ -117,92 +118,105 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
           breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: t.explore.projects.crumb, path: '/projects'}, {name: p.title}]),
         ]}
       />
-      <Band padding={6}>
-        <PageHeader
-          breadcrumbs={[
-            {label: t.common.home, href: '/'},
-            {label: t.explore.projects.crumb, href: '/projects'},
-            {label: blockLabel(block?.name ?? ''), href: `/projects?block=${encodeURIComponent(block?.name ?? '')}`},
-            {label: p.referenceNumber},
-          ]}
-          eyebrow={
-            <HStack gap={1.5} wrap="wrap">
-              <SectorBadge sector={p.sector} t={t} />
-              <ProjectStatusBadge status={p.status} label={tx.status[p.status]} />
-              <Badge variant="neutral" label={(tx.readiness as Record<string, string>)[p.readinessStatus] ?? READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus} />
-            </HStack>
-          }
-          title={p.title}
-          description={`${p.referenceNumber} · ${department?.name ?? ''} · ${[p.village, p.panchayat, block?.name ? blockLabel(block.name) : null].filter(Boolean).join(', ')}`}
-          actions={
-            <>
-              <ShareButton />
-              {openForInterest ? <Button label={d.expressInterest} variant="primary" href={interestHref} /> : null}
-            </>
-          }
-        />
 
-        <section className="record-section">
-          <LifecycleLine active={stage} dates={stageDates} t={t} ariaLabel={d.lifecycle} />
-          <Text type="supporting" size="sm" as="p">
-            {fmt(t.seo.projectUpdated, {date: formatDate(p.updatedAt)})}
-          </Text>
-        </section>
-
-        <Grid columns={{minWidth: 340, repeat: 'fit'}} gap={6} align="start">
-          <VStack gap={0}>
-            <section className="record-section">
-              <h2>{d.recordTitle}</h2>
-              <div className="record-prose">
-                <RecordPara label={d.sections.need} text={p.needStatement} />
-                <RecordPara label={d.sections.objectives} text={p.objectives} />
-                <RecordPara label={d.sections.intervention} text={p.proposedIntervention} />
-                <RecordPara label={d.sections.description} text={p.description} />
-                <RecordPara label={d.sections.outputs} text={p.expectedOutputs} />
-                <RecordPara label={d.sections.outcomes} text={p.expectedOutcomes} />
-                <RecordPara label={d.sections.maintenance} text={p.operationMaintenancePlan} />
-                <RecordPara label={d.sections.environment} text={p.environmentalConsiderations} />
-                <RecordPara label={d.sections.convergence} text={p.schemeConvergence} />
-              </div>
-            </section>
-
-            {milestones.length > 0 ? (
-              <section className="record-section">
-                <VStack gap={3}>
-                  <HStack hAlign="between" vAlign="center" wrap="wrap">
-                    <h2>{d.progressTitle}</h2>
-                    <Text type="supporting">{fmt(d.milestonesDone, {done: msDone, total: milestones.length})}</Text>
-                  </HStack>
-                  <ProgressBar label={d.avgProgress} value={msAvg} hasValueLabel variant={p.status === 'DELAYED' ? 'warning' : 'accent'} />
-                  <List hasDividers>
-                    {milestones.map((m) => (
-                      <ListItem
-                        key={m.id}
-                        label={m.title}
-                        description={`${fmt(d.due, {date: formatDate(m.dueDate)})}${m.completedAt ? fmt(d.completedOn, {date: formatDate(m.completedAt)}) : ''}`}
-                        endContent={<Badge variant={MILESTONE_LABEL[m.status].tone} label={`${(tx.milestone as Record<string, string>)[m.status] ?? MILESTONE_LABEL[m.status].label} · ${m.progressPercent}%`} />}
-                      />
-                    ))}
-                  </List>
-                </VStack>
-              </section>
+      <PageHeader
+        breadcrumbs={[
+          {label: t.common.home, href: '/'},
+          {label: t.explore.projects.crumb, href: '/projects'},
+          {label: blockLabel(block?.name ?? ''), href: `/projects?block=${encodeURIComponent(block?.name ?? '')}`},
+          {label: p.referenceNumber},
+        ]}
+        eyebrow={
+          <div className="flex flex-wrap items-center gap-1.5 pb-1">
+            <SectorBadge sector={p.sector} t={t} />
+            <ProjectStatusBadge status={p.status} label={tx.status[p.status]} />
+            <Chip variant="caption" color="neutral">
+              {(tx.readiness as Record<string, string>)[p.readinessStatus] ?? READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus}
+            </Chip>
+          </div>
+        }
+        title={p.title}
+        description={`${p.referenceNumber} · ${department?.name ?? ''} · ${[p.village, p.panchayat, block?.name ? blockLabel(block.name) : null].filter(Boolean).join(', ')}`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <ShareButton />
+            {openForInterest ? (
+              <ButtonLink href={interestHref} variant="primary" size="small">
+                {d.expressInterest}
+              </ButtonLink>
             ) : null}
+          </div>
+        }
+      />
 
-            {indicators.length > 0 ? (
-              <section className="record-section">
-                <h2>{d.resultsTitle}</h2>
-                <p>{d.resultsText}</p>
-                <VStack gap={4}>
+      <div className="flex flex-col gap-2">
+        <LifecycleLine active={stage} dates={stageDates} t={t} ariaLabel={d.lifecycle} />
+        <p className="text-caption-1-regular text-text-tertiary">{fmt(t.seo.projectUpdated, {date: formatDate(p.updatedAt)})}</p>
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="flex flex-col gap-6 lg:col-span-7">
+          <SurfaceCard>
+            <div className="flex flex-col gap-4">
+              <h2 className="text-title-3-semibold text-text-primary">{d.recordTitle}</h2>
+              <RecordPara label={d.sections.need} text={p.needStatement} />
+              <RecordPara label={d.sections.objectives} text={p.objectives} />
+              <RecordPara label={d.sections.intervention} text={p.proposedIntervention} />
+              <RecordPara label={d.sections.description} text={p.description} />
+              <RecordPara label={d.sections.outputs} text={p.expectedOutputs} />
+              <RecordPara label={d.sections.outcomes} text={p.expectedOutcomes} />
+              <RecordPara label={d.sections.maintenance} text={p.operationMaintenancePlan} />
+              <RecordPara label={d.sections.environment} text={p.environmentalConsiderations} />
+              <RecordPara label={d.sections.convergence} text={p.schemeConvergence} />
+            </div>
+          </SurfaceCard>
+
+          {milestones.length > 0 ? (
+            <SurfaceCard>
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-title-3-semibold text-text-primary">{d.progressTitle}</h2>
+                  <span className="text-body-2-regular text-text-secondary">{fmt(d.milestonesDone, {done: msDone, total: milestones.length})}</span>
+                </div>
+                <ProgressBar label={d.avgProgress} value={msAvg} hasValueLabel />
+                <ul className="divide-y divide-separator-border">
+                  {milestones.map((m) => (
+                    <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                      <div className="flex flex-col">
+                        <span className="text-body-medium text-text-primary">{m.title}</span>
+                        <span className="text-caption-1-regular text-text-tertiary">
+                          {fmt(d.due, {date: formatDate(m.dueDate)})}
+                          {m.completedAt ? fmt(d.completedOn, {date: formatDate(m.completedAt)}) : ''}
+                        </span>
+                      </div>
+                      <Chip variant="caption" color={MILESTONE_CHIP[MILESTONE_LABEL[m.status].tone] ?? 'neutral'}>
+                        {(tx.milestone as Record<string, string>)[m.status] ?? MILESTONE_LABEL[m.status].label} · {m.progressPercent}%
+                      </Chip>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </SurfaceCard>
+          ) : null}
+
+          {indicators.length > 0 ? (
+            <SurfaceCard>
+              <div className="flex flex-col gap-4">
+                <div>
+                  <h2 className="text-title-3-semibold text-text-primary">{d.resultsTitle}</h2>
+                  <p className="text-body-2-regular text-text-secondary">{d.resultsText}</p>
+                </div>
+                <div className="flex flex-col gap-4">
                   {indicators.map((i) => (
-                    <VStack key={i.id} gap={1}>
-                      <HStack hAlign="between" wrap="wrap" gap={2}>
-                        <Text weight="semibold">{i.name}</Text>
-                        <Text hasTabularNumbers>
+                    <div key={i.id} className="flex flex-col gap-1.5 border-b border-separator-border pb-3 last:border-b-0 last:pb-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-body-medium font-semibold text-text-primary">{i.name}</span>
+                        <span className="font-mono text-body-2-medium text-text-primary tabular-nums">
                           {formatNumber(i.actual)} / {formatNumber(i.target)} {i.unit}
-                        </Text>
-                      </HStack>
-                      <ProgressBar label={i.name} isLabelHidden value={Math.min(i.actual ?? 0, i.target ?? 0)} max={i.target || 1} variant="success" />
-                      <Text type="supporting" size="xsm">
+                        </span>
+                      </div>
+                      <ProgressBar label={i.name} isLabelHidden value={Math.min(i.actual ?? 0, i.target ?? 0)} max={i.target || 1} />
+                      <p className="text-caption-1-regular text-text-tertiary">
                         {fmt(d.indicatorLine, {
                           definition: i.definition ?? '',
                           baseline: formatNumber(i.baseline),
@@ -211,121 +225,138 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
                           method: i.methodology ?? '—',
                           source: i.evidenceSource ?? i.source ?? '—',
                         })}
-                      </Text>
-                    </VStack>
+                      </p>
+                    </div>
                   ))}
-                </VStack>
-              </section>
-            ) : null}
-          </VStack>
+                </div>
+              </div>
+            </SurfaceCard>
+          ) : null}
+        </div>
 
-          <VStack gap={0}>
-            <section className="record-section">
-              <h2>{d.factsTitle}</h2>
-              <dl className="fact-ledger">
-                <Fact label={d.facts.sector}>
-                  {sectorName}
-                  {p.subsector ? ` · ${p.subsector}` : ''}
-                </Fact>
-                <Fact label={d.facts.department}>{department?.name ?? '—'}</Fact>
-                <Fact label={d.facts.location}>
-                  {[p.village, p.panchayat, block?.name ? blockLabel(block.name) : null, locale === 'hi' ? 'रामगढ़' : 'Ramgarh'].filter(Boolean).join(', ')}
-                </Fact>
-                <Fact label={d.facts.beneficiaries}>{formatNumber(p.targetBeneficiaries)}</Fact>
-                <Fact label={d.facts.whoCounts}>{p.beneficiaryDefinition ?? '—'}</Fact>
-                <Fact label={d.facts.method}>{p.beneficiaryMethodology ?? '—'}</Fact>
-                <Fact label={d.facts.duration}>{p.durationMonths ? fmt(d.facts.durationMonths, {n: p.durationMonths}) : '—'}</Fact>
-                <Fact label={d.facts.dates}>
-                  {formatDate(p.startDate)} – {formatDate(p.expectedCompletionDate)}
-                </Fact>
-                <Fact label={d.facts.approvalRef}>{p.approvalReference ?? '—'}</Fact>
-                <Fact label={d.facts.published}>{formatDate(p.publishedAt)}</Fact>
-              </dl>
-            </section>
+        <div className="flex flex-col gap-6 lg:col-span-5">
+          <SurfaceCard>
+            <h2 className="mb-2 text-title-3-semibold text-text-primary">{d.factsTitle}</h2>
+            <dl>
+              <Fact label={d.facts.sector}>
+                {sectorName}
+                {p.subsector ? ` · ${p.subsector}` : ''}
+              </Fact>
+              <Fact label={d.facts.department}>{department?.name ?? '—'}</Fact>
+              <Fact label={d.facts.location}>
+                {[p.village, p.panchayat, block?.name ? blockLabel(block.name) : null, locale === 'hi' ? 'रामगढ़' : 'Ramgarh'].filter(Boolean).join(', ')}
+              </Fact>
+              <Fact label={d.facts.beneficiaries}>{formatNumber(p.targetBeneficiaries)}</Fact>
+              <Fact label={d.facts.whoCounts}>{p.beneficiaryDefinition ?? '—'}</Fact>
+              <Fact label={d.facts.method}>{p.beneficiaryMethodology ?? '—'}</Fact>
+              <Fact label={d.facts.duration}>{p.durationMonths ? fmt(d.facts.durationMonths, {n: p.durationMonths}) : '—'}</Fact>
+              <Fact label={d.facts.dates}>
+                {formatDate(p.startDate)} – {formatDate(p.expectedCompletionDate)}
+              </Fact>
+              <Fact label={d.facts.approvalRef}>{p.approvalReference ?? '—'}</Fact>
+              <Fact label={d.facts.published}>{formatDate(p.publishedAt)}</Fact>
+            </dl>
+          </SurfaceCard>
 
-            <section className="record-section">
-              <h2>{d.costTitle}</h2>
-              <p>{d.costText}</p>
-              <dl className="fact-ledger">
-                <Fact label={d.estimated}>
-                  {formatINR(p.estimatedBudget)} {p.estimateDate ? fmt(d.asOf, {date: formatDate(p.estimateDate)}) : ''}
-                </Fact>
-                <Fact label={d.approved}>{formatINR(p.approvedBudget)}</Fact>
-              </dl>
-              <Text type="supporting" size="xsm" as="p">
-                {d.costNote}
-              </Text>
-            </section>
+          <SurfaceCard>
+            <h2 className="text-title-3-semibold text-text-primary">{d.costTitle}</h2>
+            <p className="mt-1 text-body-2-regular text-text-secondary">{d.costText}</p>
+            <dl className="mt-2">
+              <Fact label={d.estimated}>
+                {formatINR(p.estimatedBudget)} {p.estimateDate ? fmt(d.asOf, {date: formatDate(p.estimateDate)}) : ''}
+              </Fact>
+              <Fact label={d.approved}>{formatINR(p.approvedBudget)}</Fact>
+            </dl>
+            <p className="mt-2 text-caption-1-regular text-text-tertiary">{d.costNote}</p>
+          </SurfaceCard>
 
-            {partners.length > 0 ? (
-              <section className="record-section">
-                <h2>{d.partnersTitle}</h2>
-                <List>
-                  {partners.map((x) => (
-                    <ListItem key={`${x.id}-${x.name}`} label={x.name} description={`${x.partyRole === 'CSR_FUNDER' ? d.csrPartner : d.agency} · ${fmt(d.since, {date: formatDate(x.effectiveDate)})}`} />
-                  ))}
-                </List>
-              </section>
-            ) : null}
+          {partners.length > 0 ? (
+            <SurfaceCard>
+              <h2 className="mb-2 text-title-3-semibold text-text-primary">{d.partnersTitle}</h2>
+              <ul className="divide-y divide-separator-border">
+                {partners.map((x) => (
+                  <li key={`${x.id}-${x.name}`} className="py-2.5">
+                    <div className="text-body-medium text-text-primary">{x.name}</div>
+                    <div className="text-caption-1-regular text-text-tertiary">
+                      {x.partyRole === 'CSR_FUNDER' ? d.csrPartner : d.agency} · {fmt(d.since, {date: formatDate(x.effectiveDate)})}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </SurfaceCard>
+          ) : null}
 
-            <section className="record-section">
-              <h2>{d.documentsTitle}</h2>
-              {documents.length === 0 ? (
-                <p>{d.noDocuments}</p>
-              ) : (
-                <List hasDividers>
-                  {documents.map((doc) => (
-                    <ListItem key={doc.id} label={doc.title} description={`${(tx.documents as Record<string, string>)[doc.documentType] ?? doc.documentType} · v${doc.version} · ${Math.max(1, Math.round(doc.sizeBytes / 1024))} KB`} href={`/api/documents/${doc.id}`} />
-                  ))}
-                </List>
-              )}
-            </section>
+          <SurfaceCard>
+            <h2 className="mb-2 text-title-3-semibold text-text-primary">{d.documentsTitle}</h2>
+            {documents.length === 0 ? (
+              <p className="text-body-2-regular text-text-secondary">{d.noDocuments}</p>
+            ) : (
+              <ul className="divide-y divide-separator-border">
+                {documents.map((doc) => (
+                  <li key={doc.id} className="py-2.5">
+                    <a href={`/api/documents/${doc.id}`} className="font-medium text-accent-600 hover:underline">
+                      {doc.title}
+                    </a>
+                    <div className="text-caption-1-regular text-text-tertiary">
+                      {(tx.documents as Record<string, string>)[doc.documentType] ?? doc.documentType} · v{doc.version} · {Math.max(1, Math.round(doc.sizeBytes / 1024))} KB
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SurfaceCard>
 
-            {p.latitude != null && p.longitude != null ? (
-              <section className="record-section">
-                <h2>{d.locationTitle}</h2>
-                {isApproxLocation ? <Text type="supporting" size="sm">{d.approxNote}</Text> : null}
-                <DistrictMap
-                  height={280}
-                  points={[
-                    {
-                      id: p.id,
-                      title: p.title,
-                      href: `/projects/${p.slug}`,
-                      lat: p.latitude,
-                      lng: p.longitude,
-                      sector: p.sector,
-                      status: p.status,
-                      block: block?.name ?? '',
-                      approx: isApproxLocation,
-                      sectorLabel: sectorName,
-                      statusLabel: tx.status[p.status] ?? STATUS_META[p.status].label,
-                    },
-                  ]}
-                />
-              </section>
-            ) : null}
+          {p.latitude != null && p.longitude != null ? (
+            <SurfaceCard>
+              <h2 className="mb-2 text-title-3-semibold text-text-primary">{d.locationTitle}</h2>
+              {isApproxLocation ? <p className="mb-2 text-caption-1-regular text-text-tertiary">{d.approxNote}</p> : null}
+              <DistrictMap
+                height={280}
+                points={[
+                  {
+                    id: p.id,
+                    title: p.title,
+                    href: `/projects/${p.slug}`,
+                    lat: p.latitude,
+                    lng: p.longitude,
+                    sector: p.sector,
+                    status: p.status,
+                    block: block?.name ?? '',
+                    approx: isApproxLocation,
+                    sectorLabel: sectorName,
+                    statusLabel: tx.status[p.status] ?? STATUS_META[p.status].label,
+                  },
+                ]}
+              />
+            </SurfaceCard>
+          ) : null}
 
-            {openForInterest ? (
-              <section className="interest-panel">
-                <h2>{d.interestTitle}</h2>
-                <p>{d.interestText}</p>
-                <HStack gap={2} wrap="wrap">
-                  <Button label={d.expressInterest} variant="secondary" href={interestHref} />
-                  {!actor ? <Button label={d.register} href="/register" /> : null}
-                </HStack>
-                <Divider />
-                <Link href={`/projects?block=${encodeURIComponent(block?.name ?? '')}&sector=${p.sector}`}>
-                  {fmt(d.more, {sector: locale === 'hi' ? sectorName : sectorName.toLowerCase(), block: block?.name ?? ''})}
-                </Link>
-                <Text type="supporting" size="xsm">
-                  {fmt(d.costLine, {cost: formatINRCompact(p.estimatedBudget)})}
-                </Text>
-              </section>
-            ) : null}
-          </VStack>
-        </Grid>
-      </Band>
-    </VStack>
+          {openForInterest ? (
+            <SurfaceCard tone="muted">
+              <div className="flex flex-col gap-3">
+                <h2 className="text-title-3-semibold text-text-primary">{d.interestTitle}</h2>
+                <p className="text-body-2-regular text-text-secondary">{d.interestText}</p>
+                <div className="flex flex-wrap gap-2">
+                  <ButtonLink href={interestHref} variant="primary" size="small">
+                    {d.expressInterest}
+                  </ButtonLink>
+                  {!actor ? (
+                    <ButtonLink href="/register" variant="secondary" size="small">
+                      {d.register}
+                    </ButtonLink>
+                  ) : null}
+                </div>
+                <div className="border-t border-separator-border pt-2">
+                  <Link href={`/projects?block=${encodeURIComponent(block?.name ?? '')}&sector=${p.sector}`} className="text-body-2-medium text-accent-600 hover:underline">
+                    {fmt(d.more, {sector: locale === 'hi' ? sectorName : sectorName.toLowerCase(), block: block?.name ?? ''})}
+                  </Link>
+                  <p className="mt-1 text-caption-1-regular text-text-tertiary">{fmt(d.costLine, {cost: formatINRCompact(p.estimatedBudget)})}</p>
+                </div>
+              </div>
+            </SurfaceCard>
+          ) : null}
+        </div>
+      </div>
+    </Band>
   );
 }

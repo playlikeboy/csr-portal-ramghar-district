@@ -1,19 +1,12 @@
 import type {Metadata} from 'next';
 import {headers} from 'next/headers';
 import {eq} from 'drizzle-orm';
-import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
-import {VStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
-import {Text} from '@astryxdesign/core/Text';
-import {Heading} from '@astryxdesign/core/Heading';
 import {requirePageActor} from '@/server/authz';
 import {getAuth} from '@/server/auth';
 import {getDb, schema} from '@/server/db';
 import {ROLE_LABELS} from '@/server/rbac';
 import {WorkspaceLayout} from '@/components/shell/workspace-layout';
-import {PageHeader} from '@/components/ui/common';
+import {MetadataGrid, PageHeader, SurfaceCard} from '@/components/ui/common';
 import {formatDateTime} from '@/lib/format';
 import {workspaceForRole} from '../notifications/role-workspace';
 import {GuideCard, PasswordForm, ProfileForm, SessionsCard} from './account-forms';
@@ -33,47 +26,43 @@ export default async function AccountPage() {
 
   return (
     <WorkspaceLayout workspace={ws.workspace} workspaceLabel={ws.label} nav={ws.nav}>
-      <Layout
-        height="auto"
-        contentWidth={1080}
-        content={
-          <LayoutContent padding={6}>
-            <VStack gap={5}>
-              <PageHeader title="My account" description="Your profile, password and signed-in devices." />
-              <Grid columns={{minWidth: 340, repeat: 'fit'}} gap={4} align="start">
-                <VStack gap={4}>
-                  <Card>
-                    <VStack gap={3}>
-                      <Heading level={2}>Access</Heading>
-                      <MetadataList>
-                        <MetadataListItem label="Email">{actor.email}</MetadataListItem>
-                        <MetadataListItem label="Role">
-                          <VStack gap={0.5}>
-                            <Text weight="semibold">{ROLE_LABELS[actor.role].label}</Text>
-                            <Text type="supporting">{ROLE_LABELS[actor.role].description}</Text>
-                          </VStack>
-                        </MetadataListItem>
-                        {dept ? <MetadataListItem label="Department">{dept.name}</MetadataListItem> : null}
-                        {org ? <MetadataListItem label="Organization">{org.name}</MetadataListItem> : null}
-                        <MetadataListItem label="Last sign-in">{formatDateTime(u?.lastLoginAt ?? null)}</MetadataListItem>
-                      </MetadataList>
-                      <Text type="supporting" size="sm">
-                        Your role, department and organization are set by the district team. Contact them if these are wrong.
-                      </Text>
-                    </VStack>
-                  </Card>
-                  <ProfileForm initial={{name: u?.name ?? actor.name, designation: u?.designation ?? null, phone: u?.phone ?? null}} />
-                  <GuideCard />
-                </VStack>
-                <VStack gap={4}>
-                  <PasswordForm />
-                  <SessionsCard currentToken={session?.session.token ?? null} />
-                </VStack>
-              </Grid>
-            </VStack>
-          </LayoutContent>
-        }
-      />
+      <PageHeader title="My account" description="Your profile, password and signed-in devices." />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="flex flex-col gap-6 lg:col-span-6">
+          <SurfaceCard>
+            <div className="flex flex-col gap-4">
+              <h2 className="text-title-3-semibold text-text-primary">Access</h2>
+              <MetadataGrid
+                className="sm:grid-cols-2 lg:grid-cols-2"
+                items={[
+                  {label: 'Email', value: actor.email},
+                  {
+                    label: 'Role',
+                    value: (
+                      <div className="flex flex-col">
+                        <span>{ROLE_LABELS[actor.role].label}</span>
+                        <span className="text-caption-1-regular text-text-tertiary">{ROLE_LABELS[actor.role].description}</span>
+                      </div>
+                    ),
+                  },
+                  ...(dept ? [{label: 'Department', value: dept.name}] : []),
+                  ...(org ? [{label: 'Organization', value: org.name}] : []),
+                  {label: 'Last sign-in', value: formatDateTime(u?.lastLoginAt ?? null)},
+                ]}
+              />
+              <p className="text-caption-1-regular text-text-tertiary">
+                Your role, department and organization are set by the district team. Contact them if these are wrong.
+              </p>
+            </div>
+          </SurfaceCard>
+          <ProfileForm initial={{name: u?.name ?? actor.name, designation: u?.designation ?? null, phone: u?.phone ?? null}} />
+          <GuideCard />
+        </div>
+        <div className="flex flex-col gap-6 lg:col-span-6">
+          <PasswordForm />
+          <SessionsCard currentToken={session?.session.token ?? null} />
+        </div>
+      </div>
     </WorkspaceLayout>
   );
 }

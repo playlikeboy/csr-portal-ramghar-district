@@ -1,18 +1,14 @@
 'use client';
 
 import {useState} from 'react';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Selector} from '@astryxdesign/core/Selector';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {TextArea} from '@astryxdesign/core/TextArea';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
+import {Button} from '@/components/base/buttons/button';
+import {Input} from '@/components/base/input/input';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {Textarea} from '@/components/base/textarea/textarea';
+import {AlertBanner, SurfaceCard} from '@/components/ui/common';
+import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {VERIFICATION_LABEL} from '@/lib/format';
 import {verifyOrganizationAction} from '@/server/actions/organizations';
-import {useActionRunner} from '@/components/monitoring/use-action-runner';
 
 type Status = 'PENDING' | 'IN_REVIEW' | 'VERIFIED' | 'REJECTED' | 'EXPIRED';
 
@@ -20,8 +16,20 @@ type Status = 'PENDING' | 'IN_REVIEW' | 'VERIFIED' | 'REJECTED' | 'EXPIRED';
  * Due-diligence decision panel. Registration on the portal never verifies an organization;
  * a district reviewer must record the outcome and the source checked.
  */
-export function VerifyPanel({organizationId, current, currentSource, currentNotes, kind}: {organizationId: string; current: Status; currentSource: string | null; currentNotes: string | null; kind: 'CORPORATE' | 'IMPLEMENTING_AGENCY'}) {
-  const {run, isPending, error, fieldStatus} = useActionRunner();
+export function VerifyPanel({
+  organizationId,
+  current,
+  currentSource,
+  currentNotes,
+  kind,
+}: {
+  organizationId: string;
+  current: Status;
+  currentSource: string | null;
+  currentNotes: string | null;
+  kind: 'CORPORATE' | 'IMPLEMENTING_AGENCY';
+}) {
+  const {run, isPending, error, fieldError} = useActionRunner();
   const [status, setStatus] = useState<Status>(current === 'PENDING' ? 'IN_REVIEW' : current);
   const [source, setSource] = useState(currentSource ?? '');
   const [notes, setNotes] = useState(currentNotes ?? '');
@@ -32,39 +40,48 @@ export function VerifyPanel({organizationId, current, currentSource, currentNote
   const needsSource = status === 'VERIFIED' || status === 'REJECTED';
 
   return (
-    <Card>
-      <VStack gap={3}>
-        <Heading level={3}>Record verification</Heading>
-        <Text type="supporting" as="p">
-          {hint}
-        </Text>
-        {error ? <Banner status="error" title={error} /> : null}
-        <Selector
+    <SurfaceCard title="Record verification">
+      <div className="flex flex-col gap-3">
+        <p className="text-body-2-regular text-text-secondary">{hint}</p>
+        {error ? <AlertBanner status="error" title={error} /> : null}
+        <Select
           label="Outcome"
-          options={Object.entries(VERIFICATION_LABEL).map(([value, m]) => ({value, label: m.label}))}
-          value={status}
-          onChange={(v) => v && setStatus(v as Status)}
-        />
-        <TextInput
+          selectedKey={status}
+          onSelectionChange={(k) => k && setStatus(String(k) as Status)}
+        >
+          {Object.entries(VERIFICATION_LABEL).map(([value, m]) => (
+            <SelectItem key={value} id={value}>
+              {m.label}
+            </SelectItem>
+          ))}
+        </Select>
+        <Input
           label="Source / evidence checked"
           value={source}
           onChange={setSource}
           isRequired={needsSource}
-          isOptional={!needsSource}
           placeholder="e.g. MCA master data checked on 12 Nov; CSR-1 acknowledgement"
-          status={fieldStatus('source')}
+          isInvalid={Boolean(fieldError('source'))}
+          errorMessage={fieldError('source')}
         />
-        <TextArea label="Notes for the record" value={notes} onChange={setNotes} rows={3} isOptional description="Shared with the organization’s users." />
-        <HStack hAlign="end">
+        <Textarea
+          label="Notes for the record"
+          value={notes}
+          onChange={setNotes}
+          rows={3}
+          hint="Shared with the organization’s users."
+        />
+        <div className="flex justify-end">
           <Button
-            label="Save verification outcome"
             variant="primary"
             isLoading={isPending}
             isDisabled={needsSource && !source.trim()}
             onClick={() => void run(() => verifyOrganizationAction({organizationId, status, source, notes}))}
-          />
-        </HStack>
-      </VStack>
-    </Card>
+          >
+            Save verification outcome
+          </Button>
+        </div>
+      </div>
+    </SurfaceCard>
   );
 }

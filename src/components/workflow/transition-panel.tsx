@@ -2,14 +2,12 @@
 
 import {useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {Button} from '@astryxdesign/core/Button';
-import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
-import {TextArea} from '@astryxdesign/core/TextArea';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Text} from '@astryxdesign/core/Text';
-import {HStack, VStack} from '@astryxdesign/core/Stack';
-import {useToast} from '@astryxdesign/core/Toast';
+import {Button} from '@/components/base/buttons/button';
+import {Input} from '@/components/base/input/input';
+import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
+import {Textarea} from '@/components/base/textarea/textarea';
+import {toast} from '@/components/base/toast/toast';
+import {AlertBanner} from '@/components/ui/common';
 import {transitionProjectAction} from '@/server/actions/projects';
 import type {TransitionKey} from '@/server/workflow';
 
@@ -26,13 +24,8 @@ export interface TransitionOption {
 
 const DECISION_KEYS: TransitionKey[] = ['approve_for_listing', 'reject'];
 
-/**
- * Workflow actions available to the signed-in role for the current status.
- * The list is computed on the server (availableTransitions) and every click is re-validated there.
- */
 export function TransitionPanel({projectId, transitions, emptyText}: {projectId: string; transitions: TransitionOption[]; emptyText?: string}) {
   const router = useRouter();
-  const showToast = useToast();
   const [active, setActive] = useState<TransitionOption | null>(null);
   const [reason, setReason] = useState('');
   const [reference, setReference] = useState('');
@@ -40,7 +33,7 @@ export function TransitionPanel({projectId, transitions, emptyText}: {projectId:
   const [isSaving, setIsSaving] = useState(false);
 
   if (transitions.length === 0) {
-    return <Text type="supporting">{emptyText ?? 'No workflow action is available to your role at this stage.'}</Text>;
+    return <p className="text-body-2-regular text-text-secondary">{emptyText ?? 'No workflow action is available to your role at this stage.'}</p>;
   }
 
   const open = (t: TransitionOption) => {
@@ -60,74 +53,88 @@ export function TransitionPanel({projectId, transitions, emptyText}: {projectId:
       setError(res.error);
       return;
     }
-    showToast({body: `${active.label}: project is now “${active.toLabel}”.`});
+    toast.success(`${active.label}: project is now “${active.toLabel}”.`);
     setActive(null);
     router.refresh();
   };
 
   return (
-    <>
-      <HStack gap={2} wrap="wrap">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
         {transitions.map((t) => (
           <Button
             key={t.key}
-            label={t.label}
-            variant={t.tone === 'danger' ? 'destructive' : t.tone === 'primary' ? 'primary' : 'secondary'}
-            isDisabled={Boolean(t.blockedReason)}
-            tooltip={t.blockedReason ?? undefined}
+            variant={t.tone === 'danger' ? 'danger' : t.tone === 'primary' ? 'primary' : 'secondary'}
+            size="small"
+            disabled={Boolean(t.blockedReason)}
+            title={t.blockedReason ?? undefined}
             onClick={() => open(t)}
-          />
+          >
+            {t.label}
+          </Button>
         ))}
-      </HStack>
+      </div>
+
       {transitions.some((t) => t.blockedReason) ? (
-        <VStack gap={1}>
+        <div className="flex flex-col gap-1 text-caption-1-regular text-text-tertiary">
           {transitions
             .filter((t) => t.blockedReason)
             .map((t) => (
-              <Text key={t.key} type="supporting" size="sm">
+              <span key={t.key}>
                 {t.label}: {t.blockedReason}
-              </Text>
+              </span>
             ))}
-        </VStack>
+        </div>
       ) : null}
-      <Dialog isOpen={active !== null} onOpenChange={(o) => (o ? undefined : setActive(null))} width={560} purpose="form" padding={5}>
+
+      <Modal size="md" isOpen={active !== null} onOpenChange={(o) => (!o ? setActive(null) : undefined)}>
         {active ? (
-          <VStack gap={4}>
-            <DialogHeader title={active.label} subtitle={`The project will move to “${active.toLabel}”. This is recorded in the audit trail.`} onOpenChange={(o) => (o ? undefined : setActive(null))} />
-            {DECISION_KEYS.includes(active.key) ? (
-              <Banner
-                status="info"
-                title="Formal decision"
-                description="Record only a decision taken by the competent authority. Enter the order / file reference exactly as issued."
+          <>
+            <ModalHeader title={active.label} description={`The project will move to “${active.toLabel}”. This is recorded in the audit trail.`} />
+            <ModalBody className="flex flex-col gap-4">
+              {DECISION_KEYS.includes(active.key) ? (
+                <AlertBanner
+                  tone="info"
+                  title="Formal decision"
+                  description="Record only a decision taken by the competent authority. Enter the order / file reference exactly as issued."
+                />
+              ) : null}
+              {error ? <AlertBanner tone="danger" title={error} /> : null}
+              <Textarea
+                label={active.requiresReason ? 'Reason / remarks' : 'Remarks (optional)'}
+                isRequired={active.requiresReason}
+                value={reason}
+                onChange={setReason}
+                rows={4}
+                maxLength={4000}
+                hint={active.key === 'request_changes' ? 'Tell the department exactly what to correct or attach.' : undefined}
               />
-            ) : null}
-            {error ? <Banner status="error" title={error} /> : null}
-            <TextArea
-              label={active.requiresReason ? 'Reason / remarks' : 'Remarks'}
-              isRequired={active.requiresReason}
-              isOptional={!active.requiresReason}
-              value={reason}
-              onChange={setReason}
-              rows={4}
-              maxLength={4000}
-              description={active.key === 'request_changes' ? 'Tell the department exactly what to correct or attach.' : undefined}
-            />
-            {active.requiresReference ? (
-              <TextInput label="Decision / agreement reference" isRequired value={reference} onChange={setReference} placeholder="e.g. Order No. / File No. / MoU reference" />
-            ) : null}
-            <HStack gap={2} hAlign="end">
-              <Button label="Cancel" variant="ghost" onClick={() => setActive(null)} />
+              {active.requiresReference ? (
+                <Input
+                  label="Decision / agreement reference"
+                  isRequired
+                  value={reference}
+                  onChange={setReference}
+                  placeholder="e.g. Order No. / File No. / MoU reference"
+                />
+              ) : null}
+            </ModalBody>
+            <ModalFooter>
+              <Button variant="ghost" size="small" onClick={() => setActive(null)}>
+                Cancel
+              </Button>
               <Button
-                label={`Confirm: ${active.label}`}
-                variant={active.tone === 'danger' ? 'destructive' : 'primary'}
-                isLoading={isSaving}
-                isDisabled={(active.requiresReason && !reason.trim()) || (active.requiresReference && !reference.trim())}
+                variant={active.tone === 'danger' ? 'danger' : 'primary'}
+                size="small"
+                disabled={isSaving || (Boolean(active.requiresReason) && !reason.trim()) || (Boolean(active.requiresReference) && !reference.trim())}
                 onClick={() => void confirm()}
-              />
-            </HStack>
-          </VStack>
+              >
+                {isSaving ? 'Saving…' : `Confirm: ${active.label}`}
+              </Button>
+            </ModalFooter>
+          </>
         ) : null}
-      </Dialog>
-    </>
+      </Modal>
+    </div>
   );
 }

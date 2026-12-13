@@ -1,16 +1,11 @@
 import type {Metadata} from 'next';
-import {asc, count, eq, isNull, and} from 'drizzle-orm';
-import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Text} from '@astryxdesign/core/Text';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Link} from '@astryxdesign/core/Link';
-import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
+import Link from 'next/link';
+import {and, asc, count, eq, isNull} from 'drizzle-orm';
+import {DepartmentEditor} from '@/components/reports/master-data';
+import {PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
-import {PageHeader} from '@/components/ui/common';
-import {DepartmentEditor} from '@/components/reports/master-data';
 
 export const metadata: Metadata = {title: 'Departments'};
 
@@ -24,67 +19,46 @@ export default async function DepartmentsPage() {
   ]);
   const pc = new Map(projects.map((p) => [p.id, p.n]));
   const uc = new Map(users.map((u) => [u.id, u.n]));
+
   return (
-    <Layout
-      height="auto"
-      contentWidth={1280}
-      content={
-        <LayoutContent padding={6}>
-          <VStack gap={5}>
-            <PageHeader
-              title="Departments"
-              description="Line departments that submit and review CSR proposals. Deactivate instead of deleting: past projects keep their department."
-              breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Departments'}]}
-              actions={<DepartmentEditor triggerLabel="Add department" triggerVariant="primary" />}
-            />
-            <Card padding={0}>
-              <Table density="compact" hasHover>
-                <TableHeader>
-                  <TableRow>
-                    <TableHeaderCell>Department</TableHeaderCell>
-                    <TableHeaderCell>Code</TableHeaderCell>
-                    <TableHeaderCell>Projects</TableHeaderCell>
-                    <TableHeaderCell>Active users</TableHeaderCell>
-                    <TableHeaderCell>Status</TableHeaderCell>
-                    <TableHeaderCell>{null}</TableHeaderCell>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {depts.map((d) => (
-                    <TableRow key={d.id}>
-                      <TableCell>
-                        <VStack gap={0}>
-                          <Text weight="semibold">{d.name}</Text>
-                          {d.description ? (
-                            <Text size="sm" type="supporting" maxLines={1}>
-                              {d.description}
-                            </Text>
-                          ) : null}
-                        </VStack>
-                      </TableCell>
-                      <TableCell>
-                        <Text size="sm">{[d.shortName, d.officialCode].filter(Boolean).join(' · ') || '—'}</Text>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={`/admin/analytics?dim=department&path=${d.id}`}>{pc.get(d.id) ?? 0}</Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={`/admin/users?department=${d.id}`}>{uc.get(d.id) ?? 0}</Link>
-                      </TableCell>
-                      <TableCell>{d.active ? <Badge label="Active" variant="green" /> : <Badge label="Inactive" variant="neutral" />}</TableCell>
-                      <TableCell>
-                        <HStack hAlign="end">
-                          <DepartmentEditor value={{id: d.id, name: d.name, shortName: d.shortName, officialCode: d.officialCode, description: d.description, active: d.active}} />
-                        </HStack>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Card>
-          </VStack>
-        </LayoutContent>
-      }
-    />
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+      <PageHeader
+        title="Departments"
+        description="Line departments that submit and review CSR proposals. Deactivate instead of deleting: past projects keep their department."
+        breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Departments'}]}
+        actions={<DepartmentEditor triggerLabel="Add department" triggerVariant="primary" />}
+      />
+      <SurfaceCard padding="none">
+        <SimpleTable headers={['Department', 'Code', 'Projects', 'Active users', 'Status', 'Actions']}>
+          {depts.map((d) => (
+            <SimpleRow key={d.id}>
+              <SimpleCell>
+                <div className="flex flex-col">
+                  <span className="text-body-medium text-text-primary">{d.name}</span>
+                  {d.description ? <span className="line-clamp-1 text-caption-1-regular text-text-secondary">{d.description}</span> : null}
+                </div>
+              </SimpleCell>
+              <SimpleCell>{[d.shortName, d.officialCode].filter(Boolean).join(' · ') || '—'}</SimpleCell>
+              <SimpleCell className="tabular-nums">
+                <Link href={`/admin/analytics?dim=department&path=${d.id}`} className="text-text-brand hover:underline">
+                  {pc.get(d.id) ?? 0}
+                </Link>
+              </SimpleCell>
+              <SimpleCell className="tabular-nums">
+                <Link href={`/admin/users?department=${d.id}`} className="text-text-brand hover:underline">
+                  {uc.get(d.id) ?? 0}
+                </Link>
+              </SimpleCell>
+              <SimpleCell>{d.active ? <ToneChip tone="green" label="Active" /> : <ToneChip tone="neutral" label="Inactive" />}</SimpleCell>
+              <SimpleCell align="end">
+                <DepartmentEditor
+                  value={{id: d.id, name: d.name, shortName: d.shortName, officialCode: d.officialCode, description: d.description, active: d.active}}
+                />
+              </SimpleCell>
+            </SimpleRow>
+          ))}
+        </SimpleTable>
+      </SurfaceCard>
+    </div>
   );
 }

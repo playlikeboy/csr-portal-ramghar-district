@@ -1,27 +1,25 @@
 import type {Metadata} from 'next';
 import {and, asc, count, eq, ilike, or, sql, type SQL} from 'drizzle-orm';
-import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Text} from '@astryxdesign/core/Text';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Button} from '@astryxdesign/core/Button';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
-import {requirePageActor} from '@/server/authz';
-import {ROLE_LABELS} from '@/server/rbac';
-import {getDb, schema} from '@/server/db';
-import {ROLES, type Role} from '@/server/db/schema';
-import {formatDateTime} from '@/lib/format';
-import {PageHeader} from '@/components/ui/common';
+import {UrlPagination} from '@/components/admin/url-pagination';
+import {ButtonLink} from '@/components/base/buttons/button';
 import {UrlFilters, type FilterField} from '@/components/reports/url-filters';
 import {CreateUserButton, UserRowActions, type ScopeOptions} from '@/components/reports/user-admin';
-import {UrlPagination} from '@/components/admin/url-pagination';
+import {EmptyStateCard, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {formatDateTime} from '@/lib/format';
+import {requirePageActor} from '@/server/authz';
+import {getDb, schema} from '@/server/db';
+import {ROLES, type Role} from '@/server/db/schema';
+import {ROLE_LABELS} from '@/server/rbac';
 
 export const metadata: Metadata = {title: 'Users and roles'};
 const PAGE_SIZE = 25;
 
-export default async function UsersPage({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
+export default async function UsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const actor = await requirePageActor({workspace: 'admin', permission: 'user.manage', next: '/admin/users'});
   const sp = await searchParams;
   const g = (k: string) => {
@@ -50,7 +48,19 @@ export default async function UsersPage({searchParams}: {searchParams: Promise<R
   const db = getDb();
   const [rows, [{n}], depts, orgs, roleCounts] = await Promise.all([
     db
-      .select({id: u.id, name: u.name, email: u.email, role: u.role, isActive: u.isActive, designation: u.designation, departmentId: u.departmentId, organizationId: u.organizationId, lastLoginAt: u.lastLoginAt, deptName: schema.department.name, orgName: sql<string | null>`coalesce(${schema.organization.displayName}, ${schema.organization.legalName})`})
+      .select({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        isActive: u.isActive,
+        designation: u.designation,
+        departmentId: u.departmentId,
+        organizationId: u.organizationId,
+        lastLoginAt: u.lastLoginAt,
+        deptName: schema.department.name,
+        orgName: sql<string | null>`coalesce(${schema.organization.displayName}, ${schema.organization.legalName})`,
+      })
       .from(u)
       .leftJoin(schema.department, eq(schema.department.id, u.departmentId))
       .leftJoin(schema.organization, eq(schema.organization.id, u.organizationId))
@@ -73,86 +83,96 @@ export default async function UsersPage({searchParams}: {searchParams: Promise<R
   };
   const fields: FilterField[] = [
     {key: 'q', label: 'Search', type: 'text', placeholder: 'Name, email, designation'},
-    {key: 'role', label: 'Role', type: 'multi', width: 240, options: ROLES.filter((r) => r !== 'PUBLIC').map((r) => ({value: r, label: ROLE_LABELS[r].label, count: rc.get(r) ?? 0}))},
+    {
+      key: 'role',
+      label: 'Role',
+      type: 'multi',
+      width: 240,
+      options: ROLES.filter((r) => r !== 'PUBLIC').map((r) => ({value: r, label: ROLE_LABELS[r].label, count: rc.get(r) ?? 0})),
+    },
     {key: 'active', label: 'Status', type: 'select', options: [{value: 'yes', label: 'Active'}, {value: 'no', label: 'Deactivated'}]},
     {key: 'department', label: 'Department', type: 'select', width: 240, options: opts.departments},
     {key: 'organization', label: 'Organization', type: 'select', width: 240, options: orgs.map((o) => ({value: o.id, label: o.name}))},
   ];
 
   return (
-    <Layout
-      height="auto"
-      contentWidth={1280}
-      content={
-        <LayoutContent padding={6}>
-          <VStack gap={5}>
-            <PageHeader
-              title="Users and roles"
-              description="Create accounts, assign roles and scope, reset passwords and deactivate access. Every change is audited. Administrators manage access but hold no approval authority."
-              breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Users'}]}
-              actions={
-                <HStack gap={2}>
-                  <Button href="/admin/users/roles" label="Permission matrix" />
-                  <CreateUserButton opts={opts} />
-                </HStack>
-              }
-            />
-            <UrlFilters fields={fields} resultCount={n} resultLabel="users" />
-            <Card padding={0}>
-              {rows.length === 0 ? (
-                <EmptyState title="No users match" description="Clear a filter to see more accounts." />
-              ) : (
-                <Table density="compact" hasHover>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHeaderCell>Name</TableHeaderCell>
-                      <TableHeaderCell>Role</TableHeaderCell>
-                      <TableHeaderCell>Scope</TableHeaderCell>
-                      <TableHeaderCell>Status</TableHeaderCell>
-                      <TableHeaderCell>Last sign-in</TableHeaderCell>
-                      <TableHeaderCell>{null}</TableHeaderCell>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((r) => (
-                      <TableRow key={r.id}>
-                        <TableCell>
-                          <VStack gap={0}>
-                            <Text weight="semibold">
-                              {r.name}
-                              {r.id === actor.id ? ' (you)' : ''}
-                            </Text>
-                            <Text type="supporting" size="sm">
-                              {r.email}
-                              {r.designation ? ` · ${r.designation}` : ''}
-                            </Text>
-                          </VStack>
-                        </TableCell>
-                        <TableCell>
-                          <Badge label={ROLE_LABELS[r.role].label} variant={r.role === 'SYSTEM_ADMIN' ? 'purple' : r.role === 'COMPETENT_AUTHORITY' || r.role === 'DISTRICT_CSR_NODAL_OFFICER' ? 'blue' : 'neutral'} />
-                        </TableCell>
-                        <TableCell>
-                          <Text size="sm">{r.deptName ?? r.orgName ?? 'District-wide'}</Text>
-                        </TableCell>
-                        <TableCell>{r.isActive ? <Badge label="Active" variant="green" /> : <Badge label="Deactivated" variant="red" />}</TableCell>
-                        <TableCell>
-                          <Text size="sm" type="supporting">
-                            {r.lastLoginAt ? formatDateTime(r.lastLoginAt) : 'Never'}
-                          </Text>
-                        </TableCell>
-                        <TableCell>
-                          <UserRowActions user={{id: r.id, name: r.name, email: r.email, role: r.role, isActive: r.isActive, departmentId: r.departmentId, organizationId: r.organizationId}} opts={opts} isSelf={r.id === actor.id} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </Card>
-            <UrlPagination page={page} pageSize={PAGE_SIZE} total={n} />
-          </VStack>
-        </LayoutContent>
-      }
-    />
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+      <PageHeader
+        title="Users and roles"
+        description="Create accounts, assign roles and scope, reset passwords and deactivate access. Every change is audited. Administrators manage access but hold no approval authority."
+        breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Users'}]}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/admin/users/roles" variant="secondary">
+              Permission matrix
+            </ButtonLink>
+            <CreateUserButton opts={opts} />
+          </div>
+        }
+      />
+
+      <UrlFilters fields={fields} resultCount={n} resultLabel="users" />
+
+      <SurfaceCard padding="none">
+        {rows.length === 0 ? (
+          <div className="p-4">
+            <EmptyStateCard title="No users match" description="Clear a filter to see more accounts." />
+          </div>
+        ) : (
+          <SimpleTable headers={['Name', 'Role', 'Scope', 'Status', 'Last sign-in', 'Actions']}>
+            {rows.map((r) => (
+              <SimpleRow key={r.id}>
+                <SimpleCell>
+                  <div className="flex flex-col">
+                    <span className="text-body-medium text-text-primary">
+                      {r.name}
+                      {r.id === actor.id ? ' (you)' : ''}
+                    </span>
+                    <span className="text-caption-1-regular text-text-secondary">
+                      {r.email}
+                      {r.designation ? ` · ${r.designation}` : ''}
+                    </span>
+                  </div>
+                </SimpleCell>
+                <SimpleCell>
+                  <ToneChip
+                    label={ROLE_LABELS[r.role].label}
+                    tone={
+                      r.role === 'SYSTEM_ADMIN'
+                        ? 'purple'
+                        : r.role === 'COMPETENT_AUTHORITY' || r.role === 'DISTRICT_CSR_NODAL_OFFICER'
+                          ? 'blue'
+                          : 'neutral'
+                    }
+                  />
+                </SimpleCell>
+                <SimpleCell>{r.deptName ?? r.orgName ?? 'District-wide'}</SimpleCell>
+                <SimpleCell>{r.isActive ? <ToneChip label="Active" tone="green" /> : <ToneChip label="Deactivated" tone="red" />}</SimpleCell>
+                <SimpleCell className="text-body-2-regular text-text-secondary">
+                  {r.lastLoginAt ? formatDateTime(r.lastLoginAt) : 'Never'}
+                </SimpleCell>
+                <SimpleCell align="end">
+                  <UserRowActions
+                    user={{
+                      id: r.id,
+                      name: r.name,
+                      email: r.email,
+                      role: r.role,
+                      isActive: r.isActive,
+                      departmentId: r.departmentId,
+                      organizationId: r.organizationId,
+                    }}
+                    opts={opts}
+                    isSelf={r.id === actor.id}
+                  />
+                </SimpleCell>
+              </SimpleRow>
+            ))}
+          </SimpleTable>
+        )}
+      </SurfaceCard>
+
+      <UrlPagination page={page} pageSize={PAGE_SIZE} total={n} />
+    </div>
   );
 }

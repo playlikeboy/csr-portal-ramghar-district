@@ -2,10 +2,9 @@
 
 import {useState} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
-import {HStack} from '@astryxdesign/core/Stack';
-import {Selector} from '@astryxdesign/core/Selector';
-import {Switch} from '@astryxdesign/core/Switch';
-import {NumberInput} from '@astryxdesign/core/NumberInput';
+import {NumberField} from '@/components/base/number-field/number-field';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {Switch} from '@/components/base/switch/switch';
 
 const SORTS = [
   {value: 'match', label: 'Best match for us'},
@@ -42,48 +41,72 @@ export function DiscoveryControls({showSaved = true}: {showSaved?: boolean}) {
   const flag = (k: string) => params.get(k) === '1';
 
   return (
-    <HStack gap={3} wrap="wrap" vAlign="end">
-      <NumberInput
-        label="Min. cost (₹ lakh)"
-        value={min}
-        min={0}
-        hasClear
-        width={150}
-        onChange={(v) => {
-          const n = typeof v === 'number' && Number.isFinite(v) ? v : null;
-          setMin(n);
-          push({budgetMin: n && n > 0 ? String(Math.round(n * 1e5)) : null});
-        }}
-      />
-      <NumberInput
-        label="Max. cost (₹ lakh)"
-        value={max}
-        min={0}
-        hasClear
-        width={150}
-        onChange={(v) => {
-          const n = typeof v === 'number' && Number.isFinite(v) ? v : null;
-          setMax(n);
-          push({budgetMax: n && n > 0 ? String(Math.round(n * 1e5)) : null});
-        }}
-      />
-      <NumberInput
-        label="Min. beneficiaries"
-        value={ben}
-        min={0}
-        isIntegerOnly
-        hasClear
-        width={150}
-        onChange={(v) => {
-          const n = typeof v === 'number' && Number.isFinite(v) ? v : null;
-          setBen(n);
-          push({beneficiariesMin: n && n > 0 ? String(Math.round(n)) : null});
-        }}
-      />
-      <Selector label="Sort by" options={SORTS} value={params.get('sort') ?? 'match'} onChange={(v) => push({sort: v === 'match' ? null : v})} width={240} />
-      <Switch label="Strong matches only" description="Match score 50+" value={flag('matches')} onChange={(c) => push({matches: c ? '1' : null})} />
-      <Switch label="Still seeking partners" value={flag('open')} onChange={(c) => push({open: c ? '1' : null})} />
-      {showSaved ? <Switch label="Saved only" value={flag('saved')} onChange={(c) => push({saved: c ? '1' : null})} /> : null}
-    </HStack>
+    <div className="flex flex-wrap items-end gap-4">
+      <div className="w-40">
+        <NumberField
+          label="Min. cost (₹ lakh)"
+          value={min ?? NaN}
+          minValue={0}
+          hideSteppers
+          onChange={(v) => {
+            const n = typeof v === 'number' && Number.isFinite(v) ? v : null;
+            setMin(n);
+            push({budgetMin: n && n > 0 ? String(Math.round(n * 1e5)) : null});
+          }}
+        />
+      </div>
+      <div className="w-40">
+        <NumberField
+          label="Max. cost (₹ lakh)"
+          value={max ?? NaN}
+          minValue={0}
+          hideSteppers
+          onChange={(v) => {
+            const n = typeof v === 'number' && Number.isFinite(v) ? v : null;
+            setMax(n);
+            push({budgetMax: n && n > 0 ? String(Math.round(n * 1e5)) : null});
+          }}
+        />
+      </div>
+      <div className="w-40">
+        <NumberField
+          label="Min. beneficiaries"
+          value={ben ?? NaN}
+          minValue={0}
+          hideSteppers
+          onChange={(v) => {
+            const n = typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null;
+            setBen(n);
+            push({beneficiariesMin: n && n > 0 ? String(n) : null});
+          }}
+        />
+      </div>
+      <div className="w-56">
+        <Select
+          label="Sort by"
+          selectedKey={params.get('sort') ?? 'match'}
+          onSelectionChange={(k) => push({sort: !k || String(k) === 'match' ? null : String(k)})}
+        >
+          {SORTS.map((s) => (
+            <SelectItem key={s.value} id={s.value}>
+              {s.label}
+            </SelectItem>
+          ))}
+        </Select>
+      </div>
+      <div className="flex flex-wrap items-center gap-4 pb-1.5">
+        <Switch isSelected={flag('matches')} onChange={(c) => push({matches: c ? '1' : null})}>
+          Strong matches (50+)
+        </Switch>
+        <Switch isSelected={flag('open')} onChange={(c) => push({open: c ? '1' : null})}>
+          Still seeking partners
+        </Switch>
+        {showSaved ? (
+          <Switch isSelected={flag('saved')} onChange={(c) => push({saved: c ? '1' : null})}>
+            Saved only
+          </Switch>
+        ) : null}
+      </div>
+    </div>
   );
 }

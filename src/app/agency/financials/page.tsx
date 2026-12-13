@@ -1,16 +1,10 @@
 import type {Metadata} from 'next';
-import {VStack} from '@astryxdesign/core/Stack';
-import {Section} from '@astryxdesign/core/Section';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Text} from '@astryxdesign/core/Text';
-import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
+import {FinancialForm} from '@/components/partner-workspace/report-forms';
+import {DemoTag, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {formatDate, formatINR} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {partnerMonitoring} from '@/server/services/partner';
-import {PageHeader, DemoTag} from '@/components/ui/common';
-import {FinancialForm} from '@/components/partner-workspace/report-forms';
-import {formatDate, formatINR} from '@/lib/format';
 
 export const metadata: Metadata = {title: 'Financial reports'};
 const REPORTABLE = ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED'];
@@ -22,54 +16,52 @@ export default async function Page() {
   const rows = projects.flatMap((p) => p.financials.map((f) => ({...f, projectTitle: p.title, isOwn: f.organizationId === org.id})));
 
   return (
-    <Section variant="transparent" padding={6}>
-      <VStack gap={5}>
-        <PageHeader
-          title="Financial reports"
-          description="Report funds received and expenditure incurred, by period. CSR funds, reported expenditure, verified expenditure and other scheme funding are always kept separate."
-        />
-        <FinancialForm projects={reportable.map((p) => ({id: p.id, title: p.title, referenceNumber: p.referenceNumber}))} canStateCommitment={false} />
-        <Card>
-          <VStack gap={3}>
-            <Heading level={2}>Reports on your projects</Heading>
-            {rows.length === 0 ? (
-              <Text type="supporting">No financial reports yet.</Text>
-            ) : (
-              <Table density="compact">
-                <TableHeader>
-                  <TableRow>
-                    <TableHeaderCell>Project</TableHeaderCell>
-                    <TableHeaderCell>Period</TableHeaderCell>
-                    <TableHeaderCell>Funds released</TableHeaderCell>
-                    <TableHeaderCell>Expenditure reported</TableHeaderCell>
-                    <TableHeaderCell>Expenditure verified</TableHeaderCell>
-                    <TableHeaderCell>Other scheme</TableHeaderCell>
-                    <TableHeaderCell>Status</TableHeaderCell>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((f) => (
-                    <TableRow key={f.id}>
-                      <TableCell>
-                        {f.projectTitle} {f.isOwn ? null : <Badge label="Funder report" />} <DemoTag isDemo={f.isDemo} compact />
-                      </TableCell>
-                      <TableCell>{`${formatDate(f.periodStart)} – ${formatDate(f.periodEnd)}`}</TableCell>
-                      <TableCell>{formatINR(f.fundsReleased)}</TableCell>
-                      <TableCell>{formatINR(f.expenditureReported)}</TableCell>
-                      <TableCell>{formatINR(f.expenditureVerified)}</TableCell>
-                      <TableCell>{f.otherSchemeFunding ? `${formatINR(f.otherSchemeFunding)}${f.otherSchemeName ? ` (${f.otherSchemeName})` : ''}` : '—'}</TableCell>
-                      <TableCell>
-                        <Badge variant={f.status === 'VERIFIED' ? 'success' : f.status === 'RETURNED' ? 'warning' : 'info'} label={f.status.charAt(0) + f.status.slice(1).toLowerCase()} />
-                        {f.status === 'RETURNED' && f.reviewComment ? <Text type="supporting" size="sm">{f.reviewComment}</Text> : null}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </VStack>
-        </Card>
-      </VStack>
-    </Section>
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+      <PageHeader
+        title="Financial reports"
+        description="Report funds received and expenditure incurred, by period. CSR funds, reported expenditure, verified expenditure and other scheme funding are always kept separate."
+      />
+      <FinancialForm
+        projects={reportable.map((p) => ({id: p.id, title: p.title, referenceNumber: p.referenceNumber}))}
+        canStateCommitment={false}
+      />
+      <SurfaceCard title="Reports on your projects">
+        {rows.length === 0 ? (
+          <p className="text-body-2-regular text-text-secondary">No financial reports yet.</p>
+        ) : (
+          <SimpleTable headers={['Project', 'Period', 'Funds released', 'Expenditure reported', 'Expenditure verified', 'Other scheme', 'Status']}>
+            {rows.map((f) => (
+              <SimpleRow key={f.id}>
+                <SimpleCell>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span>{f.projectTitle}</span>
+                    {!f.isOwn ? <ToneChip tone="neutral" label="Funder report" /> : null}
+                    <DemoTag isDemo={f.isDemo} compact />
+                  </div>
+                </SimpleCell>
+                <SimpleCell>{`${formatDate(f.periodStart)} – ${formatDate(f.periodEnd)}`}</SimpleCell>
+                <SimpleCell className="tabular-nums">{formatINR(f.fundsReleased)}</SimpleCell>
+                <SimpleCell className="tabular-nums">{formatINR(f.expenditureReported)}</SimpleCell>
+                <SimpleCell className="tabular-nums">{formatINR(f.expenditureVerified)}</SimpleCell>
+                <SimpleCell className="tabular-nums">
+                  {f.otherSchemeFunding ? `${formatINR(f.otherSchemeFunding)}${f.otherSchemeName ? ` (${f.otherSchemeName})` : ''}` : '—'}
+                </SimpleCell>
+                <SimpleCell>
+                  <div className="flex flex-col gap-1">
+                    <ToneChip
+                      tone={f.status === 'VERIFIED' ? 'success' : f.status === 'RETURNED' ? 'warning' : 'info'}
+                      label={f.status.charAt(0) + f.status.slice(1).toLowerCase()}
+                    />
+                    {f.status === 'RETURNED' && f.reviewComment ? (
+                      <span className="text-caption-1-regular text-text-secondary">{f.reviewComment}</span>
+                    ) : null}
+                  </div>
+                </SimpleCell>
+              </SimpleRow>
+            ))}
+          </SimpleTable>
+        )}
+      </SurfaceCard>
+    </div>
   );
 }

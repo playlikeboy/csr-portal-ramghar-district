@@ -1,22 +1,15 @@
 'use client';
 
 import {useState} from 'react';
+import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Text} from '@astryxdesign/core/Text';
-import {Heading} from '@astryxdesign/core/Heading';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {Selector} from '@astryxdesign/core/Selector';
-import {MultiSelector} from '@astryxdesign/core/MultiSelector';
-import {RadioList, RadioListItem} from '@astryxdesign/core/RadioList';
-import {CheckboxList, CheckboxListItem} from '@astryxdesign/core/CheckboxList';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Link} from '@astryxdesign/core/Link';
-import {Divider} from '@astryxdesign/core/Divider';
-import {Stepper, Step} from '@astryxdesign/core/Stepper';
+import {Button} from '@/components/base/buttons/button';
+import {Checkbox} from '@/components/base/checkbox/checkbox';
+import {Input} from '@/components/base/input/input';
+import {Radio, RadioGroup} from '@/components/base/radio/radio';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {AlertBanner, SurfaceCard} from '@/components/ui/common';
+import {MultiSelect} from '@/components/ui/multi-select';
 import {registerOrganization} from '@/server/actions/public';
 import {authClient} from '@/lib/auth-client';
 import {SECTOR_META} from '@/lib/format';
@@ -25,10 +18,8 @@ import {useLocale, useT} from '@/lib/i18n/client';
 import type {Dict} from '@/lib/i18n/dictionaries';
 
 type Kind = 'CORPORATE' | 'IMPLEMENTING_AGENCY';
-
 type TypeLabels = Dict['auth']['register']['types'];
 
-/** Organization types offered for each kind. The first entry is the default. */
 const TYPES: Record<Kind, Array<{value: string; labelKey: keyof TypeLabels}>> = {
   CORPORATE: [
     {value: 'CORPORATE', labelKey: 'CORPORATE'},
@@ -62,13 +53,13 @@ export function RegisterForm({initialKind}: {initialKind: Kind}) {
     phone: '',
     password: '',
     confirmPassword: '',
-    terms: [] as string[],
+    acceptTerms: false,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
   const set = (k: keyof typeof v) => (val: unknown) => setV((s) => ({...s, [k]: val}));
-  const err = (k: string) => (errors[k] ? {type: 'error' as const, message: errors[k]} : undefined);
 
   const submit = async () => {
     setIsLoading(true);
@@ -86,7 +77,7 @@ export function RegisterForm({initialKind}: {initialKind: Kind}) {
       phone: v.phone,
       password: v.password,
       confirmPassword: v.confirmPassword,
-      acceptTerms: v.terms.includes('yes'),
+      acceptTerms: v.acceptTerms,
     });
     if (!res.ok) {
       setIsLoading(false);
@@ -94,7 +85,6 @@ export function RegisterForm({initialKind}: {initialKind: Kind}) {
       setError(res.error);
       return;
     }
-    // Sign straight in so the user lands in their workspace to finish the profile.
     const signIn = await authClient.signIn.email({email: res.data.email, password: v.password});
     setIsLoading(false);
     if (signIn.error) {
@@ -106,101 +96,167 @@ export function RegisterForm({initialKind}: {initialKind: Kind}) {
   };
 
   return (
-    <VStack gap={5}>
-      <VStack gap={1}>
-        <Heading level={1}>{r.heading}</Heading>
-        <Text type="supporting" as="p">
-          {r.intro}
-        </Text>
-      </VStack>
-      <Card padding={5} variant="muted">
-        <Stepper activeStep={0} label={r.stepsLabel} density="compact">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-title-1-semibold text-text-primary">{r.heading}</h1>
+        <p className="text-body-regular text-text-secondary">{r.intro}</p>
+      </div>
+
+      <SurfaceCard tone="muted">
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label={r.stepsLabel}>
           {r.steps.map((s, i) => (
-            <Step key={s.label} step={i} label={s.label} description={s.description} />
+            <li key={s.label} className="flex flex-col gap-0.5">
+              <span className="font-mono text-caption-1-semibold text-accent-600">0{i + 1}</span>
+              <span className="text-body-2-medium font-semibold text-text-primary">{s.label}</span>
+              <span className="text-caption-1-regular text-text-secondary">{s.description}</span>
+            </li>
           ))}
-        </Stepper>
-      </Card>
-      <Card padding={6}>
+        </ol>
+      </SurfaceCard>
+
+      <SurfaceCard padding="lg">
         <form
+          className="flex flex-col gap-5"
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
-          }}>
-          <VStack gap={5}>
-            {error ? <Banner status="error" title={error} /> : null}
-            <RadioList
-              label={r.registeringAs}
+          }}
+        >
+          {error ? <AlertBanner tone="danger" title={error} /> : null}
+
+          <div className="flex flex-col gap-2">
+            <span className="text-body-2-medium text-text-primary">{r.registeringAs}</span>
+            <RadioGroup
+              aria-label={r.registeringAs}
               value={v.kind}
-              onChange={(k) => setV((s) => ({...s, kind: k as Kind, organizationType: TYPES[k as Kind][0].value}))}>
-              <RadioListItem value="CORPORATE" label={r.kindCorporate} description={r.kindCorporateText} />
-              <RadioListItem value="IMPLEMENTING_AGENCY" label={r.kindAgency} description={r.kindAgencyText} />
-            </RadioList>
-            <Divider />
-            <Heading level={2}>{r.orgHeading}</Heading>
-            <Grid columns={{minWidth: 260, repeat: 'fit'}} gap={4}>
-              <TextInput label={r.legalName} value={v.legalName} onChange={set('legalName')} isRequired status={err('legalName')} autoComplete="organization" />
-              <Selector label={r.type} options={TYPES[v.kind].map((o) => ({value: o.value, label: r.types[o.labelKey]}))} value={v.organizationType} onChange={(x) => set('organizationType')(x)} status={err('organizationType')} />
-              <TextInput
+              onChange={(k) => setV((s) => ({...s, kind: k as Kind, organizationType: TYPES[k as Kind][0].value}))}
+            >
+              <div className="flex flex-col gap-0.5">
+                <Radio value="CORPORATE">{r.kindCorporate}</Radio>
+                <p className="ps-6 text-caption-1-regular text-text-secondary">{r.kindCorporateText}</p>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <Radio value="IMPLEMENTING_AGENCY">{r.kindAgency}</Radio>
+                <p className="ps-6 text-caption-1-regular text-text-secondary">{r.kindAgencyText}</p>
+              </div>
+            </RadioGroup>
+          </div>
+
+          <div className="border-t border-separator-border pt-4">
+            <h2 className="mb-3 text-title-3-semibold text-text-primary">{r.orgHeading}</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                label={r.legalName}
+                value={v.legalName}
+                onChange={set('legalName')}
+                isRequired
+                isInvalid={Boolean(errors.legalName)}
+                errorMessage={errors.legalName}
+                autoComplete="organization"
+              />
+              <Select
+                label={r.type}
+                selectedKey={v.organizationType}
+                onSelectionChange={(k) => set('organizationType')(String(k ?? ''))}
+              >
+                {TYPES[v.kind].map((o) => (
+                  <SelectItem key={o.value} id={o.value}>
+                    {r.types[o.labelKey]}
+                  </SelectItem>
+                ))}
+              </Select>
+              <Input
                 label={v.kind === 'CORPORATE' ? r.cin : r.regNumber}
                 value={v.registrationReference}
                 onChange={set('registrationReference')}
-                isOptional
-                description={r.regHelp}
-                status={err('registrationReference')}
+                hint={r.regHelp}
+                isInvalid={Boolean(errors.registrationReference)}
+                errorMessage={errors.registrationReference}
               />
-              <TextInput label={r.website} value={v.website} onChange={set('website')} isOptional placeholder="https://" status={err('website')} type="url" />
-            </Grid>
-            <MultiSelector
-              label={r.sectors}
-              isOptional
-              options={SECTORS.map((s) => ({value: s, label: locale === 'hi' ? SECTOR_META[s].hi : SECTOR_META[s].label}))}
-              value={v.sectors}
-              onChange={(x) => set('sectors')(x)}
-              description={r.sectorsHelp}
-            />
-            <Divider />
-            <Heading level={2}>{r.accountHeading}</Heading>
-            <Grid columns={{minWidth: 260, repeat: 'fit'}} gap={4}>
-              <TextInput label={r.name} value={v.name} onChange={set('name')} isRequired autoComplete="name" status={err('name')} />
-              <TextInput label={r.designation} value={v.designation} onChange={set('designation')} isOptional autoComplete="organization-title" />
-              <TextInput label={r.workEmail} type="email" value={v.email} onChange={set('email')} isRequired autoComplete="email" status={err('email')} />
-              <TextInput label={r.phone} type="tel" value={v.phone} onChange={set('phone')} isOptional autoComplete="tel" status={err('phone')} />
-              <TextInput
+              <Input
+                label={r.website}
+                value={v.website}
+                onChange={set('website')}
+                placeholder="https://"
+                type="url"
+                isInvalid={Boolean(errors.website)}
+                errorMessage={errors.website}
+              />
+            </div>
+            <div className="mt-4 flex flex-col gap-1.5">
+              <span className="text-body-2-medium text-text-primary">{r.sectors}</span>
+              <MultiSelect
+                label={r.sectors}
+                options={SECTORS.map((s) => ({value: s, label: locale === 'hi' ? SECTOR_META[s].hi : SECTOR_META[s].label}))}
+                value={v.sectors}
+                onChange={(x) => set('sectors')(x)}
+              />
+              <span className="text-caption-1-regular text-text-tertiary">{r.sectorsHelp}</span>
+            </div>
+          </div>
+
+          <div className="border-t border-separator-border pt-4">
+            <h2 className="mb-3 text-title-3-semibold text-text-primary">{r.accountHeading}</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input label={r.name} value={v.name} onChange={set('name')} isRequired autoComplete="name" isInvalid={Boolean(errors.name)} errorMessage={errors.name} />
+              <Input label={r.designation} value={v.designation} onChange={set('designation')} autoComplete="organization-title" />
+              <Input label={r.workEmail} type="email" value={v.email} onChange={set('email')} isRequired autoComplete="email" isInvalid={Boolean(errors.email)} errorMessage={errors.email} />
+              <Input label={r.phone} type="tel" value={v.phone} onChange={set('phone')} autoComplete="tel" isInvalid={Boolean(errors.phone)} errorMessage={errors.phone} />
+              <Input
                 label={r.password}
                 type="password"
                 value={v.password}
                 onChange={set('password')}
                 isRequired
                 autoComplete="new-password"
-                description={r.passwordHelp}
-                status={err('password')}
+                hint={r.passwordHelp}
+                isInvalid={Boolean(errors.password)}
+                errorMessage={errors.password}
               />
-              <TextInput label={r.confirmPassword} type="password" value={v.confirmPassword} onChange={set('confirmPassword')} isRequired autoComplete="new-password" status={err('confirmPassword')} />
-            </Grid>
-            <CheckboxList label={r.termsGroup} isLabelHidden value={v.terms} onChange={(x) => set('terms')(x)} status={err('acceptTerms')}>
-              <CheckboxListItem
-                value="yes"
-                label={r.acceptTerms}
-                description={
-                  <Text type="supporting" size="sm">
-                    {r.termsTextBefore}
-                    <Link href="/terms">{r.termsLink}</Link>
-                    {r.termsAnd}
-                    <Link href="/privacy">{r.privacyLink}</Link>
-                    {r.termsTextAfter}
-                  </Text>
-                }
+              <Input
+                label={r.confirmPassword}
+                type="password"
+                value={v.confirmPassword}
+                onChange={set('confirmPassword')}
+                isRequired
+                autoComplete="new-password"
+                isInvalid={Boolean(errors.confirmPassword)}
+                errorMessage={errors.confirmPassword}
               />
-            </CheckboxList>
-            <HStack gap={3} wrap="wrap" vAlign="center">
-              <Button type="submit" variant="primary" size="lg" label={r.submit} isLoading={isLoading} />
-              <Text type="supporting">
-                {r.already} <Link href="/login">{r.signIn}</Link>
-              </Text>
-            </HStack>
-          </VStack>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <Checkbox isSelected={v.acceptTerms} onChange={(c) => set('acceptTerms')(c)}>
+              <span>{r.acceptTerms}</span>
+            </Checkbox>
+            <p className="ps-6 text-caption-1-regular text-text-secondary">
+              {r.termsTextBefore}
+              <Link href="/terms" className="text-accent-600 underline">
+                {r.termsLink}
+              </Link>
+              {r.termsAnd}
+              <Link href="/privacy" className="text-accent-600 underline">
+                {r.privacyLink}
+              </Link>
+              {r.termsTextAfter}
+            </p>
+            {errors.acceptTerms ? <p className="text-caption-1-regular text-text-error-primary">{errors.acceptTerms}</p> : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" variant="primary" disabled={isLoading}>
+              {isLoading ? 'Registering…' : r.submit}
+            </Button>
+            <span className="text-body-2-regular text-text-secondary">
+              {r.already}{' '}
+              <Link href="/login" className="font-medium text-accent-600 hover:underline">
+                {r.signIn}
+              </Link>
+            </span>
+          </div>
         </form>
-      </Card>
-    </VStack>
+      </SurfaceCard>
+    </div>
   );
 }

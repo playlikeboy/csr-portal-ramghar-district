@@ -2,34 +2,46 @@
 
 import {useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {Button} from '@astryxdesign/core/Button';
-import {useToast} from '@astryxdesign/core/Toast';
-import {BookmarkIcon} from '@heroicons/react/24/outline';
-import {BookmarkIcon as BookmarkSolidIcon} from '@heroicons/react/24/solid';
-import {Icon} from '@astryxdesign/core/Icon';
+import {RiBookmarkFill, RiBookmarkLine} from '@remixicon/react';
+import {Button} from '@/components/base/buttons/button';
+import {toast} from '@/components/base/toast/toast';
 import {toggleBookmarkAction} from '@/server/actions/interests';
 
-export function BookmarkButton({projectId, isSaved, size = 'sm'}: {projectId: string; isSaved: boolean; size?: 'sm' | 'md'}) {
+export function BookmarkButton({
+  projectId,
+  isSaved,
+  size = 'small',
+}: {
+  projectId: string;
+  isSaved: boolean;
+  size?: 'small' | 'medium';
+}) {
   const router = useRouter();
-  const showToast = useToast();
   const [saved, setSaved] = useState(isSaved);
+  const [busy, setBusy] = useState(false);
+
   return (
     <Button
       size={size}
       variant="ghost"
-      label={saved ? 'Saved' : 'Save'}
-      tooltip={saved ? 'Remove from saved projects' : 'Save to your shortlist'}
-      icon={<Icon icon={saved ? BookmarkSolidIcon : BookmarkIcon} size="sm" />}
-      clickAction={async () => {
+      aria-label={saved ? 'Remove from saved projects' : 'Save to your shortlist'}
+      title={saved ? 'Remove from saved projects' : 'Save to your shortlist'}
+      leadingIcon={saved ? RiBookmarkFill : RiBookmarkLine}
+      isLoading={busy}
+      onClick={async () => {
+        setBusy(true);
         const res = await toggleBookmarkAction({projectId});
+        setBusy(false);
         if (!res.ok) {
-          showToast({body: res.error, type: 'error'});
+          toast.error(res.error);
           return;
         }
         setSaved(res.data.saved);
-        showToast({body: res.data.saved ? 'Saved to your shortlist' : 'Removed from your shortlist', uniqueID: `bm-${projectId}`});
+        toast.success(res.data.saved ? 'Saved to your shortlist' : 'Removed from your shortlist');
         router.refresh();
       }}
-    />
+    >
+      {saved ? 'Saved' : 'Save'}
+    </Button>
   );
 }

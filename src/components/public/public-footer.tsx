@@ -1,9 +1,5 @@
-import {Section} from '@astryxdesign/core/Section';
-import {Grid} from '@astryxdesign/core/Grid';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
-import {Link} from '@astryxdesign/core/Link';
-import {Center} from '@astryxdesign/core/Center';
+import Link from 'next/link';
+import {RiExternalLinkLine} from '@remixicon/react';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {InstallAppButton} from '@/components/pwa/install-app';
 import type {Dict} from '@/lib/i18n/dictionaries';
@@ -55,46 +51,58 @@ function footerColumns(t: Dict): FooterCol[] {
   ];
 }
 
-/** `t` comes from the server layout (getT), so the footer stays a Server Component. */
+/** Server-component public footer using BoardUI semantic surface and typography tokens. */
 export function PublicFooter({t}: {t: Dict}) {
   const cols = footerColumns(t);
   return (
-    <Section variant="muted" padding={8} dividers={['top']} className="site-footer">
-      <Center axis="horizontal">
-        <VStack gap={6} maxWidth={1200} width="100%">
-          <Grid columns={{minWidth: 200, repeat: 'fit'}} gap={6}>
-            <VStack gap={2}>
-              <HStack gap={2} vAlign="center" className="footer-mark">
-                <BrandMark size={28} />
-                <Text weight="bold">{t.common.brand}</Text>
-                <span className="footer-word">Ramgarh · Jharkhand</span>
-              </HStack>
-              <Text type="supporting" as="p">
-                {t.footer.tagline}
-              </Text>
-              <Text type="supporting" as="p">
-                {t.footer.taglineOther}
-              </Text>
-              <HStack>
-                <InstallAppButton />
-              </HStack>
-            </VStack>
-            {cols.map((c) => (
-              <VStack gap={2} key={c.title}>
-                <Text weight="semibold">{c.title}</Text>
-                {c.links.map((l) => (
-                  <Link key={l.href} href={l.href} type="supporting" isExternalLink={l.external}>
-                    {l.label}
-                  </Link>
+    <footer className="border-t border-separator-border bg-background-secondary-default px-4 py-12 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-6">
+          <div className="flex flex-col gap-3 lg:col-span-2">
+            <div className="flex items-center gap-2.5">
+              <BrandMark size={28} />
+              <span className="text-body-medium font-semibold text-text-primary">{t.common.brand}</span>
+              <span className="text-caption-1-medium text-text-tertiary">Ramgarh · Jharkhand</span>
+            </div>
+            <p className="text-body-2-regular text-text-secondary">{t.footer.tagline}</p>
+            <p className="text-body-2-regular text-text-tertiary">{t.footer.taglineOther}</p>
+            <div>
+              <InstallAppButton />
+            </div>
+          </div>
+
+          {cols.map((col) => (
+            <div key={col.title} className="flex flex-col gap-2">
+              <h2 className="text-body-medium font-semibold text-text-primary">{col.title}</h2>
+              <ul className="flex flex-col gap-1.5">
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    {l.external ? (
+                      <a
+                        href={l.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-body-2-regular text-text-secondary transition-colors hover:text-text-primary"
+                      >
+                        <span>{l.label}</span>
+                        <RiExternalLinkLine className="size-3.5 text-foreground-icon-tertiary" aria-hidden />
+                      </a>
+                    ) : (
+                      <Link href={l.href} className="text-body-2-regular text-text-secondary transition-colors hover:text-text-primary">
+                        {l.label}
+                      </Link>
+                    )}
+                  </li>
                 ))}
-              </VStack>
-            ))}
-          </Grid>
-          <Text type="supporting" size="sm" as="p" className="footer-note">
-            {t.footer.devNote}
-          </Text>
-        </VStack>
-      </Center>
-    </Section>
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <p className="border-t border-separator-border pt-6 text-caption-1-regular text-text-tertiary">
+          {t.footer.devNote}
+        </p>
+      </div>
+    </footer>
   );
 }

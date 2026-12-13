@@ -1,14 +1,10 @@
 'use client';
 
 import {useState} from 'react';
-import {VStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Link} from '@astryxdesign/core/Link';
+import Link from 'next/link';
+import {Button} from '@/components/base/buttons/button';
+import {Input} from '@/components/base/input/input';
+import {AlertBanner, SurfaceCard} from '@/components/ui/common';
 import {authClient} from '@/lib/auth-client';
 import {AuthFrame} from '@/components/public/auth-frame';
 import {useT} from '@/lib/i18n/client';
@@ -22,19 +18,18 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthFrame>
-      <Card padding={6}>
+      <SurfaceCard padding="lg">
         {done ? (
-          <VStack gap={3}>
-            <Heading level={1}>{f.doneHeading}</Heading>
-            <Banner
-              status="info"
-              title={f.doneTitle}
-              description={f.doneText}
-            />
-            <Link href="/login">{f.back}</Link>
-          </VStack>
+          <div className="flex flex-col gap-4">
+            <h1 className="text-title-2-semibold text-text-primary">{f.doneHeading}</h1>
+            <AlertBanner tone="info" title={f.doneTitle} description={f.doneText} />
+            <Link href="/login" className="text-body-medium text-accent-600 hover:underline">
+              {f.back}
+            </Link>
+          </div>
         ) : (
           <form
+            className="flex flex-col gap-4"
             onSubmit={async (e) => {
               e.preventDefault();
               if (!email) return setError(f.missing);
@@ -43,21 +38,24 @@ export default function ForgotPasswordPage() {
               const res = await authClient.requestPasswordReset({email, redirectTo: '/reset-password'});
               setIsLoading(false);
               if (res.error && res.error.status === 429) setError(f.tooMany);
-              else setDone(true); // Same message whether or not the account exists.
-            }}>
-            <VStack gap={4}>
-              <VStack gap={1}>
-                <Heading level={1}>{f.heading}</Heading>
-                <Text type="supporting">{f.intro}</Text>
-              </VStack>
-              {error ? <Banner status="error" title={error} /> : null}
-              <TextInput label={f.email} type="email" value={email} onChange={setEmail} isRequired autoComplete="email" size="lg" />
-              <Button type="submit" variant="primary" size="lg" label={f.submit} isLoading={isLoading} />
-              <Link href="/login">{f.back}</Link>
-            </VStack>
+              else setDone(true);
+            }}
+          >
+            <div className="flex flex-col gap-1">
+              <h1 className="text-title-2-semibold text-text-primary">{f.heading}</h1>
+              <p className="text-body-2-regular text-text-secondary">{f.intro}</p>
+            </div>
+            {error ? <AlertBanner tone="danger" title={error} /> : null}
+            <Input label={f.email} type="email" value={email} onChange={setEmail} isRequired autoComplete="email" />
+            <Button type="submit" variant="primary" disabled={isLoading}>
+              {isLoading ? 'Sending…' : f.submit}
+            </Button>
+            <Link href="/login" className="text-body-2-medium text-accent-600 hover:underline">
+              {f.back}
+            </Link>
           </form>
         )}
-      </Card>
+      </SurfaceCard>
     </AuthFrame>
   );
 }

@@ -1,27 +1,19 @@
 import type {Metadata} from 'next';
+import Link from 'next/link';
 import {notFound} from 'next/navigation';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Link} from '@astryxdesign/core/Link';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Banner} from '@astryxdesign/core/Banner';
-import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
-import {requirePageActor} from '@/server/authz';
-import {can} from '@/server/rbac';
-import {getPartnershipDetail} from '@/server/services/partnerships';
-import {listProjectDocuments} from '@/server/services/documents';
-import {formatDate, formatINR} from '@/lib/format';
-import {DemoTag, PageHeader, ProjectStatusBadge} from '@/components/ui/common';
 import {DocumentList} from '@/components/documents/document-list';
 import {MilestoneManager} from '@/components/monitoring/milestone-manager';
 import {PartnershipStatusControl} from '@/components/partners/partnership-form';
+import {AlertBanner, DemoTag, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {formatDate, formatINR} from '@/lib/format';
+import {requirePageActor} from '@/server/authz';
+import {can} from '@/server/rbac';
+import {listProjectDocuments} from '@/server/services/documents';
+import {getPartnershipDetail} from '@/server/services/partnerships';
 
 export const metadata: Metadata = {title: 'Partnership'};
 
-const TONE = {DRAFT: 'neutral', ACTIVE: 'success', COMPLETED: 'info', TERMINATED: 'error'} as const;
+const TONE = {DRAFT: 'neutral', ACTIVE: 'success', COMPLETED: 'info', TERMINATED: 'danger'} as const;
 const SCHEDULE: Record<string, string> = {MONTHLY: 'Monthly', QUARTERLY: 'Quarterly', HALF_YEARLY: 'Half-yearly', ANNUAL: 'Annual'};
 
 export default async function PartnershipDetailPage({params}: {params: Promise<{id: string}>}) {
@@ -34,97 +26,128 @@ export default async function PartnershipDetailPage({params}: {params: Promise<{
   const agencies = p.parties.filter((x) => x.partyRole === 'IMPLEMENTING_AGENCY').map((x) => ({id: x.orgId, name: x.orgName}));
 
   return (
-    <VStack gap={5} padding={6}>
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
         title={p.agreementReference}
         description={`${p.projectRef} · ${p.projectTitle}`}
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Partnerships', href: '/admin/partnerships'}, {label: p.agreementReference}]}
         eyebrow={
-          <HStack gap={1}>
-            <Badge variant={TONE[p.status]} label={p.status.toLowerCase()} />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToneChip tone={TONE[p.status]} label={p.status.toLowerCase()} />
             {p.isDemo ? <DemoTag /> : null}
-          </HStack>
+          </div>
         }
       />
-      <Banner status="info" title="Record of an agreement, not a transaction" description="The portal does not receive, hold or disburse CSR funds. Companies remain responsible for their own statutory CSR compliance." />
-      <Grid columns={{minWidth: 360, repeat: 'fit'}} gap={4} align="start">
-        <VStack gap={4}>
-          <Card>
-            <VStack gap={3}>
-              <Heading level={2}>Agreement</Heading>
-              <MetadataList columns={2}>
-                <MetadataListItem label="Project">
-                  <VStack gap={0.5}>
-                    <Link href={`/admin/projects/${p.projectId}`}>{p.projectRef}</Link>
-                    <ProjectStatusBadge status={p.projectStatus} />
-                  </VStack>
-                </MetadataListItem>
-                <MetadataListItem label="Block">{p.blockName}</MetadataListItem>
-                <MetadataListItem label="Effective">{formatDate(p.effectiveDate)}</MetadataListItem>
-                <MetadataListItem label="Ends">{p.endDate ? formatDate(p.endDate) : 'Open-ended'}</MetadataListItem>
-                <MetadataListItem label="Reporting">{SCHEDULE[p.reportingSchedule ?? ''] ?? '—'}</MetadataListItem>
-                <MetadataListItem label="Documented CSR commitment">{p.documentedCommitment ? formatINR(p.documentedCommitment) : '—'}</MetadataListItem>
-                <MetadataListItem label="Recorded by">{p.recordedByName ?? '—'}</MetadataListItem>
-                <MetadataListItem label="Originating interest">{p.interestId ? <Link href={`/admin/partner-interests/${p.interestId}`}>View interest</Link> : 'Direct record'}</MetadataListItem>
-              </MetadataList>
-              {p.responsibilities ? (
-                <VStack gap={1}>
-                  <Text weight="medium">Responsibilities</Text>
-                  <Text as="p" style={{whiteSpace: 'pre-line'}}>
-                    {p.responsibilities}
-                  </Text>
-                </VStack>
-              ) : null}
-            </VStack>
-          </Card>
-          <Card>
-            <VStack gap={3}>
-              <Heading level={2}>Milestones</Heading>
-              <MilestoneManager
-                projectId={p.projectId}
-                canManage={can(actor.role, 'milestone.manage')}
-                organizations={agencies}
-                milestones={p.milestones.map((m) => ({id: m.id, title: m.title, deliverable: m.deliverable, dueDate: m.dueDate, status: m.status, progressPercent: m.progressPercent, ownerOrganizationId: m.ownerOrganizationId}))}
+
+      <AlertBanner
+        tone="info"
+        title="Record of an agreement, not a transaction"
+        description="The portal does not receive, hold or disburse CSR funds. Companies remain responsible for their own statutory CSR compliance."
+      />
+
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        <div className="flex flex-col gap-4 lg:col-span-2">
+          <SurfaceCard title="Agreement">
+            <div className="flex flex-col gap-4">
+              <MetadataGrid
+                items={[
+                  {
+                    label: 'Project',
+                    value: (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link href={`/admin/projects/${p.projectId}`} className="text-text-brand hover:underline">
+                          {p.projectRef}
+                        </Link>
+                        <ProjectStatusBadge status={p.projectStatus} />
+                      </div>
+                    ),
+                  },
+                  {label: 'Block', value: p.blockName},
+                  {label: 'Effective', value: formatDate(p.effectiveDate)},
+                  {label: 'Ends', value: p.endDate ? formatDate(p.endDate) : 'Open-ended'},
+                  {label: 'Reporting', value: SCHEDULE[p.reportingSchedule ?? ''] ?? '—'},
+                  {label: 'Documented CSR commitment', value: p.documentedCommitment ? formatINR(p.documentedCommitment) : '—'},
+                  {label: 'Recorded by', value: p.recordedByName ?? '—'},
+                  {
+                    label: 'Originating interest',
+                    value: p.interestId ? (
+                      <Link href={`/admin/partner-interests/${p.interestId}`} className="text-text-brand hover:underline">
+                        View interest
+                      </Link>
+                    ) : (
+                      'Direct record'
+                    ),
+                  },
+                ]}
               />
-            </VStack>
-          </Card>
-          <Card>
-            <VStack gap={3}>
-              <Heading level={2}>Agreement documents</Heading>
+              {p.responsibilities ? (
+                <div className="flex flex-col gap-1">
+                  <span className="text-body-2-medium text-text-primary">Responsibilities</span>
+                  <p className="whitespace-pre-line text-body-2-regular text-text-secondary">{p.responsibilities}</p>
+                </div>
+              ) : null}
+            </div>
+          </SurfaceCard>
+
+          <SurfaceCard title="Milestones">
+            <MilestoneManager
+              projectId={p.projectId}
+              canManage={can(actor.role, 'milestone.manage')}
+              organizations={agencies}
+              milestones={p.milestones.map((m) => ({
+                id: m.id,
+                title: m.title,
+                deliverable: m.deliverable,
+                dueDate: m.dueDate,
+                status: m.status,
+                progressPercent: m.progressPercent,
+                ownerOrganizationId: m.ownerOrganizationId,
+              }))}
+            />
+          </SurfaceCard>
+
+          <SurfaceCard title="Agreement documents">
+            <div className="flex flex-col gap-3">
               <DocumentList documents={docs} emptyText="No MoU or approval order uploaded on the project" />
-              <Text type="supporting" size="sm">
-                Upload the signed MoU from the <Link href={`/admin/projects/${p.projectId}`}>project page</Link>.
-              </Text>
-            </VStack>
-          </Card>
-        </VStack>
-        <VStack gap={4}>
-          <Card>
-            <VStack gap={2}>
-              <Heading level={3}>Parties</Heading>
-              {p.parties.map((x) => (
-                <VStack key={x.orgId + x.partyRole} gap={0}>
-                  <Link href={`/admin/organizations/${x.orgId}`}>{x.orgName}</Link>
-                  <Text type="supporting" size="sm">
-                    {x.partyRole === 'CSR_FUNDER' ? 'CSR funder' : 'Implementing agency'}
-                  </Text>
-                </VStack>
-              ))}
-              <Text type="supporting" size="sm">
+              <p className="text-caption-1-regular text-text-secondary">
+                Upload the signed MoU from the{' '}
+                <Link href={`/admin/projects/${p.projectId}`} className="text-text-brand hover:underline">
+                  project page
+                </Link>
+                .
+              </p>
+            </div>
+          </SurfaceCard>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <SurfaceCard title="Parties">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col divide-y divide-separator-border">
+                {p.parties.map((x) => (
+                  <div key={x.orgId + x.partyRole} className="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0">
+                    <Link href={`/admin/organizations/${x.orgId}`} className="text-body-medium text-text-brand hover:underline">
+                      {x.orgName}
+                    </Link>
+                    <span className="text-caption-1-regular text-text-secondary">
+                      {x.partyRole === 'CSR_FUNDER' ? 'CSR funder' : 'Implementing agency'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="text-caption-1-regular text-text-secondary">
                 District CSR Cell, Ramgarh — coordination and monitoring
-              </Text>
-            </VStack>
-          </Card>
+              </p>
+            </div>
+          </SurfaceCard>
+
           {can(actor.role, 'partnership.manage') ? (
-            <Card>
-              <VStack gap={3}>
-                <Heading level={3}>Record status</Heading>
-                <PartnershipStatusControl partnershipId={p.id} current={p.status} />
-              </VStack>
-            </Card>
+            <SurfaceCard title="Record status">
+              <PartnershipStatusControl partnershipId={p.id} current={p.status} />
+            </SurfaceCard>
           ) : null}
-        </VStack>
-      </Grid>
-    </VStack>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -1,27 +1,18 @@
 import 'server-only';
+import Link from 'next/link';
 import {notFound} from 'next/navigation';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Link} from '@astryxdesign/core/Link';
-import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
-import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Banner} from '@astryxdesign/core/Banner';
-import type {Actor} from '@/server/authz';
-import {can} from '@/server/rbac';
-import {getOrganizationDetail, type OrgKind} from '@/server/services/org-admin';
-import {listOrganizationDocuments} from '@/server/services/documents';
-import {INTEREST_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatDateTime, formatINR} from '@/lib/format';
-import type {Sector} from '@/server/db/schema';
-import {DemoTag, PageHeader} from '@/components/ui/common';
 import {DocumentList} from '@/components/documents/document-list';
+import {AlertBanner, DemoTag, EmptyStateCard, MetadataGrid, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {INTEREST_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatDateTime, formatINR} from '@/lib/format';
+import type {Actor} from '@/server/authz';
+import type {Sector} from '@/server/db/schema';
+import {can} from '@/server/rbac';
+import {listOrganizationDocuments} from '@/server/services/documents';
+import {getOrganizationDetail, type OrgKind} from '@/server/services/org-admin';
 import {VerifyPanel} from './verify-panel';
 
-const PARTNERSHIP_TONE = {DRAFT: 'neutral', ACTIVE: 'success', COMPLETED: 'info', TERMINATED: 'error'} as const;
+const PARTNERSHIP_TONE = {DRAFT: 'neutral', ACTIVE: 'success', COMPLETED: 'info', TERMINATED: 'danger'} as const;
 
 export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; kind: OrgKind}) {
   const detail = await getOrganizationDetail(id);
@@ -32,7 +23,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
   const v = VERIFICATION_LABEL[org.verificationStatus];
 
   return (
-    <VStack gap={5} padding={6}>
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
         title={org.legalName}
         description={org.displayName && org.displayName !== org.legalName ? `Public name: ${org.displayName}` : undefined}
@@ -42,202 +33,212 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
           {label: org.legalName},
         ]}
         eyebrow={
-          <HStack gap={1} wrap="wrap">
-            <Badge variant={v.tone} label={v.label} />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToneChip tone={v.tone} label={v.label} />
             {org.isDemo ? <DemoTag /> : null}
-          </HStack>
+          </div>
         }
       />
+
       {org.verificationStatus !== 'VERIFIED' ? (
-        <Banner
-          status="warning"
+        <AlertBanner
+          tone="warning"
           title="Not verified"
           description="Registration on the portal does not certify this organization. Do not formalize a partnership until due diligence is recorded."
         />
       ) : null}
-      <Grid columns={{minWidth: 360, repeat: 'fit'}} gap={4} align="start">
-        <VStack gap={4}>
-          <Card>
-            <VStack gap={3}>
-              <Heading level={2}>Profile</Heading>
-              <MetadataList columns={2}>
-                <MetadataListItem label="Organization type">{org.organizationType.replace(/_/g, ' ').toLowerCase()}</MetadataListItem>
-                <MetadataListItem label="CIN">{org.cin ?? '—'}</MetadataListItem>
-                <MetadataListItem label="CSR-1 registration (CRN)">{org.crn ?? '—'}</MetadataListItem>
-                <MetadataListItem label="Other registration">{org.registrationReference ?? '—'}</MetadataListItem>
-                <MetadataListItem label="Website">{org.website ? <Link href={org.website} isExternalLink>{org.website}</Link> : '—'}</MetadataListItem>
-                <MetadataListItem label="Year established">{org.yearEstablished ?? '—'}</MetadataListItem>
-                <MetadataListItem label="CSR contact">{org.csrContactName ? `${org.csrContactName}${org.csrContactEmail ? ` · ${org.csrContactEmail}` : ''}` : '—'}</MetadataListItem>
-                <MetadataListItem label="Registered on portal">{formatDate(org.createdAt)}</MetadataListItem>
-              </MetadataList>
-              <VStack gap={1}>
-                <Text weight="medium">Sectors of interest</Text>
-                <HStack gap={1} wrap="wrap">
-                  {org.sectorsOfInterest.length ? org.sectorsOfInterest.map((s) => <Badge key={s} variant={SECTOR_META[s as Sector]?.color ?? 'neutral'} label={SECTOR_META[s as Sector]?.label ?? s} />) : <Text type="supporting">Not specified</Text>}
-                </HStack>
-              </VStack>
-              <VStack gap={1}>
-                <Text weight="medium">Block preferences</Text>
-                <Text type="supporting">{org.blockPreferences.length ? org.blockPreferences.join(', ') : 'Any block'}</Text>
-              </VStack>
+
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        <div className="flex flex-col gap-4 lg:col-span-2">
+          <SurfaceCard title="Profile">
+            <div className="flex flex-col gap-4">
+              <MetadataGrid
+                items={[
+                  {label: 'Organization type', value: org.organizationType.replace(/_/g, ' ').toLowerCase()},
+                  {label: 'CIN', value: org.cin ?? '—'},
+                  {label: 'CSR-1 registration (CRN)', value: org.crn ?? '—'},
+                  {label: 'Other registration', value: org.registrationReference ?? '—'},
+                  {
+                    label: 'Website',
+                    value: org.website ? (
+                      <a href={org.website} target="_blank" rel="noopener noreferrer" className="text-text-brand hover:underline">
+                        {org.website}
+                      </a>
+                    ) : (
+                      '—'
+                    ),
+                  },
+                  {label: 'Year established', value: org.yearEstablished ?? '—'},
+                  {
+                    label: 'CSR contact',
+                    value: org.csrContactName ? `${org.csrContactName}${org.csrContactEmail ? ` · ${org.csrContactEmail}` : ''}` : '—',
+                  },
+                  {label: 'Registered on portal', value: formatDate(org.createdAt)},
+                ]}
+              />
+
+              <div className="flex flex-col gap-1.5">
+                <span className="text-body-2-medium text-text-primary">Sectors of interest</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {org.sectorsOfInterest.length ? (
+                    org.sectorsOfInterest.map((s) => (
+                      <ToneChip
+                        key={s}
+                        tone={SECTOR_META[s as Sector]?.color ?? 'neutral'}
+                        label={SECTOR_META[s as Sector]?.label ?? s}
+                      />
+                    ))
+                  ) : (
+                    <span className="text-body-2-regular text-text-secondary">Not specified</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-body-2-medium text-text-primary">Block preferences</span>
+                <p className="text-body-2-regular text-text-secondary">
+                  {org.blockPreferences.length ? org.blockPreferences.join(', ') : 'Any block'}
+                </p>
+              </div>
+
               {org.annualCsrProgramme ? (
-                <VStack gap={1}>
-                  <Text weight="medium">Annual CSR programme (voluntarily supplied)</Text>
-                  <Text as="p">{org.annualCsrProgramme}</Text>
-                </VStack>
+                <div className="flex flex-col gap-1">
+                  <span className="text-body-2-medium text-text-primary">Annual CSR programme (voluntarily supplied)</span>
+                  <p className="text-body-2-regular text-text-secondary">{org.annualCsrProgramme}</p>
+                </div>
               ) : null}
+
               {org.experienceSummary ? (
-                <VStack gap={1}>
-                  <Text weight="medium">Experience</Text>
-                  <Text as="p">{org.experienceSummary}</Text>
-                </VStack>
+                <div className="flex flex-col gap-1">
+                  <span className="text-body-2-medium text-text-primary">Experience</span>
+                  <p className="text-body-2-regular text-text-secondary">{org.experienceSummary}</p>
+                </div>
               ) : null}
-            </VStack>
-          </Card>
+            </div>
+          </SurfaceCard>
 
-          <Card>
-            <VStack gap={3}>
-              <Heading level={2}>Expressions of interest</Heading>
-              <Text type="supporting" size="sm">
-                An expression of interest is not a CSR commitment.
-              </Text>
-              {interests.length === 0 ? (
-                <EmptyState isCompact title="No expressions of interest yet" />
-              ) : (
-                <Table density="compact" hasHover>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHeaderCell>Project</TableHeaderCell>
-                      <TableHeaderCell>Status</TableHeaderCell>
-                      <TableHeaderCell>Indicative</TableHeaderCell>
-                      <TableHeaderCell>Received</TableHeaderCell>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {interests.map((i) => (
-                      <TableRow key={i.id}>
-                        <TableCell>
-                          <Link href={`/admin/partner-interests/${i.id}`}>{i.projectRef}</Link>
-                          <Text type="supporting" size="sm" display="block">
-                            {i.projectTitle}
-                          </Text>
-                        </TableCell>
-                        <TableCell>{INTEREST_LABEL[i.status]}</TableCell>
-                        <TableCell>{formatINR(i.indicativeAmount)}</TableCell>
-                        <TableCell>{formatDate(i.createdAt)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </VStack>
-          </Card>
+          <SurfaceCard title="Expressions of interest" subtitle="An expression of interest is not a CSR commitment.">
+            {interests.length === 0 ? (
+              <EmptyStateCard title="No expressions of interest yet" />
+            ) : (
+              <SimpleTable headers={['Project', 'Status', 'Indicative', 'Received']}>
+                {interests.map((i) => (
+                  <SimpleRow key={i.id}>
+                    <SimpleCell>
+                      <div className="flex flex-col">
+                        <Link href={`/admin/partner-interests/${i.id}`} className="text-body-medium text-text-brand hover:underline">
+                          {i.projectRef}
+                        </Link>
+                        <span className="text-caption-1-regular text-text-secondary">{i.projectTitle}</span>
+                      </div>
+                    </SimpleCell>
+                    <SimpleCell>{INTEREST_LABEL[i.status]}</SimpleCell>
+                    <SimpleCell>{formatINR(i.indicativeAmount)}</SimpleCell>
+                    <SimpleCell>{formatDate(i.createdAt)}</SimpleCell>
+                  </SimpleRow>
+                ))}
+              </SimpleTable>
+            )}
+          </SurfaceCard>
 
-          <Card>
-            <VStack gap={3}>
-              <Heading level={2}>Partnerships</Heading>
-              {partnerships.length === 0 ? (
-                <EmptyState isCompact title="No partnership records" />
-              ) : (
-                <Table density="compact" hasHover>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHeaderCell>Agreement</TableHeaderCell>
-                      <TableHeaderCell>Project</TableHeaderCell>
-                      <TableHeaderCell>Role</TableHeaderCell>
-                      <TableHeaderCell>Status</TableHeaderCell>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {partnerships.map((p) => (
-                      <TableRow key={p.id}>
-                        <TableCell>
-                          <Link href={`/admin/partnerships/${p.id}`}>{p.agreementReference}</Link>
-                          <Text type="supporting" size="sm" display="block">
-                            From {formatDate(p.effectiveDate)}
-                          </Text>
-                        </TableCell>
-                        <TableCell>
-                          <Link href={`/admin/projects/${p.projectId}`}>{p.projectRef}</Link>
-                        </TableCell>
-                        <TableCell>{p.partyRole === 'CSR_FUNDER' ? 'CSR funder' : 'Implementing agency'}</TableCell>
-                        <TableCell>
-                          <Badge variant={PARTNERSHIP_TONE[p.status]} label={p.status.toLowerCase()} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </VStack>
-          </Card>
+          <SurfaceCard title="Partnerships">
+            {partnerships.length === 0 ? (
+              <EmptyStateCard title="No partnership records" />
+            ) : (
+              <SimpleTable headers={['Agreement', 'Project', 'Role', 'Status']}>
+                {partnerships.map((p) => (
+                  <SimpleRow key={p.id}>
+                    <SimpleCell>
+                      <div className="flex flex-col">
+                        <Link href={`/admin/partnerships/${p.id}`} className="text-body-medium text-text-brand hover:underline">
+                          {p.agreementReference}
+                        </Link>
+                        <span className="text-caption-1-regular text-text-secondary">From {formatDate(p.effectiveDate)}</span>
+                      </div>
+                    </SimpleCell>
+                    <SimpleCell>
+                      <Link href={`/admin/projects/${p.projectId}`} className="text-body-medium text-text-brand hover:underline">
+                        {p.projectRef}
+                      </Link>
+                    </SimpleCell>
+                    <SimpleCell>{p.partyRole === 'CSR_FUNDER' ? 'CSR funder' : 'Implementing agency'}</SimpleCell>
+                    <SimpleCell>
+                      <ToneChip tone={PARTNERSHIP_TONE[p.status]} label={p.status.toLowerCase()} />
+                    </SimpleCell>
+                  </SimpleRow>
+                ))}
+              </SimpleTable>
+            )}
+          </SurfaceCard>
 
-          <Card>
-            <VStack gap={3}>
-              <Heading level={2}>Documents</Heading>
-              <DocumentList documents={documents} emptyText="No registration or verification documents uploaded" />
-            </VStack>
-          </Card>
-        </VStack>
+          <SurfaceCard title="Documents">
+            <DocumentList documents={documents} emptyText="No registration or verification documents uploaded" />
+          </SurfaceCard>
+        </div>
 
-        <VStack gap={4}>
-          <Card>
-            <VStack gap={2}>
-              <Heading level={3}>Verification record</Heading>
-              <MetadataList>
-                <MetadataListItem label="Status">
-                  <Badge variant={v.tone} label={v.label} />
-                </MetadataListItem>
-                <MetadataListItem label="Source checked">{org.verificationSource ?? '—'}</MetadataListItem>
-                <MetadataListItem label="Notes">{org.verificationNotes ?? '—'}</MetadataListItem>
-                <MetadataListItem label="Verified on">{formatDate(org.verifiedAt)}</MetadataListItem>
-                <MetadataListItem label="Verified by">{verifierName ?? '—'}</MetadataListItem>
-              </MetadataList>
-            </VStack>
-          </Card>
+        <div className="flex flex-col gap-4">
+          <SurfaceCard title="Verification record">
+            <MetadataGrid
+              className="!grid-cols-1"
+              items={[
+                {label: 'Status', value: <ToneChip tone={v.tone} label={v.label} />},
+                {label: 'Source checked', value: org.verificationSource ?? '—'},
+                {label: 'Notes', value: org.verificationNotes ?? '—'},
+                {label: 'Verified on', value: formatDate(org.verifiedAt)},
+                {label: 'Verified by', value: verifierName ?? '—'},
+              ]}
+            />
+          </SurfaceCard>
+
           {can(actor.role, 'org.verify') ? (
-            <VerifyPanel organizationId={org.id} current={org.verificationStatus} currentSource={org.verificationSource} currentNotes={org.verificationNotes} kind={kind} />
+            <VerifyPanel
+              organizationId={org.id}
+              current={org.verificationStatus}
+              currentSource={org.verificationSource}
+              currentNotes={org.verificationNotes}
+              kind={kind}
+            />
           ) : null}
-          <Card>
-            <VStack gap={2}>
-              <Heading level={3}>Members</Heading>
-              {members.length === 0 ? (
-                <Text type="supporting">No user accounts linked.</Text>
-              ) : (
-                members.map((m) => (
-                  <VStack key={m.id} gap={0}>
-                    <HStack gap={1} vAlign="center" wrap="wrap">
-                      <Text weight="medium">{m.name}</Text>
-                      {m.isAuthorizedContact ? <Badge variant="teal" label="Authorized contact" /> : null}
-                      {!m.isActive ? <Badge variant="neutral" label="Inactive" /> : null}
-                    </HStack>
-                    <Text type="supporting" size="sm">
+
+          <SurfaceCard title="Members">
+            {members.length === 0 ? (
+              <p className="text-body-2-regular text-text-secondary">No user accounts linked.</p>
+            ) : (
+              <div className="flex flex-col divide-y divide-separator-border">
+                {members.map((m) => (
+                  <div key={m.id} className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-body-2-medium text-text-primary">{m.name}</span>
+                      {m.isAuthorizedContact ? <ToneChip tone="cyan" label="Authorized contact" /> : null}
+                      {!m.isActive ? <ToneChip tone="neutral" label="Inactive" /> : null}
+                    </div>
+                    <span className="text-caption-1-regular text-text-secondary">
                       {m.designation ?? m.memberRole} · {m.email}
-                    </Text>
-                  </VStack>
-                ))
-              )}
-            </VStack>
-          </Card>
-          <Card>
-            <VStack gap={2}>
-              <Heading level={3}>Change history</Heading>
-              {history.length === 0 ? (
-                <Text type="supporting">No recorded changes.</Text>
-              ) : (
-                history.map((h) => (
-                  <VStack key={h.id} gap={0}>
-                    <Text size="sm">{h.summary ?? h.action}</Text>
-                    <Text type="supporting" size="sm">
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </SurfaceCard>
+
+          <SurfaceCard title="Change history">
+            {history.length === 0 ? (
+              <p className="text-body-2-regular text-text-secondary">No recorded changes.</p>
+            ) : (
+              <div className="flex flex-col divide-y divide-separator-border">
+                {history.map((h) => (
+                  <div key={h.id} className="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0">
+                    <span className="text-body-2-regular text-text-primary">{h.summary ?? h.action}</span>
+                    <span className="text-caption-1-regular text-text-secondary">
                       {formatDateTime(h.createdAt)} · {h.actorName ?? 'System'}
-                    </Text>
-                  </VStack>
-                ))
-              )}
-            </VStack>
-          </Card>
-        </VStack>
-      </Grid>
-    </VStack>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </SurfaceCard>
+        </div>
+      </div>
+    </div>
   );
 }

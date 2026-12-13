@@ -1,36 +1,34 @@
 import type {Metadata} from 'next';
-import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
-import {VStack} from '@astryxdesign/core/Stack';
+import {AnalyticsExplorer} from '@/components/analytics/explorer';
+import type {ExplorerData, ExplorerRow} from '@/components/analytics/types';
+import {ExportButtons} from '@/components/reports/export-buttons';
+import {UrlFilters, type FilterField} from '@/components/reports/url-filters';
+import {DemoTag, PageHeader} from '@/components/ui/common';
+import {READINESS_LABEL} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
-import {can} from '@/server/rbac';
-import {STATUS_META} from '@/server/workflow';
 import {PROJECT_STATUSES} from '@/server/db/schema';
+import {can} from '@/server/rbac';
 import {
-  applyFilters,
   DATE_BASIS_LABEL,
   DIMENSIONS,
+  MEASURE_KEYS,
+  MEASURES,
+  aggregate,
+  applyFilters,
   drill,
   filterOptions,
   filtersToParams,
   loadProjectFacts,
-  MEASURE_KEYS,
-  MEASURES,
+  measureValue,
   parseAnalyticsFilters,
   pivot,
   trend,
-  aggregate,
-  measureValue,
   type Aggregate,
   type AnalyticsFilters,
   type DimensionKey,
   type MeasureKey,
 } from '@/server/services/analytics';
-import {READINESS_LABEL} from '@/lib/format';
-import {DemoTag, PageHeader} from '@/components/ui/common';
-import {ExportButtons} from '@/components/reports/export-buttons';
-import {UrlFilters, type FilterField} from '@/components/reports/url-filters';
-import {AnalyticsExplorer} from '@/components/analytics/explorer';
-import type {ExplorerData, ExplorerRow} from '@/components/analytics/types';
+import {STATUS_META} from '@/server/workflow';
 
 export const metadata: Metadata = {title: 'Analytics explorer'};
 
@@ -123,7 +121,10 @@ export default async function AnalyticsPage({searchParams}: {searchParams: Promi
         values: values(r.agg),
         drillHref: r.isLeaf ? null : viewParams({path: nextPath.join('>'), compare: null}),
         projectHref: r.isLeaf && r.projectId ? `/admin/projects/${r.projectId}` : null,
-        projectsHref: r.isLeaf && r.projectId ? `/admin/projects/${r.projectId}` : `/admin/projects?${projectListParams(filters, dim, nextPath).toString()}`,
+        projectsHref:
+          r.isLeaf && r.projectId
+            ? `/admin/projects/${r.projectId}`
+            : `/admin/projects?${projectListParams(filters, dim, nextPath).toString()}`,
         compareHref: viewParams({compare: nextCompare.join('|') || null}),
         isCompared,
       };
@@ -142,8 +143,15 @@ export default async function AnalyticsPage({searchParams}: {searchParams: Promi
     chart,
     pivotBy,
     measures: MEASURE_KEYS.map((k) => ({key: k, label: MEASURES[k].label, kind: MEASURES[k].kind, definition: MEASURES[k].definition})),
-    dimensions: (Object.keys(DIMENSIONS) as DimensionKey[]).map((k) => ({key: k, label: DIMENSIONS[k].label, href: viewParams({dim: k, path: null, compare: null})})),
-    breadcrumbs: [{label: `All · ${levels[0]}`, href: viewParams({path: null, compare: null})}, ...d.pathLabels.map((label, i) => ({label, href: viewParams({path: d.path.slice(0, i + 1).join('>'), compare: null})}))],
+    dimensions: (Object.keys(DIMENSIONS) as DimensionKey[]).map((k) => ({
+      key: k,
+      label: DIMENSIONS[k].label,
+      href: viewParams({dim: k, path: null, compare: null}),
+    })),
+    breadcrumbs: [
+      {label: `All · ${levels[0]}`, href: viewParams({path: null, compare: null})},
+      ...d.pathLabels.map((label, i) => ({label, href: viewParams({path: d.path.slice(0, i + 1).join('>'), compare: null})})),
+    ],
     rows,
     totals: values(d.total),
     pivot: {
@@ -187,24 +195,16 @@ export default async function AnalyticsPage({searchParams}: {searchParams: Promi
   ];
 
   return (
-    <Layout
-      height="auto"
-      contentWidth={1440}
-      content={
-        <LayoutContent padding={6}>
-          <VStack gap={5}>
-            <PageHeader
-              title="Analytics explorer"
-              description="Drill from the district down to a single project along any dimension. Every bar, row and pivot cell opens the next level; every view can be exported."
-              breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Analytics'}]}
-              eyebrow={data.hasDemoData ? <DemoTag /> : undefined}
-              actions={can(actor.role, 'report.generate') ? <ExportButtons endpoint="/api/reports/analytics" /> : undefined}
-            />
-            <UrlFilters fields={fields} resultCount={facts.length} resultLabel={`of ${all.length} projects match the filters`} />
-            <AnalyticsExplorer data={data} />
-          </VStack>
-        </LayoutContent>
-      }
-    />
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-5 p-4 sm:p-6">
+      <PageHeader
+        title="Analytics explorer"
+        description="Drill from the district down to a single project along any dimension. Every bar, row and pivot cell opens the next level; every view can be exported."
+        breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Analytics'}]}
+        eyebrow={data.hasDemoData ? <DemoTag /> : undefined}
+        actions={can(actor.role, 'report.generate') ? <ExportButtons endpoint="/api/reports/analytics" /> : undefined}
+      />
+      <UrlFilters fields={fields} resultCount={facts.length} resultLabel={`of ${all.length} projects match the filters`} />
+      <AnalyticsExplorer data={data} />
+    </div>
   );
 }

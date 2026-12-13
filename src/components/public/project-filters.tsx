@@ -1,22 +1,18 @@
 'use client';
 
-import {MobileFold} from '@/components/ui/mobile-fold';
 import {useState, useTransition} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {MultiSelector} from '@astryxdesign/core/MultiSelector';
-import {NumberInput} from '@astryxdesign/core/NumberInput';
-import {DateInput} from '@astryxdesign/core/DateInput';
-import {Selector} from '@astryxdesign/core/Selector';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {Token} from '@astryxdesign/core/Token';
-import {Button} from '@astryxdesign/core/Button';
-import {Divider} from '@astryxdesign/core/Divider';
-import {Collapsible} from '@astryxdesign/core/Collapsible';
-import {Spinner} from '@astryxdesign/core/Spinner';
-import type {ISODateString} from '@astryxdesign/core/utils';
+import {RiCloseLine} from '@remixicon/react';
+import {Accordion, AccordionItem} from '@/components/base/accordion/accordion';
+import {Button} from '@/components/base/buttons/button';
+import {Input} from '@/components/base/input/input';
+import {NumberField} from '@/components/base/number-field/number-field';
+import {SearchField} from '@/components/base/search-field/search-field';
+import {SegmentedControl, SegmentedControlItem} from '@/components/base/segmented-control/segmented-control';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {Spinner} from '@/components/base/spinner/spinner';
+import {MobileFold} from '@/components/ui/mobile-fold';
+import {MultiSelect} from '@/components/ui/multi-select';
 import {fmt, useLocale, useT} from '@/lib/i18n/client';
 
 export interface FacetOpt {
@@ -30,9 +26,7 @@ export interface FacetDef {
   key: string;
   label: string;
   options: FacetOpt[];
-  /** Show under "More filters" instead of the main row. */
   isMore?: boolean;
-  /** Hide options with no matching projects (unless selected). Useful for long lists like villages. */
   hideEmpty?: boolean;
 }
 
@@ -50,8 +44,7 @@ export interface FilterState {
 }
 
 /**
- * URL-driven faceted filters: every change rewrites the query string (shareable, back-button safe)
- * and the server re-renders results and facet counts.
+ * URL-driven faceted filters built with pure BoardUI components.
  */
 export function ProjectFilters({
   facets,
@@ -69,7 +62,7 @@ export function ProjectFilters({
   showView?: boolean;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '/projects';
   const params = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [q, setQ] = useState(state.q ?? '');
@@ -85,7 +78,7 @@ export function ProjectFilters({
   };
   const setParam = (k: string, v: string | number | undefined | null) =>
     push((p) => {
-      if (v === undefined || v === null || v === '') p.delete(k);
+      if (v === undefined || v === null || v === '' || Number.isNaN(v)) p.delete(k);
       else p.set(k, String(v));
     });
   const setMulti = (k: string, vals: string[]) => push((p) => (vals.length ? p.set(k, vals.join(',')) : p.delete(k)));
@@ -95,11 +88,21 @@ export function ProjectFilters({
   for (const f of facets) {
     for (const v of state.selected[f.key] ?? []) {
       const opt = f.options.find((o) => o.value === v);
-      chips.push({key: `${f.key}:${v}`, label: `${f.label}: ${opt?.label ?? v}`, remove: () => setMulti(f.key, (state.selected[f.key] ?? []).filter((x) => x !== v))});
+      chips.push({
+        key: `${f.key}:${v}`,
+        label: `${f.label}: ${opt?.label ?? v}`,
+        remove: () => setMulti(f.key, (state.selected[f.key] ?? []).filter((x) => x !== v)),
+      });
     }
   }
   const rangeChip = (k: string, label: string, val?: number | string) => {
-    if (val !== undefined) chips.push({key: k, label: `${label} ${typeof val === 'number' ? val.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN') : val}`, remove: () => setParam(k, null)});
+    if (val !== undefined) {
+      chips.push({
+        key: k,
+        label: `${label} ${typeof val === 'number' ? val.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN') : val}`,
+        remove: () => setParam(k, null),
+      });
+    }
   };
   rangeChip('budgetMin', L.chipCostMin, state.budgetMin);
   rangeChip('budgetMax', L.chipCostMax, state.budgetMax);
@@ -111,102 +114,162 @@ export function ProjectFilters({
   const mainFacets = facets.filter((f) => !f.isMore);
   const moreFacets = facets.filter((f) => f.isMore);
   const moreActive =
-    Boolean(state.budgetMin || state.budgetMax || state.benMin || state.benMax || state.from || state.to) || moreFacets.some((f) => (state.selected[f.key] ?? []).length > 0);
+    Boolean(state.budgetMin || state.budgetMax || state.benMin || state.benMax || state.from || state.to) ||
+    moreFacets.some((f) => (state.selected[f.key] ?? []).length > 0);
   const moreLabel = moreFacets.length ? L.moreWithFacets : L.moreNoFacets;
 
   const renderFacet = (f: FacetDef) => {
     const sel = state.selected[f.key] ?? [];
     const opts = f.hideEmpty ? f.options.filter((o) => o.count > 0 || sel.includes(o.value)) : f.options;
     return (
-      <MultiSelector
+      <MultiSelect
         key={f.key}
         label={f.label}
-        isLabelHidden
-        placeholder={f.label}
-        variant="secondary"
-        size="sm"
         hasSearch={opts.length > 8}
-        hasClear
-        triggerDisplay="count"
-        formatValue={(items) => (items.length ? `${f.label}: ${items.length === 1 ? items[0].label : fmt(L.nSelected, {n: items.length})}` : f.label)}
-        options={opts.map((o) => ({value: o.value, label: `${o.label}${o.secondary ? ` · ${o.secondary}` : ''} (${o.count})`, disabled: o.count === 0 && !sel.includes(o.value)}))}
+        isDisabled={opts.length === 0}
+        options={opts.map((o) => ({
+          value: o.value,
+          label: `${o.label}${o.secondary ? ` · ${o.secondary}` : ''} (${o.count})`,
+          disabled: o.count === 0 && !sel.includes(o.value),
+        }))}
         value={sel}
         onChange={(vals) => setMulti(f.key, vals)}
-        width={200}
-        isDisabled={opts.length === 0}
       />
     );
   };
 
   return (
-    <div className="filter-bar">
-      <VStack gap={3}>
-        <HStack gap={3} wrap="wrap" vAlign="end">
-          <TextInput
-            label={L.searchLabel}
-            isLabelHidden
-            type="search"
+    <div className="flex flex-col gap-4 rounded-3xl border border-border-button-default bg-background-primary-default p-4 shadow-2xs sm:p-5">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-[240px] flex-1">
+          <SearchField
+            aria-label={L.searchLabel}
             placeholder={L.searchPlaceholder}
             value={q}
             onChange={setQ}
-            onEnter={() => setParam('q', q.trim())}
-            startIcon="search"
-            hasClear
-            width={420}
+            onSubmit={() => setParam('q', q.trim())}
+            onClear={() => setParam('q', null)}
+            shape="rounded"
           />
-          <Button label={L.search} variant="primary" onClick={() => setParam('q', q.trim())} />
-          <Selector label={L.sortBy} isLabelHidden options={Object.entries(sorts).map(([value, label]) => ({value, label}))} value={state.sort} onChange={(v) => setParam('sort', v === 'newest' ? null : v)} width={220} />
-          {showView ? (
-            <SegmentedControl label={L.view} value={state.view} onChange={(v) => setParam('view', v === 'grid' ? null : v)}>
-              <SegmentedControlItem value="grid" label={L.cards} />
-              <SegmentedControlItem value="list" label={L.table} />
-              <SegmentedControlItem value="map" label={L.map} />
-            </SegmentedControl>
-          ) : null}
-          {isPending ? <Spinner size="sm" label={L.updating} /> : null}
-        </HStack>
-
-        <MobileFold label={L.filters}>
-          <VStack gap={3}>
-        <HStack gap={2} wrap="wrap">
-          {mainFacets.map(renderFacet)}
-        </HStack>
-
-        <Collapsible trigger={<Text weight="semibold" size="sm">{moreLabel}</Text>} defaultIsOpen={moreActive}>
-          <VStack gap={3}>
-            {moreFacets.length ? (
-              <HStack gap={2} wrap="wrap">
-                {moreFacets.map(renderFacet)}
-              </HStack>
-            ) : null}
-            <Text type="supporting" size="xsm">
-              {L.exact}
-            </Text>
-            <HStack gap={3} wrap="wrap" vAlign="end">
-              <NumberInput label={L.minCost} value={state.budgetMin} onChange={(v) => setParam('budgetMin', v)} min={0} step={100000} isIntegerOnly hasClear width={170} size="sm" />
-              <NumberInput label={L.maxCost} value={state.budgetMax} onChange={(v) => setParam('budgetMax', v)} min={0} step={100000} isIntegerOnly hasClear width={170} size="sm" />
-              <NumberInput label={L.minPeople} value={state.benMin} onChange={(v) => setParam('benMin', v)} min={0} step={100} isIntegerOnly hasClear width={170} size="sm" />
-              <NumberInput label={L.maxPeople} value={state.benMax} onChange={(v) => setParam('benMax', v)} min={0} step={100} isIntegerOnly hasClear width={170} size="sm" />
-              <DateInput label={L.listedFrom} value={state.from as ISODateString | undefined} onChange={(v) => setParam('from', v)} hasClear width={190} format="date" />
-              <DateInput label={L.listedUntil} value={state.to as ISODateString | undefined} onChange={(v) => setParam('to', v)} hasClear width={190} format="date" />
-            </HStack>
-          </VStack>
-        </Collapsible>
-
-          </VStack>
-        </MobileFold>
-
-        <Divider />
-        <HStack gap={2} wrap="wrap" vAlign="center">
-          <Text weight="semibold" hasTabularNumbers>
-            {fmt(L.count, {total, all: totalAll})}
-          </Text>
-          {chips.map((c) => (
-            <Token key={c.key} label={c.label} size="sm" color="teal" onRemove={c.remove} />
+        </div>
+        <Button variant="primary" size="medium" onClick={() => setParam('q', q.trim())}>
+          {L.search}
+        </Button>
+        <Select
+          aria-label={L.sortBy}
+          selectedKey={state.sort}
+          onSelectionChange={(k) => {
+            const val = String(k ?? 'newest');
+            setParam('sort', val === 'newest' ? null : val);
+          }}
+          className="w-52"
+        >
+          {Object.entries(sorts).map(([value, label]) => (
+            <SelectItem key={value} id={value}>
+              {label}
+            </SelectItem>
           ))}
-          {chips.length > 0 ? <Button label={L.clearAll} variant="ghost" size="sm" onClick={() => startTransition(() => router.push(pathname, {scroll: false}))} /> : null}
-        </HStack>
-      </VStack>
+        </Select>
+        {showView ? (
+          <SegmentedControl
+            aria-label={L.view}
+            selectedKeys={new Set([state.view])}
+            onSelectionChange={(keys) => {
+              const v = String([...keys][0] ?? 'grid');
+              setParam('view', v === 'grid' ? null : v);
+            }}
+          >
+            <SegmentedControlItem id="grid">{L.cards}</SegmentedControlItem>
+            <SegmentedControlItem id="list">{L.table}</SegmentedControlItem>
+            <SegmentedControlItem id="map">{L.map}</SegmentedControlItem>
+          </SegmentedControl>
+        ) : null}
+        {isPending ? <Spinner size="sm" aria-label={L.updating} /> : null}
+      </div>
+
+      <MobileFold label={L.filters}>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-2">{mainFacets.map(renderFacet)}</div>
+          <Accordion variant="separated" defaultExpandedKeys={moreActive ? ['more'] : []}>
+            <AccordionItem id="more" title={moreLabel}>
+              <div className="flex flex-col gap-3 pt-1">
+                {moreFacets.length ? <div className="flex flex-wrap gap-2">{moreFacets.map(renderFacet)}</div> : null}
+                <p className="text-caption-1-regular text-text-tertiary">{L.exact}</p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                  <NumberField
+                    size="small"
+                    label={L.minCost}
+                    value={state.budgetMin}
+                    onChange={(v) => setParam('budgetMin', Number.isFinite(v) ? v : null)}
+                    minValue={0}
+                    step={100000}
+                  />
+                  <NumberField
+                    size="small"
+                    label={L.maxCost}
+                    value={state.budgetMax}
+                    onChange={(v) => setParam('budgetMax', Number.isFinite(v) ? v : null)}
+                    minValue={0}
+                    step={100000}
+                  />
+                  <NumberField
+                    size="small"
+                    label={L.minPeople}
+                    value={state.benMin}
+                    onChange={(v) => setParam('benMin', Number.isFinite(v) ? v : null)}
+                    minValue={0}
+                    step={100}
+                  />
+                  <NumberField
+                    size="small"
+                    label={L.maxPeople}
+                    value={state.benMax}
+                    onChange={(v) => setParam('benMax', Number.isFinite(v) ? v : null)}
+                    minValue={0}
+                    step={100}
+                  />
+                  <Input
+                    size="small"
+                    type="date"
+                    label={L.listedFrom}
+                    value={state.from ?? ''}
+                    onChange={(v) => setParam('from', v || null)}
+                  />
+                  <Input
+                    size="small"
+                    type="date"
+                    label={L.listedUntil}
+                    value={state.to ?? ''}
+                    onChange={(v) => setParam('to', v || null)}
+                  />
+                </div>
+              </div>
+            </AccordionItem>
+          </Accordion>
+        </div>
+      </MobileFold>
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-separator-border pt-3">
+        <span className="text-body-medium font-semibold text-text-primary tabular-nums">
+          {fmt(L.count, {total, all: totalAll})}
+        </span>
+        {chips.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            onClick={c.remove}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-status-cyan-background px-2.5 py-1 text-caption-1-medium text-status-cyan-text transition-opacity hover:opacity-80"
+          >
+            <span>{c.label}</span>
+            <RiCloseLine className="size-3.5" aria-hidden />
+          </button>
+        ))}
+        {chips.length > 0 ? (
+          <Button variant="ghost" size="small" onClick={() => startTransition(() => router.push(pathname, {scroll: false}))}>
+            {L.clearAll}
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }

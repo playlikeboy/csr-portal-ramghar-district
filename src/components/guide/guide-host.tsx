@@ -2,17 +2,15 @@
 
 import {useCallback, useEffect, useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
-import {Stepper, Step} from '@astryxdesign/core/Stepper';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Button} from '@astryxdesign/core/Button';
-import {ProgressBar} from '@astryxdesign/core/ProgressBar';
-import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
-import {Link} from '@astryxdesign/core/Link';
-import {Kbd} from '@astryxdesign/core/Kbd';
+import Link from 'next/link';
+import {RiArrowLeftLine, RiArrowRightLine, RiCompass3Line} from '@remixicon/react';
+import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
+import {Button} from '@/components/base/buttons/button';
+import {Checkbox} from '@/components/base/checkbox/checkbox';
+import {ProgressBar} from '@/components/base/progress/progress';
+import {Kbd} from '@/components/base/kbd/kbd';
 import type {Role} from '@/server/db/schema';
+import {cx} from '@/utils/cx';
 import {GUIDE_EVENT} from './guide-events';
 import {ROLE_GUIDES} from './guide-content';
 import {markGuideSeen} from '@/server/actions/guide';
@@ -25,9 +23,8 @@ function isTypingTarget(t: EventTarget | null) {
 }
 
 /**
- * Role-aware onboarding tour.
- * Opens automatically the first time (autoOpen), from the "Guide & help" button (GUIDE_EVENT), and with the "?" key.
- * Signed-in users' "don't show again" is stored on the account; public visitors use localStorage.
+ * Role-aware onboarding tour built with BoardUI Modal, ProgressBar, Checkbox, and Button.
+ * Opens automatically the first time (autoOpen), from "Quick tour" (GUIDE_EVENT), and with "?".
  */
 export function GuideHost({role, autoOpen}: {role: Role | 'PUBLIC'; autoOpen?: boolean}) {
   const router = useRouter();
@@ -37,12 +34,11 @@ export function GuideHost({role, autoOpen}: {role: Role | 'PUBLIC'; autoOpen?: b
   const [step, setStep] = useState(0);
   const [dontShow, setDontShow] = useState(true);
   const total = guide.steps.length;
-  const current = guide.steps[step];
+  const current = guide.steps[step] ?? guide.steps[0];
 
   useEffect(() => {
     if (!autoOpen) return;
     if (isPublic && window.localStorage.getItem(LOCAL_KEY) === '1') return;
-    // Short delay so the page paints first and the tour doesn't flash during hydration.
     const t = window.setTimeout(() => setIsOpen(true), 600);
     return () => window.clearTimeout(t);
   }, [autoOpen, isPublic]);
@@ -82,51 +78,74 @@ export function GuideHost({role, autoOpen}: {role: Role | 'PUBLIC'; autoOpen?: b
   );
 
   return (
-    <Dialog isOpen={isOpen} onOpenChange={(o) => (o ? setIsOpen(true) : void close())} width={720} purpose="info" padding={6}>
-      <VStack gap={5}>
-        <DialogHeader title={`Quick tour · ${guide.title}`} subtitle={guide.summary} onOpenChange={(o) => (o ? undefined : void close())} />
-        <Stepper activeStep={step} onStepClick={setStep} label="Tour steps" density="compact" horizontalOptions={{minimumStepWidth: 96, collapsedVariant: 'hiddenLabel'}}>
+    <Modal size="lg" isOpen={isOpen} onOpenChange={(o) => (o ? setIsOpen(true) : void close())}>
+      <ModalHeader icon={RiCompass3Line} title={`Quick tour · ${guide.title}`} description={guide.summary} />
+      <ModalBody className="flex flex-col gap-4">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Tour steps">
           {guide.steps.map((s, i) => (
-            <Step key={s.title} step={i} label={i === 0 ? 'Start' : `Step ${i}`} />
+            <button
+              key={s.title}
+              type="button"
+              role="tab"
+              aria-selected={i === step}
+              onClick={() => setStep(i)}
+              className={cx(
+                'cursor-pointer rounded-full px-3 py-1 text-caption-1-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                i === step
+                  ? 'bg-accent-600 text-white'
+                  : 'bg-background-secondary-default text-text-secondary hover:bg-background-tertiary-default hover:text-text-primary',
+              )}
+            >
+              {i === 0 ? 'Start' : `Step ${i}`}
+            </button>
           ))}
-        </Stepper>
-        <VStack gap={2}>
-          <Heading level={3}>{current.title}</Heading>
-          <Text as="p" type="large" color="secondary">
-            {current.body}
-          </Text>
+        </div>
+
+        <div className="flex flex-col gap-2 rounded-2xl border border-border-button-default bg-background-secondary-default p-4">
+          <h3 className="text-headline-medium text-text-primary">{current.title}</h3>
+          <p className="text-body-regular text-text-secondary">{current.body}</p>
           {current.href ? (
-            <HStack>
-              <Button label={current.cta ?? 'Take me there'} variant="secondary" onClick={() => void goTo(current.href!)} />
-            </HStack>
+            <div className="pt-1">
+              <Button size="small" variant="secondary" trailingIcon={RiArrowRightLine} onClick={() => void goTo(current.href!)}>
+                {current.cta ?? 'Take me there'}
+              </Button>
+            </div>
           ) : null}
-        </VStack>
-        <ProgressBar label="Guide progress" value={step + 1} max={total} hasValueLabel formatValueLabel={(v, m) => `${v} of ${m}`} />
-        <HStack hAlign="between" vAlign="center" wrap="wrap" gap={3}>
-          <CheckboxInput label="Do not show this tour again" value={dontShow} onChange={setDontShow} size="sm" />
-          <HStack gap={2}>
-            <Button label="Skip tour" variant="ghost" onClick={() => void close()} />
-            <Button label="Back" isDisabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))} />
-            {step < total - 1 ? (
-              <Button label="Next" variant="primary" onClick={() => setStep((s) => Math.min(total - 1, s + 1))} />
-            ) : (
-              <Button label="Finish tour" variant="primary" onClick={() => void close()} />
-            )}
-          </HStack>
-        </HStack>
-        <HStack gap={2} vAlign="center" wrap="wrap">
-          <Text type="supporting" size="sm">
-            Press
-          </Text>
-          <Kbd keys="?" />
-          <Text type="supporting" size="sm">
-            to reopen the
-          </Text>
-          <Link href="/guide" type="supporting">
-            tour
-          </Link>
-        </HStack>
-      </VStack>
-    </Dialog>
+        </div>
+
+        <ProgressBar label="Guide progress" value={step + 1} maxValue={total} />
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Checkbox size="sm" isSelected={dontShow} onChange={setDontShow}>
+            Do not show this tour again
+          </Checkbox>
+          <div className="flex items-center gap-1.5 text-caption-1-regular text-text-tertiary">
+            <span>Press</span>
+            <Kbd>?</Kbd>
+            <span>to reopen the</span>
+            <Link href="/guide" onClick={() => setIsOpen(false)} className="text-accent-600 underline underline-offset-2">
+              guide
+            </Link>
+          </div>
+        </div>
+      </ModalBody>
+      <ModalFooter>
+        <Button variant="ghost" onClick={() => void close()}>
+          Skip tour
+        </Button>
+        <Button variant="secondary" leadingIcon={RiArrowLeftLine} isDisabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>
+          Back
+        </Button>
+        {step < total - 1 ? (
+          <Button variant="primary" trailingIcon={RiArrowRightLine} onClick={() => setStep((s) => Math.min(total - 1, s + 1))}>
+            Next
+          </Button>
+        ) : (
+          <Button variant="primary" onClick={() => void close()}>
+            Finish tour
+          </Button>
+        )}
+      </ModalFooter>
+    </Modal>
   );
 }

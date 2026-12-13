@@ -1,0 +1,63 @@
+import type {ReactNode} from 'react';
+import {cx} from '@/utils/cx';
+
+/** Server-safe BoardUI-styled table container with semantic tokens. */
+export function SimpleTable({
+  ariaLabel,
+  headers,
+  children,
+  className,
+}: {
+  ariaLabel?: string;
+  headers: ReactNode[];
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      role={ariaLabel ? 'region' : undefined}
+      aria-label={ariaLabel}
+      className={cx(
+        'w-full overflow-x-auto rounded-3xl border border-border-table bg-background-primary-default shadow-2xs',
+        className,
+      )}
+    >
+      <table className="w-full border-collapse text-start text-body-2-regular">
+        <thead>
+          <tr className="border-b border-border-table bg-background-secondary-default">
+            {headers.map((h, i) => (
+              <th
+                key={i}
+                scope="col"
+                className="px-4 py-3 text-start text-caption-1-semibold whitespace-nowrap text-text-secondary"
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-separator-border">{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+export function SimpleRow({children, className}: {children: ReactNode; className?: string}) {
+  return <tr className={cx('transition-colors hover:bg-background-secondary-default/60', className)}>{children}</tr>;
+}
+
+export function SimpleCell({
+  children,
+  className,
+  align = 'start',
+}: {
+  children: ReactNode;
+  className?: string;
+  align?: 'start' | 'end';
+}) {
+  return (
+    <td className={cx('px-4 py-3 align-top text-text-primary', align === 'end' && 'text-end', className)}>
+      {children}
+    </td>
+  );
+}

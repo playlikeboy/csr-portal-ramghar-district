@@ -2,26 +2,29 @@
 
 import type {ReactNode} from 'react';
 import {useSearchParams} from 'next/navigation';
-import {useAppShellMobile} from '@astryxdesign/core/AppShell';
-import {Collapsible} from '@astryxdesign/core/Collapsible';
-import {Text} from '@astryxdesign/core/Text';
+import {Accordion, AccordionItem} from '@/components/base/accordion/accordion';
 
-/** URL keys that change the view, not the filter set, so they do not count as "a filter is active". */
 const VIEW_KEYS = new Set(['page', 'view', 'tab', 'dim', 'path', 'sort', 'measure', 'chart']);
 
 /**
- * On phones a long filter bar pushes the results off the first screen.
- * This folds it behind one row there and leaves it untouched on larger screens.
- * It opens by default whenever a filter is already applied, so active filters are never hidden.
+ * Collapses long filter bars on narrow mobile viewports while staying open when filters are active,
+ * and stays expanded on md+ screens.
  */
 export function MobileFold({label = 'Search and filters', children}: {label?: string; children: ReactNode}) {
-  const {isMobile} = useAppShellMobile();
   const sp = useSearchParams();
-  if (!isMobile) return <>{children}</>;
   const active = [...sp.keys()].filter((k) => !VIEW_KEYS.has(k)).length;
+  const heading = active > 0 ? `${label} · ${active} applied` : label;
+
   return (
-    <Collapsible trigger={<Text weight="semibold">{active > 0 ? `${label} · ${active} applied` : label}</Text>} defaultIsOpen={active > 0}>
-      {children}
-    </Collapsible>
+    <>
+      <div className="md:hidden">
+        <Accordion variant="separated" defaultExpandedKeys={active > 0 ? ['filters'] : []}>
+          <AccordionItem id="filters" title={heading}>
+            {children}
+          </AccordionItem>
+        </Accordion>
+      </div>
+      <div className="hidden md:block">{children}</div>
+    </>
   );
 }

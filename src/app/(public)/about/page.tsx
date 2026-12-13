@@ -1,11 +1,7 @@
 import type {Metadata} from 'next';
-import {Grid} from '@astryxdesign/core/Grid';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Button} from '@astryxdesign/core/Button';
+import {ButtonLink} from '@/components/base/buttons/button';
 import {ProsePage} from '@/components/public/prose';
+import {SurfaceCard} from '@/components/ui/common';
 import {getT} from '@/lib/i18n/server';
 import {publicPageMetadata} from '@/lib/seo-server';
 import {CsrAnswers, DefinitionBlock} from '@/components/public/geo-blocks';
@@ -25,32 +21,36 @@ export default async function AboutPage() {
       sections={p.sections}
       updated={t.common.updatedDate}
       intro={
-        <Card padding={6}>
+        <SurfaceCard padding="lg">
           <DefinitionBlock t={t} />
-        </Card>
+        </SurfaceCard>
       }
       aside={
-        <VStack gap={4}>
+        <div className="flex flex-col gap-5">
           <CsrAnswers t={t} />
-          <Heading level={2}>{p.whoTitle}</Heading>
-          <Grid columns={{minWidth: 260, repeat: 'fill'}} gap={4}>
+          <h2 className="text-title-2-semibold text-text-primary">{p.whoTitle}</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {p.roles.map((r) => (
-              <Card key={r.title} padding={5}>
-                <VStack gap={1}>
-                  <Text weight="semibold">{r.title}</Text>
-                  <Text type="supporting" as="p">
-                    {r.text}
-                  </Text>
-                </VStack>
-              </Card>
+              <SurfaceCard key={r.title}>
+                <div className="flex flex-col gap-1">
+                  <div className="text-body-medium font-semibold text-text-primary">{r.title}</div>
+                  <p className="text-body-2-regular text-text-secondary">{r.text}</p>
+                </div>
+              </SurfaceCard>
             ))}
-          </Grid>
-          <HStack gap={3} wrap="wrap">
-            <Button label={p.ctaConcept} variant="primary" href="/concept" />
-            <Button label={p.ctaNational} href="/national-context" />
-            <Button label={p.ctaProjects} href="/projects" />
-          </HStack>
-        </VStack>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink href="/concept" variant="primary" size="small">
+              {p.ctaConcept}
+            </ButtonLink>
+            <ButtonLink href="/national-context" variant="secondary" size="small">
+              {p.ctaNational}
+            </ButtonLink>
+            <ButtonLink href="/projects" variant="secondary" size="small">
+              {p.ctaProjects}
+            </ButtonLink>
+          </div>
+        </div>
       }
     />
   );

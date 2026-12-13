@@ -1,10 +1,8 @@
 import type {Metadata} from 'next';
-import {VStack} from '@astryxdesign/core/Stack';
-import {Section} from '@astryxdesign/core/Section';
+import {FinancialForm} from '@/components/partner-workspace/report-forms';
+import {MonitoringView} from '@/components/partner-workspace/views';
 import {requirePageActor} from '@/server/authz';
 import {partnerMonitoring} from '@/server/services/partner';
-import {MonitoringView} from '@/components/partner-workspace/views';
-import {FinancialForm} from '@/components/partner-workspace/report-forms';
 
 export const metadata: Metadata = {title: 'Monitoring'};
 const REPORTABLE = ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED'];
@@ -14,7 +12,7 @@ export default async function Page() {
   const {projects} = await partnerMonitoring(actor);
   const reportable = projects.filter((p) => REPORTABLE.includes(p.status));
   return (
-    <VStack gap={0}>
+    <div className="flex flex-col">
       <MonitoringView
         actor={actor}
         projectBase="/corporate/projects"
@@ -22,10 +20,13 @@ export default async function Page() {
         description="Milestones, reviewed progress reports, financial position and impact indicators for the projects your company supports."
       />
       {reportable.length > 0 ? (
-        <Section variant="transparent" padding={6}>
-          <FinancialForm projects={reportable.map((p) => ({id: p.id, title: p.title, referenceNumber: p.referenceNumber}))} canStateCommitment />
-        </Section>
+        <div className="mx-auto w-full max-w-7xl px-4 pb-6 sm:px-6">
+          <FinancialForm
+            projects={reportable.map((p) => ({id: p.id, title: p.title, referenceNumber: p.referenceNumber}))}
+            canStateCommitment
+          />
+        </div>
       ) : null}
-    </VStack>
+    </div>
   );
 }

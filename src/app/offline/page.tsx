@@ -1,14 +1,9 @@
 import type {Metadata} from 'next';
-import {Center} from '@astryxdesign/core/Center';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Button} from '@astryxdesign/core/Button';
+import {ButtonLink} from '@/components/base/buttons/button';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {RetryButton} from '@/components/pwa/retry-button';
 import {DICTIONARIES} from '@/lib/i18n/dictionaries';
 
-/** Precached by public/sw.js and shown when a page cannot load offline. Both languages, so it fits any visitor. */
 export const metadata: Metadata = {
   title: `${DICTIONARIES.en.pwa.offlineMetaTitle} / ${DICTIONARIES.hi.pwa.offlineMetaTitle}`,
   robots: {index: false, follow: false},
@@ -18,28 +13,24 @@ export default function OfflinePage() {
   const en = DICTIONARIES.en.pwa;
   const hi = DICTIONARIES.hi.pwa;
   return (
-    <Center axis="both" padding={6} minHeight="100dvh">
-      <VStack gap={5} maxWidth={560} hAlign="center">
+    <div className="flex min-h-dvh items-center justify-center bg-background-full p-6">
+      <div className="flex max-w-lg flex-col items-center gap-5 text-center">
         <BrandMark size={56} />
-        <VStack gap={2} hAlign="center">
-          <Heading level={1}>{en.offlineTitle}</Heading>
-          <Text as="p" color="secondary">
-            {en.offlineText}
-          </Text>
-        </VStack>
-        <section lang="hi">
-          <VStack gap={2} hAlign="center">
-            <Heading level={2}>{hi.offlineTitle}</Heading>
-            <Text as="p" color="secondary">
-              {hi.offlineText}
-            </Text>
-          </VStack>
+        <div className="flex flex-col gap-1.5">
+          <h1 className="text-title-1-semibold text-text-primary">{en.offlineTitle}</h1>
+          <p className="text-body-regular text-text-secondary">{en.offlineText}</p>
+        </div>
+        <section lang="hi" className="flex flex-col gap-1.5">
+          <h2 className="text-title-2-semibold text-text-primary">{hi.offlineTitle}</h2>
+          <p className="text-body-regular text-text-secondary">{hi.offlineText}</p>
         </section>
-        <HStack gap={2} wrap="wrap" hAlign="center">
+        <div className="flex flex-wrap justify-center gap-2">
           <RetryButton label={`${en.retry} / ${hi.retry}`} />
-          <Button label={`${en.home} / ${hi.home}`} href="/" />
-        </HStack>
-      </VStack>
-    </Center>
+          <ButtonLink href="/" variant="secondary">
+            {`${en.home} / ${hi.home}`}
+          </ButtonLink>
+        </div>
+      </div>
+    </div>
   );
 }

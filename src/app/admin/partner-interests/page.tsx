@@ -1,23 +1,15 @@
 import type {Metadata} from 'next';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Link} from '@astryxdesign/core/Link';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Banner} from '@astryxdesign/core/Banner';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
+import Link from 'next/link';
 import {ViewTabs} from '@/components/admin/view-tabs';
-import {requirePageActor} from '@/server/authz';
-import {listInterests} from '@/server/services/partnerships';
-import {INTEREST_LABEL, SECTOR_META, formatDate, formatINR, formatINRCompact} from '@/lib/format';
-import type {Sector} from '@/server/db/schema';
-import {DemoTag, KpiTile, PageHeader} from '@/components/ui/common';
 import {FilterBar} from '@/components/partners/filter-bar';
 import {Paginator} from '@/components/partners/paginator';
 import {facetCounts, getMany, getOne, getPage, matchesAny, paginate, PAGE_SIZE, textMatch, withParams, type SearchParams} from '@/components/partners/params';
+import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {INTEREST_LABEL, SECTOR_META, formatDate, formatINR, formatINRCompact} from '@/lib/format';
+import {requirePageActor} from '@/server/authz';
+import type {Sector} from '@/server/db/schema';
+import {listInterests} from '@/server/services/partnerships';
 
 export const metadata: Metadata = {title: 'Partner interests'};
 
@@ -50,7 +42,11 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
     (skip === 'owner' || matchesAny(r.assignedUserId ?? 'UNASSIGNED', f.owner)) &&
     (skip === 'due' || matchesAny(dueOf(r), f.due));
   const rows = all.filter((r) => pass(r));
-  const fc = (key: keyof typeof f, pick: (r: (typeof all)[number]) => string | null) => facetCounts(all.filter((r) => pass(r, key)), pick);
+  const fc = (key: keyof typeof f, pick: (r: (typeof all)[number]) => string | null) =>
+    facetCounts(
+      all.filter((r) => pass(r, key)),
+      pick,
+    );
   const sC = fc('status', (r) => r.status);
   const secC = fc('sector', (r) => r.sector);
   const bC = fc('block', (r) => r.blockName);
@@ -70,19 +66,25 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
   const {items, page, totalItems} = paginate(rows, getPage(sp));
 
   return (
-    <VStack gap={5} padding={6}>
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
         title="Partner interests"
         description="Expressions of interest from companies against published projects. An interest is an intention to explore — it is not a CSR commitment. Convert only once an agreement is reached."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Partner interests'}]}
       />
-      <Grid columns={{minWidth: 180, repeat: 'fit'}} gap={3}>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <KpiTile label="Open interests" value={open.length} definition="Not yet converted or closed." />
         <KpiTile label="Unassigned" value={unassigned} definition="Open interests without a district follow-up officer." />
         <KpiTile label="Follow-ups overdue" value={overdue} definition="Next action date has passed." />
         <KpiTile label="Converted" value={`${converted} (${conversionRate}%)`} definition="Interests that became partnership records, of all matching." />
-        <KpiTile label="Indicative interest (open)" value={formatINRCompact(indicative)} definition="Sum of amounts companies indicated voluntarily. Not committed funds." />
-      </Grid>
+        <KpiTile
+          label="Indicative interest (open)"
+          value={formatINRCompact(indicative)}
+          definition="Sum of amounts companies indicated voluntarily. Not committed funds."
+        />
+      </div>
+
       <FilterBar
         resultCount={rows.length}
         searchLabel="Search project, reference, company or next action"
@@ -91,7 +93,11 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
           {key: 'sector', label: 'Sector', options: Object.entries(SECTOR_META).map(([v, m]) => ({value: v, label: m.label, count: secC[v] ?? 0}))},
           {key: 'block', label: 'Block', options: blocks.map((b) => ({value: b, label: b, count: bC[b] ?? 0}))},
           {key: 'org', label: 'Company', options: orgs.map(([id, n]) => ({value: id, label: n, count: oC[id] ?? 0}))},
-          {key: 'owner', label: 'Follow-up officer', options: [{value: 'UNASSIGNED', label: 'Unassigned', count: owC.UNASSIGNED ?? 0}, ...owners.map(([id, n]) => ({value: id, label: n, count: owC[id] ?? 0}))]},
+          {
+            key: 'owner',
+            label: 'Follow-up officer',
+            options: [{value: 'UNASSIGNED', label: 'Unassigned', count: owC.UNASSIGNED ?? 0}, ...owners.map(([id, n]) => ({value: id, label: n, count: owC[id] ?? 0}))],
+          },
           {
             key: 'due',
             label: 'Next action',
@@ -103,6 +109,7 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
           },
         ]}
       />
+
       <ViewTabs
         current={view}
         views={[
@@ -110,106 +117,110 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
           {value: 'board', label: 'Pipeline board', href: withParams(base, sp, {view: 'board'})},
         ]}
       />
+
       {view === 'board' ? (
-        <Grid columns={{minWidth: 220, repeat: 'fit'}} gap={3} align="start">
+        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           {STAGES.map((s) => {
             const col = rows.filter((r) => r.status === s);
             return (
-              <Card key={s} variant="muted">
-                <VStack gap={2}>
-                  <HStack gap={1} vAlign="center">
-                    <Badge variant={STAGE_TONE[s]} label={INTEREST_LABEL[s]} />
-                    <Text type="supporting">{col.length}</Text>
-                  </HStack>
-                  {col.length === 0 ? <Text type="supporting" size="sm">None</Text> : null}
+              <SurfaceCard key={s} tone="muted" padding="sm">
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <ToneChip tone={STAGE_TONE[s]} label={INTEREST_LABEL[s]} />
+                    <span className="text-caption-1-medium text-text-secondary tabular-nums">{col.length}</span>
+                  </div>
+                  {col.length === 0 ? <p className="text-caption-1-regular text-text-tertiary">None</p> : null}
                   {col.map((r) => (
-                    <Card key={r.id} padding={3}>
-                      <VStack gap={0.5}>
-                        <Link href={`${base}/${r.id}`}>{r.organizationName}</Link>
-                        <Text size="sm">{r.projectTitle}</Text>
-                        <Text type="supporting" size="sm">
+                    <SurfaceCard key={r.id} padding="sm">
+                      <div className="flex flex-col gap-1">
+                        <Link href={`${base}/${r.id}`} className="text-body-2-medium text-text-brand hover:underline">
+                          {r.organizationName}
+                        </Link>
+                        <span className="text-caption-1-regular text-text-primary">{r.projectTitle}</span>
+                        <span className="text-caption-1-regular text-text-secondary">
                           {r.projectRef} · {r.blockName}
-                        </Text>
+                        </span>
                         {r.nextActionDue ? (
-                          <Text type="supporting" size="sm">
+                          <span className="text-caption-1-regular text-text-secondary">
                             {dueOf(r) === 'OVERDUE' ? 'Overdue · ' : 'Next: '}
                             {formatDate(r.nextActionDue)}
-                          </Text>
+                          </span>
                         ) : null}
                         {r.isDemo ? <DemoTag compact /> : null}
-                      </VStack>
-                    </Card>
+                      </div>
+                    </SurfaceCard>
                   ))}
-                </VStack>
-              </Card>
+                </div>
+              </SurfaceCard>
             );
           })}
-        </Grid>
+        </div>
       ) : (
-        <Card padding={0}>
+        <SurfaceCard padding="none">
           {items.length === 0 ? (
-            <EmptyState title="No interests match these filters" description="Remove a filter chip or clear all filters." />
+            <div className="p-4">
+              <EmptyStateCard title="No interests match these filters" description="Remove a filter chip or clear all filters." />
+            </div>
           ) : (
-            <Table density="balanced" hasHover>
-              <TableHeader>
-                <TableRow>
-                  <TableHeaderCell>Company</TableHeaderCell>
-                  <TableHeaderCell>Project</TableHeaderCell>
-                  <TableHeaderCell>Stage</TableHeaderCell>
-                  <TableHeaderCell>Follow-up</TableHeaderCell>
-                  <TableHeaderCell>Next action</TableHeaderCell>
-                  <TableHeaderCell>Indicative</TableHeaderCell>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <VStack gap={0.5}>
-                        <Link href={`${base}/${r.id}`}>{r.organizationName}</Link>
-                        <Text type="supporting" size="sm">
-                          Received {formatDate(r.createdAt)}
-                        </Text>
-                        {r.isDemo ? <DemoTag compact /> : null}
-                      </VStack>
-                    </TableCell>
-                    <TableCell>
-                      <VStack gap={0.5}>
-                        <Link href={`/admin/projects/${r.projectId}`}>{r.projectRef}</Link>
-                        <Text size="sm">{r.projectTitle}</Text>
-                        <HStack gap={1}>
-                          <Badge variant={SECTOR_META[r.sector as Sector]?.color ?? 'neutral'} label={SECTOR_META[r.sector as Sector]?.label ?? r.sector} />
-                          <Link href={withParams(base, sp, {block: r.blockName})}>{r.blockName}</Link>
-                        </HStack>
-                      </VStack>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={STAGE_TONE[r.status]} label={INTEREST_LABEL[r.status]} />
-                    </TableCell>
-                    <TableCell>{r.assignedName ?? <Badge variant="warning" label="Unassigned" />}</TableCell>
-                    <TableCell>
-                      <VStack gap={0.5}>
-                        <Text size="sm">{r.nextAction ?? '—'}</Text>
-                        {r.nextActionDue ? (
-                          <HStack gap={1} vAlign="center">
-                            {dueOf(r) === 'OVERDUE' ? <Badge variant="error" label="Overdue" /> : null}
-                            <Text size="sm" type="supporting">
-                              {formatDate(r.nextActionDue)}
-                            </Text>
-                          </HStack>
-                        ) : null}
-                      </VStack>
-                    </TableCell>
-                    <TableCell>{formatINR(r.indicativeAmount)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <SimpleTable headers={['Company', 'Project', 'Stage', 'Follow-up', 'Next action', 'Indicative']}>
+              {items.map((r) => (
+                <SimpleRow key={r.id}>
+                  <SimpleCell>
+                    <div className="flex flex-col gap-0.5">
+                      <Link href={`${base}/${r.id}`} className="text-body-medium text-text-brand hover:underline">
+                        {r.organizationName}
+                      </Link>
+                      <span className="text-caption-1-regular text-text-secondary">Received {formatDate(r.createdAt)}</span>
+                      {r.isDemo ? <DemoTag compact /> : null}
+                    </div>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <div className="flex flex-col gap-1">
+                      <Link href={`/admin/projects/${r.projectId}`} className="text-body-2-medium text-text-brand hover:underline">
+                        {r.projectRef}
+                      </Link>
+                      <span className="text-body-2-regular text-text-primary">{r.projectTitle}</span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <ToneChip
+                          tone={SECTOR_META[r.sector as Sector]?.color ?? 'neutral'}
+                          label={SECTOR_META[r.sector as Sector]?.label ?? r.sector}
+                        />
+                        <Link href={withParams(base, sp, {block: r.blockName})} className="text-caption-1-medium text-text-brand hover:underline">
+                          {r.blockName}
+                        </Link>
+                      </div>
+                    </div>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <ToneChip tone={STAGE_TONE[r.status]} label={INTEREST_LABEL[r.status]} />
+                  </SimpleCell>
+                  <SimpleCell>{r.assignedName ?? <ToneChip tone="warning" label="Unassigned" />}</SimpleCell>
+                  <SimpleCell>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-body-2-regular text-text-primary">{r.nextAction ?? '—'}</span>
+                      {r.nextActionDue ? (
+                        <div className="flex items-center gap-1.5">
+                          {dueOf(r) === 'OVERDUE' ? <ToneChip tone="danger" label="Overdue" /> : null}
+                          <span className="text-caption-1-regular text-text-secondary">{formatDate(r.nextActionDue)}</span>
+                        </div>
+                      ) : null}
+                    </div>
+                  </SimpleCell>
+                  <SimpleCell className="tabular-nums">{formatINR(r.indicativeAmount)}</SimpleCell>
+                </SimpleRow>
+              ))}
+            </SimpleTable>
           )}
-        </Card>
+        </SurfaceCard>
       )}
+
       {view === 'table' ? <Paginator page={page} totalItems={totalItems} pageSize={PAGE_SIZE} /> : null}
-      <Banner status="info" title="Indicative amounts are not commitments" description="Companies decide CSR spending through their own boards. Figures here are what a company chose to indicate and are shown only for planning follow-up." />
-    </VStack>
+
+      <AlertBanner
+        tone="info"
+        title="Indicative amounts are not commitments"
+        description="Companies decide CSR spending through their own boards. Figures here are what a company chose to indicate and are shown only for planning follow-up."
+      />
+    </div>
   );
 }

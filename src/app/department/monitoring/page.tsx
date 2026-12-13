@@ -1,21 +1,13 @@
-import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Link} from '@astryxdesign/core/Link';
-import {Text} from '@astryxdesign/core/Text';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Heading} from '@astryxdesign/core/Heading';
+import Link from 'next/link';
+import {LinkTabs} from '@/components/department/url-tabs-pagination';
+import {ProgressReviewButtons} from '@/components/monitoring/review-actions';
+import {DemoTag, EmptyStateCard, KpiTile, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow} from '@astryxdesign/core/Table';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {MILESTONE_LABEL, formatDate, formatDateTime} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {can} from '@/server/rbac';
 import {deptMonitoring} from '@/server/services/department';
-import {PageHeader, ProjectStatusBadge, DemoTag, KpiTile} from '@/components/ui/common';
-import {ProgressReviewButtons} from '@/components/monitoring/review-actions';
-import {LinkTabs} from '@/components/department/url-tabs-pagination';
-import {MILESTONE_LABEL, formatDate, formatDateTime} from '@/lib/format';
 
 export const metadata = {title: 'Monitoring'};
 
@@ -38,146 +30,142 @@ export default async function DepartmentMonitoringPage({searchParams}: {searchPa
   const shown = view === 'overdue' ? overdue : view === 'due' ? dueSoon : milestones;
 
   return (
-    <Layout
-      height="auto"
-      contentWidth={1280}
-      content={
-        <LayoutContent padding={6}>
-          <VStack gap={5}>
-            <PageHeader
-              title="Monitoring"
-              description="Milestones and progress reports for your department's projects in partnership or implementation."
-              breadcrumbs={[{label: 'Department', href: '/department/dashboard'}, {label: 'Monitoring'}]}
-            />
-            <Grid columns={{minWidth: 180, repeat: 'fill'}} gap={3}>
-              <KpiTile label="Projects monitored" value={projects.length} definition="Partnership formalized, implementation, delayed or completed" />
-              <KpiTile label="Overdue milestones" value={overdue.length} definition="Past due date and not completed" />
-              <KpiTile label="Due in 30 days" value={dueSoon.length} definition="Open milestones due within 30 days" />
-              <KpiTile label="Progress reports to review" value={pending.length} definition="Submitted or flagged updates from implementing agencies" />
-            </Grid>
-            {projects.length === 0 ? (
-              <Card>
-                <EmptyState title="No projects under monitoring yet" description="Projects appear here once a CSR partnership is formalized." />
-              </Card>
-            ) : (
-              <>
-                <LinkTabs
-                  value={view}
-                  tabs={[
-                    {value: 'overdue', label: 'Overdue', count: overdue.length},
-                    {value: 'due', label: 'Due in 30 days', count: dueSoon.length},
-                    {value: 'all', label: 'All milestones', count: milestones.length},
-                    {value: 'updates', label: 'Progress reports', count: updates.length},
-                  ]}
-                />
-                {view !== 'updates' ? (
-                  <Card padding={0}>
-                    {shown.length === 0 ? (
-                      <EmptyState isCompact title="Nothing here" description="No milestones in this view." />
-                    ) : (
-                      <Table hasHover>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHeaderCell>Milestone</TableHeaderCell>
-                            <TableHeaderCell>Project</TableHeaderCell>
-                            <TableHeaderCell>Due</TableHeaderCell>
-                            <TableHeaderCell>Status</TableHeaderCell>
-                            <TableHeaderCell>Progress</TableHeaderCell>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {shown.map((m) => {
-                            const p = pById.get(m.projectId);
-                            const late = m.status !== 'COMPLETED' && m.dueDate < t;
-                            return (
-                              <TableRow key={m.id}>
-                                <TableCell>
-                                  <VStack gap={0.5}>
-                                    <Link href={`/department/projects/${m.projectId}?view=milestones`}>{m.title}</Link>
-                                    {m.deliverable ? <Text type="supporting" size="sm">{m.deliverable}</Text> : null}
-                                  </VStack>
-                                </TableCell>
-                                <TableCell>
-                                  <HStack gap={1} vAlign="center" wrap="wrap">
-                                    <Text size="sm">{p?.referenceNumber}</Text>
-                                    <DemoTag isDemo={p?.isDemo} compact />
-                                  </HStack>
-                                </TableCell>
-                                <TableCell>
-                                  <HStack gap={1} vAlign="center">
-                                    <Text hasTabularNumbers>{formatDate(m.dueDate)}</Text>
-                                    {late ? <Badge variant="error" label="Overdue" /> : null}
-                                  </HStack>
-                                </TableCell>
-                                <TableCell>
-                                  <Badge variant={MILESTONE_LABEL[m.status].tone} label={MILESTONE_LABEL[m.status].label} />
-                                </TableCell>
-                                <TableCell>
-                                  <HStack gap={2} vAlign="center">
-                                    <ProgressBar value={m.progressPercent} label={`${m.title} progress`} isLabelHidden />
-                                    <Text size="sm" hasTabularNumbers>{`${m.progressPercent}%`}</Text>
-                                  </HStack>
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })}
-                        </TableBody>
-                      </Table>
-                    )}
-                  </Card>
-                ) : (
-                  <VStack gap={3}>
-                    {!canReview && pending.length ? <Text type="supporting">Your department reviewer accepts or returns these reports.</Text> : null}
-                    {updates.length === 0 ? (
-                      <Card>
-                        <EmptyState isCompact title="No progress reports yet" description="Implementing agencies submit periodic progress here." />
-                      </Card>
-                    ) : (
-                      updates.map((u) => {
-                        const p = pById.get(u.projectId);
-                        return (
-                          <Card key={u.id}>
-                            <VStack gap={2}>
-                              <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
-                                <HStack gap={2} vAlign="center" wrap="wrap">
-                                  <Heading level={3}>{`${formatDate(u.periodStart)} – ${formatDate(u.periodEnd)}`}</Heading>
-                                  <Badge variant={u.status === 'ACCEPTED' ? 'success' : u.status === 'SUBMITTED' ? 'info' : 'warning'} label={u.status.charAt(0) + u.status.slice(1).toLowerCase()} />
-                                  <DemoTag isDemo={p?.isDemo} compact />
-                                </HStack>
-                                <Link href={`/department/projects/${u.projectId}`}>{p?.referenceNumber ?? 'Project'}</Link>
-                              </HStack>
-                              <Text type="supporting" size="sm">
-                                {`${u.orgName ?? 'Implementing agency'} · submitted ${formatDateTime(u.createdAt)}${u.physicalProgressValue != null ? ` · ${u.physicalProgressValue} ${u.physicalProgressUnit ?? ''}` : ''}`}
-                              </Text>
-                              <Text as="p">{u.narrative}</Text>
-                              {canReview && (u.status === 'SUBMITTED' || u.status === 'FLAGGED') ? (
-                                <ProgressReviewButtons updateId={u.id} context={`${p?.referenceNumber ?? ''} · ${formatDate(u.periodStart)} – ${formatDate(u.periodEnd)}`} />
-                              ) : null}
-                            </VStack>
-                          </Card>
-                        );
-                      })
-                    )}
-                  </VStack>
-                )}
-                <Card>
-                  <VStack gap={2}>
-                    <Heading level={2}>Projects under monitoring</Heading>
-                    <Grid columns={{minWidth: 280, repeat: 'fill'}} gap={2}>
-                      {projects.map((p) => (
-                        <HStack key={p.id} gap={2} vAlign="center" wrap="wrap">
-                          <Link href={`/department/projects/${p.id}?view=milestones`}>{p.title}</Link>
-                          <ProjectStatusBadge status={p.status} />
-                        </HStack>
-                      ))}
-                    </Grid>
-                  </VStack>
-                </Card>
-              </>
-            )}
-          </VStack>
-        </LayoutContent>
-      }
-    />
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+      <PageHeader
+        title="Monitoring"
+        description="Milestones and progress reports for your department's projects in partnership or implementation."
+        breadcrumbs={[{label: 'Department', href: '/department/dashboard'}, {label: 'Monitoring'}]}
+      />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile label="Projects monitored" value={projects.length} definition="Partnership formalized, implementation, delayed or completed" />
+        <KpiTile label="Overdue milestones" value={overdue.length} definition="Past due date and not completed" />
+        <KpiTile label="Due in 30 days" value={dueSoon.length} definition="Open milestones due within 30 days" />
+        <KpiTile label="Progress reports to review" value={pending.length} definition="Submitted or flagged updates from implementing agencies" />
+      </div>
+
+      {projects.length === 0 ? (
+        <EmptyStateCard title="No projects under monitoring yet" description="Projects appear here once a CSR partnership is formalized." />
+      ) : (
+        <>
+          <LinkTabs
+            value={view}
+            tabs={[
+              {value: 'overdue', label: 'Overdue', count: overdue.length},
+              {value: 'due', label: 'Due in 30 days', count: dueSoon.length},
+              {value: 'all', label: 'All milestones', count: milestones.length},
+              {value: 'updates', label: 'Progress reports', count: updates.length},
+            ]}
+          />
+
+          {view !== 'updates' ? (
+            <SurfaceCard padding="none">
+              {shown.length === 0 ? (
+                <div className="p-4">
+                  <EmptyStateCard title="Nothing here" description="No milestones in this view." />
+                </div>
+              ) : (
+                <SimpleTable headers={['Milestone', 'Project', 'Due', 'Status', 'Progress']}>
+                  {shown.map((m) => {
+                    const p = pById.get(m.projectId);
+                    const late = m.status !== 'COMPLETED' && m.dueDate < t;
+                    return (
+                      <SimpleRow key={m.id}>
+                        <SimpleCell>
+                          <div className="flex flex-col gap-0.5">
+                            <Link href={`/department/projects/${m.projectId}?view=milestones`} className="text-body-medium text-text-brand hover:underline">
+                              {m.title}
+                            </Link>
+                            {m.deliverable ? <span className="text-caption-1-regular text-text-secondary">{m.deliverable}</span> : null}
+                          </div>
+                        </SimpleCell>
+                        <SimpleCell>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-body-2-regular text-text-primary">{p?.referenceNumber}</span>
+                            <DemoTag isDemo={p?.isDemo} compact />
+                          </div>
+                        </SimpleCell>
+                        <SimpleCell>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="tabular-nums">{formatDate(m.dueDate)}</span>
+                            {late ? <ToneChip tone="danger" label="Overdue" /> : null}
+                          </div>
+                        </SimpleCell>
+                        <SimpleCell>
+                          <ToneChip tone={MILESTONE_LABEL[m.status].tone} label={MILESTONE_LABEL[m.status].label} />
+                        </SimpleCell>
+                        <SimpleCell>
+                          <div className="flex min-w-28 items-center gap-2">
+                            <div className="flex-1">
+                              <ProgressBar value={m.progressPercent} label={`${m.title} progress`} />
+                            </div>
+                            <span className="text-caption-1-medium text-text-primary tabular-nums">{m.progressPercent}%</span>
+                          </div>
+                        </SimpleCell>
+                      </SimpleRow>
+                    );
+                  })}
+                </SimpleTable>
+              )}
+            </SurfaceCard>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {!canReview && pending.length ? (
+                <p className="text-body-2-regular text-text-secondary">Your department reviewer accepts or returns these reports.</p>
+              ) : null}
+              {updates.length === 0 ? (
+                <EmptyStateCard title="No progress reports yet" description="Implementing agencies submit periodic progress here." />
+              ) : (
+                updates.map((u) => {
+                  const p = pById.get(u.projectId);
+                  return (
+                    <SurfaceCard key={u.id}>
+                      <div className="flex flex-col gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-body-medium text-text-primary">{`${formatDate(u.periodStart)} – ${formatDate(u.periodEnd)}`}</h3>
+                            <ToneChip
+                              tone={u.status === 'ACCEPTED' ? 'success' : u.status === 'SUBMITTED' ? 'info' : 'warning'}
+                              label={u.status.charAt(0) + u.status.slice(1).toLowerCase()}
+                            />
+                            <DemoTag isDemo={p?.isDemo} compact />
+                          </div>
+                          <Link href={`/department/projects/${u.projectId}`} className="text-body-2-medium text-text-brand hover:underline">
+                            {p?.referenceNumber ?? 'Project'}
+                          </Link>
+                        </div>
+                        <span className="text-caption-1-regular text-text-secondary">
+                          {`${u.orgName ?? 'Implementing agency'} · submitted ${formatDateTime(u.createdAt)}${u.physicalProgressValue != null ? ` · ${u.physicalProgressValue} ${u.physicalProgressUnit ?? ''}` : ''}`}
+                        </span>
+                        <p className="text-body-2-regular text-text-primary">{u.narrative}</p>
+                        {canReview && (u.status === 'SUBMITTED' || u.status === 'FLAGGED') ? (
+                          <ProgressReviewButtons
+                            updateId={u.id}
+                            context={`${p?.referenceNumber ?? ''} · ${formatDate(u.periodStart)} – ${formatDate(u.periodEnd)}`}
+                          />
+                        ) : null}
+                      </div>
+                    </SurfaceCard>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          <SurfaceCard title="Projects under monitoring">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {projects.map((p) => (
+                <div key={p.id} className="flex flex-wrap items-center gap-2">
+                  <Link href={`/department/projects/${p.id}?view=milestones`} className="text-body-2-medium text-text-brand hover:underline">
+                    {p.title}
+                  </Link>
+                  <ProjectStatusBadge status={p.status} />
+                </div>
+              ))}
+            </div>
+          </SurfaceCard>
+        </>
+      )}
+    </div>
   );
 }

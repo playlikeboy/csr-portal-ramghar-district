@@ -1,10 +1,7 @@
 import type {Metadata} from 'next';
-import {Link} from '@astryxdesign/core/Link';
-import {Card} from '@astryxdesign/core/Card';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
-import {Button} from '@astryxdesign/core/Button';
+import {ButtonLink} from '@/components/base/buttons/button';
 import {ProsePage} from '@/components/public/prose';
+import {SurfaceCard} from '@/components/ui/common';
 import {getT} from '@/lib/i18n/server';
 import {publicPageMetadata} from '@/lib/seo-server';
 
@@ -28,9 +25,9 @@ export default async function NationalContextPage() {
           paragraphs: [
             <>
               {p.portal.before}
-              <Link href="https://www.csr.gov.in" target="_blank">
+              <a href="https://www.csr.gov.in" target="_blank" rel="noopener noreferrer" className="font-medium text-accent-600 hover:underline">
                 {p.portal.link}
-              </Link>
+              </a>
               {p.portal.after}
             </>,
             p.portal.noFigures,
@@ -39,19 +36,23 @@ export default async function NationalContextPage() {
         ...rest,
       ]}
       aside={
-        <Card padding={5} variant="muted">
-          <VStack gap={2}>
-            <Text weight="semibold">{p.resourcesTitle}</Text>
-            <HStack gap={2} wrap="wrap">
-              <Button label={p.resourceCsr} href="https://www.csr.gov.in" target="_blank" />
-              <Button label={p.resourceMca} href="https://www.mca.gov.in" target="_blank" />
-              <Button label={p.resourceDistrict} href="https://ramgarh.nic.in" target="_blank" />
-            </HStack>
-            <Text type="supporting" size="sm">
-              {p.externalNote}
-            </Text>
-          </VStack>
-        </Card>
+        <SurfaceCard tone="muted">
+          <div className="flex flex-col gap-3">
+            <div className="text-body-medium font-semibold text-text-primary">{p.resourcesTitle}</div>
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href="https://www.csr.gov.in" target="_blank" rel="noopener noreferrer" variant="secondary" size="small">
+                {p.resourceCsr}
+              </ButtonLink>
+              <ButtonLink href="https://www.mca.gov.in" target="_blank" rel="noopener noreferrer" variant="secondary" size="small">
+                {p.resourceMca}
+              </ButtonLink>
+              <ButtonLink href="https://ramgarh.nic.in" target="_blank" rel="noopener noreferrer" variant="secondary" size="small">
+                {p.resourceDistrict}
+              </ButtonLink>
+            </div>
+            <p className="text-caption-1-regular text-text-tertiary">{p.externalNote}</p>
+          </div>
+        </SurfaceCard>
       }
     />
   );

@@ -1,11 +1,6 @@
 import type {ReactNode} from 'react';
-import {VStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {List, ListItem} from '@astryxdesign/core/List';
 import {Band} from './blocks';
-import {PageHeader} from '@/components/ui/common';
+import {PageHeader, SurfaceCard} from '@/components/ui/common';
 import {fmt, getT} from '@/lib/i18n/server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {breadcrumbJsonLd} from '@/lib/seo';
@@ -16,7 +11,7 @@ export interface ProseSection {
   bullets?: Array<{label: string; description?: string}>;
 }
 
-/** Simple long-form page (policies, about) built from sections, readable at 70ch. */
+/** Simple long-form page (policies, about) built from sections using BoardUI tokens. */
 export async function ProsePage({
   title,
   description,
@@ -32,43 +27,43 @@ export async function ProsePage({
   updated?: string;
   sections: ProseSection[];
   aside?: ReactNode;
-  /** Shown between the page header and the main card (e.g. a short definition). */
   intro?: ReactNode;
 }) {
   const t = await getT();
   return (
-    <Band padding={6}>
+    <Band>
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: crumb}])} />
       <PageHeader title={title} description={description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: crumb}]} />
       {intro}
-      <Card padding={6}>
-        <section className="public-prose-content">
-          <VStack gap={5} maxWidth={820}>
+      <SurfaceCard padding="lg">
+        <div className="flex max-w-3xl flex-col gap-6">
           {sections.map((s) => (
-            <VStack key={s.heading} gap={2}>
-              <Heading level={2}>{s.heading}</Heading>
+            <section key={s.heading} className="flex flex-col gap-2.5">
+              <h2 className="text-title-3-semibold text-text-primary">{s.heading}</h2>
               {s.paragraphs?.map((p, i) => (
-                <Text key={i} as="p" color="secondary" textWrap="pretty">
+                <p key={i} className="text-body-regular leading-relaxed text-text-secondary">
                   {p}
-                </Text>
+                </p>
               ))}
               {s.bullets && s.bullets.length > 0 ? (
-                <List>
+                <ul className="flex flex-col gap-2 border-s-2 border-separator-border ps-4">
                   {s.bullets.map((b) => (
-                    <ListItem key={b.label} label={b.label} description={b.description ? <Text type="supporting" size="sm">{b.description}</Text> : undefined} />
+                    <li key={b.label} className="flex flex-col gap-0.5">
+                      <span className="text-body-medium text-text-primary">{b.label}</span>
+                      {b.description ? <span className="text-body-2-regular text-text-secondary">{b.description}</span> : null}
+                    </li>
                   ))}
-                </List>
+                </ul>
               ) : null}
-            </VStack>
+            </section>
           ))}
           {updated ? (
-            <Text type="supporting" size="sm">
+            <p className="border-t border-separator-border pt-4 text-caption-1-regular text-text-tertiary">
               {fmt(t.common.updatedNote, {date: updated})}
-            </Text>
+            </p>
           ) : null}
-          </VStack>
-        </section>
-      </Card>
+        </div>
+      </SurfaceCard>
       {aside}
     </Band>
   );

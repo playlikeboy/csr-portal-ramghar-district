@@ -1,15 +1,15 @@
 'use client';
 
+import {useRouter} from 'next/navigation';
 import {useState} from 'react';
-import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {TextArea} from '@astryxdesign/core/TextArea';
-import {Selector} from '@astryxdesign/core/Selector';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Text} from '@astryxdesign/core/Text';
-import {DropdownMenu, DropdownMenuItem} from '@astryxdesign/core/DropdownMenu';
+import {RiMore2Fill} from '@remixicon/react';
+import {Button} from '@/components/base/buttons/button';
+import {Dropdown, DropdownDivider, DropdownItem, DropdownPopover, DropdownTrigger} from '@/components/base/dropdown/dropdown';
+import {Input} from '@/components/base/input/input';
+import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {Textarea} from '@/components/base/textarea/textarea';
+import {AlertBanner} from '@/components/ui/common';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {changeRoleAction, createUserAction, resetPasswordAction, setUserActiveAction, suggestPasswordAction} from '@/server/actions/accounts';
 
@@ -25,25 +25,119 @@ export interface ScopeOptions {
 }
 const DEPT_ROLES = ['DEPARTMENT_SUBMITTER', 'DEPARTMENT_REVIEWER'];
 
-function ScopeFields({role, departmentId, setDepartmentId, organizationId, setOrganizationId, opts, fieldStatus}: {role: string | null; departmentId: string | null; setDepartmentId: (v: string | null) => void; organizationId: string | null; setOrganizationId: (v: string | null) => void; opts: ScopeOptions; fieldStatus: (k: string) => {type: 'error'; message: string} | undefined}) {
-  if (role && DEPT_ROLES.includes(role)) return <Selector hasClear label="Department" options={opts.departments} value={departmentId} onChange={setDepartmentId} hasSearch isRequired status={fieldStatus('departmentId')} />;
-  if (role === 'CORPORATE_USER') return <Selector hasClear label="Company" options={opts.corporates} value={organizationId} onChange={setOrganizationId} hasSearch isRequired status={fieldStatus('organizationId')} />;
-  if (role === 'IMPLEMENTING_AGENCY_USER') return <Selector hasClear label="Implementing agency" options={opts.agencies} value={organizationId} onChange={setOrganizationId} hasSearch isRequired status={fieldStatus('organizationId')} />;
+function ScopeFields({
+  role,
+  departmentId,
+  setDepartmentId,
+  organizationId,
+  setOrganizationId,
+  opts,
+  fieldError,
+}: {
+  role: string | null;
+  departmentId: string | null;
+  setDepartmentId: (v: string | null) => void;
+  organizationId: string | null;
+  setOrganizationId: (v: string | null) => void;
+  opts: ScopeOptions;
+  fieldError: (k: string) => string | undefined;
+}) {
+  if (role && DEPT_ROLES.includes(role)) {
+    return (
+      <div className="flex flex-col gap-1">
+        <Select
+          label="Department"
+          placeholder="Select department"
+          selectedKey={departmentId ?? undefined}
+          onSelectionChange={(k) => setDepartmentId(k ? String(k) : null)}
+          isRequired
+          isInvalid={Boolean(fieldError('departmentId'))}
+        >
+          {opts.departments.map((o) => (
+            <SelectItem key={o.value} id={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </Select>
+        {fieldError('departmentId') ? (
+          <span className="text-caption-1-regular text-text-error-primary">{fieldError('departmentId')}</span>
+        ) : null}
+      </div>
+    );
+  }
+  if (role === 'CORPORATE_USER') {
+    return (
+      <div className="flex flex-col gap-1">
+        <Select
+          label="Company"
+          placeholder="Select company"
+          selectedKey={organizationId ?? undefined}
+          onSelectionChange={(k) => setOrganizationId(k ? String(k) : null)}
+          isRequired
+          isInvalid={Boolean(fieldError('organizationId'))}
+        >
+          {opts.corporates.map((o) => (
+            <SelectItem key={o.value} id={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </Select>
+        {fieldError('organizationId') ? (
+          <span className="text-caption-1-regular text-text-error-primary">{fieldError('organizationId')}</span>
+        ) : null}
+      </div>
+    );
+  }
+  if (role === 'IMPLEMENTING_AGENCY_USER') {
+    return (
+      <div className="flex flex-col gap-1">
+        <Select
+          label="Implementing agency"
+          placeholder="Select implementing agency"
+          selectedKey={organizationId ?? undefined}
+          onSelectionChange={(k) => setOrganizationId(k ? String(k) : null)}
+          isRequired
+          isInvalid={Boolean(fieldError('organizationId'))}
+        >
+          {opts.agencies.map((o) => (
+            <SelectItem key={o.value} id={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </Select>
+        {fieldError('organizationId') ? (
+          <span className="text-caption-1-regular text-text-error-primary">{fieldError('organizationId')}</span>
+        ) : null}
+      </div>
+    );
+  }
   return null;
 }
 
-function PasswordField({value, onChange, status}: {value: string; onChange: (v: string) => void; status?: {type: 'error'; message: string}}) {
+function PasswordField({value, onChange, errorMsg}: {value: string; onChange: (v: string) => void; errorMsg?: string}) {
   return (
-    <HStack gap={2} vAlign="end">
-      <TextInput label="Temporary password" description="At least 10 characters with letters and numbers. Share it through an official channel; the user changes it after signing in." value={value} onChange={onChange} isRequired status={status} />
-      <Button label="Generate" variant="secondary" onClick={async () => onChange(await suggestPasswordAction())} />
-    </HStack>
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+      <div className="flex-1">
+        <Input
+          label="Temporary password"
+          hint="At least 10 characters with letters and numbers. Share it through an official channel; the user changes it after signing in."
+          value={value}
+          onChange={onChange}
+          isRequired
+          isInvalid={Boolean(errorMsg)}
+          errorMessage={errorMsg}
+        />
+      </div>
+      <Button variant="secondary" onClick={async () => onChange(await suggestPasswordAction())}>
+        Generate
+      </Button>
+    </div>
   );
 }
 
 export function CreateUserButton({opts}: {opts: ScopeOptions}) {
   const [open, setOpen] = useState(false);
-  const {run, isPending, error, fieldStatus} = useActionRunner();
+  const {run, isPending, error, fieldError} = useActionRunner();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [designation, setDesignation] = useState('');
@@ -65,6 +159,7 @@ export function CreateUserButton({opts}: {opts: ScopeOptions}) {
     setTempPassword('');
     setCreated(null);
   };
+
   const save = async () => {
     const res = await run(() => createUserAction({name, email, designation, phone, role, departmentId, organizationId, tempPassword}));
     if (res.ok) setCreated(`${email} · temporary password: ${tempPassword}`);
@@ -72,111 +167,272 @@ export function CreateUserButton({opts}: {opts: ScopeOptions}) {
 
   return (
     <>
-      <Button label="Add user" variant="primary" onClick={() => (reset(), setOpen(true))} />
-      {open ? (
-        <Dialog isOpen onOpenChange={setOpen} width={560} purpose="form" padding={5}>
-          <VStack gap={4}>
-            <DialogHeader title="Add user" subtitle="Accounts are created by administrators only. Public sign-up is closed." onOpenChange={setOpen} />
-            {created ? (
-              <VStack gap={3}>
-                <Banner status="success" title="User created" description={created} />
-                <Text type="supporting">Copy the temporary password now. It is not shown again.</Text>
-                <HStack hAlign="end">
-                  <Button label="Done" variant="primary" onClick={() => setOpen(false)} />
-                </HStack>
-              </VStack>
-            ) : (
-              <>
-                {error ? <Banner status="error" title={error} /> : null}
-                <TextInput label="Full name" value={name} onChange={setName} isRequired status={fieldStatus('name')} />
-                <TextInput label="Official email" type="email" value={email} onChange={setEmail} isRequired status={fieldStatus('email')} />
-                <HStack gap={3}>
-                  <TextInput label="Designation" value={designation} onChange={setDesignation} isOptional />
-                  <TextInput label="Phone" value={phone} onChange={setPhone} isOptional />
-                </HStack>
-                <Selector hasClear label="Role" options={opts.roles} value={role} onChange={setRole} isRequired status={fieldStatus('role')} />
-                <ScopeFields role={role} departmentId={departmentId} setDepartmentId={setDepartmentId} organizationId={organizationId} setOrganizationId={setOrganizationId} opts={opts} fieldStatus={fieldStatus} />
-                <PasswordField value={tempPassword} onChange={setTempPassword} status={fieldStatus('tempPassword')} />
-                <HStack gap={2} hAlign="end">
-                  <Button label="Cancel" variant="ghost" onClick={() => setOpen(false)} />
-                  <Button label="Create user" variant="primary" isLoading={isPending} onClick={() => void save()} />
-                </HStack>
-              </>
-            )}
-          </VStack>
-        </Dialog>
-      ) : null}
+      <Button
+        variant="primary"
+        onClick={() => {
+          reset();
+          setOpen(true);
+        }}
+      >
+        Add user
+      </Button>
+      <Modal isOpen={open} onOpenChange={setOpen} size="md">
+        <ModalHeader title="Add user" description="Accounts are created by administrators only. Public sign-up is closed." />
+        <ModalBody>
+          {created ? (
+            <div className="flex flex-col gap-3">
+              <AlertBanner status="success" title="User created" description={created} />
+              <p className="text-body-2-regular text-text-secondary">Copy the temporary password now. It is not shown again.</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {error ? <AlertBanner status="error" title={error} /> : null}
+              <Input
+                label="Full name"
+                value={name}
+                onChange={setName}
+                isRequired
+                isInvalid={Boolean(fieldError('name'))}
+                errorMessage={fieldError('name')}
+              />
+              <Input
+                label="Official email"
+                type="email"
+                value={email}
+                onChange={setEmail}
+                isRequired
+                isInvalid={Boolean(fieldError('email'))}
+                errorMessage={fieldError('email')}
+              />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input label="Designation" value={designation} onChange={setDesignation} />
+                <Input label="Phone" value={phone} onChange={setPhone} />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Select
+                  label="Role"
+                  placeholder="Select role"
+                  selectedKey={role ?? undefined}
+                  onSelectionChange={(k) => setRole(k ? String(k) : null)}
+                  isRequired
+                  isInvalid={Boolean(fieldError('role'))}
+                >
+                  {opts.roles.map((r) => (
+                    <SelectItem key={r.value} id={r.value}>
+                      {r.label}
+                    </SelectItem>
+                  ))}
+                </Select>
+                {fieldError('role') ? <span className="text-caption-1-regular text-text-error-primary">{fieldError('role')}</span> : null}
+              </div>
+              <ScopeFields
+                role={role}
+                departmentId={departmentId}
+                setDepartmentId={setDepartmentId}
+                organizationId={organizationId}
+                setOrganizationId={setOrganizationId}
+                opts={opts}
+                fieldError={fieldError}
+              />
+              <PasswordField value={tempPassword} onChange={setTempPassword} errorMsg={fieldError('tempPassword')} />
+            </div>
+          )}
+        </ModalBody>
+        <ModalFooter>
+          {created ? (
+            <Button variant="primary" onClick={() => setOpen(false)}>
+              Done
+            </Button>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" isLoading={isPending} onClick={() => void save()}>
+                Create user
+              </Button>
+            </>
+          )}
+        </ModalFooter>
+      </Modal>
     </>
   );
 }
 
-export function UserRowActions({user, opts, isSelf}: {user: {id: string; name: string; email: string; role: string; isActive: boolean; departmentId: string | null; organizationId: string | null}; opts: ScopeOptions; isSelf: boolean}) {
+export function UserRowActions({
+  user,
+  opts,
+  isSelf,
+}: {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    isActive: boolean;
+    departmentId: string | null;
+    organizationId: string | null;
+  };
+  opts: ScopeOptions;
+  isSelf: boolean;
+}) {
+  const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [mode, setMode] = useState<null | 'role' | 'password' | 'active'>(null);
-  const {run, isPending, error, fieldStatus} = useActionRunner();
+  const {run, isPending, error, fieldError} = useActionRunner();
   const [role, setRole] = useState<string | null>(user.role);
   const [departmentId, setDepartmentId] = useState<string | null>(user.departmentId);
   const [organizationId, setOrganizationId] = useState<string | null>(user.organizationId);
   const [reason, setReason] = useState('');
   const [tempPassword, setTempPassword] = useState('');
-  const close = () => (setMode(null), setReason(''), setTempPassword(''));
+  const close = () => {
+    setMode(null);
+    setReason('');
+    setTempPassword('');
+  };
 
   return (
     <>
-      <DropdownMenu button={{label: 'Manage', size: 'sm', variant: 'ghost'}} alignment="end">
-        <DropdownMenuItem label="Change role" description={isSelf ? 'Another administrator must change your role' : undefined} isDisabled={isSelf} onClick={() => setMode('role')} />
-        <DropdownMenuItem label="Reset password" onClick={() => setMode('password')} />
-        <DropdownMenuItem label={user.isActive ? 'Deactivate' : 'Reactivate'} variant={user.isActive ? 'destructive' : 'default'} isDisabled={isSelf && user.isActive} onClick={() => setMode('active')} />
-        <DropdownMenuItem label="View activity" href={`/admin/audit-logs?actor=${user.id}`} />
-      </DropdownMenu>
-      {mode ? (
-        <Dialog isOpen onOpenChange={(o) => (o ? undefined : close())} width={520} purpose="form" padding={5}>
-          <VStack gap={4}>
-            <DialogHeader title={mode === 'role' ? 'Change role' : mode === 'password' ? 'Reset password' : user.isActive ? 'Deactivate user' : 'Reactivate user'} subtitle={`${user.name} · ${user.email}`} onOpenChange={(o) => (o ? undefined : close())} />
-            {error ? <Banner status="error" title={error} /> : null}
+      <Dropdown isOpen={menuOpen} onOpenChange={setMenuOpen}>
+        <DropdownTrigger className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-body-2-medium text-text-primary transition-colors hover:bg-background-secondary-hover">
+          <span>Manage</span>
+          <RiMore2Fill className="size-4 text-foreground-icon-secondary" aria-hidden />
+        </DropdownTrigger>
+        <DropdownPopover aria-label={`Actions for ${user.name}`} placement="bottom end" variant="compact">
+          <DropdownItem
+            className={isSelf ? 'pointer-events-none opacity-50' : undefined}
+            onSelect={() => {
+              if (isSelf) return;
+              setMenuOpen(false);
+              setMode('role');
+            }}
+          >
+            <div className="flex flex-col items-start">
+              <span>Change role</span>
+              {isSelf ? <span className="text-caption-1-regular text-text-secondary">Another admin must change your role</span> : null}
+            </div>
+          </DropdownItem>
+          <DropdownItem
+            onSelect={() => {
+              setMenuOpen(false);
+              setMode('password');
+            }}
+          >
+            Reset password
+          </DropdownItem>
+          <DropdownItem
+            onSelect={() => {
+              setMenuOpen(false);
+              router.push(`/admin/audit-logs?actor=${user.id}`);
+            }}
+          >
+            View activity
+          </DropdownItem>
+          <DropdownDivider />
+          <DropdownItem
+            className={isSelf && user.isActive ? 'pointer-events-none opacity-50' : user.isActive ? 'text-text-error-primary' : undefined}
+            onSelect={() => {
+              if (isSelf && user.isActive) return;
+              setMenuOpen(false);
+              setMode('active');
+            }}
+          >
+            {user.isActive ? 'Deactivate' : 'Reactivate'}
+          </DropdownItem>
+        </DropdownPopover>
+      </Dropdown>
+
+      <Modal isOpen={mode !== null} onOpenChange={(o) => !o && close()} size="md">
+        <ModalHeader
+          title={
+            mode === 'role'
+              ? 'Change role'
+              : mode === 'password'
+                ? 'Reset password'
+                : user.isActive
+                  ? 'Deactivate user'
+                  : 'Reactivate user'
+          }
+          description={`${user.name} · ${user.email}`}
+          tone={mode === 'active' && user.isActive ? 'danger' : 'default'}
+        />
+        <ModalBody>
+          <div className="flex flex-col gap-4">
+            {error ? <AlertBanner status="error" title={error} /> : null}
             {mode === 'role' ? (
               <>
-                <Selector hasClear label="New role" options={opts.roles} value={role} onChange={setRole} isRequired />
-                <ScopeFields role={role} departmentId={departmentId} setDepartmentId={setDepartmentId} organizationId={organizationId} setOrganizationId={setOrganizationId} opts={opts} fieldStatus={fieldStatus} />
-                <TextArea label="Reason (recorded in the audit trail)" value={reason} onChange={setReason} rows={2} isRequired status={fieldStatus('reason')} />
-                <Text type="supporting" size="sm">
+                <Select
+                  label="New role"
+                  selectedKey={role ?? undefined}
+                  onSelectionChange={(k) => setRole(k ? String(k) : null)}
+                  isRequired
+                >
+                  {opts.roles.map((r) => (
+                    <SelectItem key={r.value} id={r.value}>
+                      {r.label}
+                    </SelectItem>
+                  ))}
+                </Select>
+                <ScopeFields
+                  role={role}
+                  departmentId={departmentId}
+                  setDepartmentId={setDepartmentId}
+                  organizationId={organizationId}
+                  setOrganizationId={setOrganizationId}
+                  opts={opts}
+                  fieldError={fieldError}
+                />
+                <Textarea
+                  label="Reason (recorded in the audit trail)"
+                  value={reason}
+                  onChange={setReason}
+                  rows={2}
+                  isRequired
+                  isInvalid={Boolean(fieldError('reason'))}
+                  hint={fieldError('reason')}
+                />
+                <p className="text-body-2-regular text-text-secondary">
                   The user is signed out everywhere and gets the new permissions at next sign-in.
-                </Text>
+                </p>
               </>
             ) : mode === 'password' ? (
               <>
-                <PasswordField value={tempPassword} onChange={setTempPassword} status={fieldStatus('tempPassword')} />
-                <Text type="supporting" size="sm">
-                  All of the user’s sessions end immediately.
-                </Text>
+                <PasswordField value={tempPassword} onChange={setTempPassword} errorMsg={fieldError('tempPassword')} />
+                <p className="text-body-2-regular text-text-secondary">All of the user’s sessions end immediately.</p>
               </>
             ) : (
               <>
-                <TextArea label="Reason" value={reason} onChange={setReason} rows={2} isOptional />
-                <Text type="supporting" size="sm">
-                  {user.isActive ? 'The user is signed out immediately and cannot sign in until reactivated. Their records and history are kept.' : 'The user can sign in again with their existing password.'}
-                </Text>
+                <Textarea label="Reason" value={reason} onChange={setReason} rows={2} />
+                <p className="text-body-2-regular text-text-secondary">
+                  {user.isActive
+                    ? 'The user is signed out immediately and cannot sign in until reactivated. Their records and history are kept.'
+                    : 'The user can sign in again with their existing password.'}
+                </p>
               </>
             )}
-            <HStack gap={2} hAlign="end">
-              <Button label="Cancel" variant="ghost" onClick={close} />
-              <Button
-                label={mode === 'role' ? 'Change role' : mode === 'password' ? 'Set password' : user.isActive ? 'Deactivate' : 'Reactivate'}
-                variant={mode === 'active' && user.isActive ? 'destructive' : 'primary'}
-                isLoading={isPending}
-                onClick={async () => {
-                  const res =
-                    mode === 'role'
-                      ? await run(() => changeRoleAction({userId: user.id, role, departmentId, organizationId, reason}))
-                      : mode === 'password'
-                        ? await run(() => resetPasswordAction({userId: user.id, tempPassword}))
-                        : await run(() => setUserActiveAction({userId: user.id, isActive: !user.isActive, reason}));
-                  if (res.ok) close();
-                }}
-              />
-            </HStack>
-          </VStack>
-        </Dialog>
-      ) : null}
+          </div>
+        </ModalBody>
+        <ModalFooter>
+          <Button variant="ghost" onClick={close}>
+            Cancel
+          </Button>
+          <Button
+            variant={mode === 'active' && user.isActive ? 'danger' : 'primary'}
+            isLoading={isPending}
+            onClick={async () => {
+              const res =
+                mode === 'role'
+                  ? await run(() => changeRoleAction({userId: user.id, role, departmentId, organizationId, reason}))
+                  : mode === 'password'
+                    ? await run(() => resetPasswordAction({userId: user.id, tempPassword}))
+                    : await run(() => setUserActiveAction({userId: user.id, isActive: !user.isActive, reason}));
+              if (res.ok) close();
+            }}
+          >
+            {mode === 'role' ? 'Change role' : mode === 'password' ? 'Set password' : user.isActive ? 'Deactivate' : 'Reactivate'}
+          </Button>
+        </ModalFooter>
+      </Modal>
     </>
   );
 }

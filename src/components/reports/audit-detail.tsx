@@ -1,15 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import {useState} from 'react';
-import {Drawer} from '@astryxdesign/core/Drawer';
-import {DrawerHeader} from '@astryxdesign/core/Drawer';
-import {VStack} from '@astryxdesign/core/Stack';
-import {Button} from '@astryxdesign/core/Button';
-import {Text} from '@astryxdesign/core/Text';
-import {Heading} from '@astryxdesign/core/Heading';
-import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
-import {CodeBlock} from '@astryxdesign/core/CodeBlock';
-import {Link} from '@astryxdesign/core/Link';
+import {Button} from '@/components/base/buttons/button';
+import {Drawer, DrawerBody, DrawerHeader} from '@/components/base/drawer/drawer';
+import {MetadataGrid} from '@/components/ui/common';
 
 export interface AuditEventView {
   id: string;
@@ -31,32 +26,67 @@ export function AuditDetailButton({ev}: {ev: AuditEventView}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" variant="ghost" label="Details" onClick={() => setOpen(true)} />
-      <Drawer isOpen={open} onOpenChange={setOpen} label="Audit event details" width={560} padding={5}>
-        <VStack gap={4}>
-          <DrawerHeader title={ev.action} onOpenChange={setOpen} />
-          <MetadataList>
-            <MetadataListItem label="Time (UTC)">{ev.time}</MetadataListItem>
-            <MetadataListItem label="Actor">{ev.actorId ? <Link href={`/admin/audit-logs?actor=${ev.actorId}`}>{ev.actor}</Link> : ev.actor}</MetadataListItem>
-            <MetadataListItem label="Role">{ev.role ?? '—'}</MetadataListItem>
-            <MetadataListItem label="Target">{ev.targetId ? <Link href={`/admin/audit-logs?targetType=${ev.targetType}&targetId=${encodeURIComponent(ev.targetId)}`}>{`${ev.targetType} · ${ev.targetId}`}</Link> : ev.targetType}</MetadataListItem>
-            <MetadataListItem label="Summary">{ev.summary ?? '—'}</MetadataListItem>
-            <MetadataListItem label="IP address">{ev.ip ?? '—'}</MetadataListItem>
-            <MetadataListItem label="Browser">
-              <Text size="sm" type="supporting">
-                {ev.userAgent ?? '—'}
-              </Text>
-            </MetadataListItem>
-          </MetadataList>
-          <VStack gap={2}>
-            <Heading level={3}>Before</Heading>
-            {ev.before ? <CodeBlock code={ev.before} language="json" /> : <Text type="supporting">No previous state recorded.</Text>}
-          </VStack>
-          <VStack gap={2}>
-            <Heading level={3}>After</Heading>
-            {ev.after ? <CodeBlock code={ev.after} language="json" /> : <Text type="supporting">No new state recorded.</Text>}
-          </VStack>
-        </VStack>
+      <Button size="small" variant="ghost" onClick={() => setOpen(true)}>
+        Details
+      </Button>
+      <Drawer isOpen={open} onOpenChange={setOpen} placement="end" size="lg" aria-label="Audit event details">
+        <DrawerHeader title={ev.action} description={`Event ${ev.id}`} />
+        <DrawerBody>
+          <div className="flex flex-col gap-5">
+            <MetadataGrid
+              items={[
+                {label: 'Time (UTC)', value: ev.time},
+                {
+                  label: 'Actor',
+                  value: ev.actorId ? (
+                    <Link href={`/admin/audit-logs?actor=${ev.actorId}`} className="text-text-brand hover:underline">
+                      {ev.actor}
+                    </Link>
+                  ) : (
+                    ev.actor
+                  ),
+                },
+                {label: 'Role', value: ev.role ?? '—'},
+                {
+                  label: 'Target',
+                  value: ev.targetId ? (
+                    <Link
+                      href={`/admin/audit-logs?targetType=${ev.targetType}&targetId=${encodeURIComponent(ev.targetId)}`}
+                      className="text-text-brand hover:underline"
+                    >
+                      {`${ev.targetType} · ${ev.targetId}`}
+                    </Link>
+                  ) : (
+                    ev.targetType
+                  ),
+                },
+                {label: 'Summary', value: ev.summary ?? '—'},
+                {label: 'IP address', value: ev.ip ?? '—'},
+                {label: 'Browser', value: <span className="text-body-2-regular text-text-secondary break-all">{ev.userAgent ?? '—'}</span>},
+              ]}
+            />
+            <div className="flex flex-col gap-2">
+              <h3 className="text-body-medium text-text-primary">Before</h3>
+              {ev.before ? (
+                <pre className="overflow-x-auto rounded-xl border border-separator-border bg-background-secondary-default p-3 font-mono text-caption-1-regular text-text-primary">
+                  {ev.before}
+                </pre>
+              ) : (
+                <p className="text-body-2-regular text-text-secondary">No previous state recorded.</p>
+              )}
+            </div>
+            <div className="flex flex-col gap-2">
+              <h3 className="text-body-medium text-text-primary">After</h3>
+              {ev.after ? (
+                <pre className="overflow-x-auto rounded-xl border border-separator-border bg-background-secondary-default p-3 font-mono text-caption-1-regular text-text-primary">
+                  {ev.after}
+                </pre>
+              ) : (
+                <p className="text-body-2-regular text-text-secondary">No new state recorded.</p>
+              )}
+            </div>
+          </div>
+        </DrawerBody>
       </Drawer>
     </>
   );

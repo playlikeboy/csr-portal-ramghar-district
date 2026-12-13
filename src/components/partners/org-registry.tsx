@@ -1,21 +1,14 @@
 import 'server-only';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Table, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell} from '@astryxdesign/core/Table';
-import {Text} from '@astryxdesign/core/Text';
-import {Link} from '@astryxdesign/core/Link';
-import {Badge} from '@astryxdesign/core/Badge';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Heading} from '@astryxdesign/core/Heading';
-import {listOrganizationsWithStats, type OrgKind} from '@/server/services/org-admin';
+import Link from 'next/link';
+import {RankedBars} from '@/components/monitoring/charts';
+import {DemoTag, EmptyStateCard, KpiTile, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, VERIFICATION_LABEL, formatDate} from '@/lib/format';
 import type {Sector} from '@/server/db/schema';
-import {DemoTag, KpiTile, PageHeader} from '@/components/ui/common';
+import {listOrganizationsWithStats, type OrgKind} from '@/server/services/org-admin';
 import {FilterBar} from './filter-bar';
 import {Paginator} from './paginator';
 import {facetCounts, getMany, getOne, getPage, matchesAny, overlaps, paginate, PAGE_SIZE, textMatch, withParams, type SearchParams} from './params';
-import {RankedBars} from '@/components/monitoring/charts';
 
 const BLOCKS = ['Ramgarh', 'Patratu', 'Gola', 'Mandu', 'Chitarpur', 'Dulmi'];
 const ORG_TYPE_LABEL: Record<string, string> = {
@@ -40,7 +33,13 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
     block: getMany(sp, 'block'),
     engagement: getMany(sp, 'engagement'),
   };
-  const engagementOf = (o: (typeof all)[number]) => [o.activePartnershipCount > 0 ? 'ACTIVE_PARTNER' : o.partnershipCount > 0 ? 'PAST_PARTNER' : null, o.openInterestCount > 0 ? 'OPEN_INTEREST' : null, o.interestCount === 0 && o.partnershipCount === 0 ? 'NOT_ENGAGED' : null].filter(Boolean) as string[];
+  const engagementOf = (o: (typeof all)[number]) =>
+    [
+      o.activePartnershipCount > 0 ? 'ACTIVE_PARTNER' : o.partnershipCount > 0 ? 'PAST_PARTNER' : null,
+      o.openInterestCount > 0 ? 'OPEN_INTEREST' : null,
+      o.interestCount === 0 && o.partnershipCount === 0 ? 'NOT_ENGAGED' : null,
+    ].filter(Boolean) as string[];
+
   const pass = (o: (typeof all)[number], skip?: keyof typeof f) =>
     (skip === 'q' || textMatch(f.q, o.legalName, o.displayName, o.cin, o.crn, o.csrContactName)) &&
     (skip === 'verification' || matchesAny(o.verificationStatus, f.verification)) &&
@@ -48,9 +47,13 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
     (skip === 'sector' || overlaps(o.sectorsOfInterest, f.sector)) &&
     (skip === 'block' || overlaps(o.blockPreferences, f.block)) &&
     (skip === 'engagement' || overlaps(engagementOf(o), f.engagement));
+
   const rows = all.filter((o) => pass(o));
-  // Facet counts reflect all other active filters (standard faceted search behaviour).
-  const fc = (key: keyof typeof f, pick: (o: (typeof all)[number]) => string | string[] | null) => facetCounts(all.filter((o) => pass(o, key)), pick);
+  const fc = (key: keyof typeof f, pick: (o: (typeof all)[number]) => string | string[] | null) =>
+    facetCounts(
+      all.filter((o) => pass(o, key)),
+      pick,
+    );
   const vCounts = fc('verification', (o) => o.verificationStatus);
   const tCounts = fc('type', (o) => o.organizationType);
   const sCounts = fc('sector', (o) => o.sectorsOfInterest);
@@ -66,8 +69,9 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
     .map(([k, v]) => ({label: SECTOR_META[k as Sector]?.label ?? k, value: v, href: withParams(base, sp, {sector: k})}));
 
   const noun = kind === 'CORPORATE' ? 'companies' : 'implementing agencies';
+
   return (
-    <VStack gap={5} padding={6}>
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
         title={kind === 'CORPORATE' ? 'Corporate partners' : 'Implementing agencies'}
         description={
@@ -77,20 +81,40 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
         }
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: kind === 'CORPORATE' ? 'Corporates' : 'Implementing agencies'}]}
       />
-      <Grid columns={{minWidth: 200, repeat: 'fit'}} gap={3}>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiTile label={`Registered ${noun}`} value={rows.length} definition="Matching the current filters." />
         <KpiTile label="Verified" value={verified} definition="Due diligence recorded with a source by the district team." />
         <KpiTile label="Pending / under review" value={pending} definition="Awaiting a verification decision." />
         <KpiTile label="Engaged" value={engaged} definition="With at least one expression of interest or partnership." />
-      </Grid>
+      </div>
+
       <FilterBar
         resultCount={rows.length}
         searchLabel="Search name, CIN, CRN or contact"
         facets={[
-          {key: 'verification', label: 'Verification', options: Object.entries(VERIFICATION_LABEL).map(([value, m]) => ({value, label: m.label, count: vCounts[value] ?? 0}))},
-          {key: 'type', label: 'Organization type', options: Object.entries(ORG_TYPE_LABEL).filter(([k]) => (kind === 'CORPORATE' ? ['CORPORATE', 'PSU', 'FOUNDATION', 'OTHER'] : ['NGO', 'TRUST', 'SECTION_8_COMPANY', 'OTHER']).includes(k)).map(([value, label]) => ({value, label, count: tCounts[value] ?? 0}))},
-          {key: 'sector', label: 'Sector interest', options: Object.entries(SECTOR_META).map(([value, m]) => ({value, label: m.label, count: sCounts[value] ?? 0}))},
-          {key: 'block', label: 'Block preference', options: BLOCKS.map((b) => ({value: b, label: b, count: bCounts[b] ?? 0}))},
+          {
+            key: 'verification',
+            label: 'Verification',
+            options: Object.entries(VERIFICATION_LABEL).map(([value, m]) => ({value, label: m.label, count: vCounts[value] ?? 0})),
+          },
+          {
+            key: 'type',
+            label: 'Organization type',
+            options: Object.entries(ORG_TYPE_LABEL)
+              .filter(([k]) => (kind === 'CORPORATE' ? ['CORPORATE', 'PSU', 'FOUNDATION', 'OTHER'] : ['NGO', 'TRUST', 'SECTION_8_COMPANY', 'OTHER']).includes(k))
+              .map(([value, label]) => ({value, label, count: tCounts[value] ?? 0})),
+          },
+          {
+            key: 'sector',
+            label: 'Sector interest',
+            options: Object.entries(SECTOR_META).map(([value, m]) => ({value, label: m.label, count: sCounts[value] ?? 0})),
+          },
+          {
+            key: 'block',
+            label: 'Block preference',
+            options: BLOCKS.map((b) => ({value: b, label: b, count: bCounts[b] ?? 0})),
+          },
           {
             key: 'engagement',
             label: 'Engagement',
@@ -103,83 +127,73 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
           },
         ]}
       />
-      <VStack gap={4}>
-        <Card padding={0}>
-          {items.length === 0 ? (
-            <EmptyState title={`No ${noun} match these filters`} description="Remove a filter chip or clear all filters." />
-          ) : (
-            <Table density="balanced" hasHover>
-              <TableHeader>
-                <TableRow>
-                  <TableHeaderCell>Organization</TableHeaderCell>
-                  <TableHeaderCell>Verification</TableHeaderCell>
-                  <TableHeaderCell>Sectors</TableHeaderCell>
-                  <TableHeaderCell>Interests</TableHeaderCell>
-                  <TableHeaderCell>Partnerships</TableHeaderCell>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((o) => {
-                  const v = VERIFICATION_LABEL[o.verificationStatus];
-                  return (
-                    <TableRow key={o.id}>
-                      <TableCell>
-                        <VStack gap={0.5}>
-                          <Link href={`${base}/${o.id}`}>{o.legalName}</Link>
-                          <Text type="supporting" size="sm">
-                            {ORG_TYPE_LABEL[o.organizationType]}
-                            {o.cin ? ` · CIN ${o.cin}` : ''}
-                            {o.crn ? ` · CRN ${o.crn}` : ''}
-                          </Text>
-                          {o.isDemo ? <DemoTag compact /> : null}
-                        </VStack>
-                      </TableCell>
-                      <TableCell>
-                        <VStack gap={0.5}>
-                          <Badge variant={v.tone} label={v.label} />
-                          {o.verifiedAt ? (
-                            <Text type="supporting" size="sm">
-                              {formatDate(o.verifiedAt)}
-                            </Text>
-                          ) : null}
-                        </VStack>
-                      </TableCell>
-                      <TableCell>
-                        <HStack gap={0.5} wrap="wrap">
-                          {o.sectorsOfInterest.slice(0, 3).map((s) => (
-                            <Badge key={s} variant={SECTOR_META[s as Sector]?.color ?? 'neutral'} label={SECTOR_META[s as Sector]?.label ?? s} />
-                          ))}
-                          {o.sectorsOfInterest.length > 3 ? <Text type="supporting">+{o.sectorsOfInterest.length - 3}</Text> : null}
-                        </HStack>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={`/admin/partner-interests?org=${o.id}`}>
-                          {o.interestCount} ({o.openInterestCount} open)
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Link href={`/admin/partnerships?org=${o.id}`}>
-                          {o.partnershipCount} ({o.activePartnershipCount} active)
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </Card>
-        <Card>
-          <VStack gap={2}>
-            <Heading level={3}>Sector interest</Heading>
-            <Text type="supporting" size="sm">
-              Count of matching {noun} interested in each sector. Click a bar to filter.
-            </Text>
-            <RankedBars data={sectorDemand} />
-          </VStack>
-        </Card>
-      </VStack>
+
+      <SurfaceCard padding="none">
+        {items.length === 0 ? (
+          <div className="p-4">
+            <EmptyStateCard title={`No ${noun} match these filters`} description="Remove a filter chip or clear all filters." />
+          </div>
+        ) : (
+          <SimpleTable headers={['Organization', 'Verification', 'Sectors', 'Interests', 'Partnerships']}>
+            {items.map((o) => {
+              const v = VERIFICATION_LABEL[o.verificationStatus];
+              return (
+                <SimpleRow key={o.id}>
+                  <SimpleCell>
+                    <div className="flex flex-col gap-0.5">
+                      <Link href={`${base}/${o.id}`} className="text-body-medium text-text-brand hover:underline">
+                        {o.legalName}
+                      </Link>
+                      <span className="text-caption-1-regular text-text-secondary">
+                        {ORG_TYPE_LABEL[o.organizationType]}
+                        {o.cin ? ` · CIN ${o.cin}` : ''}
+                        {o.crn ? ` · CRN ${o.crn}` : ''}
+                      </span>
+                      {o.isDemo ? <DemoTag compact /> : null}
+                    </div>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <div className="flex flex-col items-start gap-1">
+                      <ToneChip tone={v.tone} label={v.label} />
+                      {o.verifiedAt ? <span className="text-caption-1-regular text-text-secondary">{formatDate(o.verifiedAt)}</span> : null}
+                    </div>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {o.sectorsOfInterest.slice(0, 3).map((s) => (
+                        <ToneChip
+                          key={s}
+                          tone={SECTOR_META[s as Sector]?.color ?? 'neutral'}
+                          label={SECTOR_META[s as Sector]?.label ?? s}
+                        />
+                      ))}
+                      {o.sectorsOfInterest.length > 3 ? (
+                        <span className="text-caption-1-regular text-text-secondary">+{o.sectorsOfInterest.length - 3}</span>
+                      ) : null}
+                    </div>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <Link href={`/admin/partner-interests?org=${o.id}`} className="text-body-2-medium text-text-brand hover:underline">
+                      {o.interestCount} ({o.openInterestCount} open)
+                    </Link>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <Link href={`/admin/partnerships?org=${o.id}`} className="text-body-2-medium text-text-brand hover:underline">
+                      {o.partnershipCount} ({o.activePartnershipCount} active)
+                    </Link>
+                  </SimpleCell>
+                </SimpleRow>
+              );
+            })}
+          </SimpleTable>
+        )}
+      </SurfaceCard>
+
+      <SurfaceCard title="Sector interest" subtitle={`Count of matching ${noun} interested in each sector. Click a bar to filter.`}>
+        <RankedBars data={sectorDemand} />
+      </SurfaceCard>
+
       <Paginator page={page} totalItems={totalItems} pageSize={PAGE_SIZE} />
-    </VStack>
+    </div>
   );
 }

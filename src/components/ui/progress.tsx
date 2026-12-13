@@ -1,12 +1,34 @@
 'use client';
-import {ProgressBar as AstryxProgressBar} from '@astryxdesign/core/ProgressBar';
 
-type Variant = 'accent' | 'success' | 'warning' | 'error' | 'neutral';
+import {ProgressBar as BoardProgressBar} from '@/components/base/progress/progress';
 
 /**
- * Client boundary for Astryx ProgressBar. Server pages import this one: Astryx's own entry
- * resolves a default formatter function during server render, which React refuses to pass to a client component.
+ * Client wrapper around BoardUI ProgressBar for server components.
  */
-export function ProgressBar(props: {label: string; value?: number; max?: number; isLabelHidden?: boolean; hasValueLabel?: boolean; variant?: Variant}) {
-  return <AstryxProgressBar {...props} />;
+export function ProgressBar({
+  label,
+  value = 0,
+  max = 100,
+  isLabelHidden,
+  hasValueLabel,
+  showValue,
+}: {
+  label: string;
+  value?: number;
+  max?: number;
+  isLabelHidden?: boolean;
+  hasValueLabel?: boolean;
+  showValue?: boolean;
+  variant?: 'accent' | 'success' | 'warning' | 'error' | 'neutral';
+  tone?: 'accent' | 'success' | 'warning' | 'error' | 'danger' | 'neutral';
+}) {
+  return (
+    <BoardProgressBar
+      label={isLabelHidden ? undefined : label}
+      aria-label={label}
+      value={value}
+      maxValue={max}
+      showValueLabel={hasValueLabel ?? showValue ?? !isLabelHidden}
+    />
+  );
 }

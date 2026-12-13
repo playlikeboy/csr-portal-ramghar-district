@@ -391,11 +391,13 @@ export const enExplore = {
 
   projects: {
     metaTitle: 'Project list',
-    title: 'Project list',
+    title: 'Explore projects',
     crumb: 'Projects',
-    description:
-      'Approved projects in Ramgarh’s six blocks. Pick a block, then a panchayat and a village. Use more filters for money, year and progress. The web address keeps your filters, so you can share it.',
+    description: 'Browse district project records by block, sector, estimated cost and stage. Use filters to narrow the register and share a selection.',
     download: 'Download this list (CSV)',
+    demoLabel: 'DEMO · ILLUSTRATIVE',
+    demoBanner: 'This register includes illustrative demo records. Sample projects and totals that include them are not verified district data or funding commitments.',
+    viewProject: 'View project details',
     totalsCost: 'Matching projects: estimated cost',
     totalsPeople: '· people to be helped',
     analytics: 'See analytics for this selection →',
@@ -496,7 +498,8 @@ export const enExplore = {
     description:
       'Go from the whole district to a block, a panchayat and one project. Every number says what it counts. Money steps are shown separately and never added together.',
     reports: 'Reports & downloads',
-    demoBanner: 'All figures are made up for the demo. Do not quote them as district statistics.',
+    demoBanner: 'Illustrative demo records are included below. Totals and charts include sample data and are not verified district statistics or funding commitments.',
+    sectionsLabel: 'Impact dashboard sections',
     emptyTitle: 'No projects in this selection',
     emptyText: 'Remove a filter to see more.',
     backToDistrict: 'Back to district view',
@@ -508,9 +511,9 @@ export const enExplore = {
     kpiDelayed: 'Including {n} delayed',
     kpiCompleted: 'Completed',
     kpiCompletedDef: 'Finished or formally closed',
-    summaryTitle: 'Summary: approved, completed and money spent',
+    summaryTitle: 'Portfolio by year and block',
     summaryText:
-      'A quick summary, like the national DMF portal. It counts projects approved and completed, and money at each step. The year is the financial year (April to March) when the project was approved. Money figures are separate steps. Do not add them together.',
+      'Compare listed projects by financial year and block. Financial years run from April to March; each financial stage is reported separately.',
     approvedProjects: 'Projects approved',
     ongoing: 'Work going on',
     completed: 'Completed',

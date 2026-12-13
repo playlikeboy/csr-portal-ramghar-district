@@ -1,40 +1,39 @@
 'use client';
 
 import {Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts';
-import {Stack} from '@astryxdesign/core/Stack';
 import {formatINRCompact, formatNumber} from '@/lib/format';
 import type {ExplorerRow, MeasureDef} from './types';
 
-/** Astryx data-visualization palette (prebuilt astryx.css defines these variables). */
+/** BoardUI chart palette variables. */
 export const DATA_COLORS = [
-  'var(--color-data-categorical-teal)',
-  'var(--color-data-categorical-blue)',
-  'var(--color-data-categorical-orange)',
-  'var(--color-data-categorical-purple)',
-  'var(--color-data-categorical-green)',
-  'var(--color-data-categorical-pink)',
-  'var(--color-data-categorical-cyan)',
-  'var(--color-data-categorical-brown)',
-  'var(--color-data-categorical-indigo)',
-  'var(--color-data-categorical-red)',
+  'var(--color-chart-1)',
+  'var(--color-chart-6)',
+  'var(--color-orange-500)',
+  'var(--color-chart-5)',
+  'var(--color-chart-7)',
+  'var(--color-chart-3)',
+  'var(--color-chart-4)',
+  'var(--color-amber-600)',
+  'var(--color-chart-9)',
+  'var(--color-red-500)',
 ];
 const AXIS = {fontSize: 11, fill: 'var(--color-text-secondary)'};
-const GRID = 'var(--color-border)';
+const GRID = 'var(--color-separator-border)';
 
 export const axisFmt = (kind: MeasureDef['kind']) => (v: number) => (kind === 'money' ? formatINRCompact(v) : kind === 'percent' ? `${Math.round(v * 100)}%` : formatNumber(v));
 const tipFmt = (kind: MeasureDef['kind']) => (v: unknown) => axisFmt(kind)(Number(v));
 const tooltipStyle = {
-  contentStyle: {background: 'var(--color-background-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-element)', fontSize: 12},
+  contentStyle: {background: 'var(--color-background-primary-default)', border: '1px solid var(--color-border-button-default)', borderRadius: 12, fontSize: 12},
   labelStyle: {color: 'var(--color-text-primary)', fontWeight: 600},
 };
 
 function Frame({height, children}: {height: number; children: React.ReactElement}) {
   return (
-    <Stack width="100%" height={height}>
+    <div className="w-full" style={{height}}>
       <ResponsiveContainer width="100%" height="100%">
         {children}
       </ResponsiveContainer>
-    </Stack>
+    </div>
   );
 }
 
@@ -46,7 +45,7 @@ export function BarView({rows, measure, onSelect}: {rows: ExplorerRow[]; measure
         <CartesianGrid horizontal={false} stroke={GRID} />
         <XAxis type="number" tick={AXIS} tickFormatter={axisFmt(measure.kind)} />
         <YAxis type="category" dataKey="name" width={180} tick={AXIS} />
-        <Tooltip formatter={tipFmt(measure.kind)} labelFormatter={(_, p) => (p?.[0]?.payload as {full?: string})?.full ?? ''} {...tooltipStyle} cursor={{fill: 'var(--color-background-muted)'}} />
+        <Tooltip formatter={tipFmt(measure.kind)} labelFormatter={(_, p) => (p?.[0]?.payload as {full?: string})?.full ?? ''} {...tooltipStyle} cursor={{fill: 'var(--color-background-secondary-default)'}} />
         <Bar dataKey="value" name={measure.label} radius={[0, 4, 4, 0]} cursor="pointer" onClick={(d) => onSelect((d as unknown as {href: string}).href)}>
           {data.map((_, i) => (
             <Cell key={i} fill={DATA_COLORS[0]} />
@@ -86,7 +85,7 @@ export function StackedView({data, columns, measure}: {data: Array<Record<string
         <CartesianGrid horizontal={false} stroke={GRID} />
         <XAxis type="number" tick={AXIS} tickFormatter={axisFmt(measure.kind)} />
         <YAxis type="category" dataKey="label" width={180} tick={AXIS} />
-        <Tooltip formatter={tipFmt(measure.kind)} {...tooltipStyle} cursor={{fill: 'var(--color-background-muted)'}} />
+        <Tooltip formatter={tipFmt(measure.kind)} {...tooltipStyle} cursor={{fill: 'var(--color-background-secondary-default)'}} />
         <Legend wrapperStyle={{fontSize: 12}} />
         {columns.map((c, i) => (
           <Bar key={c.key} dataKey={c.key} name={c.label} stackId="s" fill={DATA_COLORS[i % DATA_COLORS.length]} />
@@ -118,7 +117,7 @@ export function CompareView({items, measures}: {items: Array<{label: string; val
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey="measure" tick={AXIS} interval={0} angle={-12} textAnchor="end" height={56} />
         <YAxis tick={AXIS} tickFormatter={axisFmt('money')} width={72} />
-        <Tooltip formatter={tipFmt('money')} {...tooltipStyle} cursor={{fill: 'var(--color-background-muted)'}} />
+        <Tooltip formatter={tipFmt('money')} {...tooltipStyle} cursor={{fill: 'var(--color-background-secondary-default)'}} />
         <Legend wrapperStyle={{fontSize: 12}} />
         {items.map((it, i) => (
           <Bar key={it.label} dataKey={it.label} fill={DATA_COLORS[i % DATA_COLORS.length]} radius={[3, 3, 0, 0]} />

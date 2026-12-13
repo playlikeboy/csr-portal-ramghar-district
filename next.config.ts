@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
   ...(isNodeBuild ? {output: 'standalone' as const} : {}),
   poweredByHeader: false,
   images: {unoptimized: true},
-  experimental: {optimizePackageImports: ['@astryxdesign/core', '@heroicons/react'], useTypeScriptCli: false},
+  experimental: {optimizePackageImports: ['@remixicon/react'], useTypeScriptCli: false},
   serverExternalPackages: ['ws'],
   async headers() {
     // On Cloudflare, files in public/ are served by Workers Assets and use public/_headers instead; keep both in step.

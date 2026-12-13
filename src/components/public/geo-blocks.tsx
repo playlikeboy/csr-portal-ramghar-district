@@ -1,58 +1,57 @@
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Text} from '@astryxdesign/core/Text';
-import {Link} from '@astryxdesign/core/Link';
+import {RiExternalLinkLine} from '@remixicon/react';
+import {SurfaceCard} from '@/components/ui/common';
 import type {Dict} from '@/lib/i18n/dictionaries';
 
 /** Short, quotable "What is Ramgarh CSR Connect?" answer, rendered on the server (home and About). */
 export function DefinitionBlock({t, footnote}: {t: Dict; footnote?: string}) {
   return (
-    <VStack gap={2} maxWidth={760}>
-      <Heading level={2}>{t.seo.definitionTitle}</Heading>
-      <Text as="p" textWrap="pretty">
-        {t.seo.definition}
-      </Text>
-      {footnote ? (
-        <Text type="supporting" size="sm" as="p">
-          {footnote}
-        </Text>
-      ) : null}
-    </VStack>
+    <div className="flex max-w-3xl flex-col gap-2">
+      <h2 className="text-title-3-semibold text-text-primary">{t.seo.definitionTitle}</h2>
+      <p className="text-body-regular leading-relaxed text-text-primary">{t.seo.definition}</p>
+      {footnote ? <p className="text-caption-1-regular text-text-tertiary">{footnote}</p> : null}
+    </div>
   );
 }
 
-/** Question-style answers ("What is CSR?", "How does a company fund a project?", "How is CSR money tracked?") with sources. */
+/** Question-style answers with official sources. */
 export function CsrAnswers({t}: {t: Dict}) {
   const s = t.seo;
   return (
-    <Card padding={6}>
-      <VStack gap={6} maxWidth={760}>
+    <SurfaceCard padding="lg">
+      <div className="flex max-w-3xl flex-col gap-6">
         {s.qa.map((item) => (
-          <VStack key={item.q} gap={2}>
-            <Heading level={2}>{item.q}</Heading>
+          <div key={item.q} className="flex flex-col gap-2">
+            <h2 className="text-title-3-semibold text-text-primary">{item.q}</h2>
             {item.a.map((para) => (
-              <Text key={para} as="p" color="secondary" textWrap="pretty">
+              <p key={para} className="text-body-regular leading-relaxed text-text-secondary">
                 {para}
-              </Text>
+              </p>
             ))}
-          </VStack>
+          </div>
         ))}
-        <HStack gap={2} wrap="wrap" vAlign="center">
-          <Text type="supporting" size="sm">
-            {s.sourcesLabel}
-          </Text>
-          <Link href="https://www.mca.gov.in" type="supporting" isExternalLink>
-            {s.sourceAct}
-          </Link>
-          <Text type="supporting" size="sm">
-            ·
-          </Text>
-          <Link href="https://www.csr.gov.in" type="supporting" isExternalLink>
-            {s.sourcePortal}
-          </Link>
-        </HStack>
-      </VStack>
-    </Card>
+        <div className="flex flex-wrap items-center gap-2 border-t border-separator-border pt-4 text-body-2-regular text-text-tertiary">
+          <span>{s.sourcesLabel}</span>
+          <a
+            href="https://www.mca.gov.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-accent-600 hover:underline"
+          >
+            <span>{s.sourceAct}</span>
+            <RiExternalLinkLine className="size-3.5" aria-hidden />
+          </a>
+          <span>·</span>
+          <a
+            href="https://www.csr.gov.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-accent-600 hover:underline"
+          >
+            <span>{s.sourcePortal}</span>
+            <RiExternalLinkLine className="size-3.5" aria-hidden />
+          </a>
+        </div>
+      </div>
+    </SurfaceCard>
   );
 }

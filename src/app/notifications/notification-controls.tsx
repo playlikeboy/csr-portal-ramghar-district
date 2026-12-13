@@ -1,18 +1,26 @@
 'use client';
 
 import {useRouter, usePathname, useSearchParams} from 'next/navigation';
-import {HStack} from '@astryxdesign/core/Stack';
-import {Button} from '@astryxdesign/core/Button';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {Selector} from '@astryxdesign/core/Selector';
-import {useToast} from '@astryxdesign/core/Toast';
+import {Button} from '@/components/base/buttons/button';
+import {SegmentedControl, SegmentedControlItem} from '@/components/base/segmented-control/segmented-control';
+import {Select, SelectItem} from '@/components/base/select/select';
+import {toast} from '@/components/base/toast/toast';
 import {markAllNotificationsRead, markNotificationRead} from '@/server/actions/notifications';
 
-export function NotificationFilters({view, type, eventOptions, unreadCount}: {view: string; type: string; eventOptions: Array<{value: string; label: string}>; unreadCount: number}) {
+export function NotificationFilters({
+  view,
+  type,
+  eventOptions,
+  unreadCount,
+}: {
+  view: string;
+  type: string;
+  eventOptions: Array<{value: string; label: string}>;
+  unreadCount: number;
+}) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '/notifications';
   const params = useSearchParams();
-  const showToast = useToast();
   const setParam = (k: string, v: string | null) => {
     const p = new URLSearchParams(params.toString());
     if (v && v !== 'ALL') p.set(k, v);
@@ -20,49 +28,64 @@ export function NotificationFilters({view, type, eventOptions, unreadCount}: {vi
     router.push(`${pathname}${p.toString() ? `?${p}` : ''}`);
   };
   return (
-    <HStack gap={3} wrap="wrap" vAlign="end" hAlign="between">
-      <HStack gap={3} wrap="wrap" vAlign="end">
-        <SegmentedControl label="Show" value={view} onChange={(v) => setParam('view', v === 'all' ? null : v)}>
-          <SegmentedControlItem value="all" label="All" />
-          <SegmentedControlItem value="unread" label={`Unread (${unreadCount})`} />
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <SegmentedControl
+          aria-label="Show"
+          selectedKeys={new Set([view])}
+          onSelectionChange={(keys) => {
+            const v = String([...keys][0] ?? 'all');
+            setParam('view', v === 'all' ? null : v);
+          }}
+        >
+          <SegmentedControlItem id="all">All</SegmentedControlItem>
+          <SegmentedControlItem id="unread">Unread ({unreadCount})</SegmentedControlItem>
         </SegmentedControl>
-        <Selector
-          label="Event type"
-          isLabelHidden
-          variant="secondary"
-          value={type}
-          onChange={(v) => setParam('type', v)}
-          options={[{value: 'ALL', label: 'All event types'}, ...eventOptions]}
-        />
-      </HStack>
+        <Select
+          aria-label="Event type"
+          selectedKey={type}
+          onSelectionChange={(k) => setParam('type', String(k ?? 'ALL'))}
+          className="w-60"
+        >
+          <SelectItem id="ALL">All event types</SelectItem>
+          {eventOptions.map((o) => (
+            <SelectItem key={o.value} id={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </Select>
+      </div>
       <Button
-        label="Mark all as read"
-        isDisabled={unreadCount === 0}
-        clickAction={async () => {
+        variant="secondary"
+        size="small"
+        disabled={unreadCount === 0}
+        onClick={async () => {
           const res = await markAllNotificationsRead();
           if (res.ok) {
-            showToast({body: 'All notifications marked as read.'});
+            toast.success('All notifications marked as read.');
             router.refresh();
-          } else showToast({body: res.error, type: 'error'});
+          } else toast.error(res.error);
         }}
-      />
-    </HStack>
+      >
+        Mark all as read
+      </Button>
+    </div>
   );
 }
 
 export function MarkReadButton({id}: {id: string}) {
   const router = useRouter();
-  const showToast = useToast();
   return (
     <Button
-      size="sm"
+      size="small"
       variant="ghost"
-      label="Mark read"
-      clickAction={async () => {
+      onClick={async () => {
         const res = await markNotificationRead(id);
         if (res.ok) router.refresh();
-        else showToast({body: res.error, type: 'error'});
+        else toast.error(res.error);
       }}
-    />
+    >
+      Mark read
+    </Button>
   );
 }

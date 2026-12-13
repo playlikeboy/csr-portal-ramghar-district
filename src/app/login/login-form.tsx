@@ -1,15 +1,11 @@
 'use client';
 
 import {useState} from 'react';
+import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Card} from '@astryxdesign/core/Card';
-import {Text} from '@astryxdesign/core/Text';
-import {Heading} from '@astryxdesign/core/Heading';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {Button} from '@astryxdesign/core/Button';
-import {Link} from '@astryxdesign/core/Link';
-import {Banner} from '@astryxdesign/core/Banner';
+import {Button} from '@/components/base/buttons/button';
+import {Input} from '@/components/base/input/input';
+import {AlertBanner, SurfaceCard} from '@/components/ui/common';
 import {authClient} from '@/lib/auth-client';
 import {useT} from '@/lib/i18n/client';
 
@@ -39,27 +35,33 @@ export function LoginForm({next}: {next?: string}) {
   };
 
   return (
-    <Card padding={6} width="100%">
+    <SurfaceCard padding="lg">
       <form
+        className="flex flex-col gap-4"
         onSubmit={(ev) => {
           ev.preventDefault();
           void submit();
-        }}>
-        <VStack gap={4}>
-          <VStack gap={1}>
-            <Heading level={1}>{f.heading}</Heading>
-            <Text type="supporting">{f.subheading}</Text>
-          </VStack>
-          {error ? <Banner status="error" title={error} /> : null}
-          <TextInput label={f.email} type="email" value={email} onChange={setEmail} autoComplete="username" isRequired size="lg" />
-          <TextInput label={f.password} type="password" value={password} onChange={setPassword} autoComplete="current-password" isRequired size="lg" />
-          <Button type="submit" variant="primary" size="lg" label={f.submit} isLoading={isLoading} width="100%" />
-          <HStack hAlign="between" wrap="wrap" gap={2}>
-            <Link href="/forgot-password">{f.forgot}</Link>
-            <Link href="/register">{f.register}</Link>
-          </HStack>
-        </VStack>
+        }}
+      >
+        <div className="flex flex-col gap-1">
+          <h2 className="text-title-2-semibold text-text-primary">{f.heading}</h2>
+          <p className="text-body-2-regular text-text-secondary">{f.subheading}</p>
+        </div>
+        {error ? <AlertBanner tone="danger" title={error} /> : null}
+        <Input label={f.email} type="email" value={email} onChange={setEmail} autoComplete="username" isRequired />
+        <Input label={f.password} type="password" value={password} onChange={setPassword} autoComplete="current-password" isRequired />
+        <Button type="submit" variant="primary" disabled={isLoading} className="w-full justify-center">
+          {isLoading ? 'Signing in…' : f.submit}
+        </Button>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-body-2-medium">
+          <Link href="/forgot-password" className="text-accent-600 hover:underline">
+            {f.forgot}
+          </Link>
+          <Link href="/register" className="text-accent-600 hover:underline">
+            {f.register}
+          </Link>
+        </div>
       </form>
-    </Card>
+    </SurfaceCard>
   );
 }

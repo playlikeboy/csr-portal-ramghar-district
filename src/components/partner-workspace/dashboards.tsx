@@ -1,21 +1,11 @@
 import 'server-only';
-import {VStack, HStack} from '@astryxdesign/core/Stack';
-import {Grid} from '@astryxdesign/core/Grid';
-import {Card} from '@astryxdesign/core/Card';
-import {Text} from '@astryxdesign/core/Text';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Section} from '@astryxdesign/core/Section';
-import {Link} from '@astryxdesign/core/Link';
-import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
+import Link from 'next/link';
+import {ButtonLink} from '@/components/base/buttons/button';
+import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {List, ListItem} from '@astryxdesign/core/List';
+import {INTEREST_LABEL, MILESTONE_LABEL, SECTOR_META, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
 import type {Actor} from '@/server/authz';
-import {agencyOverview, discoverProjects, listOwnInterests, listOwnPartnerships, listBookmarked, parseDiscoveryFilters, partnerMonitoring} from '@/server/services/partner';
-import {PageHeader, ProjectStatusBadge, DemoTag, KpiTile} from '@/components/ui/common';
-import {SECTOR_META, INTEREST_LABEL, MILESTONE_LABEL, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
+import {agencyOverview, discoverProjects, listBookmarked, listOwnInterests, listOwnPartnerships, parseDiscoveryFilters, partnerMonitoring} from '@/server/services/partner';
 import {VerificationBanner} from './views';
 
 const OPEN_INTEREST = ['NEW', 'ACKNOWLEDGED', 'MEETING_SCHEDULED', 'DUE_DILIGENCE'];
@@ -35,101 +25,137 @@ export async function CorporateDashboard({actor}: {actor: Actor}) {
   const firstName = actor.name.split(' ')[0];
 
   return (
-    <Section variant="transparent" padding={6}>
-      <VStack gap={5}>
-        <PageHeader
-          title={`Welcome, ${firstName}`}
-          description={`Hello, ${firstName}. Find projects and track your requests.`}
-          actions={<Button variant="primary" label="Discover projects" href="/corporate/projects" />}
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+      <PageHeader
+        title={`Welcome, ${firstName}`}
+        description={`Hello, ${firstName}. Find projects and track your requests.`}
+        actions={
+          <ButtonLink variant="primary" href="/corporate/projects">
+            Discover projects
+          </ButtonLink>
+        }
+      />
+
+      <VerificationBanner org={org} profileHref="/corporate/profile" documentsHref="/corporate/documents" />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile label="Projects seeking partners" value={disc.total} definition="Listed and open to CSR partnership" />
+        <KpiTile label="Saved projects" value={saved.length} definition="Your shortlist" />
+        <KpiTile label="Open interests" value={open.length} definition="Conversations under way with the district" />
+        <KpiTile
+          label="Active partnerships"
+          value={partnerships.filter((p) => p.partnership.status === 'ACTIVE').length}
+          definition="Recorded from signed agreements"
         />
-        <VerificationBanner org={org} profileHref="/corporate/profile" documentsHref="/corporate/documents" />
-        <Grid columns={{minWidth: 150, max: 4, repeat: 'fill'}} gap={3}>
-          <KpiTile label="Projects seeking partners" value={disc.total} definition="Listed and open to CSR partnership" />
-          <KpiTile label="Saved projects" value={saved.length} definition="Your shortlist" />
-          <KpiTile label="Open interests" value={open.length} definition="Conversations under way with the district" />
-          <KpiTile label="Active partnerships" value={partnerships.filter((p) => p.partnership.status === 'ACTIVE').length} definition="Recorded from signed agreements" />
-        </Grid>
-        <Grid columns={{minWidth: 360, repeat: 'fit'}} gap={4} align="start">
-          <Card>
-            <VStack gap={3}>
-              <HStack hAlign="between" vAlign="center">
-                <Heading level={2}>Recommended for you</Heading>
-                <Link href="/corporate/projects">See all</Link>
-              </HStack>
-              {recommended.length === 0 ? (
-                <Text type="supporting">No new open projects match right now. Widen your sectors or blocks in your profile.</Text>
-              ) : (
-                <List hasDividers>
-                  {recommended.map((r) => (
-                    <ListItem
-                      key={r.id}
-                      label={r.title}
-                      href={`/corporate/projects/${r.id}`}
-                      description={`${SECTOR_META[r.sector].label} · ${r.blockName} · ${formatINRCompact(r.estimatedBudget)} · ${formatNumber(r.targetBeneficiaries)} beneficiaries${r.match.reasons.length ? ` · ${r.match.reasons[0]}` : ''}`}
-                      endContent={<Badge variant={r.match.score >= 70 ? 'success' : 'teal'} label={`${r.match.score}% match`} />}
-                    />
-                  ))}
-                </List>
-              )}
-            </VStack>
-          </Card>
-          <Card>
-            <VStack gap={3}>
-              <HStack hAlign="between" vAlign="center">
-                <Heading level={2}>Next steps with the district</Heading>
-                <Link href="/corporate/interests">All interests</Link>
-              </HStack>
-              {open.length === 0 ? (
-                <Text type="supporting">No open conversations. Express interest on a project page to start one.</Text>
-              ) : (
-                <List hasDividers>
-                  {(nextSteps.length ? nextSteps : open.slice(0, 5)).map((r) => (
-                    <ListItem
-                      key={r.interest.id}
-                      label={r.projectTitle}
-                      href={`/corporate/projects/${r.projectId}`}
-                      description={r.interest.nextAction ? `${r.interest.nextAction}${r.interest.nextActionDue ? ` · by ${formatDate(r.interest.nextActionDue)}` : ''}` : `Officer: ${r.officerName ?? 'being assigned'}`}
-                      endContent={<Badge variant="teal" label={INTEREST_LABEL[r.interest.status]} />}
-                    />
-                  ))}
-                </List>
-              )}
-            </VStack>
-          </Card>
-        </Grid>
-        <Card>
-          <VStack gap={3}>
-            <HStack hAlign="between" vAlign="center">
-              <Heading level={2}>Partnered projects</Heading>
-              <Link href="/corporate/monitoring">Open monitoring</Link>
-            </HStack>
-            {mon.projects.length === 0 ? (
-              <EmptyState title="No partnered projects yet" description="Projects appear here once a partnership is recorded." />
-            ) : (
-              <Grid columns={{minWidth: 280, repeat: 'fill'}} gap={3}>
-                {mon.projects.map((p) => (
-                  <Card key={p.id} variant="muted">
-                    <VStack gap={2}>
-                      <Link href={`/corporate/projects/${p.id}`} isStandalone>
-                        <Text weight="semibold">{p.title}</Text>
-                      </Link>
-                      <HStack gap={1}>
-                        <ProjectStatusBadge status={p.status} />
-                        <DemoTag isDemo={p.isDemo} compact />
-                      </HStack>
-                      <ProgressBar label="Milestone completion" value={p.progress} hasValueLabel variant={p.status === 'DELAYED' ? 'warning' : 'accent'} />
-                      <Text type="supporting" size="sm">
-                        {p.latestFinancial ? `Reported expenditure ${formatINRCompact(p.financialTotals.expenditureReported)} · verified ${formatINRCompact(p.financialTotals.expenditureVerified)}` : 'No financial report yet'}
-                      </Text>
-                    </VStack>
-                  </Card>
-                ))}
-              </Grid>
-            )}
-          </VStack>
-        </Card>
-      </VStack>
-    </Section>
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <SurfaceCard
+          title="Recommended for you"
+          action={
+            <Link href="/corporate/projects" className="text-body-2-medium text-text-brand hover:underline">
+              See all
+            </Link>
+          }
+        >
+          {recommended.length === 0 ? (
+            <p className="text-body-2-regular text-text-secondary">
+              No new open projects match right now. Widen your sectors or blocks in your profile.
+            </p>
+          ) : (
+            <div className="flex flex-col divide-y divide-separator-border">
+              {recommended.map((r) => (
+                <Link
+                  key={r.id}
+                  href={`/corporate/projects/${r.id}`}
+                  className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0 hover:opacity-90"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body-medium text-text-primary">{r.title}</p>
+                    <p className="text-caption-1-regular text-text-secondary">
+                      {SECTOR_META[r.sector].label} · {r.blockName} · {formatINRCompact(r.estimatedBudget)} ·{' '}
+                      {formatNumber(r.targetBeneficiaries)} beneficiaries
+                      {r.match.reasons.length ? ` · ${r.match.reasons[0]}` : ''}
+                    </p>
+                  </div>
+                  <ToneChip tone={r.match.score >= 70 ? 'success' : 'cyan'} label={`${r.match.score}% match`} />
+                </Link>
+              ))}
+            </div>
+          )}
+        </SurfaceCard>
+
+        <SurfaceCard
+          title="Next steps with the district"
+          action={
+            <Link href="/corporate/interests" className="text-body-2-medium text-text-brand hover:underline">
+              All interests
+            </Link>
+          }
+        >
+          {open.length === 0 ? (
+            <p className="text-body-2-regular text-text-secondary">
+              No open conversations. Express interest on a project page to start one.
+            </p>
+          ) : (
+            <div className="flex flex-col divide-y divide-separator-border">
+              {(nextSteps.length ? nextSteps : open.slice(0, 5)).map((r) => (
+                <Link
+                  key={r.interest.id}
+                  href={`/corporate/projects/${r.projectId}`}
+                  className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0 hover:opacity-90"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body-medium text-text-primary">{r.projectTitle}</p>
+                    <p className="text-caption-1-regular text-text-secondary">
+                      {r.interest.nextAction
+                        ? `${r.interest.nextAction}${r.interest.nextActionDue ? ` · by ${formatDate(r.interest.nextActionDue)}` : ''}`
+                        : `Officer: ${r.officerName ?? 'being assigned'}`}
+                    </p>
+                  </div>
+                  <ToneChip tone="cyan" label={INTEREST_LABEL[r.interest.status]} />
+                </Link>
+              ))}
+            </div>
+          )}
+        </SurfaceCard>
+      </div>
+
+      <SurfaceCard
+        title="Partnered projects"
+        action={
+          <Link href="/corporate/monitoring" className="text-body-2-medium text-text-brand hover:underline">
+            Open monitoring
+          </Link>
+        }
+      >
+        {mon.projects.length === 0 ? (
+          <EmptyStateCard title="No partnered projects yet" description="Projects appear here once a partnership is recorded." />
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {mon.projects.map((p) => (
+              <SurfaceCard key={p.id} tone="muted" padding="sm">
+                <div className="flex flex-col gap-2">
+                  <Link href={`/corporate/projects/${p.id}`} className="text-body-medium text-text-primary hover:text-text-brand hover:underline">
+                    {p.title}
+                  </Link>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ProjectStatusBadge status={p.status} />
+                    <DemoTag isDemo={p.isDemo} compact />
+                  </div>
+                  <ProgressBar label="Milestone completion" value={p.progress} showValue tone={p.status === 'DELAYED' ? 'warning' : 'accent'} />
+                  <p className="text-caption-1-regular text-text-secondary">
+                    {p.latestFinancial
+                      ? `Reported expenditure ${formatINRCompact(p.financialTotals.expenditureReported)} · verified ${formatINRCompact(p.financialTotals.expenditureVerified)}`
+                      : 'No financial report yet'}
+                  </p>
+                </div>
+              </SurfaceCard>
+            ))}
+          </div>
+        )}
+      </SurfaceCard>
+    </div>
   );
 }
 
@@ -138,112 +164,139 @@ export async function AgencyDashboard({actor}: {actor: Actor}) {
   const org = ov.org;
   const today = new Date().toISOString().slice(0, 10);
   const firstName = actor.name.split(' ')[0];
+
   return (
-    <Section variant="transparent" padding={6}>
-      <VStack gap={5}>
-        <PageHeader
-          title={`Welcome, ${firstName}`}
-          description={`Hello, ${firstName}. Send updates for your assigned projects.`}
-          actions={
-            <HStack gap={2}>
-              <Button label="Report impact" href="/agency/impact" />
-              <Button variant="primary" label="Submit progress" href="/agency/progress" />
-            </HStack>
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+      <PageHeader
+        title={`Welcome, ${firstName}`}
+        description={`Hello, ${firstName}. Send updates for your assigned projects.`}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink variant="secondary" href="/agency/impact">
+              Report impact
+            </ButtonLink>
+            <ButtonLink variant="primary" href="/agency/progress">
+              Submit progress
+            </ButtonLink>
+          </div>
+        }
+      />
+
+      <VerificationBanner org={org} profileHref="/agency/profile" documentsHref="/agency/documents" />
+
+      {ov.returned.length > 0 || ov.returnedFinancials.length > 0 ? (
+        <AlertBanner
+          tone="warning"
+          title={`${ov.returned.length + ov.returnedFinancials.length} report(s) returned for correction`}
+          description="The district or department returned these with comments. Submit a corrected version."
+          action={
+            <ButtonLink size="small" variant="secondary" href={ov.returned.length ? '/agency/progress' : '/agency/financials'}>
+              Fix now
+            </ButtonLink>
           }
         />
-        <VerificationBanner org={org} profileHref="/agency/profile" documentsHref="/agency/documents" />
-        {ov.returned.length > 0 || ov.returnedFinancials.length > 0 ? (
-          <Banner
-            status="warning"
-            title={`${ov.returned.length + ov.returnedFinancials.length} report(s) returned for correction`}
-            description="The district or department returned these with comments. Submit a corrected version."
-            endContent={<Button size="sm" label="Fix now" href={ov.returned.length ? '/agency/progress' : '/agency/financials'} />}
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile label="Assigned projects" value={ov.projects.length} definition="Projects where you are a recorded party" />
+        <KpiTile label="Milestones due (21 days)" value={ov.milestonesDue.length - ov.overdue.length} definition="Not yet completed" />
+        <KpiTile label="Overdue milestones" value={ov.overdue.length} definition="Past due date, not completed" />
+        <KpiTile label="Returned reports" value={ov.returned.length + ov.returnedFinancials.length} definition="Need correction" />
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <SurfaceCard title="Milestones needing attention">
+          {ov.milestonesDue.length === 0 ? (
+            <p className="text-body-2-regular text-text-secondary">Nothing due in the next three weeks.</p>
+          ) : (
+            <div className="flex flex-col divide-y divide-separator-border">
+              {ov.milestonesDue.slice(0, 8).map((m) => (
+                <Link
+                  key={m.id}
+                  href={`/agency/projects/${m.projectId}`}
+                  className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0 hover:opacity-90"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body-medium text-text-primary">{m.title}</p>
+                    <p className="text-caption-1-regular text-text-secondary">
+                      {m.projectTitle} · due {formatDate(m.dueDate)} · {m.progressPercent}%
+                    </p>
+                  </div>
+                  <ToneChip
+                    tone={m.dueDate < today ? 'danger' : MILESTONE_LABEL[m.status].tone}
+                    label={m.dueDate < today ? 'Overdue' : MILESTONE_LABEL[m.status].label}
+                  />
+                </Link>
+              ))}
+            </div>
+          )}
+        </SurfaceCard>
+
+        <SurfaceCard title="Returned for correction">
+          {ov.returned.length + ov.returnedFinancials.length === 0 ? (
+            <p className="text-body-2-regular text-text-secondary">No returned reports. Well done.</p>
+          ) : (
+            <div className="flex flex-col divide-y divide-separator-border">
+              {ov.returned.map((u) => (
+                <Link
+                  key={u.id}
+                  href={`/agency/progress?replace=${u.id}`}
+                  className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0 hover:opacity-90"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body-medium text-text-primary">Progress: {u.projectTitle}</p>
+                    <p className="text-caption-1-regular text-text-secondary">{u.reviewComment ?? 'See reviewer comment'}</p>
+                  </div>
+                  <ToneChip tone="warning" label={u.status === 'FLAGGED' ? 'Flagged' : 'Returned'} />
+                </Link>
+              ))}
+              {ov.returnedFinancials.map((f) => (
+                <Link key={f.id} href="/agency/financials" className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0 hover:opacity-90">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body-medium text-text-primary">Financial: {f.projectTitle}</p>
+                    <p className="text-caption-1-regular text-text-secondary">{f.reviewComment ?? 'See reviewer comment'}</p>
+                  </div>
+                  <ToneChip tone="warning" label="Returned" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </SurfaceCard>
+      </div>
+
+      <SurfaceCard title="Your projects">
+        {ov.projects.length === 0 ? (
+          <EmptyStateCard
+            title="No assigned projects yet"
+            description="Browse listed projects and offer to implement. The district records partnerships from signed agreements."
+            action={
+              <ButtonLink variant="primary" href="/agency/discover">
+                Discover projects
+              </ButtonLink>
+            }
           />
-        ) : null}
-        <Grid columns={{minWidth: 150, max: 4, repeat: 'fill'}} gap={3}>
-          <KpiTile label="Assigned projects" value={ov.projects.length} definition="Projects where you are a recorded party" />
-          <KpiTile label="Milestones due (21 days)" value={ov.milestonesDue.length - ov.overdue.length} definition="Not yet completed" />
-          <KpiTile label="Overdue milestones" value={ov.overdue.length} definition="Past due date, not completed" />
-          <KpiTile label="Returned reports" value={ov.returned.length + ov.returnedFinancials.length} definition="Need correction" />
-        </Grid>
-        <Grid columns={{minWidth: 360, repeat: 'fit'}} gap={4} align="start">
-          <Card>
-            <VStack gap={3}>
-              <Heading level={2}>Milestones needing attention</Heading>
-              {ov.milestonesDue.length === 0 ? (
-                <Text type="supporting">Nothing due in the next three weeks.</Text>
-              ) : (
-                <List hasDividers>
-                  {ov.milestonesDue.slice(0, 8).map((m) => (
-                    <ListItem
-                      key={m.id}
-                      label={m.title}
-                      href={`/agency/projects/${m.projectId}`}
-                      description={`${m.projectTitle} · due ${formatDate(m.dueDate)} · ${m.progressPercent}%`}
-                      endContent={<Badge variant={m.dueDate < today ? 'error' : MILESTONE_LABEL[m.status].tone} label={m.dueDate < today ? 'Overdue' : MILESTONE_LABEL[m.status].label} />}
-                    />
-                  ))}
-                </List>
-              )}
-            </VStack>
-          </Card>
-          <Card>
-            <VStack gap={3}>
-              <Heading level={2}>Returned for correction</Heading>
-              {ov.returned.length + ov.returnedFinancials.length === 0 ? (
-                <Text type="supporting">No returned reports. Well done.</Text>
-              ) : (
-                <List hasDividers>
-                  {ov.returned.map((u) => (
-                    <ListItem
-                      key={u.id}
-                      label={`Progress: ${u.projectTitle}`}
-                      href={`/agency/progress?replace=${u.id}`}
-                      description={u.reviewComment ?? 'See reviewer comment'}
-                      endContent={<Badge variant="warning" label={u.status === 'FLAGGED' ? 'Flagged' : 'Returned'} />}
-                    />
-                  ))}
-                  {ov.returnedFinancials.map((f) => (
-                    <ListItem key={f.id} label={`Financial: ${f.projectTitle}`} href="/agency/financials" description={f.reviewComment ?? 'See reviewer comment'} endContent={<Badge variant="warning" label="Returned" />} />
-                  ))}
-                </List>
-              )}
-            </VStack>
-          </Card>
-        </Grid>
-        <Card>
-          <VStack gap={3}>
-            <Heading level={2}>Your projects</Heading>
-            {ov.projects.length === 0 ? (
-              <EmptyState
-                title="No assigned projects yet"
-                description="Browse listed projects and offer to implement. The district records partnerships from signed agreements."
-                actions={<Button variant="primary" label="Discover projects" href="/agency/discover" />}
-              />
-            ) : (
-              <Grid columns={{minWidth: 280, repeat: 'fill'}} gap={3}>
-                {ov.projects.map((p) => (
-                  <Card key={p.id} variant="muted">
-                    <VStack gap={2}>
-                      <Link href={`/agency/projects/${p.id}`} isStandalone>
-                        <Text weight="semibold">{p.title}</Text>
-                      </Link>
-                      <HStack gap={1}>
-                        <ProjectStatusBadge status={p.status} />
-                        <DemoTag isDemo={p.isDemo} compact />
-                      </HStack>
-                      <ProgressBar label="Milestone completion" value={p.progress} hasValueLabel variant={p.status === 'DELAYED' ? 'warning' : 'accent'} />
-                      <Text type="supporting" size="sm">
-                        Last update {p.updates[0] ? formatDate(p.updates[0].periodEnd) : 'not yet submitted'}
-                      </Text>
-                    </VStack>
-                  </Card>
-                ))}
-              </Grid>
-            )}
-          </VStack>
-        </Card>
-      </VStack>
-    </Section>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {ov.projects.map((p) => (
+              <SurfaceCard key={p.id} tone="muted" padding="sm">
+                <div className="flex flex-col gap-2">
+                  <Link href={`/agency/projects/${p.id}`} className="text-body-medium text-text-primary hover:text-text-brand hover:underline">
+                    {p.title}
+                  </Link>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ProjectStatusBadge status={p.status} />
+                    <DemoTag isDemo={p.isDemo} compact />
+                  </div>
+                  <ProgressBar label="Milestone completion" value={p.progress} showValue tone={p.status === 'DELAYED' ? 'warning' : 'accent'} />
+                  <p className="text-caption-1-regular text-text-secondary">
+                    Last update {p.updates[0] ? formatDate(p.updates[0].periodEnd) : 'not yet submitted'}
+                  </p>
+                </div>
+              </SurfaceCard>
+            ))}
+          </div>
+        )}
+      </SurfaceCard>
+    </div>
   );
 }
