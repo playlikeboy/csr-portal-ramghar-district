@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import Link from 'next/link';
 import {RiBuilding2Line, RiCheckLine, RiDownloadLine, RiEditLine} from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
@@ -9,7 +9,7 @@ import {SearchField} from '@/components/base/search-field/search-field';
 import {Select, SelectItem} from '@/components/base/select/select';
 import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
-import {AlertBanner, EmptyStateCard, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {AlertBanner, EmptyStateCard, KpiTile, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
 import {recordIndustryFinancialsAction} from '@/server/actions/dc';
@@ -37,22 +37,38 @@ function csvEscape(v: string | number | null | undefined): string {
 
 export function RegisterWorkspace({
   data,
+  initialTab = 'register',
   initialBucket,
   initialBlock,
   canEditIndustries,
 }: {
   data: DcExecutiveData;
+  initialTab?: 'register' | 'industries';
   initialBucket?: MasterRegisterBucket | 'ALL';
   initialBlock?: string;
   canEditIndustries: boolean;
 }) {
   const {run, isPending, error} = useActionRunner();
+  const [selectedTab, setSelectedTab] = useState<'register' | 'industries'>(initialTab);
 
   // Master Register filter state
   const [bucketFilter, setBucketFilter] = useState<MasterRegisterBucket | 'ALL'>(initialBucket ?? 'ALL');
   const [blockFilter, setBlockFilter] = useState<string>(initialBlock || 'ALL');
   const [sectorFilter, setSectorFilter] = useState<string>('ALL');
   const [search, setSearch] = useState('');
+  const [industrySearch, setIndustrySearch] = useState('');
+
+  useEffect(() => {
+    setSelectedTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    setBucketFilter(initialBucket ?? 'ALL');
+  }, [initialBucket]);
+
+  useEffect(() => {
+    setBlockFilter(initialBlock || 'ALL');
+  }, [initialBlock]);
 
   // Industry financial editor state
   const [editingOrgId, setEditingOrgId] = useState<string | null>(null);
@@ -143,16 +159,34 @@ export function RegisterWorkspace({
     URL.revokeObjectURL(url);
   }
 
+  const filteredIndustries = useMemo(() => {
+    const q = industrySearch.trim().toLowerCase();
+    if (!q) return data.industryOverview;
+    return data.industryOverview.filter((ind) =>
+      `${ind.legalName} ${ind.displayName} ${ind.cin ?? ''}`.toLowerCase().includes(q),
+    );
+  }, [data.industryOverview, industrySearch]);
+
+  const verifiedIndustriesCount = data.industryOverview.filter((i) => i.financialDataVerified).length;
+  const totalStatutoryObligation = data.industryOverview.reduce((s, i) => s + (i.statutoryCsrObligation ?? 0), 0);
+  const totalDistrictCommit = data.industryOverview.reduce((s, i) => s + i.districtCommitments, 0);
+
   const editingOrg = data.industryOverview.find((o) => o.id === editingOrgId) ?? null;
 
   return (
     <div className="flex flex-col gap-5">
       {error ? <AlertBanner tone="danger" title={error} /> : null}
 
-      <Tabs defaultSelectedKey="register">
-        <TabList aria-label="Master Register and Industry Overview">
-          <Tab id="register">{`Master Register (${data.masterRegister.length})`}</Tab>
-          <Tab id="industries">{`Industry Overview (${data.industryOverview.length})`}</Tab>
+      <Tabs
+        selectedKey={selectedTab}
+        onSelectionChange={(k) => setSelectedTab(String(k) as 'register' | 'industries')}
+      >
+        <TabList
+          aria-label="Master Register and Industry Overview"
+          className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <Tab id="register" count={data.masterRegister.length}>Master Register</Tab>
+          <Tab id="industries" count={data.industryOverview.length}>Industry Overview</Tab>
         </TabList>
 
         <TabPanel id="register">
@@ -259,6 +293,13 @@ export function RegisterWorkspace({
 
         <TabPanel id="industries">
           <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <KpiTile label="Industries Registered" value={data.industryOverview.length} definition="Corporate entities on portal" />
+              <KpiTile label="Verified Financials" value={`${verifiedIndustriesCount} / ${data.industryOverview.length}`} definition="District-checked §135 inputs" />
+              <KpiTile label="Computed 2% Obligation" value={formatINRCompact(totalStatutoryObligation)} definition="Net-profit statutory basis" />
+              <KpiTile label="District Commitments" value={formatINRCompact(totalDistrictCommit)} definition="MoUs + direct deposits" />
+            </div>
+
             <AlertBanner
               tone="info"
               title="Statutory CSR Liability Clarification (Companies Act §135)"
@@ -283,6 +324,11 @@ export function RegisterWorkspace({
                     placeholder={netProfit ? String(Math.round(Number(netProfit) * 0.02)) : 'Auto 2% of net profit'}
                   />
                 </div>
+                {netProfit && Number(netProfit) > 0 && !obligation ? (
+                  <p className="mt-2 text-caption-1-medium text-accent-600">
+                    Auto-calculated 2% statutory obligation: {formatINRCompact(Math.round(Number(netProfit) * 0.02))}
+                  </p>
+                ) : null}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button variant="primary" leadingIcon={RiCheckLine} disabled={isPending} onClick={saveIndustryFin}>
                     {isPending ? 'Saving…' : 'Save & Mark District Verified'}
@@ -294,15 +340,31 @@ export function RegisterWorkspace({
               </SurfaceCard>
             ) : null}
 
-            <SurfaceCard title="Industries Operating in Ramgarh" subtitle="Turnover, net-profit statutory obligation, district CSR commitments, and actual expenditure.">
-              {data.industryOverview.length === 0 ? (
-                <EmptyStateCard title="No industrial partners registered" description="Registered corporate CSR entities appear here." />
+            <SurfaceCard
+              title="Industries Operating in Ramgarh"
+              subtitle="Turnover, net-profit statutory obligation, district CSR commitments, and actual expenditure."
+              action={
+                <div className="w-full sm:w-64">
+                  <SearchField
+                    aria-label="Search industries"
+                    placeholder="Search industry or CIN…"
+                    value={industrySearch}
+                    onChange={setIndustrySearch}
+                  />
+                </div>
+              }
+            >
+              {filteredIndustries.length === 0 ? (
+                <EmptyStateCard
+                  title={data.industryOverview.length === 0 ? 'No industrial partners registered' : 'No matching industries'}
+                  description={data.industryOverview.length === 0 ? 'Registered corporate CSR entities appear here.' : 'Clear the search box to see all registered industries.'}
+                />
               ) : (
                 <SimpleTable
                   ariaLabel="Industry CSR obligation overview"
                   headers={['Industry / CIN', 'Turnover', 'Avg Net Profit', '2% CSR Obligation', 'District Commitment', 'Actual Exp.', 'Verification']}
                 >
-                  {data.industryOverview.map((ind) => (
+                  {filteredIndustries.map((ind) => (
                     <SimpleRow key={ind.id}>
                       <SimpleCell>
                         <div className="flex items-center gap-1.5 font-medium text-text-primary">

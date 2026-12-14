@@ -118,6 +118,7 @@ export const en = {
     /** Workspace names shown under the brand. Keyed by the English label used in code. */
     labels: {
       'District CSR Cell': 'District CSR Cell',
+      'DC Executive Office': 'DC Executive Office',
       'Department workspace': 'Department workspace',
       'Company workspace': 'Company workspace',
       'Agency workspace': 'Agency workspace',
@@ -126,6 +127,8 @@ export const en = {
     /** Navigation section titles from src/lib/nav.ts, keyed by their English text. */
     sections: {
       Overview: 'Overview',
+      'Executive View': 'Executive View',
+      Others: 'Others',
       'Project bank': 'Project bank',
       Partners: 'Partners',
       Monitoring: 'Monitoring',
@@ -136,7 +139,14 @@ export const en = {
     },
     /** Navigation item labels from src/lib/nav.ts, keyed by their English text. */
     items: {
+      Overview: 'Overview',
+      'Funds & Sanctions': 'Funds & Sanctions',
+      'Master Register': 'Master Register',
+      'Past Years & Docs': 'Past Years & Docs',
+      'Full District Cell': 'Full District Cell',
       'Command centre': 'Command centre',
+      'DC Executive View': 'DC Executive View',
+      'District Fund Ledger': 'District Fund Ledger',
       'District map': 'District map',
       Analytics: 'Analytics',
       'All projects': 'All projects',

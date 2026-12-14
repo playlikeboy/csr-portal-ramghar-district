@@ -110,6 +110,7 @@ export const hi: Dict = {
     departmentLabel: '{name} विभाग',
     labels: {
       'District CSR Cell': 'ज़िला CSR प्रकोष्ठ',
+      'DC Executive Office': 'उपायुक्त कार्यकारी कार्यालय',
       'Department workspace': 'विभाग कार्यक्षेत्र',
       'Company workspace': 'कंपनी कार्यक्षेत्र',
       'Agency workspace': 'एजेंसी कार्यक्षेत्र',
@@ -117,6 +118,8 @@ export const hi: Dict = {
     },
     sections: {
       Overview: 'सारांश',
+      'Executive View': 'कार्यकारी दृश्य',
+      Others: 'अन्य',
       'Project bank': 'परियोजना बैंक',
       Partners: 'साझेदार',
       Monitoring: 'निगरानी',
@@ -126,7 +129,14 @@ export const hi: Dict = {
       'Agency workspace': 'एजेंसी कार्यक्षेत्र',
     },
     items: {
+      Overview: 'सारांश',
+      'Funds & Sanctions': 'कोष और स्वीकृतियाँ',
+      'Master Register': 'मास्टर रजिस्टर',
+      'Past Years & Docs': 'पिछले वर्ष और दस्तावेज़',
+      'Full District Cell': 'पूर्ण ज़िला प्रकोष्ठ',
       'Command centre': 'कमांड सेंटर',
+      'DC Executive View': 'उपायुक्त कार्यकारी दृश्य',
+      'District Fund Ledger': 'ज़िला कोष खाता',
       'District map': 'ज़िले का नक्शा',
       Analytics: 'विश्लेषण',
       'All projects': 'सभी परियोजनाएँ',

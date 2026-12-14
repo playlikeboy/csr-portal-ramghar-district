@@ -14,7 +14,7 @@ import type {Dict} from '@/lib/i18n/dictionaries';
 import {cx} from '@/utils/cx';
 
 const NAV: Array<{key: keyof Dict['explore']['home']['landingNav']; href: string}> = [
-  {key: 'how', href: '/#process'},
+  {key: 'how', href: '/about#process'},
   {key: 'projects', href: '/projects'},
   {key: 'impact', href: '/impact'},
   {key: 'partners', href: '/partners'},

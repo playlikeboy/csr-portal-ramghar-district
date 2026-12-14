@@ -31,6 +31,7 @@ async function uploadLegacyDoc(file: File, title: string): Promise<string> {
 
 export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
   const {run, isPending, error, setError} = useActionRunner();
+  const [isUploading, setIsUploading] = useState(false);
   const opts = data.masterOptions;
   const todayIso = new Date().toISOString().slice(0, 10);
 
@@ -53,14 +54,19 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
   const [needStatement, setNeedStatement] = useState('');
   const [docFile, setDocFile] = useState<File | null>(null);
 
+  const busy = isPending || isUploading;
+
   async function handleSubmit() {
     let documentId: string | null = null;
     if (docFile) {
+      setIsUploading(true);
       try {
         documentId = await uploadLegacyDoc(docFile, `${sanctionNo || title} (${financialYear}) sanction / UC`);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Document upload failed.');
         return;
+      } finally {
+        setIsUploading(false);
       }
     }
     await run(
@@ -103,10 +109,10 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
     <div className="flex flex-col gap-6">
       <AlertBanner
         tone="info"
-        title="Onboard Past 2–3 Years CSR Works &amp; Documents"
-        description="Because Ramgarh CSR has operated across prior financial years, add historical projects and upload scanned sanction orders or utilization certificates here so your Master Register stays complete. To record prior-year cash receipts or opening balances, use Funds &amp; Sanctions."
+        title="Onboard Past 2–3 Years CSR Works & Documents"
+        description="Because Ramgarh CSR has operated across prior financial years, add historical projects and upload scanned sanction orders or utilization certificates here so your Master Register stays complete. To record prior-year cash receipts or opening balances, use Funds & Sanctions."
         action={
-          <ButtonLink href="/dc/funds#direct-deposit" size="small" variant="secondary" leadingIcon={RiBankLine}>
+          <ButtonLink href="/dc/funds?tab=receipts#direct-deposit" size="small" variant="secondary" leadingIcon={RiBankLine}>
             Record prior fund receipt
           </ButtonLink>
         }
@@ -150,7 +156,7 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
             </Select>
           </div>
 
-          <Input label="Project / work title" value={title} onChange={setTitle} placeholder="e.g. Digital classrooms &amp; RO units at Patratu High School" isRequired />
+          <Input label="Project / work title" value={title} onChange={setTitle} placeholder="e.g. Digital classrooms & RO units at Patratu High School" isRequired />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Select label="Block" selectedKey={blockId} onSelectionChange={(k) => setBlockId(String(k))}>
@@ -199,7 +205,7 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
             <Input label="Physical progress (%)" type="number" value={physicalPercent} onChange={setPhysicalPercent} />
           </div>
 
-          <Textarea label="Scope &amp; key deliverables" value={needStatement} onChange={setNeedStatement} rows={2} isRequired />
+          <Textarea label="Scope & key deliverables" value={needStatement} onChange={setNeedStatement} rows={2} isRequired />
 
           <div className="flex flex-col gap-1.5">
             <label className="text-body-2-medium text-text-primary" htmlFor="legacy-project-doc">
@@ -218,10 +224,10 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
             <Button
               variant="primary"
               leadingIcon={RiAddCircleLine}
-              disabled={isPending || !title.trim() || !sanctionNo.trim() || !sanctionedAmount || Number(sanctionedAmount) <= 0 || !needStatement.trim()}
+              disabled={busy || !title.trim() || !sanctionNo.trim() || !sanctionedAmount || Number(sanctionedAmount) <= 0 || !needStatement.trim()}
               onClick={handleSubmit}
             >
-              {isPending ? 'Saving historical record…' : 'Save Past Year CSR Record'}
+              {isUploading ? 'Uploading document…' : isPending ? 'Saving historical record…' : 'Save Past Year CSR Record'}
             </Button>
           </div>
         </div>

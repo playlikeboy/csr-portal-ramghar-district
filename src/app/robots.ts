@@ -5,6 +5,7 @@ import {isIndexingEnabled, siteUrl} from '@/lib/seo';
 const PRIVATE = [
   '/api/',
   '/admin',
+  '/dc',
   '/department',
   '/corporate',
   '/agency',
@@ -13,6 +14,7 @@ const PRIVATE = [
   '/workspace',
   '/login',
   '/register',
+  '/mfa',
   '/forgot-password',
   '/reset-password',
   '/access-denied',

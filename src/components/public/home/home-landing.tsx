@@ -2,22 +2,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {
   RiArrowRightLine,
-  RiBuilding2Line,
-  RiCheckboxCircleLine,
-  RiCoinsLine,
-  RiFileChartLine,
   RiFileList3Line,
-  RiFolder3Line,
-  RiGovernmentLine,
-  RiHistoryLine,
-  RiLeafLine,
   RiLineChartLine,
-  RiLock2Line,
   RiMapPin2Line,
   RiSearchEyeLine,
   RiShakeHandsLine,
-  RiTeamLine,
-  RiUser3Line,
 } from '@remixicon/react';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {Accordion, AccordionItem} from '@/components/base/accordion/accordion';
@@ -30,18 +19,31 @@ import type {PublicProjectRow, getPublicStats} from '@/server/services/public';
 import type {Dict} from '@/lib/i18n/dictionaries';
 import type {Locale} from '@/lib/i18n/config';
 import {localizePoints} from '@/app/(public)/projects/facets';
-import {HomeCarousel} from './home-carousel';
+import {HeroSlider} from './hero-slider';
+import {CsrExpenditureSummary} from './csr-expenditure-summary';
+import {PartnerLogosStrip, type VerifiedPartnerOrg} from './partner-logos-strip';
 import {HOME_LANDING_COPY} from './home-landing-copy';
 import {GALLERY_SLIDES} from './gallery-slides';
 
 type HomeStats = Awaited<ReturnType<typeof getPublicStats>>;
 
 const opportunityIcons = [RiFileList3Line, RiShakeHandsLine, RiLineChartLine];
-const audienceIcons = [RiBuilding2Line, RiGovernmentLine, RiTeamLine, RiUser3Line];
-const trustIcons = [RiLock2Line, RiCheckboxCircleLine, RiHistoryLine, RiFolder3Line, RiSearchEyeLine, RiFileChartLine];
-const audienceHrefs = ['/projects', '/login', '/register', '/reports'];
 
-export function HomeLanding({rows, stats, t, locale}: {rows: PublicProjectRow[]; stats: HomeStats; t: Dict; locale: Locale}) {
+export function HomeLanding({
+  rows,
+  stats,
+  partners = [],
+  partnerProjectCounts = {},
+  t,
+  locale,
+}: {
+  rows: PublicProjectRow[];
+  stats: HomeStats;
+  partners?: VerifiedPartnerOrg[];
+  partnerProjectCounts?: Record<string, number>;
+  t: Dict;
+  locale: Locale;
+}) {
   const c = HOME_LANDING_COPY[locale];
   const isHi = locale === 'hi';
   const projects = [...rows]
@@ -54,54 +56,54 @@ export function HomeLanding({rows, stats, t, locale}: {rows: PublicProjectRow[];
 
   return (
     <article className="flex flex-col">
-      {/* Hero */}
-      <section aria-labelledby="home-title" className="px-4 py-10 sm:px-6 sm:py-16">
-        <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 items-center gap-10 lg:grid-cols-12">
-          <header className="flex flex-col gap-5 lg:col-span-6">
-            <p className="text-caption-1-semibold uppercase tracking-widest text-accent-600">{c.eyebrow}</p>
-            <h1 id="home-title" className="text-4xl font-semibold tracking-tight text-text-primary sm:text-5xl">
-              {c.headline}
-            </h1>
-            <p className="max-w-xl text-body-regular leading-relaxed text-text-secondary sm:text-headline-regular">
-              {c.intro}
-            </p>
-            <nav aria-label="Primary actions" className="flex flex-wrap items-center gap-3 pt-1">
-              <ButtonLink href="/projects" variant="primary">
-                <span className="inline-flex items-center gap-1.5">
-                  <span>{c.explore}</span>
-                  <RiArrowRightLine className="size-4 shrink-0" aria-hidden="true" />
-                </span>
-              </ButtonLink>
-              <ButtonLink href="/#process" variant="secondary">
-                {c.how}
-              </ButtonLink>
-            </nav>
-            <p className="inline-flex items-center gap-2 text-body-2-medium text-text-tertiary">
-              <RiMapPin2Line className="size-4 shrink-0 text-accent-600" aria-hidden="true" />
-              <span>{isHi ? 'छह प्रखंड · नौ क्षेत्र · एक जुड़ा हुआ मंच' : 'Six blocks · nine focus sectors · one connected platform'}</span>
-            </p>
-          </header>
+      {/* Hero + Full-Width Image Slider (csr.gov.in style) */}
+      <section aria-labelledby="home-title" className="px-4 pt-8 pb-10 sm:px-6 sm:pt-10 sm:pb-12">
+        <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-7">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <header className="flex max-w-2xl flex-col gap-3">
+              <p className="text-caption-1-semibold uppercase tracking-widest text-accent-600">{c.eyebrow}</p>
+              <h1 id="home-title" className="text-3xl font-semibold tracking-tight text-text-primary sm:text-5xl">
+                {c.headline}
+              </h1>
+              <p className="text-body-regular leading-relaxed text-text-secondary sm:text-headline-regular">
+                {c.intro}
+              </p>
+            </header>
 
-          <section aria-label={isHi ? 'रामगढ़ ज़िले के दृश्यों की तस्वीरें' : 'Ramgarh district photo gallery'} className="relative lg:col-span-6">
-            <div className="overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default shadow-sm">
-              <HomeCarousel slides={GALLERY_SLIDES} isHi={isHi} />
+            <div className="flex flex-col items-start gap-3 lg:items-end">
+              <nav aria-label="Primary actions" className="flex flex-wrap items-center gap-2.5">
+                <ButtonLink href="/projects" variant="primary">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{c.explore}</span>
+                    <RiArrowRightLine className="size-4 shrink-0" aria-hidden="true" />
+                  </span>
+                </ButtonLink>
+                <ButtonLink href="/about#process" variant="secondary">
+                  {c.how}
+                </ButtonLink>
+                <ButtonLink href="/register" variant="secondary">
+                  {t.header.becomePartner}
+                </ButtonLink>
+              </nav>
+              <p className="inline-flex items-center gap-2 text-body-2-medium text-text-tertiary">
+                <RiMapPin2Line className="size-4 shrink-0 text-accent-600" aria-hidden="true" />
+                <span>{isHi ? 'छह प्रखंड · नौ क्षेत्र · एक जुड़ा हुआ मंच' : 'Six blocks · nine focus sectors · one connected platform'}</span>
+              </p>
             </div>
-            <aside
-              aria-label={isHi ? 'प्रस्तावित ज़िला मंच' : 'Proposed district platform'}
-              className="mt-3 flex items-center gap-3 rounded-2xl border border-border-button-default bg-background-primary-default px-4 py-3 shadow-sm sm:absolute sm:start-4 sm:top-4 sm:z-10 sm:mt-0"
-            >
-              <RiLeafLine className="size-5 shrink-0 text-accent-600" aria-hidden="true" />
-              <div className="flex flex-col">
-                <span className="text-caption-1-regular text-text-tertiary">{isHi ? 'रामगढ़ के लिए' : 'Built around'}</span>
-                <strong className="text-body-medium font-semibold text-text-primary">{isHi ? 'रामगढ़' : 'Ramgarh'}</strong>
-              </div>
-            </aside>
-          </section>
+          </div>
+
+          <HeroSlider slides={GALLERY_SLIDES} />
         </div>
       </section>
 
+      {/* CSR Expenditure : Summary */}
+      <CsrExpenditureSummary rows={rows} stats={stats} t={t} locale={locale} />
+
+      {/* CSR Partners & Implementing Agencies Logos */}
+      <PartnerLogosStrip partners={partners} projectCounts={partnerProjectCounts} t={t} locale={locale} />
+
       {/* Scope */}
-      <section aria-labelledby="scope-title" className="border-y border-separator-border bg-background-secondary-default px-4 py-12 sm:px-6">
+      <section aria-labelledby="scope-title" className="border-t border-separator-border bg-background-secondary-default px-4 py-12 sm:px-6">
         <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
           <header className="flex max-w-2xl flex-col gap-2">
             <p className="text-caption-1-semibold uppercase tracking-widest text-accent-600">{c.scope.eyebrow}</p>
@@ -135,7 +137,7 @@ export function HomeLanding({rows, stats, t, locale}: {rows: PublicProjectRow[];
       </section>
 
       {/* Opportunity */}
-      <section aria-labelledby="opportunity-title" className="px-4 py-12 sm:px-6">
+      <section aria-labelledby="opportunity-title" className="border-t border-separator-border bg-background-primary-default px-4 py-12 sm:px-6">
         <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
           <header className="flex max-w-2xl flex-col gap-2">
             <p className="text-caption-1-semibold uppercase tracking-widest text-accent-600">{c.opportunity.eyebrow}</p>
@@ -289,114 +291,8 @@ export function HomeLanding({rows, stats, t, locale}: {rows: PublicProjectRow[];
         </div>
       </section>
 
-      {/* Process */}
-      <section id="process" aria-labelledby="process-title" className="px-4 py-12 sm:px-6">
-        <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
-          <header className="flex max-w-2xl flex-col gap-2">
-            <p className="text-caption-1-semibold uppercase tracking-widest text-accent-600">{c.process.eyebrow}</p>
-            <h2 id="process-title" className="text-title-1-semibold text-text-primary">{c.process.title}</h2>
-            <p className="text-body-regular text-text-secondary">{c.process.description}</p>
-          </header>
-          <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {c.process.steps.map((step, index) => (
-              <li key={step.title}>
-                <article className="flex h-full flex-col gap-2 rounded-3xl border border-border-button-default bg-background-primary-default p-5">
-                  <span className="font-mono text-caption-1-semibold text-accent-600">0{index + 1}</span>
-                  <h3 className="text-headline-medium text-text-primary">{step.title}</h3>
-                  <p className="text-body-2-regular text-text-secondary">{step.text}</p>
-                </article>
-              </li>
-            ))}
-          </ol>
-          <aside className="flex items-start gap-2.5 rounded-2xl border border-border-button-default bg-background-secondary-default px-4 py-3 text-body-2-regular text-text-secondary">
-            <RiCheckboxCircleLine className="mt-0.5 size-4.5 shrink-0 text-status-lime-text" aria-hidden="true" />
-            <p>{c.process.note}</p>
-          </aside>
-        </div>
-      </section>
-
-      {/* Finance Governance */}
-      <section aria-labelledby="finance-title" className="border-y border-separator-border bg-neutral-950 px-4 py-12 text-white sm:px-6">
-        <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
-          <header className="flex max-w-2xl flex-col gap-2">
-            <p className="text-caption-1-semibold uppercase tracking-widest text-orange-300">{c.finance.eyebrow}</p>
-            <h2 id="finance-title" className="text-title-1-semibold text-white">{c.finance.title}</h2>
-            <p className="text-body-regular text-white/75">{c.finance.description}</p>
-          </header>
-          <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {c.finance.stages.map((stage, index) => (
-              <li key={stage.title}>
-                <article className="flex h-full flex-col gap-2 rounded-3xl border border-white/15 bg-white/5 p-5">
-                  <span className="inline-flex size-10 items-center justify-center rounded-full border border-white/25 font-mono text-caption-1-semibold text-orange-300">
-                    0{index + 1}
-                  </span>
-                  <h3 className="text-body-medium font-semibold uppercase tracking-wider text-white">{stage.title}</h3>
-                  <p className="text-body-2-regular text-white/75">{stage.text}</p>
-                </article>
-              </li>
-            ))}
-          </ol>
-          <aside className="flex items-start gap-2.5 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-body-2-regular text-white">
-            <RiCoinsLine className="mt-0.5 size-4.5 shrink-0 text-orange-300" aria-hidden="true" />
-            <p>{c.finance.note}</p>
-          </aside>
-        </div>
-      </section>
-
-      {/* Audiences */}
-      <section aria-labelledby="audience-title" className="px-4 py-12 sm:px-6">
-        <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
-          <header className="flex flex-col gap-2">
-            <p className="text-caption-1-semibold uppercase tracking-widest text-accent-600">{c.audiences.eyebrow}</p>
-            <h2 id="audience-title" className="text-title-1-semibold text-text-primary">{c.audiences.title}</h2>
-          </header>
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {c.audiences.cards.map((card, index) => {
-              const Icon = audienceIcons[index];
-              return (
-                <li key={card.title}>
-                  <article className="flex h-full flex-col gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-5">
-                    <div className="flex size-10 items-center justify-center rounded-2xl bg-background-secondary-default text-accent-600">
-                      <Icon className="size-5" aria-hidden="true" />
-                    </div>
-                    <h3 className="text-headline-medium text-text-primary">{card.title}</h3>
-                    <p className="flex-1 text-body-2-regular text-text-secondary">{card.text}</p>
-                    <Link href={audienceHrefs[index]} className="inline-flex items-center gap-1.5 text-body-medium font-semibold text-accent-600 hover:underline">
-                      <span>{card.cta}</span>
-                      <RiArrowRightLine className="size-4" aria-hidden="true" />
-                    </Link>
-                  </article>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-
-      {/* Trust */}
-      <section aria-labelledby="trust-title" className="border-y border-separator-border bg-background-secondary-default px-4 py-12 sm:px-6">
-        <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
-          <header className="flex max-w-2xl flex-col gap-2">
-            <p className="text-caption-1-semibold uppercase tracking-widest text-accent-600">{c.trust.eyebrow}</p>
-            <h2 id="trust-title" className="text-title-1-semibold text-text-primary">{c.trust.title}</h2>
-            <p className="text-body-regular text-text-secondary">{c.trust.description}</p>
-          </header>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {c.trust.features.map((feature, index) => {
-              const Icon = trustIcons[index];
-              return (
-                <li key={feature} className="flex items-center gap-3 rounded-2xl border border-border-button-default bg-background-primary-default p-4">
-                  <Icon className="size-5 shrink-0 text-accent-600" aria-hidden="true" />
-                  <strong className="text-body-medium text-text-primary">{feature}</strong>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-
       {/* FAQ */}
-      <section aria-labelledby="faq-title" className="px-4 py-12 sm:px-6">
+      <section aria-labelledby="faq-title" className="border-t border-separator-border bg-background-primary-default px-4 py-12 sm:px-6">
         <div className="mx-auto flex w-full max-w-[900px] flex-col gap-6">
           <header className="flex flex-col gap-2">
             <p className="text-caption-1-semibold uppercase tracking-widest text-accent-600">{c.faq.eyebrow}</p>
@@ -445,7 +341,7 @@ export function HomeLanding({rows, stats, t, locale}: {rows: PublicProjectRow[];
         </div>
       </section>
 
-      <section aria-labelledby="home-final-title" className="px-4 py-14 text-center sm:px-6">
+      <section aria-labelledby="home-final-title" className="border-t border-separator-border bg-background-primary-default px-4 py-14 text-center sm:px-6">
         <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4">
           <p className="text-caption-1-semibold uppercase tracking-widest text-accent-600">{c.close.eyebrow}</p>
           <h2 id="home-final-title" className="text-title-1-semibold text-text-primary">{c.close.title}</h2>

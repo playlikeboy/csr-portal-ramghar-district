@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {
   RiAddCircleLine,
@@ -53,10 +53,24 @@ const ENTRY_TYPE_LABEL: Record<string, string> = {
   REVERSAL: 'Reversal',
 };
 
-export function FundWorkspace({data, canManage}: {data: FundDashboard; canManage: boolean}) {
+export function FundWorkspace({
+  data,
+  canManage,
+  initialTab = 'receipts',
+}: {
+  data: FundDashboard;
+  canManage: boolean;
+  initialTab?: 'receipts' | 'sanctions' | 'reconcile';
+}) {
   const router = useRouter();
   const {run, isPending, error, setError} = useActionRunner();
+  const [selectedTab, setSelectedTab] = useState<'receipts' | 'sanctions' | 'reconcile'>(initialTab);
+  const [isUploading, setIsUploading] = useState(false);
   const todayIso = new Date().toISOString().slice(0, 10);
+
+  useEffect(() => {
+    setSelectedTab(initialTab);
+  }, [initialTab]);
 
   // Account setup state
   const [accountName, setAccountName] = useState('District CSR Nodal Bank Account');
@@ -168,9 +182,12 @@ export function FundWorkspace({data, canManage}: {data: FundDashboard; canManage
   const resolvedCompanyName =
     selectedCorporateId ? data.corporates.find((c) => c.id === selectedCorporateId)?.name ?? companyName : companyName;
 
+  const busy = isPending || isUploading;
+
   async function handleDirectCredit() {
     let docId: string | null = null;
     if (creditFile) {
+      setIsUploading(true);
       try {
         docId = await uploadSupportingDoc(
           creditFile,
@@ -180,6 +197,8 @@ export function FundWorkspace({data, canManage}: {data: FundDashboard; canManage
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Document upload failed.');
         return;
+      } finally {
+        setIsUploading(false);
       }
     }
     await run(
@@ -210,11 +229,14 @@ export function FundWorkspace({data, canManage}: {data: FundDashboard; canManage
   async function handleInterestCredit() {
     let docId: string | null = null;
     if (interestFile) {
+      setIsUploading(true);
       try {
         docId = await uploadSupportingDoc(interestFile, `Bank interest statement (${interestMonth})`);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Document upload failed.');
         return;
+      } finally {
+        setIsUploading(false);
       }
     }
     await run(
@@ -290,10 +312,16 @@ export function FundWorkspace({data, canManage}: {data: FundDashboard; canManage
       </div>
 
       {canManage ? (
-        <Tabs defaultSelectedKey="receipts">
-          <TabList aria-label="District CSR Fund Actions">
-            <Tab id="receipts">Direct Fund &amp; Bank Interest</Tab>
-            <Tab id="sanctions">Sanction &amp; Release</Tab>
+        <Tabs
+          selectedKey={selectedTab}
+          onSelectionChange={(k) => setSelectedTab(String(k) as 'receipts' | 'sanctions' | 'reconcile')}
+        >
+          <TabList
+            aria-label="District CSR Fund Actions"
+            className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <Tab id="receipts">Direct Fund & Bank Interest</Tab>
+            <Tab id="sanctions">Sanction & Release</Tab>
             <Tab id="reconcile">Bank Reconciliation</Tab>
           </TabList>
 
@@ -349,10 +377,10 @@ export function FundWorkspace({data, canManage}: {data: FundDashboard; canManage
                   <Button
                     variant="primary"
                     leadingIcon={RiAddCircleLine}
-                    disabled={isPending || !resolvedCompanyName.trim() || !creditAmount || Number(creditAmount) <= 0 || !creditDate || !creditNote.trim()}
+                    disabled={busy || !resolvedCompanyName.trim() || !creditAmount || Number(creditAmount) <= 0 || !creditDate || !creditNote.trim()}
                     onClick={handleDirectCredit}
                   >
-                    {isPending ? 'Posting…' : 'Credit to District CSR Fund'}
+                    {isUploading ? 'Uploading proof…' : isPending ? 'Posting…' : 'Credit to District CSR Fund'}
                   </Button>
                 </div>
               </SurfaceCard>
@@ -391,10 +419,10 @@ export function FundWorkspace({data, canManage}: {data: FundDashboard; canManage
                   <Button
                     variant="primary"
                     leadingIcon={RiPercentLine}
-                    disabled={isPending || !interestAmount || Number(interestAmount) <= 0 || !interestDate || !interestRef.trim()}
+                    disabled={busy || !interestAmount || Number(interestAmount) <= 0 || !interestDate || !interestRef.trim()}
                     onClick={handleInterestCredit}
                   >
-                    {isPending ? 'Syncing interest…' : 'Add Monthly Bank Interest'}
+                    {isUploading ? 'Uploading statement…' : isPending ? 'Syncing interest…' : 'Add Monthly Bank Interest'}
                   </Button>
                 </div>
               </SurfaceCard>
@@ -404,6 +432,17 @@ export function FundWorkspace({data, canManage}: {data: FundDashboard; canManage
           <TabPanel id="sanctions">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <SurfaceCard title="Sanction / Allocate Funds to Project" subtitle="Ear-mark available receipt or interest balance against an approved project.">
+                {data.sources.length === 0 || data.projects.length === 0 ? (
+                  <AlertBanner
+                    tone="info"
+                    title={data.sources.length === 0 ? 'No unallocated fund balance available' : 'No approved projects available for sanction'}
+                    description={
+                      data.sources.length === 0
+                        ? 'Post a direct corporate deposit or bank interest credit first under Direct Fund & Bank Interest.'
+                        : 'Projects must reach Approved for Listing or later before funds can be sanctioned.'
+                    }
+                  />
+                ) : (
                 <div className="flex flex-col gap-3">
                   <Select label="Source receipt / interest credit" selectedKey={sourceId} onSelectionChange={(k) => setSourceId(String(k))}>
                     {data.sources.map((s) => (
@@ -454,9 +493,17 @@ export function FundWorkspace({data, canManage}: {data: FundDashboard; canManage
                     Record Fund Sanction
                   </Button>
                 </div>
+                )}
               </SurfaceCard>
 
               <SurfaceCard title="Release Project Instalment" subtitle="Post an actual cash release against an active project sanction.">
+                {data.allocations.filter((x) => x.status === 'ACTIVE' && x.remaining > 0).length === 0 ? (
+                  <AlertBanner
+                    tone="info"
+                    title="No active sanctions with unreleased balance"
+                    description="Create a project sanction allocation first to release project instalments."
+                  />
+                ) : (
                 <div className="flex flex-col gap-3">
                   <Select label="Project sanction allocation" selectedKey={allocationId} onSelectionChange={(k) => setAllocationId(String(k))}>
                     {data.allocations
@@ -511,6 +558,7 @@ export function FundWorkspace({data, canManage}: {data: FundDashboard; canManage
                     Record Instalment Release
                   </Button>
                 </div>
+                )}
               </SurfaceCard>
             </div>
           </TabPanel>

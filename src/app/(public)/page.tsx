@@ -1,5 +1,5 @@
 import type {Metadata} from 'next';
-import {getPublicProjectRows, getPublicStats} from '@/server/services/public';
+import {getPublicProjectRows, getPublicStats, getVerifiedPartnerOrgs} from '@/server/services/public';
 import {getLocale, getT} from '@/lib/i18n/server';
 import {publicPageMetadata} from '@/lib/seo-server';
 import {organizationJsonLd, websiteJsonLd} from '@/lib/seo';
@@ -13,12 +13,32 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [stats, rows, t, locale] = await Promise.all([getPublicStats(), getPublicProjectRows(), getT(), getLocale()]);
+  const [stats, rows, partners, t, locale] = await Promise.all([
+    getPublicStats(),
+    getPublicProjectRows(),
+    getVerifiedPartnerOrgs(),
+    getT(),
+    getLocale(),
+  ]);
+
+  const partnerProjectCounts: Record<string, number> = {};
+  for (const r of rows) {
+    for (const orgId of r.partnerOrgIds) {
+      partnerProjectCounts[orgId] = (partnerProjectCounts[orgId] ?? 0) + 1;
+    }
+  }
 
   return (
     <>
       <JsonLd data={[organizationJsonLd(t.seo.definition), websiteJsonLd(t.seo.home.description)]} />
-      <HomeLanding rows={rows} stats={stats} t={t} locale={locale} />
+      <HomeLanding
+        rows={rows}
+        stats={stats}
+        partners={partners}
+        partnerProjectCounts={partnerProjectCounts}
+        t={t}
+        locale={locale}
+      />
     </>
   );
 }

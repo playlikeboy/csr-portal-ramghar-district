@@ -56,6 +56,8 @@ export interface ProgressBarProps extends Omit<AriaProgressBarProps, "children" 
   description?: ReactNode;
   /** Track thickness: 4, 6 (default), or 8px. */
   size?: ProgressSize;
+  /** Optional class applied to the track (e.g. text-status-orange-text to override fill colour). */
+  trackClassName?: string;
   className?: string;
 }
 
@@ -119,6 +121,7 @@ export function ProgressBar({
   description,
   size = "md",
   isIndeterminate,
+  trackClassName,
   className,
   ...props
 }: ProgressBarProps) {
@@ -136,7 +139,7 @@ export function ProgressBar({
               ) : null}
             </div>
           ) : null}
-          <ProgressTrack percentage={percentage} size={size} isIndeterminate={isIndeterminate} />
+          <ProgressTrack percentage={percentage} size={size} isIndeterminate={isIndeterminate} className={trackClassName} />
           {description ? <span className="text-caption-1-medium text-text-secondary">{description}</span> : null}
         </>
       )}

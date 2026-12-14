@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import {ButtonLink} from '@/components/base/buttons/button';
 import {DrillBarChart} from '@/components/admin/charts';
 import {AlertBanner, KpiTile, PageHeader, SurfaceCard} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
@@ -94,27 +95,15 @@ export default async function DepartmentReportsPage() {
           {REPORTS.map((r) => (
             <SurfaceCard key={r.type} title={r.title} subtitle={r.description}>
               <div className="flex flex-wrap items-center gap-2">
-                <a
-                  href={href(r.type, 'pdf')}
-                  download
-                  className="inline-flex h-8 items-center rounded-lg bg-accent-600 px-3 text-body-2-medium text-white transition-colors hover:bg-accent-700"
-                >
+                <ButtonLink href={href(r.type, 'pdf')} download size="small" variant="primary">
                   PDF
-                </a>
-                <a
-                  href={href(r.type, 'csv')}
-                  download
-                  className="inline-flex h-8 items-center rounded-lg border border-border-button-default bg-background-primary-default px-3 text-body-2-medium text-text-primary transition-colors hover:bg-background-secondary-hover"
-                >
+                </ButtonLink>
+                <ButtonLink href={href(r.type, 'csv')} download size="small" variant="secondary">
                   CSV
-                </a>
-                <a
-                  href={href(r.type, 'xlsx')}
-                  download
-                  className="inline-flex h-8 items-center rounded-lg border border-border-button-default bg-background-primary-default px-3 text-body-2-medium text-text-primary transition-colors hover:bg-background-secondary-hover"
-                >
+                </ButtonLink>
+                <ButtonLink href={href(r.type, 'xlsx')} download size="small" variant="secondary">
                   Excel
-                </a>
+                </ButtonLink>
               </div>
             </SurfaceCard>
           ))}
