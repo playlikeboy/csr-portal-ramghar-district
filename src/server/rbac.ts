@@ -42,6 +42,9 @@ export const PERMISSIONS = {
   'financial.submit': 'Submit financial reports for assigned projects',
   'financial.review': 'Verify financial reports',
   'financial.view_all': 'View district financial monitoring',
+  'fund.view': 'View district CSR bank ledger and fund availability',
+  'fund.manage': 'Manage district CSR bank deposits, monthly bank interest, allocations and releases',
+  'legacy.manage': 'Record prior-year CSR projects and historical records with documents',
   'impact.submit': 'Submit impact observations',
   'impact.manage': 'Define impact indicators and review observations',
   'document.upload': 'Upload documents to authorized records',
@@ -63,6 +66,7 @@ const ALL_READ_INTERNAL: Permission[] = [
   'interest.view_all',
   'partnership.view_all',
   'financial.view_all',
+  'fund.view',
   'document.view_restricted',
   'report.generate',
 ];
@@ -123,12 +127,24 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'milestone.manage',
     'progress.review',
     'financial.review',
+    'fund.manage',
+    'legacy.manage',
     'impact.manage',
     'document.upload',
     'audit.view',
     'contact.view',
   ],
-  COMPETENT_AUTHORITY: [...ALL_READ_INTERNAL, 'project.decide', 'project.comment_internal', 'project.archive', 'audit.view'],
+  COMPETENT_AUTHORITY: [
+    ...ALL_READ_INTERNAL,
+    'project.decide',
+    'project.comment_internal',
+    'project.archive',
+    'fund.manage',
+    'legacy.manage',
+    'org.verify',
+    'document.upload',
+    'audit.view',
+  ],
   // Technical administration only — deliberately no project decision, review or publication rights.
   SYSTEM_ADMIN: ['project.view_public', 'user.manage', 'master.manage', 'settings.manage', 'audit.view', 'org.view_all', 'contact.view'],
   AUDITOR_READ_ONLY: [...ALL_READ_INTERNAL, 'audit.view'],
@@ -181,6 +197,8 @@ export function homeForRole(role: Role): string {
     case 'DEPARTMENT_SUBMITTER':
     case 'DEPARTMENT_REVIEWER':
       return '/department/dashboard';
+    case 'COMPETENT_AUTHORITY':
+      return '/dc';
     case 'PUBLIC':
       return '/projects';
     default:
@@ -189,7 +207,8 @@ export function homeForRole(role: Role): string {
 }
 
 /** Roles allowed into each workspace prefix (checked in layouts AND again in every action). */
-export const WORKSPACE_ROLES: Record<'admin' | 'department' | 'corporate' | 'agency', readonly Role[]> = {
+export const WORKSPACE_ROLES: Record<'dc' | 'admin' | 'department' | 'corporate' | 'agency', readonly Role[]> = {
+  dc: ['COMPETENT_AUTHORITY', 'DISTRICT_CSR_NODAL_OFFICER', 'SYSTEM_ADMIN', 'AUDITOR_READ_ONLY'],
   admin: ['DISTRICT_CSR_NODAL_OFFICER', 'COMPETENT_AUTHORITY', 'SYSTEM_ADMIN', 'AUDITOR_READ_ONLY'],
   department: ['DEPARTMENT_SUBMITTER', 'DEPARTMENT_REVIEWER'],
   corporate: ['CORPORATE_USER'],

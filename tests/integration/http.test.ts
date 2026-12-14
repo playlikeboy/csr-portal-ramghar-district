@@ -65,7 +65,7 @@ describe('authentication', () => {
   it('sends each role to its own workspace', async () => {
     const expected: Record<Who, string> = {
       nodal: '/admin/dashboard',
-      authority: '/admin/dashboard',
+      authority: '/dc',
       admin: '/admin/dashboard',
       auditor: '/admin/dashboard',
       submitter: '/department/dashboard',

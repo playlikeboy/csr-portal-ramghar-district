@@ -1,6 +1,6 @@
 import type {MetadataRoute} from 'next';
 
-/** Web app manifest (served at /manifest.webmanifest). Colours come from the Ramgarh theme (src/themes/ramgarh). */
+/** Web app manifest (served at /manifest.webmanifest) aligned with BoardUI brand tokens. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     orientation: 'any',
-    theme_color: '#0e3b2c',
-    background_color: '#f2eee3',
+    theme_color: '#155eef',
+    background_color: '#ffffff',
     lang: 'en-IN',
     dir: 'ltr',
     categories: ['government', 'business', 'productivity'],

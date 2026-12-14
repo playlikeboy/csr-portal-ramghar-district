@@ -13,6 +13,8 @@ import type {ProjectStatus} from '@/server/db/schema';
 import {isDemoMode} from '@/server/env';
 import {STATUS_META} from '@/server/workflow';
 import {cx} from '@/utils/cx';
+import {getFundDashboard} from '@/server/services/funds';
+import {ButtonLink} from '@/components/base/buttons/button';
 import {getDashboardData} from './data';
 
 export const metadata: Metadata = {title: 'Command centre'};
@@ -66,6 +68,7 @@ export default async function CommandCentre({
   const sp = await searchParams;
   const range = {from: sp.from, to: sp.to};
   const d = await getDashboardData(range, {block: sp.dBlock, panchayat: sp.dPanchayat});
+  const fund = await getFundDashboard();
   const rangeQ = {from: range.from, to: range.to};
   const list = (extra: Record<string, string | undefined>) => `/admin/projects${q({...rangeQ, ...extra})}`;
   const k = d.kpis;
@@ -97,6 +100,48 @@ export default async function CommandCentre({
 
       <SurfaceCard tone="muted" padding="sm">
         <DateRangeFilter />
+      </SurfaceCard>
+
+      <SurfaceCard
+        title="District CSR Fund Balance"
+        subtitle="Cumulative direct receipts, monthly bank interest, administrative sanctions, and remaining funds."
+        action={
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/dc/funds" size="small" variant="primary">
+              Manage funds &amp; interest
+            </ButtonLink>
+            <ButtonLink href="/dc" size="small" variant="secondary">
+              DC executive view
+            </ButtonLink>
+          </div>
+        }
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-separator-border bg-background-secondary-default px-3.5 py-2.5">
+            <div className="text-caption-1-medium text-text-tertiary">Total Fund Remaining</div>
+            <div className="text-title-2-semibold text-text-primary tabular-nums">
+              {fund.position ? formatINRCompact(fund.position.availableForAllocation) : '₹0'}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-separator-border bg-background-secondary-default px-3.5 py-2.5">
+            <div className="text-caption-1-medium text-text-tertiary">Cumulative Received</div>
+            <div className="text-title-2-semibold text-text-primary tabular-nums">
+              {fund.position ? formatINRCompact(fund.position.cumulativeReceived) : '₹0'}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-separator-border bg-background-secondary-default px-3.5 py-2.5">
+            <div className="text-caption-1-medium text-text-tertiary">Monthly Bank Interest</div>
+            <div className="text-title-2-semibold text-text-primary tabular-nums">
+              {fund.position ? formatINRCompact(fund.position.interestCredits) : '₹0'}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-separator-border bg-background-secondary-default px-3.5 py-2.5">
+            <div className="text-caption-1-medium text-text-tertiary">Allocated Sanctions</div>
+            <div className="text-title-2-semibold text-text-primary tabular-nums">
+              {fund.position ? formatINRCompact(fund.position.totalAllocated) : '₹0'}
+            </div>
+          </div>
+        </div>
       </SurfaceCard>
 
       <section className="flex flex-col gap-2">

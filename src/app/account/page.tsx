@@ -10,6 +10,8 @@ import {MetadataGrid, PageHeader, SurfaceCard} from '@/components/ui/common';
 import {formatDateTime} from '@/lib/format';
 import {workspaceForRole} from '../notifications/role-workspace';
 import {GuideCard, PasswordForm, ProfileForm, SessionsCard} from './account-forms';
+import {MfaCard} from './mfa-card';
+import {getUserMfaSummary} from '@/server/services/mfa';
 
 export const metadata: Metadata = {title: 'My account'};
 
@@ -22,7 +24,10 @@ export default async function AccountPage() {
   const [org] = actor.organizationId
     ? await db.select({name: schema.organization.legalName}).from(schema.organization).where(eq(schema.organization.id, actor.organizationId))
     : [];
-  const session = await getAuth().api.getSession({headers: await headers()});
+  const [session, mfa] = await Promise.all([
+    getAuth().api.getSession({headers: await headers()}),
+    getUserMfaSummary(actor.id, actor.role),
+  ]);
 
   return (
     <WorkspaceLayout workspace={ws.workspace} workspaceLabel={ws.label} nav={ws.nav}>
@@ -60,6 +65,7 @@ export default async function AccountPage() {
         </div>
         <div className="flex flex-col gap-6 lg:col-span-6">
           <PasswordForm />
+          <MfaCard enabled={mfa.enabled} required={mfa.required} enforcedInProduction={mfa.enforcedInProduction} />
           <SessionsCard currentToken={session?.session.token ?? null} />
         </div>
       </div>

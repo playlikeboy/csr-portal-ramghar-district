@@ -1,0 +1,34 @@
+import {describe, expect, it} from 'vitest';
+import {buildOtpAuthUri, generateBase32Secret, generateCurrentTotpCode, isAuthorityMfaRole, verifyTotpCode} from '@/server/services/mfa';
+import {bucketForStatus, preSanctionStageLabel} from '@/server/services/dc-dashboard';
+
+describe('TOTP MFA & DC Executive helpers', () => {
+  it('generates base32 secret and verifies current 6-digit TOTP token', async () => {
+    const secret = generateBase32Secret();
+    expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+    const now = 1_765_000_000_000;
+    const token = await generateCurrentTotpCode(secret, now);
+    expect(token).toMatch(/^\d{6}$/);
+    expect(await verifyTotpCode(secret, token, now)).toBe(true);
+    expect(await verifyTotpCode(secret, token, now + 29_000)).toBe(true);
+    expect(await verifyTotpCode(secret, '000000', now)).toBe(false);
+    expect(buildOtpAuthUri('authority@demo.ramgarh-csr.in', secret)).toContain('otpauth://totp/');
+  });
+
+  it('identifies authority roles requiring MFA enforcement', () => {
+    expect(isAuthorityMfaRole('COMPETENT_AUTHORITY')).toBe(true);
+    expect(isAuthorityMfaRole('DISTRICT_CSR_NODAL_OFFICER')).toBe(true);
+    expect(isAuthorityMfaRole('SYSTEM_ADMIN')).toBe(true);
+    expect(isAuthorityMfaRole('CORPORATE_USER')).toBe(false);
+  });
+
+  it('categorizes project statuses into Master Register and Pre-Sanction stages', () => {
+    expect(bucketForStatus('APPROVED_FOR_LISTING')).toBe('SANCTIONED_NOT_STARTED');
+    expect(bucketForStatus('PARTNERSHIP_FORMALIZED')).toBe('SANCTIONED_NOT_STARTED');
+    expect(bucketForStatus('IMPLEMENTATION')).toBe('IN_PROGRESS');
+    expect(bucketForStatus('DELAYED')).toBe('DELAYED');
+    expect(bucketForStatus('COMPLETED')).toBe('COMPLETED');
+    expect(bucketForStatus('RECOMMENDED')).toBeNull();
+    expect(preSanctionStageLabel('RECOMMENDED')).toContain('DC sanction');
+  });
+});

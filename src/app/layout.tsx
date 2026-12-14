@@ -1,5 +1,5 @@
 import type {Metadata, Viewport} from 'next';
-import {Inter, JetBrains_Mono} from 'next/font/google';
+import {Inter, JetBrains_Mono, Noto_Sans_Devanagari, Plus_Jakarta_Sans} from 'next/font/google';
 import '@/styles/globals.css';
 import {Providers} from '@/components/providers';
 import {ServiceWorkerRegister} from '@/components/pwa/sw-register';
@@ -8,6 +8,8 @@ import {OG_IMAGE, SITE_NAME, siteUrl} from '@/lib/seo';
 import {cx} from '@/utils/cx';
 
 const inter = Inter({variable: '--font-inter', subsets: ['latin'], display: 'swap'});
+const jakarta = Plus_Jakarta_Sans({variable: '--font-jakarta', subsets: ['latin'], weight: ['500', '600', '700'], display: 'swap'});
+const devanagari = Noto_Sans_Devanagari({variable: '--font-devanagari', subsets: ['devanagari'], weight: ['400', '500', '600', '700'], display: 'swap'});
 const mono = JetBrains_Mono({variable: '--font-mono-source', subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap'});
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -37,13 +39,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#121212',
+  themeColor: '#155eef',
 };
 
 export default async function RootLayout({children}: {children: React.ReactNode}) {
   const locale = await getLocale();
   return (
-    <html lang={locale} dir="ltr" className={cx(inter.variable, mono.variable)}>
+    <html lang={locale} dir="ltr" className={cx(inter.variable, jakarta.variable, devanagari.variable, mono.variable)}>
       <body className="min-h-dvh bg-background-full font-sans text-body-regular text-text-primary antialiased">
         <Providers locale={locale}>{children}</Providers>
         <ServiceWorkerRegister />

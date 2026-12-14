@@ -2,6 +2,20 @@
 @import "./theme.css";
 @import "./typography.css";
 
+@layer base {
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
 /* ---------------------------------------------------------------------------
  * Dark mode strategy
  *

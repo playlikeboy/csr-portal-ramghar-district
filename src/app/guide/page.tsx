@@ -10,6 +10,7 @@ import {BrandMark} from '@/components/shell/brand-mark';
 import {GuideHost} from '@/components/guide/guide-host';
 import {OpenGuideButton} from '@/components/guide/open-guide-button';
 import {SurfaceCard} from '@/components/ui/common';
+import {GlossaryAccordion, RoleGuideTabs} from '@/components/public/role-guide-tabs';
 import {FAQ, GLOSSARY, LIFECYCLE, ROLE_GUIDES, SHORTCUTS} from '@/components/guide/guide-content';
 import type {Role} from '@/server/db/schema';
 import {buildPageMetadata} from '@/lib/seo';
@@ -32,7 +33,17 @@ const ROLE_ORDER: Role[] = [
   'AUDITOR_READ_ONLY',
 ];
 
-const anchor = (r: Role) => `role-${r.toLowerCase().replace(/_/g, '-')}`;
+const ROLE_SHORT_LABELS: Record<Role, string> = {
+  PUBLIC: 'Public',
+  CORPORATE_USER: 'Corporate',
+  IMPLEMENTING_AGENCY_USER: 'NGO / Agency',
+  DEPARTMENT_SUBMITTER: 'Dept Submitter',
+  DEPARTMENT_REVIEWER: 'Dept Reviewer',
+  DISTRICT_CSR_NODAL_OFFICER: 'CSR Nodal',
+  COMPETENT_AUTHORITY: 'DC Sir',
+  SYSTEM_ADMIN: 'System Admin',
+  AUDITOR_READ_ONLY: 'Auditor',
+};
 
 export default async function GuidePage() {
   const actor = await getActor();
@@ -81,27 +92,27 @@ export default async function GuidePage() {
           </div>
         </div>
 
-        <section className="flex flex-col gap-3">
-          <h2 className="text-title-2-semibold text-text-primary">Choose your role</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {ROLE_ORDER.map((r) => (
-              <a
-                key={r}
-                href={`#${anchor(r)}`}
-                className="flex flex-col gap-1 rounded-3xl border border-border-button-default bg-background-primary-default p-4 transition-colors hover:border-border-button-hover hover:bg-background-secondary-default"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-body-medium font-semibold text-text-primary">{ROLE_GUIDES[r].title}</span>
-                  {r === role && actor ? (
-                    <Chip variant="caption" color="lime">
-                      Your role
-                    </Chip>
-                  ) : null}
-                </div>
-                <p className="text-body-2-regular text-text-secondary">{ROLE_GUIDES[r].summary}</p>
-              </a>
-            ))}
-          </div>
+        <section className="flex flex-col gap-4">
+          <h2 className="text-title-2-semibold text-text-primary">Step-by-step by role</h2>
+          <RoleGuideTabs
+            defaultRoleKey={role}
+            roles={ROLE_ORDER.map((r) => {
+              const g = ROLE_GUIDES[r];
+              return {
+                roleKey: r,
+                shortLabel: ROLE_SHORT_LABELS[r],
+                title: g.title,
+                summary: g.summary,
+                isCurrent: r === role && Boolean(actor),
+                steps: g.steps.slice(1).map((s) => ({
+                  title: s.title,
+                  body: s.body,
+                  href: s.href && (r === 'PUBLIC' || r === role) ? s.href : undefined,
+                  cta: s.cta,
+                })),
+              };
+            })}
+          />
         </section>
 
         <SurfaceCard tone="muted" padding="lg">
@@ -127,61 +138,12 @@ export default async function GuidePage() {
           </div>
         </SurfaceCard>
 
-        <section className="flex flex-col gap-5">
-          <h2 className="text-title-2-semibold text-text-primary">Step-by-step by role</h2>
-          {ROLE_ORDER.map((r) => {
-            const g = ROLE_GUIDES[r];
-            return (
-              <SurfaceCard key={r}>
-                <div className="flex flex-col gap-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 id={anchor(r)} className="text-title-3-semibold text-text-primary">
-                      {g.title}
-                    </h3>
-                    {r === role && actor ? (
-                      <Chip variant="caption" color="lime">
-                        Your role
-                      </Chip>
-                    ) : null}
-                  </div>
-                  <p className="text-body-2-regular text-text-secondary">{g.summary}</p>
-                  <ol className="divide-y divide-separator-border">
-                    {g.steps.slice(1).map((s, idx) => (
-                      <li key={s.title} className="flex flex-wrap items-start justify-between gap-3 py-3">
-                        <div className="flex min-w-0 flex-1 gap-3">
-                          <span className="font-mono text-caption-1-semibold text-text-tertiary">{idx + 1}.</span>
-                          <div>
-                            <div className="text-body-medium text-text-primary">{s.title}</div>
-                            <p className="text-body-2-regular text-text-secondary">{s.body}</p>
-                          </div>
-                        </div>
-                        {s.href && (r === 'PUBLIC' || r === role) ? (
-                          <ButtonLink href={s.href} variant="secondary" size="small">
-                            {s.cta ?? 'Open'}
-                          </ButtonLink>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              </SurfaceCard>
-            );
-          })}
-        </section>
-
         <div className="grid grid-cols-1 items-start gap-8 border-t border-separator-border pt-8 lg:grid-cols-12">
           <div className="flex flex-col gap-3 lg:col-span-6">
             <h2 id="glossary" className="text-title-2-semibold text-text-primary">
               Glossary
             </h2>
-            <dl className="divide-y divide-separator-border rounded-3xl border border-border-button-default bg-background-primary-default p-4">
-              {GLOSSARY.map((g) => (
-                <div key={g.term} className="py-3 first:pt-1 last:pb-1">
-                  <dt className="text-body-medium font-semibold text-text-primary">{g.term}</dt>
-                  <dd className="mt-0.5 text-body-2-regular text-text-secondary">{g.definition}</dd>
-                </div>
-              ))}
-            </dl>
+            <GlossaryAccordion items={GLOSSARY} />
           </div>
 
           <div className="flex flex-col gap-5 lg:col-span-6">

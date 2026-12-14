@@ -1,15 +1,15 @@
 import Link from 'next/link';
-import {RiExternalLinkLine} from '@remixicon/react';
+import {RiArrowRightUpLine} from '@remixicon/react';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {InstallAppButton} from '@/components/pwa/install-app';
 import type {Dict} from '@/lib/i18n/dictionaries';
+import {FooterDirectory, type FooterGroup} from './footer-directory';
 
-type FooterCol = {title: string; links: Array<{label: string; href: string; external?: boolean}>};
-
-function footerColumns(t: Dict): FooterCol[] {
+function buildFooterGroups(t: Dict): FooterGroup[] {
   const f = t.footer;
   return [
     {
+      id: 'explore',
       title: f.explore.title,
       links: [
         {label: f.explore.projects, href: '/projects'},
@@ -17,22 +17,18 @@ function footerColumns(t: Dict): FooterCol[] {
         {label: f.explore.impact, href: '/impact'},
         {label: f.explore.partners, href: '/partners'},
         {label: f.explore.reports, href: '/reports'},
+        {label: 'Tokrie Ramgarh', href: 'https://ramgarh.tokrie.in/', external: true},
       ],
     },
     {
-      title: f.initiative.title,
+      id: 'governance',
+      title: `${f.initiative.title} & ${f.policies.title}`,
       links: [
         {label: f.initiative.about, href: '/about'},
         {label: f.initiative.concept, href: '/concept'},
         {label: f.initiative.national, href: '/national-context'},
         {label: f.initiative.guide, href: '/guide'},
         {label: f.initiative.contact, href: '/contact'},
-        {label: 'Tokrie Ramgarh', href: 'https://ramgarh.tokrie.in/', external: true},
-      ],
-    },
-    {
-      title: f.policies.title,
-      links: [
         {label: f.policies.privacy, href: '/privacy'},
         {label: f.policies.terms, href: '/terms'},
         {label: f.policies.accessibility, href: '/accessibility'},
@@ -40,6 +36,7 @@ function footerColumns(t: Dict): FooterCol[] {
       ],
     },
     {
+      id: 'official',
       title: f.official.title,
       links: [
         {label: f.official.csrPortal, href: 'https://www.csr.gov.in', external: true},
@@ -51,56 +48,41 @@ function footerColumns(t: Dict): FooterCol[] {
   ];
 }
 
-/** Server-component public footer using BoardUI semantic surface and typography tokens. */
+/** Server-component Bento public footer using BoardUI semantic surface and interactive directory tabs. */
 export function PublicFooter({t}: {t: Dict}) {
-  const cols = footerColumns(t);
+  const groups = buildFooterGroups(t);
   return (
-    <footer className="border-t border-separator-border bg-background-secondary-default px-4 py-12 sm:px-6">
-      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-6">
-          <div className="flex flex-col gap-3 lg:col-span-2">
-            <div className="flex items-center gap-2.5">
-              <BrandMark size={28} />
-              <span className="text-body-medium font-semibold text-text-primary">{t.common.brand}</span>
-              <span className="text-caption-1-medium text-text-tertiary">Ramgarh · Jharkhand</span>
+    <footer className="border-t border-separator-border bg-background-secondary-default px-4 py-10 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="flex flex-col justify-between gap-4 rounded-3xl border border-border-button-default bg-background-primary-default p-5 lg:col-span-5">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2.5">
+                <BrandMark size={28} />
+                <span className="font-display text-body-medium font-semibold text-text-primary">{t.common.brand}</span>
+                <span className="text-caption-1-medium text-text-tertiary">Ramgarh · Jharkhand</span>
+              </div>
+              <p className="text-body-2-regular text-text-secondary">{t.footer.tagline}</p>
             </div>
-            <p className="text-body-2-regular text-text-secondary">{t.footer.tagline}</p>
-            <p className="text-body-2-regular text-text-tertiary">{t.footer.taglineOther}</p>
-            <div>
+            <div className="flex flex-wrap items-center gap-2.5">
               <InstallAppButton />
+              <Link
+                href="/login?demo=dc"
+                className="inline-flex items-center gap-1 rounded-full border border-border-button-default bg-background-secondary-default px-3 py-1.5 text-caption-1-medium text-text-primary transition-colors hover:bg-background-secondary-hover"
+              >
+                <span>Official Sign In</span>
+                <RiArrowRightUpLine className="size-3.5" aria-hidden="true" />
+              </Link>
             </div>
           </div>
 
-          {cols.map((col) => (
-            <div key={col.title} className="flex flex-col gap-2">
-              <h2 className="text-body-medium font-semibold text-text-primary">{col.title}</h2>
-              <ul className="flex flex-col gap-1.5">
-                {col.links.map((l) => (
-                  <li key={l.href}>
-                    {l.external ? (
-                      <a
-                        href={l.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-body-2-regular text-text-secondary transition-colors hover:text-text-primary"
-                      >
-                        <span>{l.label}</span>
-                        <RiExternalLinkLine className="size-3.5 text-foreground-icon-tertiary" aria-hidden />
-                      </a>
-                    ) : (
-                      <Link href={l.href} className="text-body-2-regular text-text-secondary transition-colors hover:text-text-primary">
-                        {l.label}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <div className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 lg:col-span-7">
+            <FooterDirectory groups={groups} />
+          </div>
         </div>
 
-        <p className="border-t border-separator-border pt-6 text-caption-1-regular text-text-tertiary">
-          {t.footer.devNote}
+        <p className="text-caption-1-regular text-text-tertiary">
+          {t.footer.devNote} · {t.footer.taglineOther}
         </p>
       </div>
     </footer>

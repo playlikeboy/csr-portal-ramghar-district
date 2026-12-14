@@ -130,9 +130,9 @@ export type DemoLogin = {
 
 /** Verified against scripts/seed.ts and by signing in on the dev server. */
 export const DEMO_LOGINS: DemoLogin[] = [
+  {id: 'dc', role: 'DC Sir (Deputy Commissioner / Competent Authority)', emails: ['authority@demo.ramgarh-csr.in'], can: 'DC Executive Overview (/dc), Total Fund Remaining, Direct Receipts, Monthly Interest, Administrative Sanctions, Monitoring & Industry Register.'},
+  {id: 'nodal', role: 'CSR nodal officer', emails: ['nodal@demo.ramgarh-csr.in'], can: 'Command centre, District Fund Ledger, review queue, recommend and publish projects, partners, monitoring, reports.'},
   {id: 'admin', role: 'Super admin (system administrator)', emails: ['admin@demo.ramgarh-csr.in'], can: 'Manage users, departments, blocks, settings and the contact inbox. Cannot approve projects.'},
-  {id: 'nodal', role: 'CSR nodal officer', emails: ['nodal@demo.ramgarh-csr.in'], can: 'Command centre, review queue, recommend and publish projects, partners, monitoring, money checks, reports.'},
-  {id: 'authority', role: 'District authority (approver)', emails: ['authority@demo.ramgarh-csr.in'], can: 'Approve, return or reject projects for listing, with a formal order number. Portfolio overview.'},
   {id: 'auditor', role: 'Auditor (read-only)', emails: ['auditor@demo.ramgarh-csr.in'], can: 'Read every record and the audit trail. Export reports. Cannot change anything.'},
   {id: 'submitter', role: 'Department submitter', emails: ['education@demo.ramgarh-csr.in', 'health@demo.ramgarh-csr.in', 'water@demo.ramgarh-csr.in'], can: 'Create and submit project proposals with documents. Respond when changes are asked.'},
   {id: 'reviewer', role: 'Department reviewer', emails: ['education.review@demo.ramgarh-csr.in', 'health.review@demo.ramgarh-csr.in', 'water.review@demo.ramgarh-csr.in'], can: 'Check proposals from their department. Verify and recommend, or return for changes.'},
@@ -206,15 +206,15 @@ export const HOW_TO: RoleHowTo[] = [
   },
   {
     id: 'authority',
-    title: 'District authority (approver)',
+    title: 'DC Sir (Deputy Commissioner / Competent Authority)',
     login: 'authority@demo.ramgarh-csr.in',
     steps: [
-      'Sign in and open the Review queue. You see projects the nodal officer recommended.',
-      'Open a project. Read the need, cost, documents, department check and full history.',
-      'Record your decision: approve for listing, reject, or return for changes.',
-      'Enter your reason and the formal order or reference number.',
-      'Your decision is saved for ever in the project history and the audit trail.',
-      'Approval for listing is not a funding promise. Funding comes only through a recorded partnership.',
+      'Sign in via 1-click DC login. You land directly on the DC Executive Overview (/dc) with a 5-tab view.',
+      'See Total Fund Remaining (Available for New Sanctions), Cumulative Receipts, Bank Interest Added, and Sanctions.',
+      'Add Direct Corporate CSR Deposits or End-of-Month Bank Interest under Funds & Sanctions.',
+      'Inspect Pre-Sanction Pendency & Post-Sanction Physical/Financial progress + site photos under Monitoring.',
+      'Filter the Master Register or update Companies Act §135 net-profit obligations in Industry Overview.',
+      'Onboard past 2–3 years CSR records and supporting documents under Past Years & Docs.',
     ],
   },
   {

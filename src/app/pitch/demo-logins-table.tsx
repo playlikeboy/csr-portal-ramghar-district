@@ -1,4 +1,5 @@
 import {ButtonLink} from '@/components/base/buttons/button';
+import {ToneChip} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {DEMO_LOGINS} from './pitch-content';
 
@@ -8,13 +9,16 @@ export function DemoLoginsTable() {
       {DEMO_LOGINS.map((r) => (
         <SimpleRow key={r.id}>
           <SimpleCell>
-            <span className="font-semibold text-text-primary">{r.role}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-semibold text-text-primary">{r.role}</span>
+              {r.id === 'dc' ? <ToneChip tone="accent" label="Executive View" /> : null}
+            </div>
           </SimpleCell>
           <SimpleCell>
             {r.emails.length ? (
               <div className="flex flex-col gap-1">
                 {r.emails.map((e) => (
-                  <code key={e} className="rounded bg-background-secondary-default px-1.5 py-0.5 font-mono text-caption-1-regular text-text-primary">
+                  <code key={e} className="rounded bg-background-secondary-default px-1.5 py-0.5 font-mono text-caption-1-regular text-text-primary" dir="ltr">
                     {e}
                   </code>
                 ))}
@@ -28,8 +32,8 @@ export function DemoLoginsTable() {
           </SimpleCell>
           <SimpleCell align="end">
             {r.emails.length ? (
-              <ButtonLink href="/login" size="small" variant="primary">
-                Sign in
+              <ButtonLink href={`/login?demo=${encodeURIComponent(r.id)}`} size="small" variant={r.id === 'dc' ? 'primary' : 'secondary'}>
+                {r.id === 'dc' ? 'Quick fill DC login' : 'Quick fill & sign in'}
               </ButtonLink>
             ) : (
               <ButtonLink href="/" size="small" variant="secondary">

@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import {Accordion, AccordionItem} from '@/components/base/accordion/accordion';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {Chip} from '@/components/base/badges/chip';
 import {BrandMark} from '@/components/shell/brand-mark';
@@ -96,7 +97,10 @@ export default function PitchPage() {
             Prepared by <strong>Shaswat Raj</strong>, developer of Ramgarh CSR Connect.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
-            <ButtonLink href={FILES.conceptNote} target="_blank" variant="primary">
+            <ButtonLink href="/login?demo=dc" variant="primary">
+              Quick Sign In as DC Sir
+            </ButtonLink>
+            <ButtonLink href={FILES.conceptNote} target="_blank" variant="secondary">
               Download concept note (PDF)
             </ButtonLink>
             <ButtonLink href={FILES.deck} variant="secondary">
@@ -395,13 +399,31 @@ export default function PitchPage() {
 
         <section className="flex flex-col gap-4 border-t border-separator-border pt-8">
           <SectionTitle kicker="Try it" title="Demo logins" id="logins" />
+          <SurfaceCard tone="muted" padding="md">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-body-medium font-semibold text-text-primary">DC Sir Executive Login (1-Click Pre-Fill)</span>
+                  <Chip variant="caption" color="purple">
+                    /dc Workspace
+                  </Chip>
+                </div>
+                <p className="text-body-2-regular text-text-secondary">
+                  Account: <code className="font-mono text-text-primary">authority@demo.ramgarh-csr.in</code> · Password:{' '}
+                  <code className="rounded bg-background-primary-default px-1.5 py-0.5 font-mono text-text-primary">{DEMO_PASSWORD}</code>
+                </p>
+              </div>
+              <ButtonLink href="/login?demo=dc" variant="primary" size="small">
+                Open DC Sir Sign In
+              </ButtonLink>
+            </div>
+          </SurfaceCard>
           <p className="text-body-regular text-text-secondary">
-            Password for every demo account:{' '}
-            <code className="rounded bg-background-secondary-default px-1.5 py-0.5 font-mono text-text-primary">{DEMO_PASSWORD}</code>. Open{' '}
+            Click any role below to open{' '}
             <Link href="/login" className="font-medium text-accent-600 hover:underline">
               Sign in
-            </Link>
-            , type the email and the password. Each role lands in its own workspace.
+            </Link>{' '}
+            with its credentials pre-filled automatically.
           </p>
           <DemoLoginsTable />
           <p className="text-caption-1-regular text-text-tertiary">
@@ -411,25 +433,17 @@ export default function PitchPage() {
 
         <section className="flex flex-col gap-4">
           <SectionTitle kicker="Learn it" title="How to use the portal, role by role" id="how-to" />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Accordion variant="separated" defaultExpandedKeys={[HOW_TO.find((x) => x.id === 'authority')?.id ?? '']}>
             {HOW_TO.map((r) => (
-              <SurfaceCard key={r.id}>
-                <div className="flex flex-col gap-2">
-                  <h3 id={`how-to-${r.id}`} className="text-title-3-semibold text-text-primary">
-                    {r.title}
-                  </h3>
-                  <p className="text-caption-1-regular text-text-tertiary">
-                    {r.login === 'No login' ? 'No login needed' : <>Try it as <code className="font-mono text-text-primary">{r.login}</code></>}
-                  </p>
-                  <ol className="list-decimal space-y-1 ps-5 text-body-2-regular text-text-secondary">
-                    {r.steps.map((s) => (
-                      <li key={s}>{s}</li>
-                    ))}
-                  </ol>
-                </div>
-              </SurfaceCard>
+              <AccordionItem key={r.id} id={r.id} title={`${r.title} (${r.login})`}>
+                <ol className="list-decimal space-y-1 ps-5 text-body-2-regular text-text-secondary">
+                  {r.steps.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ol>
+              </AccordionItem>
             ))}
-          </div>
+          </Accordion>
         </section>
 
         <SurfaceCard tone="muted" padding="lg">

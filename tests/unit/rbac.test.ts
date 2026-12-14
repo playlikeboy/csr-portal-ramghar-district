@@ -5,7 +5,7 @@ import {ROLES} from '@/server/db/schema';
 const WRITE_PERMISSIONS = (Object.keys(PERMISSIONS) as Permission[]).filter(
   (p) =>
     !p.startsWith('project.view') &&
-    !['org.view_all', 'interest.view_own', 'interest.view_all', 'partnership.view_own', 'partnership.view_all', 'financial.view_all', 'document.view_restricted', 'report.generate', 'audit.view', 'contact.view'].includes(p),
+    !['org.view_all', 'interest.view_own', 'interest.view_all', 'partnership.view_own', 'partnership.view_all', 'financial.view_all', 'fund.view', 'document.view_restricted', 'report.generate', 'audit.view', 'contact.view'].includes(p),
 );
 
 describe('rbac matrix', () => {

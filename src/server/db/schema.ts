@@ -171,6 +171,9 @@ export const user = pgTable(
     departmentId: uuid('department_id').references((): AnyPgColumn => department.id),
     organizationId: uuid('organization_id').references((): AnyPgColumn => organization.id),
     hasSeenGuide: boolean('has_seen_guide').notNull().default(false),
+    mfaEnabled: boolean('mfa_enabled').notNull().default(false),
+    mfaSecret: text('mfa_secret'),
+    mfaVerifiedAt: ts('mfa_verified_at'),
     lastLoginAt: ts('last_login_at'),
     ...timestamps,
   },
@@ -188,6 +191,7 @@ export const session = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, {onDelete: 'cascade'}),
+    mfaCompletedAt: ts('mfa_completed_at'),
     ...timestamps,
   },
   (t) => [index('session_user_idx').on(t.userId)],
@@ -314,6 +318,11 @@ export const organization = pgTable(
     sectorsOfInterest: jsonb('sectors_of_interest').$type<string[]>().notNull().default([]),
     blockPreferences: jsonb('block_preferences').$type<string[]>().notNull().default([]),
     annualCsrProgramme: text('annual_csr_programme'),
+    annualTurnover: money('annual_turnover'),
+    averageNetProfit: money('average_net_profit'),
+    statutoryCsrObligation: money('statutory_csr_obligation'),
+    financialDataYear: varchar('financial_data_year', {length: 16}),
+    financialDataVerified: boolean('financial_data_verified').notNull().default(false),
     experienceSummary: text('experience_summary'),
     pastProjects: text('past_projects'),
     yearEstablished: integer('year_established'),
@@ -393,6 +402,9 @@ export const project = pgTable(
     operationMaintenancePlan: text('operation_maintenance_plan'),
     schemeConvergence: text('scheme_convergence'),
     status: projectStatusEnum('status').notNull().default('DRAFT'),
+    financialYear: varchar('financial_year', {length: 16}),
+    isHistorical: boolean('is_historical').notNull().default(false),
+    sanctionLetterDate: date('sanction_letter_date'),
     approvalReference: text('approval_reference'),
     approvedAt: ts('approved_at'),
     approvedBy: text('approved_by').references(() => user.id),
@@ -692,6 +704,133 @@ export const impactObservation = pgTable(
     createdAt: ts('created_at').notNull().defaultNow(),
   },
   (t) => [index('obs_indicator_idx').on(t.indicatorId)],
+);
+
+/* ───────────────────────── District CSR Fund Ledger ───────────────────────── */
+
+export const csrFundAccount = pgTable(
+  'csr_fund_account',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountName: text('account_name').notNull(),
+    bankName: text('bank_name').notNull(),
+    branchName: text('branch_name'),
+    maskedAccountNumber: varchar('masked_account_number', {length: 40}),
+    openingBalance: money('opening_balance').notNull().default('0'),
+    openingBalanceDate: date('opening_balance_date').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [index('csr_fund_account_active_idx').on(t.isActive)],
+);
+
+export const csrFundEntry = pgTable(
+  'csr_fund_entry',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => csrFundAccount.id),
+    entryType: varchar('entry_type', {length: 32}).notNull(), // COMPANY_RECEIPT | INTEREST_CREDIT | OTHER_RECEIPT | LEGACY_RECEIPT | PROJECT_RELEASE | REVERSAL
+    direction: varchar('direction', {length: 6}).notNull(), // CREDIT | DEBIT
+    amount: money('amount').notNull(),
+    transactionDate: date('transaction_date').notNull(),
+    bankReference: varchar('bank_reference', {length: 120}),
+    sourceName: text('source_name'),
+    organizationId: uuid('organization_id').references(() => organization.id),
+    projectId: uuid('project_id').references(() => project.id),
+    narration: text('narration').notNull(),
+    sourceDocumentId: uuid('source_document_id').references(() => document.id),
+    reversalOfId: uuid('reversal_of_id').references((): AnyPgColumn => csrFundEntry.id),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('csr_fund_entry_account_date_idx').on(t.accountId, t.transactionDate),
+    index('csr_fund_entry_source_idx').on(t.organizationId, t.entryType),
+    uniqueIndex('csr_fund_entry_reversal_unique').on(t.reversalOfId),
+  ],
+);
+
+export const csrFundAllocation = pgTable(
+  'csr_fund_allocation',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => csrFundAccount.id),
+    sourceEntryId: uuid('source_entry_id')
+      .notNull()
+      .references(() => csrFundEntry.id),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => project.id),
+    amount: money('amount').notNull(),
+    allocationReference: varchar('allocation_reference', {length: 160}).notNull(),
+    allocationDate: date('allocation_date').notNull(),
+    purpose: text('purpose').notNull(),
+    status: varchar('status', {length: 16}).notNull().default('ACTIVE'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('csr_fund_allocation_account_idx').on(t.accountId, t.status),
+    index('csr_fund_allocation_source_idx').on(t.sourceEntryId),
+    index('csr_fund_allocation_project_idx').on(t.projectId),
+  ],
+);
+
+export const csrFundRelease = pgTable(
+  'csr_fund_release',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    allocationId: uuid('allocation_id')
+      .notNull()
+      .references(() => csrFundAllocation.id),
+    ledgerEntryId: uuid('ledger_entry_id')
+      .notNull()
+      .references(() => csrFundEntry.id),
+    instalmentNumber: integer('instalment_number').notNull(),
+    releaseDate: date('release_date').notNull(),
+    paymentReference: varchar('payment_reference', {length: 120}).notNull(),
+    remarks: text('remarks'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('csr_fund_release_ledger_entry_unique').on(t.ledgerEntryId),
+    index('csr_fund_release_allocation_idx').on(t.allocationId, t.releaseDate),
+  ],
+);
+
+export const csrFundReconciliation = pgTable(
+  'csr_fund_reconciliation',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => csrFundAccount.id),
+    statementDate: date('statement_date').notNull(),
+    statementClosingBalance: money('statement_closing_balance').notNull(),
+    ledgerBalance: money('ledger_balance').notNull(),
+    variance: money('variance').notNull(),
+    statementReference: varchar('statement_reference', {length: 160}),
+    notes: text('notes'),
+    reconciledBy: text('reconciled_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('csr_fund_reconciliation_account_date_idx').on(t.accountId, t.statementDate)],
 );
 
 /* ───────────────────────── Platform ───────────────────────── */

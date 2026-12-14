@@ -6,7 +6,9 @@ import {eq} from 'drizzle-orm';
 import {getAuth} from './auth';
 import {getDb, schema} from './db';
 import type {Role} from './db/schema';
+import {isDemoMode} from './env';
 import {assertPermission, ForbiddenError, UnauthenticatedError, WORKSPACE_ROLES, can, type Permission} from './rbac';
+import {isAuthorityMfaRole} from './services/mfa';
 
 export interface Actor {
   id: string;
@@ -17,6 +19,8 @@ export interface Actor {
   organizationId: string | null;
   designation: string | null;
   hasSeenGuide: boolean;
+  mfaEnabled: boolean;
+  mfaCompleted: boolean;
   ip: string | null;
   userAgent: string | null;
 }
@@ -31,6 +35,10 @@ export const getActor = cache(async (): Promise<Actor | null> => {
   if (!s) return null;
   const [u] = await getDb().select().from(schema.user).where(eq(schema.user.id, s.user.id));
   if (!u || !u.isActive) return null;
+  const [sessRow] = await getDb()
+    .select({mfaCompletedAt: schema.session.mfaCompletedAt})
+    .from(schema.session)
+    .where(eq(schema.session.id, s.session.id));
   return {
     id: u.id,
     name: u.name,
@@ -40,6 +48,8 @@ export const getActor = cache(async (): Promise<Actor | null> => {
     organizationId: u.organizationId,
     designation: u.designation,
     hasSeenGuide: u.hasSeenGuide,
+    mfaEnabled: u.mfaEnabled,
+    mfaCompleted: Boolean(sessRow?.mfaCompletedAt),
     ip: h.get('cf-connecting-ip') ?? h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
     userAgent: h.get('user-agent'),
   };
@@ -53,12 +63,22 @@ export async function requireActor(permission?: Permission): Promise<Actor> {
   return actor;
 }
 
-/** For pages/layouts: redirects to login or to an access-denied page. */
-export async function requirePageActor(opts: {workspace?: keyof typeof WORKSPACE_ROLES; permission?: Permission; next?: string} = {}): Promise<Actor> {
+/** For pages/layouts: redirects to login, MFA challenge, or access-denied page. */
+export async function requirePageActor(
+  opts: {workspace?: keyof typeof WORKSPACE_ROLES; permission?: Permission; next?: string; skipMfaCheck?: boolean} = {},
+): Promise<Actor> {
   const actor = await getActor();
   if (!actor) redirect(`/login${opts.next ? `?next=${encodeURIComponent(opts.next)}` : ''}`);
   if (opts.workspace && !WORKSPACE_ROLES[opts.workspace].includes(actor.role)) redirect('/access-denied');
   if (opts.permission && !can(actor.role, opts.permission)) redirect('/access-denied');
+  if (!opts.skipMfaCheck) {
+    if (actor.mfaEnabled && !actor.mfaCompleted) {
+      redirect(`/mfa${opts.next ? `?next=${encodeURIComponent(opts.next)}` : ''}`);
+    }
+    if (!isDemoMode() && isAuthorityMfaRole(actor.role) && !actor.mfaEnabled) {
+      redirect(`/mfa?setup=1${opts.next ? `&next=${encodeURIComponent(opts.next)}` : ''}`);
+    }
+  }
   return actor;
 }
 

@@ -45,11 +45,37 @@ export interface NavSection {
   items: NavItem[];
 }
 
+export const DC_NAV: NavSection[] = [
+  {
+    title: 'Executive View',
+    items: [
+      {label: 'Overview', href: '/dc', icon: 'dashboard'},
+      {label: 'Funds & Sanctions', href: '/dc/funds', icon: 'finance', permission: 'fund.view'},
+      {label: 'Monitoring', href: '/dc/monitoring', icon: 'monitoring', permission: 'project.view_internal'},
+      {label: 'Master Register', href: '/dc/register', icon: 'projects', permission: 'project.view_internal'},
+      {label: 'Past Years & Docs', href: '/dc/legacy', icon: 'documents', permission: 'legacy.manage'},
+    ],
+  },
+  {
+    title: 'Others',
+    items: [
+      {label: 'District map', href: '/admin/map', icon: 'map', permission: 'project.view_internal'},
+      {label: 'Impact', href: '/admin/impact', icon: 'impact', permission: 'project.view_internal'},
+      {label: 'Reports', href: '/admin/reports', icon: 'reports', permission: 'report.generate'},
+      {label: 'Audit trail', href: '/admin/audit-logs', icon: 'audit', permission: 'audit.view'},
+      {label: 'Full District Cell', href: '/admin/dashboard', icon: 'departments', permission: 'project.view_internal'},
+    ],
+  },
+];
+
 export const ADMIN_NAV: NavSection[] = [
   {
     title: 'Overview',
     items: [
       {label: 'Command centre', href: '/admin/dashboard', icon: 'dashboard'},
+      {label: 'DC Executive View', href: '/dc', icon: 'departments', permission: 'fund.view'},
+      {label: 'District Fund Ledger', href: '/dc/funds', icon: 'finance', permission: 'fund.view'},
+      {label: 'Past Years & Docs', href: '/dc/legacy', icon: 'documents', permission: 'legacy.manage'},
       {label: 'District map', href: '/admin/map', icon: 'map', permission: 'project.view_internal'},
       {label: 'Analytics', href: '/admin/analytics', icon: 'monitoring', permission: 'project.view_internal'},
     ],
