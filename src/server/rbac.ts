@@ -54,6 +54,7 @@ export const PERMISSIONS = {
   'user.manage': 'Create, activate and deactivate users',
   'master.manage': 'Manage departments, blocks and reference data',
   'settings.manage': 'Manage system settings',
+  'content.manage': 'Manage public gallery, CSR awards and news updates',
   'contact.view': 'View public contact messages',
 } as const;
 
@@ -132,6 +133,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'impact.manage',
     'document.upload',
     'audit.view',
+    'content.manage',
     'contact.view',
   ],
   COMPETENT_AUTHORITY: [
@@ -146,7 +148,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'audit.view',
   ],
   // Technical administration only — deliberately no project decision, review or publication rights.
-  SYSTEM_ADMIN: ['project.view_public', 'user.manage', 'master.manage', 'settings.manage', 'audit.view', 'org.view_all', 'contact.view'],
+  SYSTEM_ADMIN: ['project.view_public', 'user.manage', 'master.manage', 'settings.manage', 'content.manage', 'audit.view', 'org.view_all', 'contact.view'],
   AUDITOR_READ_ONLY: [...ALL_READ_INTERNAL, 'audit.view'],
 };
 

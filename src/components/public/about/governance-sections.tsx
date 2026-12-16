@@ -13,7 +13,7 @@ import {
   RiTeamLine,
   RiUser3Line,
 } from '@remixicon/react';
-import {HOME_LANDING_COPY} from '@/components/public/home/home-landing-copy';
+import {HOME_LANDING_COPY} from './governance-copy';
 import type {Locale} from '@/lib/i18n/config';
 
 const audienceIcons = [RiBuilding2Line, RiGovernmentLine, RiTeamLine, RiUser3Line];

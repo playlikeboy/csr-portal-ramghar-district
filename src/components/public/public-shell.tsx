@@ -1,25 +1,52 @@
 'use client';
 
-import {useState, type ReactNode} from 'react';
+import {useEffect, useState, type ReactNode} from 'react';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
-import {RiCloseLine, RiMenuLine} from '@remixicon/react';
+import {
+  RiArrowDownSLine,
+  RiCloseLine,
+  RiMenuLine,
+  RiUser3Line,
+} from '@remixicon/react';
 import {Button, ButtonLink} from '@/components/base/buttons/button';
 import {ThemeToggle} from '@/components/application/theme/theme-toggle';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {LanguageSwitcher} from '@/components/i18n/language-switcher';
 import {InstallAppButton, InstallBanner} from '@/components/pwa/install-app';
-import {useT} from '@/lib/i18n/client';
-import type {Dict} from '@/lib/i18n/dictionaries';
+import {useLocale, useT} from '@/lib/i18n/client';
 import {cx} from '@/utils/cx';
 
-const NAV: Array<{key: keyof Dict['explore']['home']['landingNav']; href: string}> = [
-  {key: 'how', href: '/about#process'},
-  {key: 'projects', href: '/projects'},
-  {key: 'impact', href: '/impact'},
-  {key: 'partners', href: '/partners'},
-  {key: 'about', href: '/about'},
+interface NavEntry {
+  href: string;
+  labelEn: string;
+  labelHi: string;
+  children?: Array<{href: string; labelEn: string; labelHi: string}>;
+}
+
+const MAIN_NAV: NavEntry[] = [
+  {href: '/', labelEn: 'Home', labelHi: 'मुख्य पृष्ठ'},
+  {href: '/about', labelEn: 'About CSR', labelHi: 'CSR परिचय'},
+  {
+    href: '/projects',
+    labelEn: 'Explore CSR Data',
+    labelHi: 'CSR डेटा देखें',
+    children: [
+      {href: '/projects', labelEn: 'Project Register', labelHi: 'परियोजना सूची'},
+      {href: '/impact', labelEn: 'FY & Impact Dashboard', labelHi: 'वित्तीय एवं प्रभाव डैशबोर्ड'},
+      {href: '/map', labelEn: 'District Block Map', labelHi: 'ज़िला प्रखंड नक्शा'},
+      {href: '/partners', labelEn: 'CSR Partners', labelHi: 'CSR साझेदार'},
+      {href: '/reports', labelEn: 'Reports & Downloads', labelHi: 'रिपोर्ट और डाउनलोड'},
+    ],
+  },
+  {href: '/awards', labelEn: 'District CSR Awards', labelHi: 'ज़िला CSR पुरस्कार'},
+  {href: '/news', labelEn: 'News & Updates', labelHi: 'समाचार एवं अपडेट'},
+  {href: '/gallery', labelEn: 'Gallery', labelHi: 'गैलरी'},
+  {href: '/guide', labelEn: 'Help & FAQs', labelHi: 'सहायता और प्रश्न'},
+  {href: '/contact', labelEn: 'Contact Us', labelHi: 'संपर्क करें'},
 ];
+
+const DATA_PATHS = new Set(['/projects', '/impact', '/map', '/partners', '/reports']);
 
 export function PublicShell({
   children,
@@ -32,57 +59,118 @@ export function PublicShell({
   signedInHref?: string | null;
 }) {
   const pathname = usePathname() ?? '';
+  const locale = useLocale();
+  const isHi = locale === 'hi';
   const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dataMenuOpen, setDataMenuOpen] = useState(false);
+  const [fontStep, setFontStep] = useState<-1 | 0 | 1>(0);
 
-  const isSelected = (href: string) => {
-    if (href.startsWith('/#')) return false;
-    return pathname === href || pathname.startsWith(`${href}/`);
+  useEffect(() => {
+    const pct = fontStep === -1 ? '92%' : fontStep === 1 ? '110%' : '100%';
+    document.documentElement.style.fontSize = pct;
+    return () => {
+      document.documentElement.style.fontSize = '';
+    };
+  }, [fontStep]);
+
+  const isSelected = (entry: NavEntry) => {
+    if (entry.href === '/') return pathname === '/';
+    if (entry.children && DATA_PATHS.has(pathname)) return true;
+    return pathname === entry.href || pathname.startsWith(`${entry.href}/`);
   };
+
+  const labelOf = (item: {labelEn: string; labelHi: string}) => (isHi ? item.labelHi : item.labelEn);
 
   return (
     <div className="flex min-h-dvh flex-col bg-background-full text-text-primary">
-      <header className="sticky top-0 z-50 border-b border-separator-border bg-background-full/90 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-[1240px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-6">
-            <Link
-              href="/"
-              className="flex items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+      {/* Row 1: Top Utility Strip (csr.gov.in style) */}
+      <div className="bg-portal-navy text-portal-navy-foreground border-b border-white/10">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-caption-1-medium sm:px-6">
+          <div className="flex items-center gap-4">
+            <a
+              href="#main-content"
+              className="text-portal-navy-foreground/90 underline-offset-2 hover:text-portal-navy-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
             >
-              <BrandMark size={28} />
-              <div className="flex flex-col">
-                <span className="text-body-medium font-semibold text-text-primary">{t.common.brand}</span>
-                <span className="hidden text-caption-1-regular text-text-tertiary sm:inline">{t.header.subheading}</span>
-              </div>
+              {isHi ? 'मुख्य सामग्री पर जाएँ' : 'Skip to main content'}
+            </a>
+            <span className="text-white/30" aria-hidden="true">|</span>
+            <Link
+              href="/sitemap"
+              className="text-portal-navy-foreground/90 underline-offset-2 hover:text-portal-navy-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            >
+              {isHi ? 'साइट मैप' : 'Site Map'}
             </Link>
-
-            <nav aria-label={t.header.mainNavLabel} className="hidden items-center gap-1 md:flex">
-              {NAV.map((item) => {
-                const active = isSelected(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cx(
-                      'rounded-lg px-3 py-1.5 text-body-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-                      active
-                        ? 'bg-background-secondary-default text-text-primary'
-                        : 'text-text-secondary hover:bg-background-secondary-default hover:text-text-primary',
-                    )}
-                  >
-                    {t.explore.home.landingNav[item.key]}
-                  </Link>
-                );
-              })}
-            </nav>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-2 sm:flex">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="hidden items-center gap-1 sm:flex" role="group" aria-label={isHi ? 'फ़ॉन्ट आकार' : 'Font size'}>
+              <span className="me-1 text-portal-navy-foreground/75">{isHi ? 'फ़ॉन्ट' : 'Font size'}</span>
+              <button
+                type="button"
+                aria-label={isHi ? 'फ़ॉन्ट बड़ा करें' : 'Increase font size'}
+                onClick={() => setFontStep(1)}
+                className={cx(
+                  'cursor-pointer rounded px-1.5 py-0.5 text-caption-1-semibold transition-colors',
+                  fontStep === 1 ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
+                )}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                aria-label={isHi ? 'सामान्य फ़ॉन्ट' : 'Reset font size'}
+                onClick={() => setFontStep(0)}
+                className={cx(
+                  'cursor-pointer rounded px-1.5 py-0.5 text-caption-1-semibold transition-colors',
+                  fontStep === 0 ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
+                )}
+              >
+                A
+              </button>
+              <button
+                type="button"
+                aria-label={isHi ? 'फ़ॉन्ट छोटा करें' : 'Decrease font size'}
+                onClick={() => setFontStep(-1)}
+                className={cx(
+                  'cursor-pointer rounded px-1.5 py-0.5 text-caption-1-semibold transition-colors',
+                  fontStep === -1 ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
+                )}
+              >
+                -
+              </button>
+            </div>
+            <div className="hidden sm:block">
               <LanguageSwitcher />
+            </div>
+            <div className="hidden sm:block">
               <ThemeToggle collapsed />
             </div>
-            <ButtonLink href={signedInHref ?? '/login'} variant="primary" size="small">
+          </div>
+        </div>
+      </div>
+
+      {/* Row 2: Institutional Masthead */}
+      <header className="border-b border-separator-border bg-background-primary-default">
+        <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <Link
+            href="/"
+            className="flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            <BrandMark size={38} />
+            <div className="flex flex-col">
+              <span className="font-display text-headline-medium font-semibold text-text-primary">{t.common.brand}</span>
+              <span className="text-caption-1-medium text-text-secondary">
+                {isHi ? 'रामगढ़ ज़िला CSR पोर्टल · झारखंड' : 'District CSR Portal · Ramgarh, Jharkhand'}
+              </span>
+            </div>
+          </Link>
+
+          <div className="flex items-center gap-2">
+            <ButtonLink href="/register" variant="secondary" size="small" className="hidden sm:inline-flex">
+              {t.header.becomePartner}
+            </ButtonLink>
+            <ButtonLink href={signedInHref ?? '/login'} variant="primary" size="small" leadingIcon={RiUser3Line}>
               {signedInHref ? t.header.myWorkspace : t.header.signIn}
             </ButtonLink>
             <Button
@@ -92,35 +180,118 @@ export function PublicShell({
               leadingIcon={menuOpen ? RiCloseLine : RiMenuLine}
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               onClick={() => setMenuOpen((o) => !o)}
-              className="md:hidden"
+              className="lg:hidden"
             />
           </div>
         </div>
 
-        {menuOpen && (
-          <div className="border-t border-separator-border bg-background-primary-default px-4 py-4 md:hidden">
-            <nav aria-label={t.header.mainNavLabel} className="flex flex-col gap-1">
-              {NAV.map((item) => (
+        {/* Row 3: Full-Width Navy Navigation Bar (csr.gov.in style) */}
+        <div className="hidden bg-portal-navy text-portal-navy-foreground lg:block">
+          <nav aria-label={t.header.mainNavLabel} className="mx-auto flex w-full max-w-[1280px] items-stretch px-4 sm:px-6">
+            {MAIN_NAV.map((item) => {
+              const active = isSelected(item);
+              if (item.children) {
+                return (
+                  <div
+                    key={item.href}
+                    className="relative flex items-stretch"
+                    onMouseEnter={() => setDataMenuOpen(true)}
+                    onMouseLeave={() => setDataMenuOpen(false)}
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={dataMenuOpen}
+                      onClick={() => setDataMenuOpen((v) => !v)}
+                      className={cx(
+                        'inline-flex cursor-pointer items-center gap-1 px-4 py-3 text-body-2-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                        active
+                          ? 'bg-portal-active text-portal-navy-foreground'
+                          : 'text-portal-navy-foreground/95 hover:bg-portal-navy-hover',
+                      )}
+                    >
+                      <span>{labelOf(item)}</span>
+                      <RiArrowDownSLine className="size-4 shrink-0" aria-hidden="true" />
+                    </button>
+                    {dataMenuOpen ? (
+                      <div className="absolute start-0 top-full z-50 min-w-[230px] border border-border-button-default bg-background-primary-default py-1.5 shadow-lg">
+                        {item.children.map((sub) => (
+                          <Link
+                            key={sub.href}
+                            href={sub.href}
+                            onClick={() => setDataMenuOpen(false)}
+                            className={cx(
+                              'block px-4 py-2 text-body-2-medium transition-colors',
+                              pathname === sub.href
+                                ? 'bg-background-secondary-default text-accent-600'
+                                : 'text-text-primary hover:bg-background-secondary-default',
+                            )}
+                          >
+                            {labelOf(sub)}
+                          </Link>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              }
+              return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setMenuOpen(false)}
                   className={cx(
-                    'rounded-xl px-3 py-2 text-body-medium',
-                    isSelected(item.href)
-                      ? 'bg-background-secondary-default text-text-primary'
-                      : 'text-text-secondary hover:bg-background-secondary-default hover:text-text-primary',
+                    'inline-flex items-center px-4 py-3 text-body-2-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                    active
+                      ? 'bg-portal-active text-portal-navy-foreground'
+                      : 'text-portal-navy-foreground/95 hover:bg-portal-navy-hover',
                   )}
                 >
-                  {t.explore.home.landingNav[item.key]}
+                  {labelOf(item)}
                 </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Mobile Menu Drawer */}
+        {menuOpen ? (
+          <div className="border-t border-separator-border bg-background-primary-default px-4 py-4 lg:hidden">
+            <nav aria-label={t.header.mainNavLabel} className="flex flex-col gap-1">
+              {MAIN_NAV.map((item) => (
+                <div key={item.href} className="flex flex-col gap-1">
+                  <Link
+                    href={item.href}
+                    onClick={() => setMenuOpen(false)}
+                    className={cx(
+                      'rounded-xl px-3 py-2 text-body-medium',
+                      isSelected(item)
+                        ? 'bg-portal-navy text-portal-navy-foreground'
+                        : 'text-text-secondary hover:bg-background-secondary-default hover:text-text-primary',
+                    )}
+                  >
+                    {labelOf(item)}
+                  </Link>
+                  {item.children ? (
+                    <div className="ms-3 flex flex-col gap-0.5 border-s border-separator-border ps-3">
+                      {item.children.map((sub) => (
+                        <Link
+                          key={sub.href}
+                          href={sub.href}
+                          onClick={() => setMenuOpen(false)}
+                          className="rounded-lg px-2.5 py-1.5 text-body-2-regular text-text-secondary hover:bg-background-secondary-default hover:text-text-primary"
+                        >
+                          {labelOf(sub)}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
               ))}
               <Link
-                href="/guide"
+                href="/sitemap"
                 onClick={() => setMenuOpen(false)}
                 className="rounded-xl px-3 py-2 text-body-medium text-text-secondary hover:bg-background-secondary-default hover:text-text-primary"
               >
-                {t.header.howToUse}
+                {isHi ? 'साइट मैप' : 'Site Map'}
               </Link>
             </nav>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-separator-border pt-3">
@@ -131,10 +302,12 @@ export function PublicShell({
               </div>
             </div>
           </div>
-        )}
+        ) : null}
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main id="main-content" className="flex-1">
+        {children}
+      </main>
       {footer}
       <InstallBanner />
     </div>

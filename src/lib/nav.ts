@@ -31,7 +31,10 @@ export type NavIconKey =
   | 'inbox'
   | 'guide'
   | 'home'
-  | 'bell';
+  | 'bell'
+  | 'gallery'
+  | 'awards'
+  | 'news';
 
 export interface NavItem {
   label: string;
@@ -112,6 +115,9 @@ export const ADMIN_NAV: NavSection[] = [
       {label: 'Departments', href: '/admin/departments', icon: 'departments', permission: 'master.manage'},
       {label: 'Blocks & geography', href: '/admin/blocks', icon: 'map', permission: 'master.manage'},
       {label: 'Contact inbox', href: '/admin/inbox', icon: 'inbox', permission: 'contact.view'},
+      {label: 'Gallery manager', href: '/admin/gallery', icon: 'gallery', permission: 'content.manage'},
+      {label: 'District awards', href: '/admin/awards', icon: 'awards', permission: 'content.manage'},
+      {label: 'News & updates', href: '/admin/news', icon: 'news', permission: 'content.manage'},
       {label: 'Audit trail', href: '/admin/audit-logs', icon: 'audit', permission: 'audit.view'},
       {label: 'Settings', href: '/admin/settings', icon: 'settings', permission: 'settings.manage'},
     ],

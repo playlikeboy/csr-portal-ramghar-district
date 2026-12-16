@@ -9,24 +9,24 @@ import {
   RiPauseFill,
   RiPlayFill,
 } from '@remixicon/react';
-import {Button, ButtonLink} from '@/components/base/buttons/button';
-import {fmt, useT} from '@/lib/i18n/client';
+import {ButtonLink} from '@/components/base/buttons/button';
+import type {Locale} from '@/lib/i18n/config';
+import type {PublicGalleryRecord} from '@/server/services/portal-content';
 import {cx} from '@/utils/cx';
-import type {GallerySlide} from './gallery-slides';
 
-const INTERVAL_MS = 6000;
+const INTERVAL_MS = 5500;
 
 /**
- * Full-width accessible hero image slider inspired by the National CSR Portal banner,
- * built on BoardUI tokens with bilingual captions, slide CTAs, keyboard and swipe support.
+ * Full-bleed hero image slider modeled on csr.gov.in, driven by admin-managed gallery items.
  */
-export function HeroSlider({slides: baseSlides}: {slides: readonly GallerySlide[]}) {
-  const g = useT().explore.gallery;
-  const slides = baseSlides.map((sl, i) => {
-    const tx = g.slides[i];
-    return tx ? {...sl, alt: tx.alt, place: tx.place, message: tx.message, cta: {...sl.cta, label: tx.cta}} : sl;
-  });
-
+export function HeroSlider({
+  slides,
+  locale,
+}: {
+  slides: PublicGalleryRecord[];
+  locale: Locale;
+}) {
+  const isHi = locale === 'hi';
   const [index, setIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHeld, setIsHeld] = useState(false);
@@ -45,13 +45,21 @@ export function HeroSlider({slides: baseSlides}: {slides: readonly GallerySlide[
     return () => mq.removeEventListener('change', apply);
   }, []);
 
-  const go = useCallback((next: number) => setIndex(((next % count) + count) % count), [count]);
+  const go = useCallback(
+    (next: number) => {
+      if (count === 0) return;
+      setIndex(((next % count) + count) % count);
+    },
+    [count],
+  );
 
   useEffect(() => {
     if (!isPlaying || isHeld || count < 2) return;
     const t = window.setTimeout(() => go(index + 1), INTERVAL_MS);
     return () => window.clearTimeout(t);
   }, [index, isPlaying, isHeld, count, go]);
+
+  if (count === 0) return null;
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === 'ArrowRight') {
@@ -74,14 +82,13 @@ export function HeroSlider({slides: baseSlides}: {slides: readonly GallerySlide[
     if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
   };
 
-  const current = slides[index] ?? slides[0];
   const live = isPlaying && !isHeld ? 'off' : 'polite';
 
   return (
     <section
-      className="flex flex-col gap-3"
       aria-roledescription="carousel"
-      aria-label={g.regionLabel}
+      aria-label={isHi ? 'रामगढ़ ज़िला CSR मुख्य दृश्य' : 'Ramgarh district CSR highlights'}
+      className="relative w-full overflow-hidden border-b border-separator-border bg-background-secondary-default"
       onKeyDown={onKeyDown}
       onMouseEnter={() => setIsHeld(true)}
       onMouseLeave={() => setIsHeld(false)}
@@ -89,20 +96,20 @@ export function HeroSlider({slides: baseSlides}: {slides: readonly GallerySlide[
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setIsHeld(false);
       }}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => (startX.current = null)}
     >
-      <div
-        className="relative overflow-hidden rounded-3xl border border-border-button-default bg-background-secondary-default shadow-sm"
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => (startX.current = null)}
-      >
-        <div aria-live={live} className="relative aspect-[16/10] w-full sm:aspect-[21/9] lg:aspect-[2.45/1]">
-          {slides.map((sl, i) => (
+      <div aria-live={live} className="relative h-[320px] w-full sm:h-[420px] lg:h-[480px]">
+        {slides.map((sl, i) => {
+          const title = isHi ? sl.titleHi || sl.title : sl.title;
+          const caption = isHi ? sl.captionHi || sl.caption : sl.caption;
+          return (
             <figure
-              key={sl.src}
+              key={sl.id}
               role="group"
               aria-roledescription="slide"
-              aria-label={fmt(g.slideOf, {n: i + 1, count, place: sl.place})}
+              aria-label={`${i + 1} / ${count}: ${title}`}
               aria-hidden={i !== index}
               className={cx(
                 'absolute inset-0 m-0',
@@ -110,12 +117,10 @@ export function HeroSlider({slides: baseSlides}: {slides: readonly GallerySlide[
                 i === index ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- static webp assets; unoptimized build */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={sl.src}
-                width={sl.width}
-                height={sl.height}
-                alt={sl.alt}
+                alt={title}
                 loading={i === 0 ? 'eager' : 'lazy'}
                 fetchPriority={i === 0 ? 'high' : 'low'}
                 decoding="async"
@@ -124,124 +129,103 @@ export function HeroSlider({slides: baseSlides}: {slides: readonly GallerySlide[
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10"
               />
-              <figcaption className="absolute inset-x-0 bottom-0 flex flex-col gap-2.5 p-4 text-white sm:flex-row sm:items-end sm:justify-between sm:p-7">
+              <figcaption className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[1280px] flex-col gap-3 px-4 pb-10 text-white sm:flex-row sm:items-end sm:justify-between sm:px-6 sm:pb-12">
                 <div className="flex max-w-2xl flex-col gap-1.5">
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-black/50 px-3 py-1 text-caption-1-semibold tracking-wide text-white backdrop-blur-xs">
-                    <RiMapPin2Line className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span>{sl.place}</span>
-                  </span>
-                  <p className="text-body-medium font-semibold text-white sm:text-title-3-semibold">{sl.message}</p>
-                  <span className="text-caption-1-regular text-white/80">
-                    {fmt(g.photoBy, {author: sl.author})} ·{' '}
-                    <a
-                      href={sl.licenseUrl}
-                      target="_blank"
-                      rel="noopener noreferrer license"
-                      tabIndex={i === index ? 0 : -1}
-                      className="underline underline-offset-2 hover:text-white"
-                    >
-                      {sl.license}
-                    </a>{' '}
-                    ·{' '}
-                    <a
-                      href={sl.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      tabIndex={i === index ? 0 : -1}
-                      className="underline underline-offset-2 hover:text-white"
-                    >
-                      Wikimedia Commons
-                    </a>
-                  </span>
+                  {sl.blockName ? (
+                    <span className="inline-flex w-fit items-center gap-1 rounded-full bg-portal-navy/85 px-3 py-0.5 text-caption-1-semibold text-white">
+                      <RiMapPin2Line className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>{sl.blockName}</span>
+                    </span>
+                  ) : null}
+                  {i === 0 ? (
+                    <h1 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-4xl">{title}</h1>
+                  ) : (
+                    <h2 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-4xl">{title}</h2>
+                  )}
+                  {caption ? <p className="text-body-2-regular text-white/90 sm:text-body-regular">{caption}</p> : null}
                 </div>
-                <div className="shrink-0">
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <ButtonLink
-                    href={sl.cta.href}
+                    href={sl.ctaHref || '/projects'}
                     size="small"
                     variant="primary"
                     tabIndex={i === index ? 0 : -1}
                   >
                     <span className="inline-flex items-center gap-1.5">
-                      <span>{sl.cta.label}</span>
+                      <span>{isHi ? 'परियोजनाएँ देखें' : 'Explore Projects'}</span>
                       <RiArrowRightLine className="size-4 shrink-0" aria-hidden="true" />
                     </span>
+                  </ButtonLink>
+                  <ButtonLink
+                    href="/gallery"
+                    size="small"
+                    variant="secondary"
+                    tabIndex={i === index ? 0 : -1}
+                  >
+                    {isHi ? 'गैलरी' : 'Gallery'}
                   </ButtonLink>
                 </div>
               </figcaption>
             </figure>
-          ))}
-        </div>
-
-        {/* Overlaid edge prev/next buttons */}
-        <button
-          type="button"
-          aria-label={g.previous}
-          onClick={() => go(index - 1)}
-          className="absolute start-3 top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring sm:inline-flex"
-        >
-          <RiArrowLeftSLine className="size-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          aria-label={g.next}
-          onClick={() => go(index + 1)}
-          className="absolute end-3 top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring sm:inline-flex"
-        >
-          <RiArrowRightSLine className="size-5" aria-hidden="true" />
-        </button>
+          );
+        })}
       </div>
 
-      {/* Slider control bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button
-            size="small"
-            variant="secondary"
-            iconOnly
-            aria-label={isPlaying ? g.pause : g.play}
-            leadingIcon={isPlaying ? RiPauseFill : RiPlayFill}
-            onClick={() => setIsPlaying((p) => !p)}
-          />
-          <Button
-            size="small"
-            variant="secondary"
-            iconOnly
-            aria-label={g.previous}
-            leadingIcon={RiArrowLeftSLine}
+      {/* Edge arrows */}
+      {count > 1 ? (
+        <>
+          <button
+            type="button"
+            aria-label={isHi ? 'पिछली स्लाइड' : 'Previous slide'}
             onClick={() => go(index - 1)}
-          />
-          <div className="flex items-center gap-1.5 px-1" role="group" aria-label={g.choose}>
-            {slides.map((sl, i) => (
-              <button
-                key={sl.src}
-                type="button"
-                aria-label={fmt(g.show, {n: i + 1, place: sl.place})}
-                aria-current={i === index ? 'true' : undefined}
-                onClick={() => go(i)}
-                className={cx(
-                  'h-2 cursor-pointer rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-                  i === index ? 'w-6 bg-accent-600' : 'w-2 bg-border-button-default hover:bg-text-tertiary',
-                )}
-              />
-            ))}
-          </div>
-          <Button
-            size="small"
-            variant="secondary"
-            iconOnly
-            aria-label={g.next}
-            leadingIcon={RiArrowRightSLine}
+            className="absolute start-3 top-1/2 z-10 -translate-y-1/2 cursor-pointer rounded-full border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            <RiArrowLeftSLine className="size-6" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label={isHi ? 'अगली स्लाइड' : 'Next slide'}
             onClick={() => go(index + 1)}
-          />
-        </div>
-        {current ? (
-          <span className="text-caption-1-medium text-text-tertiary tabular-nums">
-            {fmt(g.slideOf, {n: index + 1, count, place: current.place})}
-          </span>
-        ) : null}
-      </div>
+            className="absolute end-3 top-1/2 z-10 -translate-y-1/2 cursor-pointer rounded-full border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            <RiArrowRightSLine className="size-6" aria-hidden="true" />
+          </button>
+
+          {/* Bottom indicator bar */}
+          <div className="absolute inset-x-0 bottom-2.5 z-10 mx-auto flex w-full max-w-[1280px] items-center justify-between px-4 sm:px-6">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label={isPlaying ? (isHi ? 'स्लाइडशो रोकें' : 'Pause slideshow') : isHi ? 'स्लाइडशो चलाएँ' : 'Play slideshow'}
+                onClick={() => setIsPlaying((p) => !p)}
+                className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+              >
+                {isPlaying ? <RiPauseFill className="size-3.5" aria-hidden="true" /> : <RiPlayFill className="size-3.5" aria-hidden="true" />}
+              </button>
+              <div className="flex items-center gap-1.5" role="group" aria-label={isHi ? 'स्लाइड चुनें' : 'Select slide'}>
+                {slides.map((sl, i) => (
+                  <button
+                    key={sl.id}
+                    type="button"
+                    aria-label={`${i + 1} / ${count}`}
+                    aria-current={i === index ? 'true' : undefined}
+                    onClick={() => go(i)}
+                    className={cx(
+                      'h-2 cursor-pointer rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                      i === index ? 'w-6 bg-portal-active' : 'w-2 bg-white/60 hover:bg-white',
+                    )}
+                  />
+                ))}
+              </div>
+            </div>
+            {slides[index]?.sourceCredit ? (
+              <span className="hidden text-caption-1-regular text-white/75 sm:inline">{slides[index].sourceCredit}</span>
+            ) : null}
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }

@@ -80,6 +80,37 @@
   }
 }
 
+@keyframes portal-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.portal-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: portal-marquee 34s linear infinite;
+}
+
+.portal-marquee:hover .portal-marquee-track,
+.portal-marquee:focus-within .portal-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .portal-marquee-clone {
+    display: none;
+  }
+}
+
 ::view-transition-old(root) {
   z-index: 1;
 }

@@ -1,10 +1,12 @@
 import type {Metadata} from 'next';
-import {getPublicProjectRows, getPublicStats, getVerifiedPartnerOrgs} from '@/server/services/public';
-import {getLocale, getT} from '@/lib/i18n/server';
-import {publicPageMetadata} from '@/lib/seo-server';
-import {organizationJsonLd, websiteJsonLd} from '@/lib/seo';
-import {JsonLd} from '@/components/seo/json-ld';
 import {HomeLanding} from '@/components/public/home/home-landing';
+import {GALLERY_SLIDES} from '@/components/public/home/gallery-slides';
+import {JsonLd} from '@/components/seo/json-ld';
+import {getLocale, getT} from '@/lib/i18n/server';
+import {organizationJsonLd, websiteJsonLd} from '@/lib/seo';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {getPublicGallery, type PublicGalleryRecord} from '@/server/services/portal-content';
+import {getPublicProjectRows, getPublicStats, getVerifiedPartnerOrgs} from '@/server/services/public';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,20 +15,30 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [stats, rows, partners, t, locale] = await Promise.all([
+  const [stats, rows, partners, dbSlides, t, locale] = await Promise.all([
     getPublicStats(),
     getPublicProjectRows(),
     getVerifiedPartnerOrgs(),
+    getPublicGallery({heroOnly: true}),
     getT(),
     getLocale(),
   ]);
 
-  const partnerProjectCounts: Record<string, number> = {};
-  for (const r of rows) {
-    for (const orgId of r.partnerOrgIds) {
-      partnerProjectCounts[orgId] = (partnerProjectCounts[orgId] ?? 0) + 1;
-    }
-  }
+  const fallbackSlides: PublicGalleryRecord[] = GALLERY_SLIDES.map((s, idx) => ({
+    id: `fallback-${idx}`,
+    src: s.src,
+    title: s.place,
+    titleHi: null,
+    caption: s.message,
+    captionHi: null,
+    category: 'HERO',
+    blockName: null,
+    sourceCredit: `${s.author} · ${s.license}`,
+    ctaHref: s.cta.href,
+    showInHero: true,
+    sortOrder: idx,
+    isDemo: true,
+  }));
 
   return (
     <>
@@ -35,7 +47,7 @@ export default async function HomePage() {
         rows={rows}
         stats={stats}
         partners={partners}
-        partnerProjectCounts={partnerProjectCounts}
+        heroSlides={dbSlides.length > 0 ? dbSlides : fallbackSlides}
         t={t}
         locale={locale}
       />

@@ -44,14 +44,17 @@ export default async function AboutPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
-            <ButtonLink href="/concept" variant="primary" size="small">
-              {p.ctaConcept}
+            <ButtonLink href="/projects" variant="primary" size="small">
+              {t.header.nav.projects}
             </ButtonLink>
-            <ButtonLink href="/national-context" variant="secondary" size="small">
-              {p.ctaNational}
+            <ButtonLink href="/impact" variant="secondary" size="small">
+              {t.header.nav.impact}
             </ButtonLink>
-            <ButtonLink href="/projects" variant="secondary" size="small">
-              {p.ctaProjects}
+            <ButtonLink href="/reports" variant="secondary" size="small">
+              {t.header.nav.reports}
+            </ButtonLink>
+            <ButtonLink href="/contact" variant="ghost" size="small">
+              {t.footer.initiative.contact}
             </ButtonLink>
           </div>
         </div>

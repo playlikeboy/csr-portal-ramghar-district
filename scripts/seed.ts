@@ -11,6 +11,7 @@ import 'dotenv/config';
 import {sql} from 'drizzle-orm';
 import * as s from '../src/server/db/schema';
 import {connect} from './db-client';
+import {seedPortalContent} from './seed-portal-content';
 import {hashPassword} from '../src/server/password';
 import {ROLE_PERMISSIONS, PERMISSIONS, ROLE_LABELS} from '../src/server/rbac';
 
@@ -31,6 +32,7 @@ const ago = (days: number) => new Date(Date.now() - days * 86400000);
 async function reset() {
   console.log('Resetting all application data…');
   await db.execute(sql`TRUNCATE TABLE
+    gallery_item, award_entry, news_item,
     impact_observation, impact_indicator, financial_report, progress_update, milestone,
     partnership_party, partnership, interest_activity, partner_interest, project_bookmark,
     project_review, project_status_history, document, project, organization_member,
@@ -340,6 +342,8 @@ async function main() {
     {key: 'milestone_due_soon_days', value: 14, description: 'Days ahead to flag milestones as due soon.'},
     {key: 'public_disclaimer', value: 'Ramgarh CSR Connect is a proposed platform under discussion. It is not an official Government of Jharkhand system and implies no endorsement, approval, or funding commitment.', description: 'Disclaimer shown in the public footer.'},
   ]);
+
+  await seedPortalContent(db, users.nodal);
 
   console.log('Seed complete.');
   console.log(`Demo accounts (password: ${DEMO_PASSWORD}):`);

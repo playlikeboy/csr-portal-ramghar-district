@@ -898,6 +898,82 @@ export const systemSetting = pgTable('system_setting', {
     .default(sql`now()`),
 });
 
+/* ───────────────────────── Public Portal Content (Gallery, Awards, News) ───────────────────────── */
+
+export const GALLERY_CATEGORIES = ['HERO', 'DISTRICT', 'PROJECT', 'EVENT', 'AWARD'] as const;
+export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number];
+
+export const galleryItem = pgTable(
+  'gallery_item',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: text('title').notNull(),
+    titleHi: text('title_hi'),
+    caption: text('caption'),
+    captionHi: text('caption_hi'),
+    category: varchar('category', {length: 40}).notNull().default('DISTRICT'), // HERO | DISTRICT | PROJECT | EVENT | AWARD
+    blockName: text('block_name'),
+    imageUrl: text('image_url'),
+    storageKey: text('storage_key'),
+    mimeType: varchar('mime_type', {length: 100}),
+    sourceCredit: text('source_credit'),
+    ctaHref: text('cta_href'),
+    showInHero: boolean('show_in_hero').notNull().default(false),
+    sortOrder: integer('sort_order').notNull().default(0),
+    isPublished: boolean('is_published').notNull().default(true),
+    isDemo: boolean('is_demo').notNull().default(false),
+    createdBy: text('created_by').references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [index('gallery_published_order_idx').on(t.isPublished, t.showInHero, t.sortOrder)],
+);
+
+export const awardEntry = pgTable(
+  'award_entry',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: text('title').notNull(),
+    titleHi: text('title_hi'),
+    awardYear: varchar('award_year', {length: 16}).notNull(),
+    category: varchar('category', {length: 80}).notNull(),
+    recipientName: text('recipient_name').notNull(),
+    projectTitle: text('project_title'),
+    blockName: text('block_name'),
+    summary: text('summary').notNull(),
+    summaryHi: text('summary_hi'),
+    citationRef: varchar('citation_ref', {length: 120}),
+    isPublished: boolean('is_published').notNull().default(true),
+    isDemo: boolean('is_demo').notNull().default(false),
+    createdBy: text('created_by').references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [index('award_year_published_idx').on(t.awardYear, t.isPublished)],
+);
+
+export const NEWS_CATEGORIES = ['CIRCULAR', 'EVENT', 'NOTICE', 'UPDATE'] as const;
+export type NewsCategory = (typeof NEWS_CATEGORIES)[number];
+
+export const newsItem = pgTable(
+  'news_item',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: text('title').notNull(),
+    titleHi: text('title_hi'),
+    category: varchar('category', {length: 40}).notNull().default('UPDATE'), // CIRCULAR | EVENT | NOTICE | UPDATE
+    summary: text('summary').notNull(),
+    summaryHi: text('summary_hi'),
+    publishedDate: date('published_date').notNull(),
+    referenceCode: varchar('reference_code', {length: 80}),
+    linkUrl: text('link_url'),
+    isPinned: boolean('is_pinned').notNull().default(false),
+    isPublished: boolean('is_published').notNull().default(true),
+    isDemo: boolean('is_demo').notNull().default(false),
+    createdBy: text('created_by').references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [index('news_published_date_idx').on(t.isPublished, t.isPinned, t.publishedDate)],
+);
+
 export type Role = (typeof ROLES)[number];
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 export type Sector = (typeof SECTORS)[number];

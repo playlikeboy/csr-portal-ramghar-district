@@ -465,6 +465,23 @@
   --color-map-bar:                var(--color-accent-200);
   --color-map-bar-hover:          var(--color-accent-300);
   --color-map-bar-now:            var(--color-accent-500);
+
+  /* National CSR Portal inspired semantic tokens */
+  --color-portal-navy:               #08264b;
+  --color-portal-navy-hover:         #103463;
+  --color-portal-navy-foreground:    #ffffff;
+  --color-portal-active:             #1890f0;
+  --color-portal-panel-header:       #4d6e99;
+  --color-portal-panel-header-text:  #ffffff;
+  --color-portal-surface-tint:       #eef4fb;
+  --color-portal-kpi-accent:         #00b871;
+  --color-portal-hex-sky:            #08b2f0;
+  --color-portal-hex-blue:           #0d75f5;
+  --color-portal-hex-aqua:           #b5e8ee;
+  --color-portal-hex-aqua-text:      #0f172a;
+  --color-portal-choropleth-low:     #d8e4f5;
+  --color-portal-choropleth-mid:     #6b96d9;
+  --color-portal-choropleth-high:    #1e4a8f;
 }
 
 .dark {
@@ -708,6 +725,23 @@
   --color-map-bar:                var(--color-accent-800);
   --color-map-bar-hover:          var(--color-accent-700);
   --color-map-bar-now:            var(--color-accent-500);
+
+  /* National CSR Portal inspired dark overrides */
+  --color-portal-navy:               #061b36;
+  --color-portal-navy-hover:         #0d2b52;
+  --color-portal-navy-foreground:    #ffffff;
+  --color-portal-active:             #1e88e5;
+  --color-portal-panel-header:       #253c59;
+  --color-portal-panel-header-text:  #ffffff;
+  --color-portal-surface-tint:       #0e1726;
+  --color-portal-kpi-accent:         #34d399;
+  --color-portal-hex-sky:            #0284c7;
+  --color-portal-hex-blue:           #2563eb;
+  --color-portal-hex-aqua:           #164e63;
+  --color-portal-hex-aqua-text:      #e0f2fe;
+  --color-portal-choropleth-low:     #1e293b;
+  --color-portal-choropleth-mid:     #2563eb;
+  --color-portal-choropleth-high:    #60a5fa;
 }
 
 /* Non-default accents (data-accent set by the accent engine) can land on a
@@ -937,6 +971,22 @@
   --color-map-bar:                var(--color-map-bar);
   --color-map-bar-hover:          var(--color-map-bar-hover);
   --color-map-bar-now:            var(--color-map-bar-now);
+
+  --color-portal-navy:               var(--color-portal-navy);
+  --color-portal-navy-hover:         var(--color-portal-navy-hover);
+  --color-portal-navy-foreground:    var(--color-portal-navy-foreground);
+  --color-portal-active:             var(--color-portal-active);
+  --color-portal-panel-header:       var(--color-portal-panel-header);
+  --color-portal-panel-header-text:  var(--color-portal-panel-header-text);
+  --color-portal-surface-tint:       var(--color-portal-surface-tint);
+  --color-portal-kpi-accent:         var(--color-portal-kpi-accent);
+  --color-portal-hex-sky:            var(--color-portal-hex-sky);
+  --color-portal-hex-blue:           var(--color-portal-hex-blue);
+  --color-portal-hex-aqua:           var(--color-portal-hex-aqua);
+  --color-portal-hex-aqua-text:      var(--color-portal-hex-aqua-text);
+  --color-portal-choropleth-low:     var(--color-portal-choropleth-low);
+  --color-portal-choropleth-mid:     var(--color-portal-choropleth-mid);
+  --color-portal-choropleth-high:    var(--color-portal-choropleth-high);
 }
 
 /* ---------------------------------------------------------------------------
