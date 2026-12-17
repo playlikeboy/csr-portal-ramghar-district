@@ -1,16 +1,17 @@
 import type {Metadata} from 'next';
-import {ButtonLink} from '@/components/base/buttons/button';
 import {Band} from '@/components/public/blocks';
+import {ReportDownloadButton} from '@/components/public/report-download-button';
 import {PageHeader, PortalPanel} from '@/components/ui/common';
-import {getT} from '@/lib/i18n/server';
-import {publicPageMetadata} from '@/lib/seo-server';
+import {getStaticT} from '@/lib/i18n/server';
+import {staticPublicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {breadcrumbJsonLd} from '@/lib/seo';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return publicPageMetadata('reports', '/reports');
-}
 export const revalidate = 300;
+
+export function generateMetadata(): Metadata {
+  return staticPublicPageMetadata('reports', '/reports');
+}
 
 const FORMATS = [
   {key: 'pdf', label: 'PDF'},
@@ -18,8 +19,8 @@ const FORMATS = [
   {key: 'csv', label: 'CSV'},
 ] as const;
 
-export default async function ReportsPage() {
-  const t = await getT();
+export default function ReportsPage() {
+  const t = getStaticT();
   const c = t.pages.reports;
   return (
     <Band>
@@ -32,14 +33,12 @@ export default async function ReportsPage() {
               <p className="text-body-regular text-text-secondary">{r.description}</p>
               <div className="flex flex-wrap gap-2 pt-1">
                 {FORMATS.map((f) => (
-                  <ButtonLink
+                  <ReportDownloadButton
                     key={f.key}
                     href={`/api/reports/public?report=${r.key}&format=${f.key}`}
                     variant={f.key === 'pdf' ? 'primary' : 'secondary'}
-                    size="small"
-                  >
-                    {f.label}
-                  </ButtonLink>
+                    label={f.label}
+                  />
                 ))}
               </div>
             </div>

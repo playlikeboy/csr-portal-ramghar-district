@@ -6,9 +6,7 @@ import {eq} from 'drizzle-orm';
 import {getAuth} from './auth';
 import {getDb, schema} from './db';
 import type {Role} from './db/schema';
-import {isDemoMode} from './env';
 import {assertPermission, ForbiddenError, UnauthenticatedError, WORKSPACE_ROLES, can, type Permission} from './rbac';
-import {isAuthorityMfaRole} from './services/mfa';
 
 export interface Actor {
   id: string;
@@ -71,13 +69,8 @@ export async function requirePageActor(
   if (!actor) redirect(`/login${opts.next ? `?next=${encodeURIComponent(opts.next)}` : ''}`);
   if (opts.workspace && !WORKSPACE_ROLES[opts.workspace].includes(actor.role)) redirect('/access-denied');
   if (opts.permission && !can(actor.role, opts.permission)) redirect('/access-denied');
-  if (!opts.skipMfaCheck) {
-    if (actor.mfaEnabled && !actor.mfaCompleted) {
-      redirect(`/mfa${opts.next ? `?next=${encodeURIComponent(opts.next)}` : ''}`);
-    }
-    if (!isDemoMode() && isAuthorityMfaRole(actor.role) && !actor.mfaEnabled) {
-      redirect(`/mfa?setup=1${opts.next ? `&next=${encodeURIComponent(opts.next)}` : ''}`);
-    }
+  if (!opts.skipMfaCheck && actor.mfaEnabled && !actor.mfaCompleted) {
+    redirect(`/mfa${opts.next ? `?next=${encodeURIComponent(opts.next)}` : ''}`);
   }
   return actor;
 }

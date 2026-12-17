@@ -139,12 +139,25 @@ export function ProjectFilters({
   };
 
   return (
-    <div className="overflow-hidden rounded-none border border-border-button-default bg-background-primary-default shadow-2xs">
+    <div className="relative overflow-hidden rounded-none border border-border-button-default bg-background-primary-default shadow-2xs">
+      {isPending ? (
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 z-20 h-[3px] overflow-hidden bg-portal-active/20">
+          <div className="h-full w-2/5 animate-[bui-progress-sweep_1.1s_ease-in-out_infinite] bg-white" />
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-portal-panel-header px-5 py-2.5 text-portal-panel-header-text">
         <span className="text-body-medium font-semibold text-portal-panel-header-text">{L.filters}</span>
-        <span className="text-caption-1-medium text-portal-panel-header-text/90 tabular-nums">
-          {fmt(L.count, {total, all: totalAll})}
-        </span>
+        <div className="flex items-center gap-2.5">
+          {isPending ? (
+            <span className="inline-flex items-center gap-1.5 text-caption-1-medium text-white/95">
+              <Spinner size="xs" aria-hidden className="text-white" />
+              <span>{L.updating}</span>
+            </span>
+          ) : null}
+          <span className="text-caption-1-medium text-portal-panel-header-text/90 tabular-nums">
+            {fmt(L.count, {total, all: totalAll})}
+          </span>
+        </div>
       </div>
       <div className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-end gap-3">

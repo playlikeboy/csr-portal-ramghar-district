@@ -11,6 +11,7 @@ import {
 } from '@remixicon/react';
 import {ButtonLink} from '@/components/base/buttons/button';
 import type {Locale} from '@/lib/i18n/config';
+import {useLocale} from '@/lib/i18n/client';
 import type {PublicGalleryRecord} from '@/server/services/portal-content';
 import {cx} from '@/utils/cx';
 
@@ -21,12 +22,13 @@ const INTERVAL_MS = 5500;
  */
 export function HeroSlider({
   slides,
-  locale,
+  locale: propLocale,
 }: {
   slides: PublicGalleryRecord[];
   locale: Locale;
 }) {
-  const isHi = locale === 'hi';
+  const ctxLocale = useLocale();
+  const isHi = (ctxLocale || propLocale) === 'hi';
   const [index, setIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHeld, setIsHeld] = useState(false);
@@ -125,7 +127,7 @@ export function HeroSlider({
                 fetchPriority={i === 0 ? 'high' : 'low'}
                 decoding="async"
                 draggable={false}
-                className="h-full w-full object-cover object-center"
+                className="h-full w-full object-cover object-center transition-transform duration-[4500ms] ease-out group-hover:scale-[1.02]"
               />
               <div
                 aria-hidden="true"

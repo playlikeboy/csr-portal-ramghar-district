@@ -166,7 +166,7 @@ export const HOW_TO: readonly {
     login: 'Sign in at /login with authority@demo.ramgarh-csr.in',
     summary: 'Bird’s-eye district oversight: remaining CSR balances, company contributions, charts, and sanctions.',
     steps: [
-      'Sign in at /login using authority@demo.ramgarh-csr.in (first login prompts authenticator 2FA setup on /mfa). You land automatically on /dc.',
+      'Sign in at /login using authority@demo.ramgarh-csr.in (optional 2FA can be enabled or skipped anytime). You land automatically on /dc.',
       'Use the Excel-style Slicer Bar at the top of /dc to filter by Financial Year, Block (Mandu, Patratu, Ramgarh, Chitarpur, Gola, Dulmi), Sector, Company, or Status.',
       'Review the KPI strip for Total CSR Given by Companies, Committed/Sanctioned, Utilized Spend, Interest Earned, and Remaining District Balance.',
       'Switch between the interactive Recharts visualizations (Company Contributions, Block-wise Spend, Sector Mix, FY Utilization Trend) and export any view to CSV.',
@@ -179,7 +179,7 @@ export const HOW_TO: readonly {
     login: 'Sign in at /login with nodal@demo.ramgarh-csr.in',
     summary: 'Complete operational authority across projects, funds, CSR companies, monitoring, and portal administration.',
     steps: [
-      'Sign in at /login using nodal@demo.ramgarh-csr.in (with /mfa 2FA when prompted). You land on the Nodal All-Powers Console at /admin/dashboard.',
+      'Sign in at /login using nodal@demo.ramgarh-csr.in (with optional /mfa 2FA if enabled). You land on the Nodal All-Powers Console at /admin/dashboard.',
       'Use the built-in Excel-style Recharts Fund & Balance Workbench right on /admin/dashboard or jump straight to + New Project (/admin/projects/new).',
       'Create, review, verify, shortlist, and submit projects for DC Sanction in /admin/projects, or manage corporate/agency profiles under /admin/corporates and /admin/implementing-agencies.',
       'Record new CSR company fund receipts, utilization transfers, and accrued interest in /admin/financials so Remaining Balance stays live across /dc and /admin/dashboard.',

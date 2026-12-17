@@ -1,23 +1,5 @@
 import {unstable_cache} from 'next/cache';
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
-
-function reviveIsoDates<T>(value: T): T {
-  if (typeof value === 'string' && ISO_DATE_RE.test(value)) {
-    return new Date(value) as unknown as T;
-  }
-  if (Array.isArray(value)) {
-    return value.map((item) => reviveIsoDates(item)) as unknown as T;
-  }
-  if (value && typeof value === 'object') {
-    const rec = value as Record<string, unknown>;
-    for (const key of Object.keys(rec)) {
-      rec[key] = reviveIsoDates(rec[key]);
-    }
-  }
-  return value;
-}
-
 export const CSR_CACHE_TAGS = {
   projects: 'csr:projects',
   project: (slugOrId: string) => `csr:project:${slugOrId}`,
@@ -33,8 +15,8 @@ export const CSR_CACHE_TAGS = {
 
 /**
  * Wraps read queries in Next.js Data Cache (`unstable_cache` backed by Cloudflare R2
- * + Regional Cache + Durable Object Sharded Tag Cache) with ISO-date revival and safe
- * key serialization so Date instances survive JSON round-trips cleanly.
+ * + Regional Cache + Durable Object Sharded Tag Cache).
+ * ISO-8601 string fields stay strings so callers using string methods never break after JSON round-trips.
  */
 export async function cachedQuery<T>(
   keyParts: string[],
@@ -42,10 +24,9 @@ export async function cachedQuery<T>(
   revalidateSeconds: number,
   fn: () => Promise<T>,
 ): Promise<T> {
-  const cached = unstable_cache(fn, ['csr-portal-v1', ...keyParts], {
+  const cached = unstable_cache(fn, ['csr-portal-v2', ...keyParts], {
     revalidate: revalidateSeconds,
     tags,
   });
-  const result = await cached();
-  return reviveIsoDates(result);
+  return cached();
 }

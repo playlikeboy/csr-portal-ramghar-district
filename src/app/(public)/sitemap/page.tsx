@@ -3,69 +3,66 @@ import Link from 'next/link';
 import {RiArrowRightLine, RiExternalLinkLine} from '@remixicon/react';
 import {Band} from '@/components/public/blocks';
 import {PageHeader, PortalPanel} from '@/components/ui/common';
-import {getLocale, getT} from '@/lib/i18n/server';
+import {DEFAULT_LOCALE} from '@/lib/i18n/config';
+import {getStaticT} from '@/lib/i18n/server';
 import {buildPageMetadata} from '@/lib/seo';
 import {SECTORS} from '@/server/db/schema';
 import {getBlocks} from '@/server/services/public';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
+export const dynamic = 'force-dynamic';
+
+export function generateMetadata(): Metadata {
   return buildPageMetadata({
     path: '/sitemap',
-    title: locale === 'hi' ? 'साइट मैप' : 'Site Map',
-    description:
-      locale === 'hi'
-        ? 'रामगढ़ CSR कनेक्ट पोर्टल के सभी अनुभागों, प्रखंडों और क्षेत्रों की निर्देशिका।'
-        : 'Directory of all Ramgarh CSR Connect sections, blocks, sectors, and official links.',
-    locale,
+    title: 'Site Map',
+    description: 'Directory of all Ramgarh CSR Connect sections, blocks, sectors, and official links.',
+    locale: DEFAULT_LOCALE,
   });
 }
 
-export const revalidate = 900;
-
 export default async function SiteMapPage() {
-  const [blocks, t, locale] = await Promise.all([getBlocks(), getT(), getLocale()]);
-  const isHi = locale === 'hi';
+  const blocks = await getBlocks();
+  const t = getStaticT();
 
   const sections = [
     {
-      title: isHi ? 'मुख्य पोर्टल पृष्ठ' : 'Primary Portal',
+      title: 'Primary Portal',
       links: [
         {href: '/', label: t.common.home},
-        {href: '/about', label: isHi ? 'CSR परिचय' : 'About CSR'},
-        {href: '/awards', label: isHi ? 'ज़िला CSR पुरस्कार' : 'District CSR Awards'},
-        {href: '/news', label: isHi ? 'समाचार एवं अपडेट' : 'News & Updates'},
-        {href: '/gallery', label: isHi ? 'फ़ोटो गैलरी' : 'Photo Gallery'},
-        {href: '/guide', label: isHi ? 'सहायता और प्रश्न' : 'Help & FAQs'},
-        {href: '/contact', label: isHi ? 'संपर्क करें' : 'Contact Us'},
+        {href: '/about', label: 'About CSR'},
+        {href: '/awards', label: 'District CSR Awards'},
+        {href: '/news', label: 'News & Updates'},
+        {href: '/gallery', label: 'Photo Gallery'},
+        {href: '/guide', label: 'Help & FAQs'},
+        {href: '/contact', label: 'Contact Us'},
       ],
     },
     {
-      title: isHi ? 'CSR डेटा और रिपोर्ट' : 'Explore CSR Data',
+      title: 'Explore CSR Data',
       links: [
-        {href: '/projects', label: isHi ? 'परियोजना सूची' : 'Project Register'},
-        {href: '/impact', label: isHi ? 'वित्तीय एवं प्रभाव डैशबोर्ड' : 'FY & Impact Dashboard'},
-        {href: '/map', label: isHi ? 'ज़िला प्रखंड नक्शा' : 'District Block Map'},
-        {href: '/partners', label: isHi ? 'CSR साझेदार' : 'Verified CSR Partners'},
-        {href: '/reports', label: isHi ? 'रिपोर्ट और डाउनलोड' : 'Reports & Downloads'},
+        {href: '/projects', label: 'Project Register'},
+        {href: '/impact', label: 'FY & Impact Dashboard'},
+        {href: '/map', label: 'District Block Map'},
+        {href: '/partners', label: 'Verified CSR Partners'},
+        {href: '/reports', label: 'Reports & Downloads'},
       ],
     },
     {
-      title: isHi ? 'प्रखंड के अनुसार परियोजनाएँ' : 'Projects by Block',
+      title: 'Projects by Block',
       links: blocks.map((b) => ({
         href: `/projects?block=${encodeURIComponent(b.name)}`,
-        label: isHi ? b.nameHi ?? b.name : b.name,
+        label: b.name,
       })),
     },
     {
-      title: isHi ? 'विकास क्षेत्र (अनुसूची VII)' : 'Development Sectors (Schedule VII)',
+      title: 'Development Sectors (Schedule VII)',
       links: SECTORS.map((s) => ({
         href: `/projects?sector=${s}`,
         label: t.tax.sectors[s].label,
       })),
     },
     {
-      title: isHi ? 'खाता एवं कार्यक्षेत्र' : 'Portals & Policies',
+      title: 'Portals & Policies',
       links: [
         {href: '/login', label: t.header.signIn},
         {href: '/contact', label: t.footer.initiative.contact},
@@ -86,9 +83,9 @@ export default async function SiteMapPage() {
   return (
     <Band>
       <PageHeader
-        title={isHi ? 'साइट मैप' : 'Site Map'}
-        description={isHi ? 'रामगढ़ CSR पोर्टल के सभी पृष्ठों और डेटा अनुभागों की सूची।' : 'Clean directory of all portal pages, blocks, and CSR sectors.'}
-        breadcrumbs={[{label: t.common.home, href: '/'}, {label: isHi ? 'साइट मैप' : 'Site Map'}]}
+        title="Site Map"
+        description="Clean directory of all portal pages, blocks, and CSR sectors."
+        breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'Site Map'}]}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

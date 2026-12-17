@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import {useSearchParams} from 'next/navigation';
 import {Button} from '@/components/base/buttons/button';
 import {Input} from '@/components/base/input/input';
 import {Select, SelectItem} from '@/components/base/select/select';
@@ -14,12 +15,15 @@ const SUBJECT_KEYS = ['GENERAL', 'PARTNERSHIP', 'DATA_CORRECTION', 'ACCESSIBILIT
 export function ContactForm({defaultSubject}: {defaultSubject?: string}) {
   const t = useT();
   const f = t.contactForm;
+  const searchParams = useSearchParams();
+  const topicParam = searchParams.get('topic');
+  const initialSubject = defaultSubject ?? topicParam ?? undefined;
   const SUBJECTS = SUBJECT_KEYS.map((k) => ({value: k, label: f.subjects[k]}));
   const [v, setV] = useState({
     name: '',
     email: '',
     organization: '',
-    subject: SUBJECT_KEYS.some((s) => s === defaultSubject) ? defaultSubject! : 'GENERAL',
+    subject: SUBJECT_KEYS.some((s) => s === initialSubject) ? initialSubject! : 'GENERAL',
     message: '',
     website: '',
   });

@@ -8,19 +8,22 @@ import {isDisplayablePartnerName, resolvePartnerLogo, SCRAPED_PARTNER_LOGOS} fro
 import type {Sector} from '@/server/db/schema';
 import {Band, SectorBadge} from '@/components/public/blocks';
 import {DemoTag, EmptyStateCard, PageHeader, PortalPanel} from '@/components/ui/common';
-import {fmt, getLocale, getT} from '@/lib/i18n/server';
-import {publicPageMetadata} from '@/lib/seo-server';
+import {DEFAULT_LOCALE, fmt} from '@/lib/i18n/config';
+import {getStaticT} from '@/lib/i18n/server';
+import {staticPublicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {breadcrumbJsonLd} from '@/lib/seo';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return publicPageMetadata('partners', '/partners');
+export const dynamic = 'force-dynamic';
+
+export function generateMetadata(): Metadata {
+  return staticPublicPageMetadata('partners', '/partners');
 }
-export const revalidate = 300;
 
 export default async function PartnersPage() {
-  const [orgs, rows, t, locale] = await Promise.all([getVerifiedPartnerOrgs(), getPublicProjectRows(), getT(), getLocale()]);
-  const isHi = locale === 'hi';
+  const [orgs, rows] = await Promise.all([getVerifiedPartnerOrgs(), getPublicProjectRows()]);
+  const locale = DEFAULT_LOCALE;
+  const t = getStaticT(locale);
   const c = t.pages.partners;
   const typeLabel = t.orgTypes as Record<string, string>;
   const projectsOf = (id: string) => rows.filter((r) => r.partnerOrgIds.includes(id));
@@ -50,11 +53,11 @@ export default async function PartnersPage() {
           key={g.kind}
           tinted
           title={g.title}
-          subtitle={`${g.items.length} ${isHi ? 'संस्थाएँ' : g.items.length === 1 ? 'organization' : 'organizations'}`}
+          subtitle={`${g.items.length} ${g.items.length === 1 ? 'organization' : 'organizations'}`}
         >
           {g.items.length === 0 ? (
             <EmptyStateCard
-              title={fmt(c.emptyTitle, {group: locale === 'en' ? g.title.toLowerCase() : g.title})}
+              title={fmt(c.emptyTitle, {group: g.title.toLowerCase()})}
               description={c.emptyText}
             />
           ) : (
@@ -63,7 +66,7 @@ export default async function PartnersPage() {
                 const ps = projectsOf(o.id);
                 const matchedLogo = resolvePartnerLogo(o.name) ?? '/logo.png';
                 return (
-                  <article key={o.id} className="flex h-full flex-col gap-3 border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
+                  <article key={o.id} className="flex h-full flex-col gap-3 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-sm">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-3">
                         <div className="flex h-11 w-14 shrink-0 items-center justify-center border border-separator-border bg-portal-logo-surface p-1">
@@ -118,13 +121,13 @@ export default async function PartnersPage() {
       ))}
 
       <PortalPanel
-        title={isHi ? 'प्रमुख क्षेत्रीय CSR उपक्रम एवं राष्ट्रीय पोर्टल' : 'Major Regional CSR Corporates & Institutional Portals'}
-        subtitle={`${SCRAPED_PARTNER_LOGOS.length} ${isHi ? 'संदर्भ' : 'references'}`}
+        title="Major Regional CSR Corporates & Institutional Portals"
+        subtitle={`${SCRAPED_PARTNER_LOGOS.length} references`}
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {SCRAPED_PARTNER_LOGOS.map((item) => {
             const card = (
-              <div className="flex h-full items-center gap-3 border border-border-button-default bg-background-secondary-default p-3 transition-colors hover:border-portal-active">
+              <div className="flex h-full items-center gap-3 border border-border-button-default bg-background-secondary-default p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-xs">
                 <div className="flex h-11 w-14 shrink-0 items-center justify-center border border-separator-border bg-portal-logo-surface p-1">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={item.logoSrc} alt={item.name} className="max-h-8 max-w-full object-contain" />
@@ -132,7 +135,7 @@ export default async function PartnersPage() {
                 <div className="min-w-0">
                   <div className="truncate text-body-2-semibold text-text-primary">{item.name}</div>
                   <div className="truncate text-caption-1-regular text-text-tertiary">
-                    {isHi ? item.subtitleHi : item.subtitleEn}
+                    {item.subtitleEn}
                   </div>
                 </div>
               </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import {useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell, Legend} from 'recharts';
 
@@ -37,17 +38,25 @@ export function HBarChart({
   height?: number;
 }) {
   const router = useRouter();
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const h = height ?? Math.max(160, data.length * (series.length > 1 ? 44 : 34) + 40);
   return (
     <figure aria-label={label} className="m-0 w-full" style={{height: h}}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} layout="vertical" margin={{top: 4, right: 24, bottom: 4, left: 8}} barCategoryGap={6}>
+        <BarChart
+          data={data}
+          layout="vertical"
+          margin={{top: 4, right: 24, bottom: 4, left: 8}}
+          barCategoryGap={6}
+          onMouseMove={(s) => setHoveredIdx(typeof s?.activeTooltipIndex === 'number' ? s.activeTooltipIndex : null)}
+          onMouseLeave={() => setHoveredIdx(null)}
+        >
           <CartesianGrid horizontal={false} stroke={GRID} strokeDasharray="3 3" />
           <XAxis type="number" tick={AXIS} tickFormatter={(v: number) => fmt(v, kind)} />
           <YAxis type="category" dataKey="label" tick={AXIS} width={150} interval={0} />
           <Tooltip
             formatter={(v) => fmt(Number(v), kind)}
-            cursor={{fill: 'var(--color-background-secondary-default)'}}
+            cursor={{fill: 'var(--color-portal-surface-tint)'}}
             contentStyle={{background: 'var(--color-background-primary-default)', border: '1px solid var(--color-border-button-default)', borderRadius: 0, fontSize: 12}}
           />
           {series.length > 1 ? <Legend wrapperStyle={{fontSize: 12}} /> : null}
@@ -62,7 +71,17 @@ export function HBarChart({
               if (href) router.push(href);
             }}
           >
-            {series.length === 1 ? data.map((d) => <Cell key={d.label} fill={d.color ?? ACCENT} />) : null}
+            {series.length === 1
+              ? data.map((d, idx) => (
+                  <Cell
+                    key={d.label}
+                    fill={d.color ?? ACCENT}
+                    fillOpacity={hoveredIdx !== null && hoveredIdx !== idx ? 0.48 : 1}
+                    stroke={hoveredIdx === idx ? 'var(--color-portal-navy)' : 'none'}
+                    strokeWidth={hoveredIdx === idx ? 1.5 : 0}
+                  />
+                ))
+              : null}
           </Bar>
           {series.length > 1 ? <Bar dataKey="value2" name={series[1]} radius={0} fill={SECOND} /> : null}
         </BarChart>

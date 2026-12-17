@@ -6,7 +6,7 @@ import {requirePageActor} from '@/server/authz';
 import {homeForRole, ROLE_LABELS} from '@/server/rbac';
 import {MfaClient} from './mfa-client';
 
-export const metadata: Metadata = {title: 'Authority Multi-Factor Authentication'};
+export const metadata: Metadata = {title: 'Optional Multi-Factor Authentication'};
 
 export default async function MfaPage({searchParams}: {searchParams: Promise<{next?: string; setup?: string}>}) {
   const sp = await searchParams;

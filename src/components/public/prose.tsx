@@ -1,7 +1,8 @@
 import type {ReactNode} from 'react';
 import {Band} from './blocks';
 import {PageHeader, PortalPanel} from '@/components/ui/common';
-import {fmt, getT} from '@/lib/i18n/server';
+import {DEFAULT_LOCALE} from '@/lib/i18n/config';
+import {fmt, getStaticT} from '@/lib/i18n/server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {breadcrumbJsonLd} from '@/lib/seo';
 import {ProseDisclosure} from './prose-disclosure';
@@ -13,7 +14,7 @@ export interface ProseSection {
 }
 
 /** Long-form page organized with top summary highlights + accessible expandable Accordions (zero info removed). */
-export async function ProsePage({
+export function ProsePage({
   title,
   description,
   crumb,
@@ -30,7 +31,7 @@ export async function ProsePage({
   aside?: ReactNode;
   intro?: ReactNode;
 }) {
-  const t = await getT();
+  const t = getStaticT(DEFAULT_LOCALE);
   const items = sections.map((s, idx) => ({
     id: `sec-${idx}`,
     heading: s.heading,

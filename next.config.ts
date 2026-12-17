@@ -42,11 +42,22 @@ const nextConfig: NextConfig = {
   async headers() {
     // On Cloudflare, files in public/ are served by Workers Assets and use public/_headers instead; keep both in step.
     const longCache = [{key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400'}];
+    const publicPageCache = [{key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600'}];
     return [
       {source: '/:path*', headers: securityHeaders},
-      {source: '/gallery/:path*', headers: longCache},
-      {source: '/icons/:path*', headers: longCache},
-      {source: '/og/:path*', headers: longCache},
+      {source: '/', headers: publicPageCache},
+      {source: '/awards', headers: publicPageCache},
+      {source: '/news', headers: publicPageCache},
+      {source: '/gallery', headers: publicPageCache},
+      {source: '/partners', headers: publicPageCache},
+      {source: '/projects', headers: publicPageCache},
+      {source: '/impact', headers: publicPageCache},
+      {source: '/map', headers: publicPageCache},
+      {source: '/sitemap', headers: publicPageCache},
+      {source: '/contact', headers: publicPageCache},
+      {source: '/gallery/:path+', headers: longCache},
+      {source: '/icons/:path+', headers: longCache},
+      {source: '/og/:path+', headers: longCache},
       // Built from the database on each request; let browsers and crawlers reuse them for an hour.
       {source: '/sitemap.xml', headers: [{key: 'Cache-Control', value: 'public, max-age=3600, s-maxage=3600'}]},
       {source: '/robots.txt', headers: [{key: 'Cache-Control', value: 'public, max-age=3600, s-maxage=3600'}]},

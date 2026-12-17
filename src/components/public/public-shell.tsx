@@ -14,7 +14,9 @@ import {ThemeToggle} from '@/components/application/theme/theme-toggle';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {LanguageSwitcher} from '@/components/i18n/language-switcher';
 import {InstallAppButton, InstallBanner} from '@/components/pwa/install-app';
+import {authClient} from '@/lib/auth-client';
 import {useLocale, useT} from '@/lib/i18n/client';
+import {homeForRole} from '@/lib/role-home';
 import {cx} from '@/utils/cx';
 
 interface NavEntry {
@@ -65,6 +67,9 @@ export function PublicShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [dataMenuOpen, setDataMenuOpen] = useState(false);
   const [fontStep, setFontStep] = useState<-1 | 0 | 1>(0);
+  const {data: sessionData} = authClient.useSession();
+  const sessionRole = (sessionData?.user as {role?: string} | undefined)?.role;
+  const resolvedSignedInHref = signedInHref ?? (sessionRole ? homeForRole(sessionRole) : null);
 
   useEffect(() => {
     const pct = fontStep === -1 ? '92%' : fontStep === 1 ? '110%' : '100%';
@@ -167,8 +172,8 @@ export function PublicShell({
           </Link>
 
           <div className="flex items-center gap-2">
-            <ButtonLink href={signedInHref ?? '/login'} variant="primary" size="small" leadingIcon={RiUser3Line}>
-              {signedInHref ? t.header.myWorkspace : t.header.signIn}
+            <ButtonLink href={resolvedSignedInHref ?? '/login'} variant="primary" size="small" leadingIcon={RiUser3Line}>
+              {resolvedSignedInHref ? t.header.myWorkspace : t.header.signIn}
             </ButtonLink>
             <Button
               variant="secondary"

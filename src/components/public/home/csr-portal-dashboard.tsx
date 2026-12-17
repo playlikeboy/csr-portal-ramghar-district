@@ -16,10 +16,18 @@ import {
 } from 'recharts';
 import {
   RiArrowDownSLine,
+  RiArrowRightLine,
+  RiArrowRightUpLine,
   RiArrowUpSLine,
+  RiBuilding2Line,
   RiCloseLine,
   RiExternalLinkLine,
   RiFilter3Line,
+  RiFocus3Line,
+  RiFundsLine,
+  RiGroupLine,
+  RiLayoutGridLine,
+  RiMapPin2Line,
   RiRestartLine,
 } from '@remixicon/react';
 import {Button, ButtonLink} from '@/components/base/buttons/button';
@@ -27,6 +35,7 @@ import {SearchField} from '@/components/base/search-field/search-field';
 import {Select, SelectItem} from '@/components/base/select/select';
 import type {Locale} from '@/lib/i18n/config';
 import type {Dict} from '@/lib/i18n/dictionaries';
+import {useLocale, useT} from '@/lib/i18n/client';
 import {formatINRCompact, formatNumber} from '@/lib/format';
 import {READINESS, SECTORS, type ProjectStatus, type Sector} from '@/server/db/schema';
 import type {PublicProjectRow, getPublicStats} from '@/server/services/public';
@@ -34,6 +43,7 @@ import type {VerifiedPartnerOrg} from './partner-logos-marquee';
 import {cx} from '@/utils/cx';
 
 type HomeStats = Awaited<ReturnType<typeof getPublicStats>>;
+type MapMetricMode = 'spend' | 'projects' | 'beneficiaries';
 
 const CHART_PALETTE = ['#1484a6', '#9ab858', '#ea7929', '#d8b74b', '#0d75f5', '#08b2f0'];
 
@@ -95,15 +105,73 @@ function fmtInrTick(v: number) {
   return `₹${v}`;
 }
 
+function ChartTooltipCard({
+  active,
+  payload,
+  label,
+  totalValue,
+  hint,
+}: {
+  active?: boolean;
+  payload?: Array<{name?: string; value?: number; color?: string; payload?: {fullName?: string; projects?: number; beneficiaries?: number}}>;
+  label?: string;
+  totalValue: number;
+  hint: string;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const first = payload[0]!;
+  const title = first.payload?.fullName ?? label ?? '';
+  const projects = first.payload?.projects;
+  const beneficiaries = first.payload?.beneficiaries;
+
+  return (
+    <div className="min-w-[200px] border border-border-button-default bg-background-primary-default p-3 shadow-lg">
+      <div className="border-b border-separator-border pb-1.5 text-body-2-semibold text-text-primary">{title}</div>
+      <div className="mt-2 flex flex-col gap-1">
+        {payload.map((entry, idx) => {
+          const val = Number(entry.value ?? 0);
+          const pct = totalValue > 0 && payload.length === 1 ? Math.round((val / totalValue) * 100) : null;
+          return (
+            <div key={idx} className="flex items-center justify-between gap-4 text-caption-1-medium">
+              <span className="inline-flex items-center gap-1.5 text-text-secondary">
+                <span className="size-2 shrink-0" style={{backgroundColor: entry.color ?? '#1484a6'}} />
+                <span>{entry.name || 'Outlay / Spend'}</span>
+              </span>
+              <span className="font-mono font-semibold text-text-primary tabular-nums">
+                {formatINRCompact(val)}
+                {pct !== null ? ` (${pct}%)` : ''}
+              </span>
+            </div>
+          );
+        })}
+        {typeof projects === 'number' ? (
+          <div className="flex items-center justify-between gap-4 text-caption-1-regular text-text-secondary">
+            <span>Projects</span>
+            <span className="font-mono font-medium text-text-primary tabular-nums">{formatNumber(projects)}</span>
+          </div>
+        ) : null}
+        {typeof beneficiaries === 'number' && beneficiaries > 0 ? (
+          <div className="flex items-center justify-between gap-4 text-caption-1-regular text-text-secondary">
+            <span>Beneficiaries</span>
+            <span className="font-mono font-medium text-text-primary tabular-nums">{formatNumber(beneficiaries)}</span>
+          </div>
+        ) : null}
+      </div>
+      <div className="mt-2 border-t border-separator-border pt-1.5 text-[11px] font-medium text-portal-active">{hint}</div>
+    </div>
+  );
+}
+
 /**
- * FY tabs + full interactive filter bar + KPI strip + Ramgarh 6-block map + Sector hexagons + Bar charts.
+ * FY tabs + full interactive filter bar + interactive KPI strip + Ramgarh 6-block spotlight map +
+ * Sector hexagon mosaic + Bar charts + Live matching project preview.
  */
 export function CsrPortalDashboard({
   rows,
   stats,
   partners,
-  t,
-  locale,
+  t: propT,
+  locale: propLocale,
 }: {
   rows: PublicProjectRow[];
   stats: HomeStats;
@@ -111,6 +179,10 @@ export function CsrPortalDashboard({
   t: Dict;
   locale: Locale;
 }) {
+  const ctxLocale = useLocale();
+  const ctxT = useT();
+  const locale = ctxLocale || propLocale;
+  const t = ctxT || propT;
   const isHi = locale === 'hi';
 
   const fys = useMemo(() => {
@@ -120,6 +192,8 @@ export function CsrPortalDashboard({
 
   const [selectedTab, setSelectedTab] = useState<string>('ALL');
   const [showMoreFilters, setShowMoreFilters] = useState<boolean>(false);
+  const [mapMetric, setMapMetric] = useState<MapMetricMode>('spend');
+  const [showAllSpotlight, setShowAllSpotlight] = useState(false);
 
   // All interactive filter states
   const [query, setQuery] = useState('');
@@ -136,8 +210,12 @@ export function CsrPortalDashboard({
   const [budgetFilter, setBudgetFilter] = useState('__all__');
   const [benFilter, setBenFilter] = useState('__all__');
 
+  // Rich interactive hover states
   const [hoveredBlock, setHoveredBlock] = useState<string | null>(null);
   const [hoveredSector, setHoveredSector] = useState<Sector | null>(null);
+  const [hoveredBlockBar, setHoveredBlockBar] = useState<number | null>(null);
+  const [hoveredPartnerBar, setHoveredPartnerBar] = useState<number | null>(null);
+  const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null);
 
   const departments = useMemo(() => {
     const m = new Map<string, string>();
@@ -145,9 +223,7 @@ export function CsrPortalDashboard({
     return [...m.entries()].map(([id, name]) => ({id, name})).sort((a, b) => a.name.localeCompare(b.name));
   }, [rows]);
 
-  const statusesPresent = useMemo(() => {
-    return [...new Set(rows.map((r) => r.status))];
-  }, [rows]);
+  const statusesPresent = useMemo(() => [...new Set(rows.map((r) => r.status))], [rows]);
 
   const panchayatsAvailable = useMemo(() => {
     const src = blockFilter === '__all__' ? rows : rows.filter((r) => r.blockName === blockFilter);
@@ -163,7 +239,6 @@ export function CsrPortalDashboard({
 
   const isComparative = selectedTab === 'COMPARATIVE';
 
-  // Non-FY filters applied across all visualizations (Comparative compares across FYs under active filters)
   const nonFyRows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const bBand = BUDGET_BANDS.find((b) => b.key === budgetFilter);
@@ -368,6 +443,9 @@ export function CsrPortalDashboard({
     let verified = 0;
     let committed = 0;
     let estimated = 0;
+    let beneficiaries = 0;
+    let completed = 0;
+    let implementing = 0;
     const blockSet = new Set<string>();
     const sectorSet = new Set<string>();
 
@@ -376,67 +454,133 @@ export function CsrPortalDashboard({
       verified += r.fin.verified;
       committed += r.fin.commit;
       estimated += r.estimatedBudget;
+      beneficiaries += r.targetBeneficiaries ?? 0;
+      if (r.status === 'COMPLETED' || r.status === 'CLOSED') completed += 1;
+      if (r.status === 'IMPLEMENTATION' || r.status === 'DELAYED') implementing += 1;
       blockSet.add(r.blockName);
       sectorSet.add(r.sector);
     }
+    const corporateCount = partners.filter((p) => p.kind === 'CORPORATE').length;
+    const agencyCount = partners.filter((p) => p.kind === 'IMPLEMENTING_AGENCY').length;
+
     return {
       partners: partnerSet.size > 0 ? partnerSet.size : activeChips.length === 0 ? partners.length : 0,
+      corporateCount,
+      agencyCount,
       verified,
       committed,
       estimated,
+      beneficiaries,
+      completed,
+      implementing,
+      openSeeking: Math.max(0, activeRows.length - completed - implementing),
       blocks: blockSet.size,
       projects: activeRows.length,
       sectors: sectorSet.size,
     };
-  }, [activeRows, partners.length, activeChips.length]);
+  }, [activeRows, partners, activeChips.length]);
 
   const blockMetrics = useMemo(() => {
-    const map = new Map<string, {name: string; nameHi: string | null; projects: number; verified: number; committed: number; estimated: number}>();
+    const map = new Map<
+      string,
+      {
+        name: string;
+        nameHi: string | null;
+        projects: number;
+        verified: number;
+        committed: number;
+        estimated: number;
+        beneficiaries: number;
+        sectorCounts: Map<Sector, number>;
+      }
+    >();
     for (const b of stats.byBlock) {
-      map.set(b.name, {name: b.name, nameHi: b.nameHi, projects: 0, verified: 0, committed: 0, estimated: 0});
+      map.set(b.name, {
+        name: b.name,
+        nameHi: b.nameHi,
+        projects: 0,
+        verified: 0,
+        committed: 0,
+        estimated: 0,
+        beneficiaries: 0,
+        sectorCounts: new Map(),
+      });
     }
     for (const r of activeRows) {
-      const cur = map.get(r.blockName) ?? {name: r.blockName, nameHi: r.blockNameHi, projects: 0, verified: 0, committed: 0, estimated: 0};
+      const cur = map.get(r.blockName) ?? {
+        name: r.blockName,
+        nameHi: r.blockNameHi,
+        projects: 0,
+        verified: 0,
+        committed: 0,
+        estimated: 0,
+        beneficiaries: 0,
+        sectorCounts: new Map(),
+      };
       cur.projects += 1;
       cur.verified += r.fin.verified;
       cur.committed += r.fin.commit;
       cur.estimated += r.estimatedBudget;
+      cur.beneficiaries += r.targetBeneficiaries ?? 0;
+      cur.sectorCounts.set(r.sector, (cur.sectorCounts.get(r.sector) ?? 0) + 1);
       map.set(r.blockName, cur);
     }
-    return [...map.values()].sort((a, b) => (b.verified || b.committed || b.estimated) - (a.verified || a.committed || a.estimated));
+    return [...map.values()]
+      .map((item) => {
+        const topSectorEntry = [...item.sectorCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+        return {
+          ...item,
+          spendValue: item.verified || item.committed || item.estimated,
+          topSector: topSectorEntry?.[0] ?? null,
+        };
+      })
+      .sort((a, b) => (b.spendValue || b.projects) - (a.spendValue || a.projects));
   }, [stats.byBlock, activeRows]);
 
-  const maxBlockValue = useMemo(
-    () => Math.max(1, ...blockMetrics.map((b) => b.verified || b.committed || b.estimated || b.projects)),
-    [blockMetrics],
-  );
+  const maxBlockValue = useMemo(() => {
+    if (mapMetric === 'projects') return Math.max(1, ...blockMetrics.map((b) => b.projects));
+    if (mapMetric === 'beneficiaries') return Math.max(1, ...blockMetrics.map((b) => b.beneficiaries));
+    return Math.max(1, ...blockMetrics.map((b) => b.spendValue || b.projects));
+  }, [blockMetrics, mapMetric]);
 
   const sectorMetrics = useMemo(() => {
-    const map = new Map<Sector, {projects: number; amount: number}>();
-    for (const s of SECTORS) map.set(s, {projects: 0, amount: 0});
+    const map = new Map<Sector, {projects: number; amount: number; beneficiaries: number}>();
+    for (const s of SECTORS) map.set(s, {projects: 0, amount: 0, beneficiaries: 0});
     for (const r of activeRows) {
-      const cur = map.get(r.sector) ?? {projects: 0, amount: 0};
+      const cur = map.get(r.sector) ?? {projects: 0, amount: 0, beneficiaries: 0};
       cur.projects += 1;
       cur.amount += r.fin.verified || r.fin.commit || r.estimatedBudget;
+      cur.beneficiaries += r.targetBeneficiaries ?? 0;
       map.set(r.sector, cur);
     }
-    return SECTORS.map((s) => ({sector: s, ...(map.get(s) ?? {projects: 0, amount: 0})}));
+    return SECTORS.map((s) => ({sector: s, ...(map.get(s) ?? {projects: 0, amount: 0, beneficiaries: 0})}));
   }, [activeRows]);
+
+  const totalSectorAmount = useMemo(
+    () => Math.max(1, sectorMetrics.reduce((sum, s) => sum + s.amount, 0)),
+    [sectorMetrics],
+  );
 
   const blockBarData = useMemo(
     () =>
       blockMetrics.map((b) => ({
         block: b.name,
         label: isHi ? b.nameHi || b.name : b.name,
-        value: b.verified > 0 ? b.verified : b.committed > 0 ? b.committed : b.estimated,
+        value: b.spendValue,
         projects: b.projects,
+        beneficiaries: b.beneficiaries,
       })),
     [blockMetrics, isHi],
   );
 
+  const totalBlockChartValue = useMemo(
+    () => blockBarData.reduce((s, b) => s + b.value, 0),
+    [blockBarData],
+  );
+
   const partnerBarData = useMemo(() => {
     const nameMap = new Map(partners.map((p) => [p.id, p.name]));
-    const totals = new Map<string, {id: string; name: string; value: number; projects: number}>();
+    const totals = new Map<string, {id: string; name: string; value: number; projects: number; beneficiaries: number}>();
 
     for (const r of activeRows) {
       if (r.partnerOrgIds.length === 0) continue;
@@ -445,9 +589,10 @@ export function CsrPortalDashboard({
       for (const oid of r.partnerOrgIds) {
         const name = nameMap.get(oid);
         if (!name) continue;
-        const cur = totals.get(oid) ?? {id: oid, name, value: 0, projects: 0};
+        const cur = totals.get(oid) ?? {id: oid, name, value: 0, projects: 0, beneficiaries: 0};
         cur.value += share;
         cur.projects += 1;
+        cur.beneficiaries += r.targetBeneficiaries ?? 0;
         totals.set(oid, cur);
       }
     }
@@ -461,8 +606,14 @@ export function CsrPortalDashboard({
         fullName: x.name,
         value: Math.round(x.value),
         projects: x.projects,
+        beneficiaries: x.beneficiaries,
       }));
   }, [activeRows, partners]);
+
+  const totalPartnerChartValue = useMemo(
+    () => partnerBarData.reduce((s, p) => s + p.value, 0),
+    [partnerBarData],
+  );
 
   const comparativeData = useMemo(
     () =>
@@ -482,14 +633,44 @@ export function CsrPortalDashboard({
     [fys, nonFyRows],
   );
 
-  const activeBlockMeta = hoveredBlock ? blockMetrics.find((b) => b.name === hoveredBlock) : blockFilter !== '__all__' ? blockMetrics.find((b) => b.name === blockFilter) : null;
-  const activeSectorMeta = hoveredSector ? sectorMetrics.find((s) => s.sector === hoveredSector) : sectorFilter !== '__all__' ? sectorMetrics.find((s) => s.sector === sectorFilter) : null;
+  const hoveredProject = hoveredProjectId ? activeRows.find((r) => r.id === hoveredProjectId) ?? null : null;
+  const effectiveHoveredBlock = hoveredBlock ?? hoveredProject?.blockName ?? null;
+  const effectiveHoveredSector = hoveredSector ?? hoveredProject?.sector ?? null;
 
-  const tabs = [
-    {id: 'ALL', label: isHi ? 'सभी वर्ष' : 'All Years'},
-    ...fys.map((fy) => ({id: fy, label: isHi ? `वित्त वर्ष ${fy}` : `FY ${fy}`})),
-    {id: 'COMPARATIVE', label: isHi ? 'तुलनात्मक' : 'Comparative'},
-  ];
+  const activeBlockMeta = effectiveHoveredBlock
+    ? blockMetrics.find((b) => b.name === effectiveHoveredBlock)
+    : blockFilter !== '__all__'
+      ? blockMetrics.find((b) => b.name === blockFilter)
+      : null;
+
+  const activeSectorMeta = effectiveHoveredSector
+    ? sectorMetrics.find((s) => s.sector === effectiveHoveredSector)
+    : sectorFilter !== '__all__'
+      ? sectorMetrics.find((s) => s.sector === sectorFilter)
+      : null;
+
+  const tabs = useMemo(
+    () => [
+      {id: 'ALL', label: isHi ? 'सभी वर्ष' : 'All Years', count: nonFyRows.length},
+      ...fys.map((fy) => ({
+        id: fy,
+        label: isHi ? `वित्त वर्ष ${fy}` : `FY ${fy}`,
+        count: nonFyRows.filter((r) => r.fy === fy).length,
+      })),
+      {id: 'COMPARATIVE', label: isHi ? 'तुलनात्मक' : 'Comparative', count: null as number | null},
+    ],
+    [fys, isHi, nonFyRows],
+  );
+
+  const spotlightRows = useMemo(
+    () =>
+      [...activeRows]
+        .sort((a, b) => (b.fin.verified || b.fin.commit || b.estimatedBudget) - (a.fin.verified || a.fin.commit || a.estimatedBudget))
+        .slice(0, showAllSpotlight ? 12 : 6),
+    [activeRows, showAllSpotlight],
+  );
+
+  const animKey = `${selectedTab}-${activeChips.length}-${activeRows.length}`;
 
   return (
     <section aria-label={isHi ? 'ज़िला CSR व्यय सारांश' : 'District CSR Expenditure Summary'} className="w-full">
@@ -507,33 +688,82 @@ export function CsrPortalDashboard({
                   aria-selected={selected}
                   onClick={() => setSelectedTab(tab.id)}
                   className={cx(
-                    'relative cursor-pointer px-4 py-3.5 text-body-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                    'group relative inline-flex cursor-pointer items-center gap-2 px-4 py-3.5 text-body-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
                     selected
                       ? 'border-b-2 border-portal-active font-semibold text-portal-active'
-                      : 'text-text-secondary hover:text-text-primary',
+                      : 'text-text-secondary hover:bg-portal-surface-tint hover:text-text-primary',
                   )}
                 >
-                  {tab.label}
+                  <span>{tab.label}</span>
+                  {tab.count !== null ? (
+                    <span
+                      className={cx(
+                        'px-1.5 py-0.5 font-mono text-[11px] tabular-nums transition-colors',
+                        selected
+                          ? 'bg-portal-active/15 text-portal-active'
+                          : 'bg-background-secondary-default text-text-tertiary group-hover:text-text-primary',
+                      )}
+                    >
+                      {tab.count}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
           </div>
+          <span className="hidden shrink-0 items-center gap-1.5 text-caption-1-medium text-text-tertiary md:inline-flex">
+            <RiFocus3Line className="size-3.5 text-portal-active" aria-hidden="true" />
+            <span>{isHi ? 'किसी भी चार्ट, प्रखंड या क्षेत्र पर होवर/क्लिक करें' : 'Hover or click any block, sector, bar, or tile to drill down'}</span>
+          </span>
         </div>
       </div>
 
-      {/* 5-Column KPI Strip */}
+      {/* Interactive 5-Column KPI Strip with Rich Hover Breakdown */}
       <div className="border-b border-separator-border bg-background-primary-default">
-        <div className="mx-auto grid w-full max-w-[1280px] grid-cols-2 divide-y divide-separator-border px-4 py-5 sm:grid-cols-3 sm:divide-y-0 sm:px-6 lg:grid-cols-5 lg:divide-x">
-          <div className="flex flex-col items-center justify-center gap-1 px-3 py-2 text-center">
-            <strong className="font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums sm:text-3xl">
+        <div className="mx-auto grid w-full max-w-[1280px] grid-cols-2 divide-y divide-separator-border px-4 py-3 sm:grid-cols-3 sm:divide-y-0 sm:px-6 lg:grid-cols-5 lg:divide-x">
+          {/* KPI 1: Partners */}
+          <Link
+            href="/partners"
+            className="group relative flex flex-col items-center justify-center gap-1 px-3 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            <span className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-portal-active transition-transform duration-200 group-hover:scale-x-100" />
+            <span className="inline-flex items-center gap-1 text-caption-1-semibold uppercase tracking-wide text-text-tertiary group-hover:text-portal-active">
+              <RiBuilding2Line className="size-3.5" aria-hidden="true" />
+              <span>{isHi ? 'साझेदार' : 'Partners'}</span>
+            </span>
+            <strong key={`p-${animKey}`} className="animate-number-fade font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums sm:text-3xl">
               {formatNumber(kpis.partners)}
             </strong>
             <span className="text-caption-1-medium text-text-secondary">
               {isHi ? 'CSR साझेदार संस्थाएँ' : 'CSR Partners & Agencies'}
             </span>
-          </div>
-          <div className="flex flex-col items-center justify-center gap-1 px-3 py-2 text-center">
-            <strong className="font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums sm:text-3xl">
+            <div className="pointer-events-none absolute top-full left-1/2 z-30 mt-1 hidden w-56 -translate-x-1/2 border border-border-button-default bg-background-primary-default p-2.5 text-start shadow-lg group-hover:block group-focus-visible:block">
+              <div className="text-caption-1-semibold text-text-primary">{isHi ? 'पंजीकृत संस्थाएँ' : 'Verified Organization Mix'}</div>
+              <div className="mt-1 flex justify-between text-caption-1-regular text-text-secondary">
+                <span>Corporates</span>
+                <span className="font-mono font-semibold text-text-primary">{kpis.corporateCount}</span>
+              </div>
+              <div className="flex justify-between text-caption-1-regular text-text-secondary">
+                <span>Implementing Agencies</span>
+                <span className="font-mono font-semibold text-text-primary">{kpis.agencyCount}</span>
+              </div>
+              <div className="mt-1.5 border-t border-separator-border pt-1 text-[11px] font-medium text-portal-active">
+                {isHi ? 'साझेदार सूची खोलें →' : 'Open verified partners →'}
+              </div>
+            </div>
+          </Link>
+
+          {/* KPI 2: Financial Spend / Outlay */}
+          <Link
+            href="/impact"
+            className="group relative flex flex-col items-center justify-center gap-1 px-3 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            <span className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-portal-active transition-transform duration-200 group-hover:scale-x-100" />
+            <span className="inline-flex items-center gap-1 text-caption-1-semibold uppercase tracking-wide text-text-tertiary group-hover:text-portal-active">
+              <RiFundsLine className="size-3.5" aria-hidden="true" />
+              <span>{isHi ? 'वित्तीय स्थिति' : 'CSR Capital'}</span>
+            </span>
+            <strong key={`f-${animKey}`} className="animate-number-fade font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums sm:text-3xl">
               {formatINRCompact(kpis.verified > 0 ? kpis.verified : kpis.committed > 0 ? kpis.committed : kpis.estimated)}
             </strong>
             <span className="text-caption-1-medium text-text-secondary">
@@ -543,31 +773,124 @@ export function CsrPortalDashboard({
                   ? isHi ? 'प्रतिबद्ध CSR राशि' : 'Committed CSR (INR)'
                   : isHi ? 'अनुमानित लागत' : 'Estimated Outlay (INR)'}
             </span>
-          </div>
-          <div className="flex flex-col items-center justify-center gap-1 px-3 py-2 text-center">
-            <strong className="font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums sm:text-3xl">
+            <div className="pointer-events-none absolute top-full left-1/2 z-30 mt-1 hidden w-60 -translate-x-1/2 border border-border-button-default bg-background-primary-default p-2.5 text-start shadow-lg group-hover:block group-focus-visible:block">
+              <div className="text-caption-1-semibold text-text-primary">{isHi ? 'अलग-अलग वित्तीय श्रेणियाँ' : 'Separate Financial Measures'}</div>
+              <div className="mt-1 flex justify-between text-caption-1-regular text-text-secondary">
+                <span>Estimated Outlay</span>
+                <span className="font-mono font-semibold text-text-primary">{formatINRCompact(kpis.estimated)}</span>
+              </div>
+              <div className="flex justify-between text-caption-1-regular text-text-secondary">
+                <span>CSR Committed</span>
+                <span className="font-mono font-semibold text-text-primary">{formatINRCompact(kpis.committed)}</span>
+              </div>
+              <div className="flex justify-between text-caption-1-regular text-text-secondary">
+                <span>Verified Spend</span>
+                <span className="font-mono font-semibold text-portal-kpi-accent">{formatINRCompact(kpis.verified)}</span>
+              </div>
+              <div className="mt-1.5 border-t border-separator-border pt-1 text-[11px] font-medium text-portal-active">
+                {isHi ? 'प्रभाव डैशबोर्ड खोलें →' : 'Open FY & impact analytics →'}
+              </div>
+            </div>
+          </Link>
+
+          {/* KPI 3: Blocks Covered */}
+          <a
+            href="#ramgarh-block-map"
+            className="group relative flex flex-col items-center justify-center gap-1 px-3 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            <span className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-portal-active transition-transform duration-200 group-hover:scale-x-100" />
+            <span className="inline-flex items-center gap-1 text-caption-1-semibold uppercase tracking-wide text-text-tertiary group-hover:text-portal-active">
+              <RiMapPin2Line className="size-3.5" aria-hidden="true" />
+              <span>{isHi ? 'भूगोल' : 'Geography'}</span>
+            </span>
+            <strong key={`b-${animKey}`} className="animate-number-fade font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums sm:text-3xl">
               {formatNumber(kpis.blocks)} / 6
             </strong>
             <span className="text-caption-1-medium text-text-secondary">
               {isHi ? 'रामगढ़ प्रखंड शामिल' : 'District Blocks Covered'}
             </span>
-          </div>
-          <div className="flex flex-col items-center justify-center gap-1 px-3 py-2 text-center">
-            <strong className="font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums sm:text-3xl">
+            <div className="pointer-events-none absolute top-full left-1/2 z-30 mt-1 hidden w-56 -translate-x-1/2 border border-border-button-default bg-background-primary-default p-2.5 text-start shadow-lg group-hover:block group-focus-visible:block">
+              <div className="text-caption-1-semibold text-text-primary">{isHi ? 'शीर्ष प्रखंड' : 'Leading Blocks'}</div>
+              {blockMetrics.slice(0, 3).map((b) => (
+                <div key={b.name} className="mt-1 flex justify-between text-caption-1-regular text-text-secondary">
+                  <span>{isHi ? b.nameHi || b.name : b.name}</span>
+                  <span className="font-mono font-semibold text-text-primary">{b.projects} proj.</span>
+                </div>
+              ))}
+              <div className="mt-1.5 border-t border-separator-border pt-1 text-[11px] font-medium text-portal-active">
+                {isHi ? 'प्रखंड नक्शे पर जाएँ ↓' : 'Jump to block map ↓'}
+              </div>
+            </div>
+          </a>
+
+          {/* KPI 4: Total Projects */}
+          <Link
+            href={projectsHref}
+            className="group relative flex flex-col items-center justify-center gap-1 px-3 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            <span className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-portal-active transition-transform duration-200 group-hover:scale-x-100" />
+            <span className="inline-flex items-center gap-1 text-caption-1-semibold uppercase tracking-wide text-text-tertiary group-hover:text-portal-active">
+              <RiGroupLine className="size-3.5" aria-hidden="true" />
+              <span>{formatNumber(kpis.beneficiaries)} {isHi ? 'लाभार्थी' : 'Reached'}</span>
+            </span>
+            <strong key={`pr-${animKey}`} className="animate-number-fade font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums sm:text-3xl">
               {formatNumber(kpis.projects)}
             </strong>
             <span className="text-caption-1-medium text-text-secondary">
               {isHi ? 'कुल CSR परियोजनाएँ' : 'Total No. of CSR Projects'}
             </span>
-          </div>
-          <div className="col-span-2 flex flex-col items-center justify-center gap-1 px-3 py-2 text-center sm:col-span-1">
-            <strong className="font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums sm:text-3xl">
+            <div className="pointer-events-none absolute top-full left-1/2 z-30 mt-1 hidden w-56 -translate-x-1/2 border border-border-button-default bg-background-primary-default p-2.5 text-start shadow-lg group-hover:block group-focus-visible:block">
+              <div className="text-caption-1-semibold text-text-primary">{isHi ? 'अवस्था विभाजन' : 'Stage Breakdown'}</div>
+              <div className="mt-1 flex justify-between text-caption-1-regular text-text-secondary">
+                <span>Seeking / Partnership</span>
+                <span className="font-mono font-semibold text-text-primary">{kpis.openSeeking}</span>
+              </div>
+              <div className="flex justify-between text-caption-1-regular text-text-secondary">
+                <span>Under Implementation</span>
+                <span className="font-mono font-semibold text-text-primary">{kpis.implementing}</span>
+              </div>
+              <div className="flex justify-between text-caption-1-regular text-text-secondary">
+                <span>Completed / Closed</span>
+                <span className="font-mono font-semibold text-portal-kpi-accent">{kpis.completed}</span>
+              </div>
+              <div className="mt-1.5 border-t border-separator-border pt-1 text-[11px] font-medium text-portal-active">
+                {isHi ? 'परियोजना सूची खोलें →' : 'Open project register →'}
+              </div>
+            </div>
+          </Link>
+
+          {/* KPI 5: Development Sectors */}
+          <a
+            href="#ramgarh-sector-mosaic"
+            className="group relative col-span-2 flex flex-col items-center justify-center gap-1 px-3 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring sm:col-span-1"
+          >
+            <span className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-portal-active transition-transform duration-200 group-hover:scale-x-100" />
+            <span className="inline-flex items-center gap-1 text-caption-1-semibold uppercase tracking-wide text-text-tertiary group-hover:text-portal-active">
+              <RiLayoutGridLine className="size-3.5" aria-hidden="true" />
+              <span>{isHi ? 'अनुसूची VII' : 'Schedule VII'}</span>
+            </span>
+            <strong key={`s-${animKey}`} className="animate-number-fade font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums sm:text-3xl">
               {formatNumber(kpis.sectors)}
             </strong>
             <span className="text-caption-1-medium text-text-secondary">
               {isHi ? 'विकास क्षेत्र' : 'Development Sectors'}
             </span>
-          </div>
+            <div className="pointer-events-none absolute top-full right-0 z-30 mt-1 hidden w-60 border border-border-button-default bg-background-primary-default p-2.5 text-start shadow-lg group-hover:block group-focus-visible:block lg:right-0 lg:left-auto">
+              <div className="text-caption-1-semibold text-text-primary">{isHi ? 'प्रमुख विकास क्षेत्र' : 'Top Active Sectors'}</div>
+              {[...sectorMetrics]
+                .sort((a, b) => b.projects - a.projects)
+                .slice(0, 3)
+                .map((s) => (
+                  <div key={s.sector} className="mt-1 flex justify-between gap-2 text-caption-1-regular text-text-secondary">
+                    <span className="truncate">{t.tax.sectors[s.sector].label}</span>
+                    <span className="shrink-0 font-mono font-semibold text-text-primary">{s.projects}</span>
+                  </div>
+                ))}
+              <div className="mt-1.5 border-t border-separator-border pt-1 text-[11px] font-medium text-portal-active">
+                {isHi ? 'क्षेत्र मोज़ेक देखें ↓' : 'Jump to sector mosaic ↓'}
+              </div>
+            </div>
+          </a>
         </div>
       </div>
 
@@ -802,7 +1125,7 @@ export function CsrPortalDashboard({
                       key={chip.key}
                       type="button"
                       onClick={chip.clear}
-                      className="inline-flex cursor-pointer items-center gap-1 border border-border-button-default bg-portal-surface-tint px-2.5 py-1 text-caption-1-semibold text-text-primary hover:border-portal-active"
+                      className="inline-flex cursor-pointer items-center gap-1 border border-border-button-default bg-portal-surface-tint px-2.5 py-1 text-caption-1-semibold text-text-primary transition-colors hover:border-portal-active hover:bg-background-secondary-default"
                     >
                       <span>{chip.label}</span>
                       <RiCloseLine className="size-3.5" aria-hidden="true" />
@@ -826,13 +1149,8 @@ export function CsrPortalDashboard({
                       <XAxis dataKey="fy" tick={{fontSize: 12, fill: 'var(--color-text-secondary)'}} />
                       <YAxis tickFormatter={fmtInrTick} tick={{fontSize: 12, fill: 'var(--color-text-secondary)'}} />
                       <Tooltip
-                        formatter={(v) => formatINRCompact(Number(v))}
-                        contentStyle={{
-                          background: 'var(--color-background-primary-default)',
-                          border: '1px solid var(--color-border-button-default)',
-                          borderRadius: 0,
-                          fontSize: 12,
-                        }}
+                        cursor={{fill: 'var(--color-portal-surface-tint)'}}
+                        content={<ChartTooltipCard totalValue={0} hint={isHi ? 'वित्तीय वर्षवार तुलना' : 'FY-by-FY CSR comparison'} />}
                       />
                       <Legend wrapperStyle={{fontSize: 12}} />
                       <Bar dataKey="estimated" name={isHi ? 'अनुमानित लागत' : 'Estimated Outlay'} fill="#1484a6" radius={0} />
@@ -846,112 +1164,226 @@ export function CsrPortalDashboard({
           ) : null}
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {/* Panel 1: District Block Choropleth Map (click toggles inline filter!) */}
-            <div className="flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs">
-              <div className="flex items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
+            {/* Panel 1: Interactive District Block Choropleth Map with Spotlight Hover & Floating Card */}
+            <div
+              id="ramgarh-block-map"
+              className="flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs transition-shadow hover:shadow-sm"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
                 <h2 className="text-body-medium font-semibold">
                   {isHi ? 'CSR व्यय : प्रखंड-वार वितरण (रामगढ़)' : 'CSR Spent: Block Distribution (Ramgarh)'}
                 </h2>
-                <Link href={blockFilter !== '__all__' ? `/map?block=${encodeURIComponent(blockFilter)}` : '/map'} className="text-caption-1-medium text-white/90 underline-offset-2 hover:underline">
-                  {isHi ? 'GIS नक्शा →' : 'Full GIS Map →'}
-                </Link>
+                <div className="flex items-center gap-3">
+                  <div className="inline-flex border border-white/25 bg-black/15 p-0.5 text-[11px]">
+                    {(
+                      [
+                        {id: 'spend', label: isHi ? 'व्यय' : 'Spend'},
+                        {id: 'projects', label: isHi ? 'परियोजना' : 'Projects'},
+                        {id: 'beneficiaries', label: isHi ? 'लाभार्थी' : 'People'},
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setMapMetric(m.id)}
+                        className={cx(
+                          'cursor-pointer px-2 py-0.5 font-medium transition-colors',
+                          mapMetric === m.id ? 'bg-white text-portal-navy' : 'text-white/85 hover:text-white',
+                        )}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                  <Link href={blockFilter !== '__all__' ? `/map?block=${encodeURIComponent(blockFilter)}` : '/map'} className="text-caption-1-medium text-white/90 underline-offset-2 hover:underline">
+                    {isHi ? 'GIS नक्शा →' : 'Full GIS Map →'}
+                  </Link>
+                </div>
               </div>
-              <div className="flex flex-1 flex-col justify-between gap-3 p-4 sm:p-5">
+
+              <div className="relative flex flex-1 flex-col justify-between gap-3 p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-caption-1-medium text-text-secondary">
-                  <span>{isHi ? 'रामगढ़ ज़िला · 6 प्रखंड (क्लिक कर फ़िल्टर करें)' : 'Ramgarh District · 6 Blocks (click to filter)'}</span>
-                  <span className="font-medium text-text-primary">
-                    {activeBlockMeta
-                      ? `${isHi ? activeBlockMeta.nameHi || activeBlockMeta.name : activeBlockMeta.name}: ${activeBlockMeta.projects} ${isHi ? 'परियोजनाएँ' : 'projects'} · ${formatINRCompact(activeBlockMeta.verified || activeBlockMeta.committed || activeBlockMeta.estimated)}`
-                      : isHi ? 'प्रखंड चुनें' : 'Select or hover any block'}
-                  </span>
+                  <span>{isHi ? 'रामगढ़ ज़िला · 6 प्रखंड (होवर करें या क्लिक कर फ़िल्टर करें)' : 'Ramgarh District · 6 Blocks (hover to inspect, click to filter)'}</span>
+                  <div className="inline-flex items-center gap-2 text-[11px]">
+                    <span className="inline-flex items-center gap-1"><span className="size-2.5 bg-portal-choropleth-low border border-border-button-default" /> Low</span>
+                    <span className="inline-flex items-center gap-1"><span className="size-2.5 bg-portal-choropleth-mid" /> Mid</span>
+                    <span className="inline-flex items-center gap-1"><span className="size-2.5 bg-portal-choropleth-high" /> High</span>
+                    <span className="inline-flex items-center gap-1"><span className="size-2.5 bg-portal-active" /> Selected</span>
+                  </div>
                 </div>
 
-                <svg viewBox="0 0 420 290" className="mx-auto w-full max-w-[440px]" role="img" aria-label="Ramgarh district 6-block interactive map">
-                  {BLOCK_SHAPES.map((shape) => {
-                    const m = blockMetrics.find((b) => b.name === shape.name);
-                    const score = (m?.verified || m?.committed || m?.estimated || m?.projects || 0) / maxBlockValue;
-                    const isSelected = blockFilter === shape.name;
-                    const fill = isSelected
-                      ? 'var(--color-portal-active)'
-                      : score >= 0.65
-                        ? 'var(--color-portal-choropleth-high)'
-                        : score >= 0.28
-                          ? 'var(--color-portal-choropleth-mid)'
-                          : 'var(--color-portal-choropleth-low)';
-                    const darkText = !isSelected && score < 0.28;
-                    const isHover = hoveredBlock === shape.name;
+                {/* Map Stage with Floating Hover Tooltip Card */}
+                <div className="relative mx-auto w-full max-w-[460px]">
+                  <svg viewBox="0 0 420 290" className="w-full" role="img" aria-label="Ramgarh district 6-block interactive map">
+                    <defs>
+                      <filter id="ramgarh-block-shadow" x="-12%" y="-12%" width="124%" height="124%">
+                        <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#08264b" floodOpacity="0.28" />
+                      </filter>
+                    </defs>
+                    {BLOCK_SHAPES.map((shape) => {
+                      const m = blockMetrics.find((b) => b.name === shape.name);
+                      const metricVal =
+                        mapMetric === 'projects'
+                          ? (m?.projects ?? 0)
+                          : mapMetric === 'beneficiaries'
+                            ? (m?.beneficiaries ?? 0)
+                            : (m?.spendValue || m?.projects || 0);
+                      const score = metricVal / maxBlockValue;
+                      const isSelected = blockFilter === shape.name;
+                      const fill = isSelected
+                        ? 'var(--color-portal-active)'
+                        : score >= 0.65
+                          ? 'var(--color-portal-choropleth-high)'
+                          : score >= 0.28
+                            ? 'var(--color-portal-choropleth-mid)'
+                            : 'var(--color-portal-choropleth-low)';
+                      const darkText = !isSelected && score < 0.28;
+                      const isHover = effectiveHoveredBlock === shape.name;
+                      const dimOthers = Boolean(effectiveHoveredBlock) && !isHover && !isSelected;
 
-                    return (
-                      <g
-                        key={shape.name}
-                        role="button"
-                        tabIndex={0}
-                        aria-pressed={isSelected}
-                        aria-label={`${shape.name}: ${m?.projects ?? 0} projects`}
-                        onMouseEnter={() => setHoveredBlock(shape.name)}
-                        onMouseLeave={() => setHoveredBlock(null)}
-                        onFocus={() => setHoveredBlock(shape.name)}
-                        onClick={() => {
-                          const next = isSelected ? '__all__' : shape.name;
-                          setBlockFilter(next);
-                          setPanchayatFilter('__all__');
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
+                      return (
+                        <g
+                          key={shape.name}
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={isSelected}
+                          aria-label={`${shape.name}: ${m?.projects ?? 0} projects`}
+                          onMouseEnter={() => setHoveredBlock(shape.name)}
+                          onMouseLeave={() => setHoveredBlock(null)}
+                          onFocus={() => setHoveredBlock(shape.name)}
+                          onBlur={() => setHoveredBlock(null)}
+                          onClick={() => {
                             const next = isSelected ? '__all__' : shape.name;
                             setBlockFilter(next);
                             setPanchayatFilter('__all__');
-                          }
-                        }}
-                        className="cursor-pointer outline-none"
-                      >
-                        <path
-                          d={shape.path}
-                          fill={fill}
-                          stroke={isSelected || isHover ? 'var(--color-portal-navy)' : 'var(--color-background-primary-default)'}
-                          strokeWidth={isSelected || isHover ? 3 : 2}
-                        />
-                        <text
-                          x={shape.labelX}
-                          y={shape.labelY - 4}
-                          textAnchor="middle"
-                          fontSize="11"
-                          fontWeight="600"
-                          fill={darkText ? 'var(--color-text-primary)' : '#ffffff'}
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              const next = isSelected ? '__all__' : shape.name;
+                              setBlockFilter(next);
+                              setPanchayatFilter('__all__');
+                            }
+                          }}
+                          style={{
+                            transformBox: 'fill-box',
+                            transformOrigin: 'center',
+                            transform: isHover ? 'scale(1.035)' : 'scale(1)',
+                            opacity: dimOthers ? 0.68 : 1,
+                            filter: isHover || isSelected ? 'url(#ramgarh-block-shadow)' : undefined,
+                            transition: 'transform 180ms ease, opacity 180ms ease, filter 180ms ease',
+                          }}
+                          className="cursor-pointer outline-none"
                         >
-                          {isHi ? m?.nameHi || shape.name : shape.name}
-                        </text>
-                        <text
-                          x={shape.labelX}
-                          y={shape.labelY + 11}
-                          textAnchor="middle"
-                          fontSize="10"
-                          fill={darkText ? 'var(--color-text-secondary)' : '#e2e8f0'}
-                        >
-                          {m?.projects ?? 0} {isHi ? 'परियोजना' : 'proj.'}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
+                          <path
+                            d={shape.path}
+                            fill={fill}
+                            stroke={isSelected || isHover ? 'var(--color-portal-navy)' : 'var(--color-background-primary-default)'}
+                            strokeWidth={isSelected || isHover ? 3.2 : 2}
+                          />
+                          <text
+                            x={shape.labelX}
+                            y={shape.labelY - 4}
+                            textAnchor="middle"
+                            fontSize="11"
+                            fontWeight="700"
+                            fill={darkText ? 'var(--color-text-primary)' : '#ffffff'}
+                          >
+                            {isHi ? m?.nameHi || shape.name : shape.name}
+                          </text>
+                          <text
+                            x={shape.labelX}
+                            y={shape.labelY + 11}
+                            textAnchor="middle"
+                            fontSize="10"
+                            fontWeight="500"
+                            fill={darkText ? 'var(--color-text-secondary)' : '#f1f5f9'}
+                          >
+                            {mapMetric === 'beneficiaries'
+                              ? formatNumber(m?.beneficiaries ?? 0)
+                              : mapMetric === 'spend' && (m?.spendValue ?? 0) > 0
+                                ? formatINRCompact(m?.spendValue ?? 0)
+                                : `${m?.projects ?? 0} ${isHi ? 'परियोजना' : 'proj.'}`}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+
+                {/* Live Block Inspector Card (updates dynamically on hover/focus/selection) */}
+                <div
+                  className={cx(
+                    'flex flex-wrap items-center justify-between gap-3 border px-3.5 py-2.5 transition-colors duration-150',
+                    activeBlockMeta
+                      ? 'border-portal-active bg-portal-surface-tint'
+                      : 'border-separator-border bg-background-secondary-default',
+                  )}
+                >
+                  {activeBlockMeta ? (
+                    <>
+                      <div className="flex flex-col">
+                        <span className="text-body-2-semibold text-text-primary">
+                          {isHi ? activeBlockMeta.nameHi || activeBlockMeta.name : activeBlockMeta.name}{' '}
+                          {activeBlockMeta.nameHi && !isHi ? <span className="text-caption-1-regular text-text-tertiary">({activeBlockMeta.nameHi})</span> : null}
+                        </span>
+                        <span className="text-caption-1-regular text-text-secondary">
+                          {activeBlockMeta.topSector
+                            ? `${isHi ? 'प्रमुख क्षेत्र:' : 'Top sector:'} ${t.tax.sectors[activeBlockMeta.topSector].label}`
+                            : isHi ? 'कोई सक्रिय परियोजना नहीं' : 'No projects in current filter'}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-4 text-end">
+                        <div>
+                          <div className="font-mono text-body-2-semibold text-portal-kpi-accent tabular-nums">
+                            {formatINRCompact(activeBlockMeta.spendValue)}
+                          </div>
+                          <div className="text-[11px] text-text-tertiary">{isHi ? 'लागत / व्यय' : 'Outlay / Spend'}</div>
+                        </div>
+                        <div>
+                          <div className="font-mono text-body-2-semibold text-text-primary tabular-nums">
+                            {activeBlockMeta.projects}
+                          </div>
+                          <div className="text-[11px] text-text-tertiary">{isHi ? 'परियोजनाएँ' : 'Projects'}</div>
+                        </div>
+                        <div>
+                          <div className="font-mono text-body-2-semibold text-text-primary tabular-nums">
+                            {formatNumber(activeBlockMeta.beneficiaries)}
+                          </div>
+                          <div className="text-[11px] text-text-tertiary">{isHi ? 'लाभार्थी' : 'Beneficiaries'}</div>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <span className="text-caption-1-medium text-text-secondary">
+                      {isHi
+                        ? 'किसी प्रखंड पर होवर करें — तुरंत व्यय, परियोजना संख्या और लाभार्थी देखें'
+                        : 'Hover over any Ramgarh block on the map or below to inspect spend, projects & beneficiaries'}
+                    </span>
+                  )}
+                </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   {blockMetrics.map((b) => {
                     const selected = blockFilter === b.name;
+                    const hovered = effectiveHoveredBlock === b.name;
                     return (
                       <button
                         key={b.name}
                         type="button"
+                        onMouseEnter={() => setHoveredBlock(b.name)}
+                        onMouseLeave={() => setHoveredBlock(null)}
                         onClick={() => {
                           setBlockFilter(selected ? '__all__' : b.name);
                           setPanchayatFilter('__all__');
                         }}
                         className={cx(
-                          'cursor-pointer border px-2.5 py-1 text-caption-1-semibold transition-colors',
+                          'cursor-pointer border px-2.5 py-1 text-caption-1-semibold transition-all duration-150',
                           selected
-                            ? 'border-portal-active bg-portal-active text-portal-navy-foreground'
-                            : 'border-border-button-default bg-background-secondary-default text-text-primary hover:border-portal-active hover:text-portal-active',
+                            ? 'border-portal-active bg-portal-active text-portal-navy-foreground shadow-xs'
+                            : hovered
+                              ? 'border-portal-navy bg-portal-surface-tint text-portal-navy -translate-y-0.5'
+                              : 'border-border-button-default bg-background-secondary-default text-text-primary hover:border-portal-active hover:text-portal-active',
                         )}
                       >
                         {isHi ? b.nameHi || b.name : b.name} ({b.projects})
@@ -962,8 +1394,11 @@ export function CsrPortalDashboard({
               </div>
             </div>
 
-            {/* Panel 2: Development Sector-wise Hexagon Mosaic (click toggles inline filter!) */}
-            <div className="flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs">
+            {/* Panel 2: Interactive Development Sector Hexagon Mosaic with Spotlight Hover */}
+            <div
+              id="ramgarh-sector-mosaic"
+              className="flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs transition-shadow hover:shadow-sm"
+            >
               <div className="flex items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
                 <h2 className="text-body-medium font-semibold">
                   {isHi ? 'CSR व्यय : विकास क्षेत्र-वार' : 'CSR Spent: Development Sector-wise'}
@@ -974,55 +1409,141 @@ export function CsrPortalDashboard({
               </div>
               <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-caption-1-medium text-text-secondary">
-                  <span>{isHi ? 'अनुसूची VII (क्लिक कर फ़िल्टर करें)' : 'Schedule VII Sectors (click to filter)'}</span>
-                  <span className="font-medium text-text-primary">
-                    {activeSectorMeta
-                      ? `${t.tax.sectors[activeSectorMeta.sector].label}: ${activeSectorMeta.projects} ${isHi ? 'परियोजनाएँ' : 'projects'} · ${formatINRCompact(activeSectorMeta.amount)}`
-                      : isHi ? 'क्षेत्र चुनें' : 'Select or hover a sector'}
-                  </span>
+                  <span>{isHi ? 'अनुसूची VII (होवर करें या क्लिक कर फ़िल्टर करें)' : 'Schedule VII Sectors (hover to inspect, click to filter)'}</span>
+                  {sectorFilter !== '__all__' ? (
+                    <button
+                      type="button"
+                      onClick={() => setSectorFilter('__all__')}
+                      className="cursor-pointer text-caption-1-semibold text-portal-active hover:underline"
+                    >
+                      {isHi ? 'फ़िल्टर हटाएँ ×' : 'Clear sector ×'}
+                    </button>
+                  ) : null}
                 </div>
 
-                <div className="mx-auto grid max-w-[460px] grid-cols-3 gap-2.5 py-2">
+                <div className="mx-auto grid max-w-[460px] grid-cols-3 gap-3 py-1">
                   {sectorMetrics.map((s) => {
                     const meta = SECTOR_SHORT[s.sector];
                     const selected = sectorFilter === s.sector;
+                    const isHover = effectiveHoveredSector === s.sector;
+                    const dimOthers = Boolean(effectiveHoveredSector) && !isHover && !selected;
+                    const sharePct = Math.round((s.amount / totalSectorAmount) * 100);
                     return (
-                      <button
+                      <div
                         key={s.sector}
-                        type="button"
-                        onMouseEnter={() => setHoveredSector(s.sector)}
-                        onMouseLeave={() => setHoveredSector(null)}
-                        onFocus={() => setHoveredSector(s.sector)}
-                        onClick={() => setSectorFilter(selected ? '__all__' : s.sector)}
-                        style={{clipPath: 'polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%)'}}
                         className={cx(
-                          'flex aspect-[1.15] cursor-pointer flex-col items-center justify-center px-3 py-2 text-center transition-transform hover:scale-105 focus-visible:outline-none',
-                          selected ? 'bg-portal-navy text-portal-navy-foreground' : HEX_STYLE[meta.tone],
+                          'transition-all duration-200',
+                          isHover ? 'scale-108 drop-shadow-md z-10' : 'hover:scale-105',
+                          dimOthers && 'opacity-65',
                         )}
                       >
-                        <span className="line-clamp-2 text-caption-1-semibold leading-tight">
-                          {isHi ? meta.hi : meta.en}
-                        </span>
-                        <span className="mt-0.5 font-mono text-[11px] opacity-90 tabular-nums">
-                          {s.projects}
-                        </span>
-                      </button>
+                        <button
+                          type="button"
+                          onMouseEnter={() => setHoveredSector(s.sector)}
+                          onMouseLeave={() => setHoveredSector(null)}
+                          onFocus={() => setHoveredSector(s.sector)}
+                          onBlur={() => setHoveredSector(null)}
+                          onClick={() => setSectorFilter(selected ? '__all__' : s.sector)}
+                          style={{clipPath: 'polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%)'}}
+                          className={cx(
+                            'flex aspect-[1.15] w-full cursor-pointer flex-col items-center justify-center px-3 py-2 text-center transition-colors focus-visible:outline-none',
+                            selected || isHover ? 'bg-portal-navy text-portal-navy-foreground' : HEX_STYLE[meta.tone],
+                          )}
+                        >
+                          <span className="line-clamp-2 text-caption-1-semibold leading-tight">
+                            {isHi ? meta.hi : meta.en}
+                          </span>
+                          <span className="mt-0.5 font-mono text-[11px] opacity-95 tabular-nums">
+                            {isHover && s.amount > 0 ? formatINRCompact(s.amount) : `${s.projects} · ${sharePct}%`}
+                          </span>
+                        </button>
+                      </div>
                     );
                   })}
+                </div>
+
+                {/* Live Sector Insight Bar */}
+                <div
+                  className={cx(
+                    'flex flex-wrap items-center justify-between gap-3 border px-3.5 py-2.5 transition-colors duration-150',
+                    activeSectorMeta
+                      ? 'border-portal-active bg-portal-surface-tint'
+                      : 'border-separator-border bg-background-secondary-default',
+                  )}
+                >
+                  {activeSectorMeta ? (
+                    <>
+                      <div className="flex flex-col">
+                        <span className="text-body-2-semibold text-text-primary">
+                          {t.tax.sectors[activeSectorMeta.sector].label}
+                        </span>
+                        <span className="text-caption-1-regular text-text-secondary">
+                          {Math.round((activeSectorMeta.amount / totalSectorAmount) * 100)}% {isHi ? 'कुल CSR का हिस्सा' : 'of active portfolio outlay'}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-4 text-end">
+                        <div>
+                          <div className="font-mono text-body-2-semibold text-portal-kpi-accent tabular-nums">
+                            {formatINRCompact(activeSectorMeta.amount)}
+                          </div>
+                          <div className="text-[11px] text-text-tertiary">{isHi ? 'राशि' : 'Outlay'}</div>
+                        </div>
+                        <div>
+                          <div className="font-mono text-body-2-semibold text-text-primary tabular-nums">
+                            {activeSectorMeta.projects}
+                          </div>
+                          <div className="text-[11px] text-text-tertiary">{isHi ? 'परियोजनाएँ' : 'Projects'}</div>
+                        </div>
+                        <Link
+                          href={`/projects?sector=${activeSectorMeta.sector}`}
+                          className="inline-flex items-center gap-1 text-caption-1-semibold text-portal-active hover:underline"
+                        >
+                          <span>{isHi ? 'देखें' : 'Explore'}</span>
+                          <RiArrowRightUpLine className="size-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </>
+                  ) : (
+                    <span className="text-caption-1-medium text-text-secondary">
+                      {isHi
+                        ? 'किसी भी विकास क्षेत्र पर होवर करें — हिस्सा, राशि और परियोजना संख्या देखें'
+                        : 'Hover any sector hexagon above to inspect portfolio share, outlay & project count'}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Panel 3: Top Blocks Vertical Bar Chart */}
-            <div className="flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs">
-              <div className="bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
+            {/* Panel 3: Top Blocks Vertical Bar Chart with Interactive Hover Highlighting */}
+            <div className="flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs transition-shadow hover:shadow-sm">
+              <div className="flex items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
                 <h2 className="text-body-medium font-semibold">
                   {isHi ? 'शीर्ष प्रखंड — CSR लागत / व्यय' : 'Ramgarh Blocks by CSR Outlay & Spend'}
                 </h2>
+                {blockFilter !== '__all__' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBlockFilter('__all__');
+                      setPanchayatFilter('__all__');
+                    }}
+                    className="cursor-pointer border border-white/30 bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-white/25"
+                  >
+                    {blockFilter} ×
+                  </button>
+                ) : null}
               </div>
               <div className="h-[320px] w-full p-4">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={blockBarData} margin={{top: 16, right: 16, left: 4, bottom: 28}}>
+                  <BarChart
+                    data={blockBarData}
+                    margin={{top: 16, right: 16, left: 4, bottom: 28}}
+                    onMouseMove={(state) => {
+                      const idx = state?.activeTooltipIndex;
+                      setHoveredBlockBar(typeof idx === 'number' ? idx : null);
+                    }}
+                    onMouseLeave={() => setHoveredBlockBar(null)}
+                  >
                     <CartesianGrid vertical={false} stroke="var(--color-separator-border)" strokeDasharray="3 3" />
                     <XAxis
                       dataKey="label"
@@ -1033,16 +1554,17 @@ export function CsrPortalDashboard({
                     />
                     <YAxis tickFormatter={fmtInrTick} tick={{fontSize: 11, fill: 'var(--color-text-secondary)'}} />
                     <Tooltip
-                      formatter={(v) => formatINRCompact(Number(v))}
-                      contentStyle={{
-                        background: 'var(--color-background-primary-default)',
-                        border: '1px solid var(--color-border-button-default)',
-                        borderRadius: 0,
-                        fontSize: 12,
-                      }}
+                      cursor={{fill: 'var(--color-portal-surface-tint)'}}
+                      content={
+                        <ChartTooltipCard
+                          totalValue={totalBlockChartValue}
+                          hint={isHi ? 'फ़िल्टर करने के लिए बार पर क्लिक करें' : 'Click bar to toggle block filter'}
+                        />
+                      }
                     />
                     <Bar
                       dataKey="value"
+                      name={isHi ? 'CSR लागत / व्यय' : 'CSR Outlay / Spend'}
                       radius={0}
                       cursor="pointer"
                       onClick={(d: unknown) => {
@@ -1053,21 +1575,41 @@ export function CsrPortalDashboard({
                         }
                       }}
                     >
-                      {blockBarData.map((entry, idx) => (
-                        <Cell key={entry.block} fill={CHART_PALETTE[idx % CHART_PALETTE.length]} />
-                      ))}
+                      {blockBarData.map((entry, idx) => {
+                        const isSelected = blockFilter === entry.block;
+                        const isHovered = hoveredBlockBar === idx;
+                        const dim = hoveredBlockBar !== null && !isHovered;
+                        return (
+                          <Cell
+                            key={entry.block}
+                            fill={isSelected ? 'var(--color-portal-navy)' : CHART_PALETTE[idx % CHART_PALETTE.length]}
+                            fillOpacity={dim ? 0.45 : 1}
+                            stroke={isHovered || isSelected ? 'var(--color-portal-navy)' : 'none'}
+                            strokeWidth={isHovered || isSelected ? 2 : 0}
+                          />
+                        );
+                      })}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            {/* Panel 4: Top CSR Partners Horizontal Bar Chart */}
-            <div className="flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs">
-              <div className="bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
+            {/* Panel 4: Top CSR Partners Horizontal Bar Chart with Interactive Hover Highlighting */}
+            <div className="flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs transition-shadow hover:shadow-sm">
+              <div className="flex items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
                 <h2 className="text-body-medium font-semibold">
                   {isHi ? 'प्रमुख CSR साझेदार (रामगढ़)' : 'Top CSR Partners in Ramgarh'}
                 </h2>
+                {orgFilter !== '__all__' ? (
+                  <button
+                    type="button"
+                    onClick={() => setOrgFilter('__all__')}
+                    className="cursor-pointer border border-white/30 bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-white/25"
+                  >
+                    {isHi ? 'साझेदार फ़िल्टर हटाएँ ×' : 'Clear partner ×'}
+                  </button>
+                ) : null}
               </div>
               <div className="h-[320px] w-full p-4">
                 {partnerBarData.length === 0 ? (
@@ -1076,21 +1618,31 @@ export function CsrPortalDashboard({
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={partnerBarData} layout="vertical" margin={{top: 8, right: 64, left: 8, bottom: 8}}>
+                    <BarChart
+                      data={partnerBarData}
+                      layout="vertical"
+                      margin={{top: 8, right: 64, left: 8, bottom: 8}}
+                      onMouseMove={(state) => {
+                        const idx = state?.activeTooltipIndex;
+                        setHoveredPartnerBar(typeof idx === 'number' ? idx : null);
+                      }}
+                      onMouseLeave={() => setHoveredPartnerBar(null)}
+                    >
                       <CartesianGrid horizontal={false} stroke="var(--color-separator-border)" strokeDasharray="3 3" />
                       <XAxis type="number" tickFormatter={fmtInrTick} tick={{fontSize: 11, fill: 'var(--color-text-secondary)'}} />
                       <YAxis type="category" dataKey="label" width={150} tick={{fontSize: 11, fill: 'var(--color-text-primary)'}} interval={0} />
                       <Tooltip
-                        formatter={(v) => formatINRCompact(Number(v))}
-                        contentStyle={{
-                          background: 'var(--color-background-primary-default)',
-                          border: '1px solid var(--color-border-button-default)',
-                          borderRadius: 0,
-                          fontSize: 12,
-                        }}
+                        cursor={{fill: 'var(--color-portal-surface-tint)'}}
+                        content={
+                          <ChartTooltipCard
+                            totalValue={totalPartnerChartValue}
+                            hint={isHi ? 'साझेदार फ़िल्टर करने हेतु क्लिक करें' : 'Click bar to filter by partner'}
+                          />
+                        }
                       />
                       <Bar
                         dataKey="value"
+                        name={isHi ? 'साझेदार व्यय' : 'Partner Spend / Outlay'}
                         radius={0}
                         cursor="pointer"
                         onClick={(d: unknown) => {
@@ -1098,9 +1650,20 @@ export function CsrPortalDashboard({
                           if (id) setOrgFilter(orgFilter === id ? '__all__' : id);
                         }}
                       >
-                        {partnerBarData.map((entry, idx) => (
-                          <Cell key={entry.fullName} fill={CHART_PALETTE[idx % CHART_PALETTE.length]} />
-                        ))}
+                        {partnerBarData.map((entry, idx) => {
+                          const isSelected = orgFilter === entry.id;
+                          const isHovered = hoveredPartnerBar === idx;
+                          const dim = hoveredPartnerBar !== null && !isHovered;
+                          return (
+                            <Cell
+                              key={entry.fullName}
+                              fill={isSelected ? 'var(--color-portal-navy)' : CHART_PALETTE[idx % CHART_PALETTE.length]}
+                              fillOpacity={dim ? 0.45 : 1}
+                              stroke={isHovered || isSelected ? 'var(--color-portal-navy)' : 'none'}
+                              strokeWidth={isHovered || isSelected ? 2 : 0}
+                            />
+                          );
+                        })}
                         <LabelList
                           dataKey="value"
                           position="right"
@@ -1113,6 +1676,92 @@ export function CsrPortalDashboard({
                 )}
               </div>
             </div>
+          </div>
+
+          {/* Interactive Live Project Spotlight (hover highlights block on map & sector hexagon!) */}
+          <div className="overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
+              <div className="flex items-center gap-2">
+                <h2 className="text-body-medium font-semibold">
+                  {isHi ? 'चयनित फ़िल्टर के अनुसार CSR परियोजनाएँ' : 'Matching CSR Projects Spotlight'}
+                </h2>
+                <span className="border border-white/25 bg-white/15 px-2 py-0.5 font-mono text-[11px] tabular-nums">
+                  {activeRows.length}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                {activeRows.length > 6 ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllSpotlight((v) => !v)}
+                    className="cursor-pointer text-caption-1-medium text-white/90 underline-offset-2 hover:text-white hover:underline"
+                  >
+                    {showAllSpotlight ? (isHi ? 'कम दिखाएँ' : 'Show top 6') : isHi ? 'शीर्ष 12 दिखाएँ' : 'Show top 12'}
+                  </button>
+                ) : null}
+                <Link href={projectsHref} className="inline-flex items-center gap-1 text-caption-1-semibold text-white hover:underline">
+                  <span>{isHi ? 'सभी परियोजनाएँ देखें' : 'View full register'}</span>
+                  <RiArrowRightLine className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+
+            {spotlightRows.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-2 p-8 text-center">
+                <p className="text-body-2-medium text-text-secondary">
+                  {isHi ? 'चयनित फ़िल्टर से कोई परियोजना मेल नहीं खाती।' : 'No projects match the current filter combination.'}
+                </p>
+                <Button variant="secondary" size="small" onClick={clearAllFilters}>
+                  {isHi ? 'फ़िल्टर रीसेट करें' : 'Reset filters'}
+                </Button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 divide-y divide-separator-border md:grid-cols-2 md:divide-x md:divide-y-0">
+                {spotlightRows.map((proj) => {
+                  const amount = proj.fin.verified || proj.fin.commit || proj.estimatedBudget;
+                  const sectorLabel = t.tax.sectors[proj.sector].label;
+                  const statusLabel = t.tax.status[proj.status] ?? proj.status;
+                  return (
+                    <Link
+                      key={proj.id}
+                      href={`/projects/${proj.slug}`}
+                      onMouseEnter={() => setHoveredProjectId(proj.id)}
+                      onMouseLeave={() => setHoveredProjectId(null)}
+                      className="group relative flex flex-col justify-between gap-2.5 border-b border-separator-border p-4 transition-all duration-150 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring"
+                    >
+                      <span className="absolute inset-y-0 start-0 w-1 origin-top scale-y-0 bg-portal-active transition-transform duration-150 group-hover:scale-y-100" />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-caption-1-medium text-text-tertiary">
+                          {proj.referenceNumber} · {proj.blockName}
+                        </span>
+                        <span className="border border-border-button-default bg-background-secondary-default px-2 py-0.5 text-[11px] font-medium text-text-secondary group-hover:border-portal-active group-hover:text-portal-active">
+                          {sectorLabel}
+                        </span>
+                      </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="line-clamp-1 text-body-medium font-semibold text-text-primary group-hover:text-portal-active">
+                          {proj.title}
+                        </h3>
+                        <span className="shrink-0 font-mono text-body-2-semibold text-portal-kpi-accent tabular-nums">
+                          {formatINRCompact(amount)}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-caption-1-regular text-text-secondary">
+                        <span>
+                          {statusLabel}
+                          {proj.progressPct !== null ? ` · ${proj.progressPct}%` : ''}
+                          {proj.targetBeneficiaries ? ` · ${formatNumber(proj.targetBeneficiaries)} ${isHi ? 'लाभार्थी' : 'beneficiaries'}` : ''}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-medium text-portal-active opacity-80 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100">
+                          <span>{isHi ? 'विवरण' : 'Inspect'}</span>
+                          <RiArrowRightUpLine className="size-3.5" aria-hidden="true" />
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>

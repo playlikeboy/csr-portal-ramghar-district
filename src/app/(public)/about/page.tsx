@@ -2,19 +2,23 @@ import type {Metadata} from 'next';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {Band} from '@/components/public/blocks';
 import {PageHeader, PortalPanel} from '@/components/ui/common';
-import {getLocale, getT} from '@/lib/i18n/server';
-import {publicPageMetadata} from '@/lib/seo-server';
+import {DEFAULT_LOCALE} from '@/lib/i18n/config';
+import {getStaticT} from '@/lib/i18n/server';
+import {staticPublicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {breadcrumbJsonLd} from '@/lib/seo';
 import {CsrAnswers, DefinitionBlock} from '@/components/public/geo-blocks';
 import {GovernanceSections} from '@/components/public/about/governance-sections';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return publicPageMetadata('about', '/about');
+export const revalidate = 3600;
+
+export function generateMetadata(): Metadata {
+  return staticPublicPageMetadata('about', '/about');
 }
 
-export default async function AboutPage() {
-  const [t, locale] = await Promise.all([getT(), getLocale()]);
+export default function AboutPage() {
+  const locale = DEFAULT_LOCALE;
+  const t = getStaticT(locale);
   const p = t.pages.about;
   return (
     <Band>
@@ -32,7 +36,7 @@ export default async function AboutPage() {
       <PortalPanel title={p.whoTitle} tinted>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {p.roles.map((r) => (
-            <div key={r.title} className="flex flex-col gap-1 border border-border-button-default bg-background-primary-default p-4">
+            <div key={r.title} className="flex flex-col gap-1 border border-border-button-default bg-background-primary-default p-4 transition-colors hover:border-portal-active">
               <div className="text-body-medium font-semibold text-text-primary">{r.title}</div>
               <p className="text-body-2-regular text-text-secondary">{r.text}</p>
             </div>

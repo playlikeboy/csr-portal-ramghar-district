@@ -1,9 +1,11 @@
+'use client';
+
 import Link from 'next/link';
 import {RiArrowRightUpLine, RiMailLine, RiStore2Line} from '@remixicon/react';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {InstallAppButton} from '@/components/pwa/install-app';
 import type {Dict} from '@/lib/i18n/dictionaries';
-import {getLocale} from '@/lib/i18n/server';
+import {useLocale, useT} from '@/lib/i18n/client';
 import {FooterDirectory, type FooterGroup} from './footer-directory';
 
 function buildFooterGroups(t: Dict, isHi: boolean): FooterGroup[] {
@@ -58,8 +60,10 @@ function buildFooterGroups(t: Dict, isHi: boolean): FooterGroup[] {
 }
 
 /** Crisp navy portal footer without disclaimers or demo notices. */
-export async function PublicFooter({t}: {t: Dict}) {
-  const locale = await getLocale();
+export function PublicFooter({t: propT}: {t?: Dict}) {
+  const ctxT = useT();
+  const locale = useLocale();
+  const t = propT ?? ctxT;
   const isHi = locale === 'hi';
   const groups = buildFooterGroups(t, isHi);
 

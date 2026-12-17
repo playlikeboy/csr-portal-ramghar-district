@@ -5,16 +5,18 @@ import {useRouter} from 'next/navigation';
 import {RiTranslate2} from '@remixicon/react';
 import {SegmentedControl, SegmentedControlItem} from '@/components/base/segmented-control/segmented-control';
 import {LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, isLocale, type Locale} from '@/lib/i18n/config';
-import {useLocale, useT} from '@/lib/i18n/client';
+import {useLocale, useLocaleSetter, useT} from '@/lib/i18n/client';
 import {cx} from '@/utils/cx';
 
-/** Saves the choice in the `lang` cookie and re-renders the current page on the server in that language. */
+/** Saves the choice in the `lang` cookie, updates client locale immediately, and refreshes server routes. */
 export function useSetLocale() {
   const router = useRouter();
+  const updateClientLocale = useLocaleSetter();
   const [isPending, startTransition] = useTransition();
   const setLocale = (next: Locale) => {
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
     document.documentElement.lang = next;
+    updateClientLocale(next);
     startTransition(() => router.refresh());
   };
   return {setLocale, isPending};

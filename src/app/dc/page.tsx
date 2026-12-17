@@ -6,7 +6,6 @@ import {
   RiFileHistoryLine,
   RiFundsLine,
   RiPercentLine,
-  RiShieldCheckLine,
 } from '@remixicon/react';
 import {ExecutiveCsrWorkbench} from '@/components/analytics/executive-csr-workbench';
 import {ButtonLink} from '@/components/base/buttons/button';
@@ -55,19 +54,6 @@ export default async function DcOverviewPage() {
       />
 
       <DcSubNav />
-
-      {!actor.mfaEnabled ? (
-        <AlertBanner
-          tone="warning"
-          title="Authority MFA recommended"
-          description="Activate 6-digit authenticator MFA in Account Settings."
-          action={
-            <ButtonLink href="/account" size="small" variant="secondary" leadingIcon={RiShieldCheckLine}>
-              Configure MFA
-            </ButtonLink>
-          }
-        />
-      ) : null}
 
       {!data.fundDashboard.position && canManageFunds ? (
         <AlertBanner

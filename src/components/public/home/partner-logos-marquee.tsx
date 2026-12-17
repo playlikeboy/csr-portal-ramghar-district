@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {RiArrowLeftSLine, RiArrowRightSLine, RiExternalLinkLine} from '@remixicon/react';
 import type {Locale} from '@/lib/i18n/config';
 import type {Dict} from '@/lib/i18n/dictionaries';
+import {useLocale, useT} from '@/lib/i18n/client';
 import {isDisplayablePartnerName, resolvePartnerLogo, SCRAPED_PARTNER_LOGOS} from '@/lib/partner-logos';
 import type {getVerifiedPartnerOrgs} from '@/server/services/public';
 
@@ -21,7 +22,7 @@ interface MarqueeEntry {
 
 function MarqueeTile({item}: {item: MarqueeEntry}) {
   const inner = (
-    <div className="flex h-[74px] min-w-[240px] shrink-0 items-center gap-3 border border-border-button-default bg-background-primary-default px-3.5 py-2 transition-colors hover:border-portal-active">
+    <div className="flex h-[74px] min-w-[240px] shrink-0 items-center gap-3 border border-border-button-default bg-background-primary-default px-3.5 py-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-sm">
       <div className="flex h-12 w-16 shrink-0 items-center justify-center border border-separator-border bg-portal-logo-surface p-1.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -60,15 +61,18 @@ function MarqueeTile({item}: {item: MarqueeEntry}) {
  */
 export function PartnerLogosMarquee({
   partners,
-  t,
-  locale,
+  t: propT,
+  locale: propLocale,
 }: {
   partners: VerifiedPartnerOrg[];
   t: Dict;
   locale: Locale;
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const isHi = locale === 'hi';
+  const ctxLocale = useLocale();
+  const ctxT = useT();
+  const isHi = (ctxLocale || propLocale) === 'hi';
+  const t = ctxT || propT;
   const typeLabels = t.orgTypes as Record<string, string>;
 
   const dbEntries: MarqueeEntry[] = partners

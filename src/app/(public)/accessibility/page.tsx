@@ -1,15 +1,17 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {ProsePage} from '@/components/public/prose';
-import {getT} from '@/lib/i18n/server';
-import {publicPageMetadata} from '@/lib/seo-server';
+import {getStaticT} from '@/lib/i18n/server';
+import {staticPublicPageMetadata} from '@/lib/seo-server';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return publicPageMetadata('accessibility', '/accessibility');
+export const revalidate = 3600;
+
+export function generateMetadata(): Metadata {
+  return staticPublicPageMetadata('accessibility', '/accessibility');
 }
 
-export default async function AccessibilityPage() {
-  const t = await getT();
+export default function AccessibilityPage() {
+  const t = getStaticT();
   const p = t.pages.accessibility;
   return (
     <ProsePage

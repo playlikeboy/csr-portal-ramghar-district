@@ -26,4 +26,9 @@ export async function getT(): Promise<Dict> {
   return DICTIONARIES[await getLocale()];
 }
 
+/** Pure static dictionary lookup (safe in ISR/static routes without touching cookies or headers). */
+export function getStaticT(locale: Locale = DEFAULT_LOCALE): Dict {
+  return DICTIONARIES[locale];
+}
+
 export {fmt} from './config';

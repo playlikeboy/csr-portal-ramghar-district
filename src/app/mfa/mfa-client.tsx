@@ -2,13 +2,19 @@
 
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {RiKey2Line, RiLogoutBoxRLine, RiShieldCheckLine} from '@remixicon/react';
+import {RiArrowRightLine, RiKey2Line, RiLogoutBoxRLine, RiShieldCheckLine} from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
 import {InputOtp} from '@/components/base/input-otp/input-otp';
+import {Spinner} from '@/components/base/spinner/spinner';
 import {TotpQrPanel} from '@/components/mfa/totp-qr-panel';
-import {AlertBanner, SurfaceCard} from '@/components/ui/common';
+import {AlertBanner, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {authClient} from '@/lib/auth-client';
-import {beginMfaEnrollmentAction, confirmMfaEnrollmentAction, verifyMfaChallengeAction} from '@/server/actions/mfa';
+import {
+  beginMfaEnrollmentAction,
+  confirmMfaEnrollmentAction,
+  skipMfaChallengeAction,
+  verifyMfaChallengeAction,
+} from '@/server/actions/mfa';
 
 export function MfaClient({
   mode,
@@ -27,6 +33,7 @@ export function MfaClient({
   const [otpauthUri, setOtpauthUri] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const [initializing, setInitializing] = useState(mode === 'setup');
   const autoStartedRef = useRef(false);
 
@@ -74,6 +81,21 @@ export function MfaClient({
     router.refresh();
   }
 
+  async function handleSkip() {
+    setSkipping(true);
+    setError(null);
+    if (mode === 'verify') {
+      const res = await skipMfaChallengeAction();
+      if (!res.ok) {
+        setSkipping(false);
+        setError(res.error);
+        return;
+      }
+    }
+    router.push(safeNext);
+    router.refresh();
+  }
+
   async function switchAccount() {
     setBusy(true);
     await authClient.signOut();
@@ -90,9 +112,12 @@ export function MfaClient({
               <RiShieldCheckLine className="size-5" aria-hidden="true" />
             </div>
             <div className="flex flex-col gap-1">
-              <h1 className="text-title-2-semibold text-text-primary">
-                {mode === 'setup' ? 'Set up Multi-Factor Authentication' : 'Verify Multi-Factor Authentication'}
-              </h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-title-2-semibold text-text-primary">
+                  {mode === 'setup' ? 'Optional Authenticator Setup' : 'Optional MFA Verification'}
+                </h1>
+                <ToneChip tone="neutral" label="Optional" />
+              </div>
               <p className="text-body-2-regular text-text-secondary">
                 {roleLabel} · <span className="font-mono text-text-primary" dir="ltr">{email}</span>
               </p>
@@ -104,17 +129,45 @@ export function MfaClient({
             variant="ghost"
             size="xs"
             leadingIcon={RiLogoutBoxRLine}
-            disabled={busy}
+            disabled={busy || skipping}
             onClick={() => void switchAccount()}
           >
             Switch account
           </Button>
         </div>
 
+        <AlertBanner
+          tone="info"
+          title="Multi-Factor Authentication is optional"
+          description="Verify with your 6-digit authenticator code below, or skip now and continue directly to your workspace."
+          action={
+            <Button
+              type="button"
+              variant="secondary"
+              size="small"
+              disabled={busy || skipping}
+              onClick={() => void handleSkip()}
+            >
+              {skipping ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Spinner size="xs" aria-hidden />
+                  <span>Skipping…</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1">
+                  <span>Skip for now</span>
+                  <RiArrowRightLine className="size-3.5" aria-hidden="true" />
+                </span>
+              )}
+            </Button>
+          }
+        />
+
         {error ? <AlertBanner tone="danger" title={error} /> : null}
 
         {mode === 'setup' && initializing && !secret ? (
-          <div className="flex flex-col gap-2 border border-border-button-default bg-background-secondary-default p-4 text-body-2-regular text-text-secondary">
+          <div className="flex items-center gap-2.5 border border-border-button-default bg-background-secondary-default p-4 text-body-2-regular text-text-secondary">
+            <Spinner size="sm" aria-hidden />
             <span>Preparing your scannable authenticator QR code…</span>
           </div>
         ) : null}
@@ -122,11 +175,16 @@ export function MfaClient({
         {mode === 'setup' && !initializing && !secret ? (
           <div className="flex flex-col gap-3 border border-border-button-default bg-background-secondary-default p-4">
             <p className="text-body-2-regular text-text-secondary">
-              Authority accounts require TOTP Multi-Factor Authentication before opening district financial and sanction records.
+              You can optionally protect your account with TOTP Multi-Factor Authentication, or skip and configure it anytime from Account Settings.
             </p>
-            <Button type="button" variant="primary" leadingIcon={RiKey2Line} disabled={busy} onClick={() => void startSetup()}>
-              {busy ? 'Generating QR…' : 'Generate authenticator QR'}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="primary" leadingIcon={RiKey2Line} disabled={busy || skipping} onClick={() => void startSetup()}>
+                {busy ? 'Generating QR…' : 'Generate authenticator QR'}
+              </Button>
+              <Button type="button" variant="secondary" disabled={busy || skipping} onClick={() => void handleSkip()}>
+                Skip &amp; continue
+              </Button>
+            </div>
           </div>
         ) : null}
 
@@ -134,7 +192,7 @@ export function MfaClient({
           <TotpQrPanel
             secret={secret}
             otpauthUri={otpauthUri}
-            busy={busy}
+            busy={busy || skipping}
             onRegenerate={() => void startSetup()}
           />
         ) : null}
@@ -154,7 +212,7 @@ export function MfaClient({
                   : 'Enter the current 6-digit code from your authenticator app'}
               </span>
               <p className="text-caption-1-regular text-text-tertiary">
-                Tip: You can paste all 6 digits directly into the first box. If you lost your authenticator phone, ask the IT Administrator to reset MFA in Users.
+                Tip: Paste all 6 digits directly into the first box, or click Skip for now above to open your workspace immediately.
               </p>
               <InputOtp
                 value={code}
@@ -164,9 +222,14 @@ export function MfaClient({
                 aria-label="6-digit authenticator verification code"
               />
             </div>
-            <Button type="submit" variant="primary" disabled={busy || code.length !== 6} className="w-full justify-center">
-              {busy ? 'Verifying…' : mode === 'setup' ? 'Verify & activate MFA' : 'Verify & continue'}
-            </Button>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Button type="submit" variant="primary" disabled={busy || skipping || code.length !== 6} className="w-full justify-center">
+                {busy ? 'Verifying…' : mode === 'setup' ? 'Verify & activate MFA' : 'Verify & continue'}
+              </Button>
+              <Button type="button" variant="secondary" disabled={busy || skipping} onClick={() => void handleSkip()} className="w-full justify-center">
+                {skipping ? 'Skipping…' : 'Skip MFA & continue →'}
+              </Button>
+            </div>
           </form>
         ) : null}
       </div>

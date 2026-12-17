@@ -4,7 +4,6 @@ import {audit} from '../audit';
 import type {Actor} from '../authz';
 import {getDb, schema} from '../db';
 import type {Role} from '../db/schema';
-import {isDemoMode} from '../env';
 import {UserFacingError} from '../action';
 
 export const MFA_REQUIRED_ROLES: ReadonlySet<Role> = new Set([
@@ -108,12 +107,13 @@ export async function getUserMfaSummary(userId: string, role: Role) {
     .select({mfaEnabled: schema.user.mfaEnabled, mfaVerifiedAt: schema.user.mfaVerifiedAt, hasSecret: schema.user.mfaSecret})
     .from(schema.user)
     .where(eq(schema.user.id, userId));
+  void role;
   return {
     enabled: Boolean(row?.mfaEnabled),
     hasPendingSecret: Boolean(!row?.mfaEnabled && row?.hasSecret),
     verifiedAt: row?.mfaVerifiedAt ?? null,
-    required: isAuthorityMfaRole(role),
-    enforcedInProduction: !isDemoMode() && isAuthorityMfaRole(role),
+    required: false,
+    enforcedInProduction: false,
   };
 }
 
@@ -178,18 +178,32 @@ export async function verifyMfaSession(actor: Actor, sessionToken: string | null
   });
 }
 
-export async function disableMfaForUser(actor: Actor, code: string) {
-  if (!isDemoMode() && isAuthorityMfaRole(actor.role)) {
-    throw new UserFacingError('Authority accounts cannot disable MFA when demo mode is off.');
+export async function skipMfaSession(actor: Actor, sessionToken: string | null) {
+  const db = getDb();
+  const now = new Date();
+  if (sessionToken) {
+    await db.update(schema.session).set({mfaCompletedAt: now}).where(eq(schema.session.token, sessionToken));
   }
+  await audit(actor, {
+    action: 'mfa.skipped',
+    targetType: 'user',
+    targetId: actor.id,
+    summary: `Skipped optional MFA step for ${actor.email}.`,
+  });
+}
+
+export async function disableMfaForUser(actor: Actor, code?: string) {
   const db = getDb();
   const [u] = await db
     .select({mfaEnabled: schema.user.mfaEnabled, mfaSecret: schema.user.mfaSecret})
     .from(schema.user)
     .where(eq(schema.user.id, actor.id));
-  if (!u?.mfaEnabled || !u.mfaSecret) return;
-  const valid = await verifyTotpCode(u.mfaSecret, code);
-  if (!valid) throw new UserFacingError('Enter a valid 6-digit authenticator code to disable MFA.');
+  if (!u?.mfaEnabled) return;
+  const trimmed = code?.trim() ?? '';
+  if (trimmed.length > 0 && u.mfaSecret) {
+    const valid = await verifyTotpCode(u.mfaSecret, trimmed);
+    if (!valid) throw new UserFacingError('Enter a valid 6-digit authenticator code (or leave blank to disable).');
+  }
   await db
     .update(schema.user)
     .set({mfaEnabled: false, mfaSecret: null, mfaVerifiedAt: null, updatedAt: new Date()})
@@ -198,6 +212,6 @@ export async function disableMfaForUser(actor: Actor, code: string) {
     action: 'mfa.disabled',
     targetType: 'user',
     targetId: actor.id,
-    summary: `Disabled authenticator MFA for ${actor.email}.`,
+    summary: `Disabled optional authenticator MFA for ${actor.email}.`,
   });
 }

@@ -3,7 +3,8 @@ import {Inter, JetBrains_Mono, Noto_Sans_Devanagari, Plus_Jakarta_Sans} from 'ne
 import '@/styles/globals.css';
 import {Providers} from '@/components/providers';
 import {ServiceWorkerRegister} from '@/components/pwa/sw-register';
-import {getLocale, getT} from '@/lib/i18n/server';
+import {DEFAULT_LOCALE} from '@/lib/i18n/config';
+import {DICTIONARIES} from '@/lib/i18n/dictionaries';
 import {OG_IMAGE, SITE_NAME, siteUrl} from '@/lib/seo';
 import {cx} from '@/utils/cx';
 
@@ -12,8 +13,8 @@ const jakarta = Plus_Jakarta_Sans({variable: '--font-jakarta', subsets: ['latin'
 const devanagari = Noto_Sans_Devanagari({variable: '--font-devanagari', subsets: ['devanagari'], weight: ['400', '500', '600', '700'], display: 'swap'});
 const mono = JetBrains_Mono({variable: '--font-mono-source', subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap'});
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getT();
+export function generateMetadata(): Metadata {
+  const t = DICTIONARIES[DEFAULT_LOCALE];
   return {
     metadataBase: new URL(siteUrl()),
     title: {
@@ -43,12 +44,11 @@ export const viewport: Viewport = {
   themeColor: '#08264b',
 };
 
-export default async function RootLayout({children}: {children: React.ReactNode}) {
-  const locale = await getLocale();
+export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
-    <html lang={locale} dir="ltr" className={cx(inter.variable, jakarta.variable, devanagari.variable, mono.variable)}>
+    <html lang={DEFAULT_LOCALE} dir="ltr" className={cx(inter.variable, jakarta.variable, devanagari.variable, mono.variable)}>
       <body className="min-h-dvh bg-background-full font-sans text-body-regular text-text-primary antialiased">
-        <Providers locale={locale}>{children}</Providers>
+        <Providers locale={DEFAULT_LOCALE}>{children}</Providers>
         <ServiceWorkerRegister />
       </body>
     </html>

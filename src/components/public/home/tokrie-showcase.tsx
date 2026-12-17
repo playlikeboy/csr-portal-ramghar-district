@@ -1,5 +1,9 @@
+'use client';
+
 import {RiArrowRightUpLine, RiExternalLinkLine, RiShoppingBag3Line, RiStore2Line} from '@remixicon/react';
+import {ProgressiveImage} from '@/components/ui/progressive-image';
 import type {Locale} from '@/lib/i18n/config';
+import {useLocale} from '@/lib/i18n/client';
 
 const TOKRIE_BASE_URL = 'https://tokrie.in/' as const;
 
@@ -143,8 +147,9 @@ const TOKRIE_PRODUCTS: readonly TokrieProductItem[] = Object.freeze([
  * Full-width immutable showcase for Tokrie Ramgarh (https://tokrie.in/).
  * Banner artwork, product cards, and editorial copy are locked in code and cannot be edited via admin panels.
  */
-export function TokrieShowcase({locale}: {locale: Locale}) {
-  const isHi = locale === 'hi';
+export function TokrieShowcase({locale: propLocale}: {locale: Locale}) {
+  const ctxLocale = useLocale();
+  const isHi = (ctxLocale || propLocale) === 'hi';
 
   return (
     <section
@@ -285,15 +290,14 @@ export function TokrieShowcase({locale}: {locale: Locale}) {
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex flex-col border border-border-button-default bg-background-primary-default outline-none transition-colors hover:border-portal-active focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                className="group flex flex-col border border-border-button-default bg-background-primary-default outline-none transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-sm focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-separator-border bg-background-secondary-default">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <ProgressiveImage
                     src={item.imageSrc}
                     alt={isHi ? item.nameHi : item.nameEn}
                     loading="lazy"
-                    className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                   />
                   <span className="absolute start-0 top-0 border-e border-b border-border-button-default bg-background-primary-default/95 px-2 py-0.5 text-caption-1-semibold text-text-primary">
                     {isHi ? item.categoryHi : item.categoryEn}

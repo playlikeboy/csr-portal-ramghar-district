@@ -2,8 +2,6 @@ import type {Metadata} from 'next';
 import {Accordion, AccordionItem} from '@/components/base/accordion/accordion';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {Kbd} from '@/components/base/kbd/kbd';
-import {getActor} from '@/server/authz';
-import {homeForRole} from '@/server/rbac';
 import {GuideHost} from '@/components/guide/guide-host';
 import {OpenGuideButton} from '@/components/guide/open-guide-button';
 import {PageHeader, PortalPanel} from '@/components/ui/common';
@@ -15,7 +13,9 @@ import {FAQ, GLOSSARY, LIFECYCLE, ROLE_GUIDES, SHORTCUTS} from '@/components/gui
 import type {Role} from '@/server/db/schema';
 import {buildPageMetadata} from '@/lib/seo';
 import {enSeo} from '@/lib/i18n/seo.en';
-import {getT} from '@/lib/i18n/server';
+import {getStaticT} from '@/lib/i18n/server';
+
+export const revalidate = 3600;
 
 export function generateMetadata(): Metadata {
   const seo = buildPageMetadata({path: '/guide', title: enSeo.guide.title, description: enSeo.guide.description, locale: 'en'});
@@ -41,13 +41,13 @@ const ROLE_SHORT_LABELS: Record<Role, string> = {
   AUDITOR_READ_ONLY: 'Auditor',
 };
 
-export default async function GuidePage() {
-  const [actor, t] = await Promise.all([getActor(), getT()]);
-  const role: Role = actor?.role ?? 'PUBLIC';
-  const visibleRoles = CORE_GUIDE_ROLES.includes(role) ? CORE_GUIDE_ROLES : [...CORE_GUIDE_ROLES, role];
+export default function GuidePage() {
+  const t = getStaticT();
+  const role: Role = 'PUBLIC';
+  const visibleRoles = CORE_GUIDE_ROLES;
 
   return (
-    <PublicShell signedInHref={actor ? homeForRole(actor.role) : null} footer={<PublicFooter t={t} />}>
+    <PublicShell footer={<PublicFooter t={t} />}>
       <Band>
         <PageHeader
           title="Help & FAQs — Portal User Guide"
@@ -55,7 +55,7 @@ export default async function GuidePage() {
           breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'Help & FAQs'}]}
           actions={
             <div className="flex flex-wrap gap-2">
-              <OpenGuideButton label={actor ? 'Take role tour' : 'Take interactive tour'} variant="primary" />
+              <OpenGuideButton label="Take interactive tour" variant="primary" />
               <ButtonLink href="#lifecycle" variant="secondary" size="small">
                 Project lifecycle
               </ButtonLink>
@@ -76,11 +76,11 @@ export default async function GuidePage() {
                 shortLabel: ROLE_SHORT_LABELS[r],
                 title: g.title,
                 summary: g.summary,
-                isCurrent: r === role && Boolean(actor),
+                isCurrent: false,
                 steps: g.steps.slice(1).map((s) => ({
                   title: s.title,
                   body: s.body,
-                  href: s.href && (r === 'PUBLIC' || r === role) ? s.href : undefined,
+                  href: s.href,
                   cta: s.cta,
                 })),
               };

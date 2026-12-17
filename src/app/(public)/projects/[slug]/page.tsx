@@ -1,16 +1,16 @@
 import type {Metadata} from 'next';
 import type {ReactNode} from 'react';
-import Link from 'next/link';
 import {notFound} from 'next/navigation';
-import {ButtonLink} from '@/components/base/buttons/button';
 import {Chip, type ChipColor} from '@/components/base/badges/chip';
 import {ProgressBar} from '@/components/ui/progress';
 import {getPublicProjectBySlug} from '@/server/services/public';
 import {getPublicProjectIndex} from '@/server/services/seo';
 
 export const revalidate = 300;
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
+  if (process.env.PRERENDER_PROJECTS !== '1') return [];
   try {
     const rows = await getPublicProjectIndex();
     return rows.map((p) => ({slug: p.slug}));
@@ -18,14 +18,15 @@ export async function generateStaticParams() {
     return [];
   }
 }
-import {getActor} from '@/server/authz';
 import {READINESS_LABEL, MILESTONE_LABEL, formatINR, formatINRCompact, formatNumber, formatDate} from '@/lib/format';
 import {STATUS_META} from '@/server/workflow';
 import {Band, SectorBadge, stageIndex, LifecycleLine} from '@/components/public/blocks';
 import {PageHeader, PortalPanel, ProjectStatusBadge} from '@/components/ui/common';
+import {ProjectInterestHeaderButton, ProjectInterestPanel} from '@/components/public/project-interest-cta';
 import {ShareButton} from '@/components/public/share-button';
 import {DistrictMap} from '@/components/map/district-map';
-import {fmt, getLocale, getLocaleOverride, getT} from '@/lib/i18n/server';
+import {DEFAULT_LOCALE, fmt} from '@/lib/i18n/config';
+import {getStaticT} from '@/lib/i18n/server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {breadcrumbJsonLd, buildPageMetadata, clip, projectPageJsonLd} from '@/lib/seo';
 
@@ -38,7 +39,7 @@ const MILESTONE_CHIP: Record<string, ChipColor> = {
   error: 'rose',
 };
 
-function projectDescription(t: Awaited<ReturnType<typeof getT>>, data: NonNullable<Awaited<ReturnType<typeof getPublicProjectBySlug>>>): string {
+function projectDescription(t: ReturnType<typeof getStaticT>, data: NonNullable<Awaited<ReturnType<typeof getPublicProjectBySlug>>>): string {
   const p = data.project;
   const place = [p.village, data.block?.name ? fmt(t.tax.blockSuffix, {name: data.block.name}) : null].filter(Boolean).join(', ');
   const text = fmt(t.seo.project.description, {
@@ -53,14 +54,16 @@ function projectDescription(t: Awaited<ReturnType<typeof getT>>, data: NonNullab
 
 export async function generateMetadata({params}: {params: Promise<{slug: string}>}): Promise<Metadata> {
   const {slug} = await params;
-  const [data, t, locale, override] = await Promise.all([getPublicProjectBySlug(slug), getT(), getLocale(), getLocaleOverride()]);
+  const data = await getPublicProjectBySlug(slug);
+  const locale = DEFAULT_LOCALE;
+  const t = getStaticT(locale);
   if (!data) return {title: t.explore.detail.notFound};
   return buildPageMetadata({
     path: `/projects/${data.project.slug}`,
     title: data.project.title,
     description: projectDescription(t, data),
     locale,
-    isLangFromQuery: override !== null,
+    isLangFromQuery: false,
     ogType: 'article',
   });
 }
@@ -86,27 +89,23 @@ function Fact({label, children}: {label: string; children: ReactNode}) {
 
 export default async function ProjectDetailPage({params}: {params: Promise<{slug: string}>}) {
   const {slug} = await params;
-  const [data, actor, t, locale] = await Promise.all([getPublicProjectBySlug(slug), getActor(), getT(), getLocale()]);
+  const data = await getPublicProjectBySlug(slug);
   if (!data) notFound();
+  const locale = DEFAULT_LOCALE;
+  const t = getStaticT(locale);
   const d = t.explore.detail;
   const tx = t.tax;
   const blockLabel = (name: string) => fmt(tx.blockSuffix, {name});
   const sectorName = tx.sectors[data.project.sector].label;
   const {project: p, department, block, milestones, history, documents, partners, indicators, isApproxLocation} = data;
   const stage = stageIndex(p.status);
-  const stageDates = new Map<string, Date>();
+  const stageDates = new Map<string, Date | string>();
   for (const h of history) {
     const st = STATUS_META[h.toStatus].stage;
     if (!stageDates.has(st)) stageDates.set(st, h.createdAt);
   }
   const msDone = milestones.filter((m) => m.status === 'COMPLETED').length;
   const msAvg = milestones.length ? Math.round(milestones.reduce((s, m) => s + m.progressPercent, 0) / milestones.length) : 0;
-  const interestHref =
-    actor?.role === 'IMPLEMENTING_AGENCY_USER'
-      ? `/agency/discover?q=${encodeURIComponent(p.referenceNumber)}`
-      : actor?.role === 'CORPORATE_USER'
-        ? `/corporate/projects/${p.id}`
-        : `/login?next=${encodeURIComponent(`/corporate/projects/${p.id}`)}`;
   const openForInterest = p.status === 'PUBLISHED' || p.status === 'INTEREST_RECEIVED' || p.status === 'PARTNERSHIP_IN_PROGRESS';
 
   return (
@@ -152,9 +151,7 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
           <div className="flex flex-wrap items-center gap-2">
             <ShareButton />
             {openForInterest ? (
-              <ButtonLink href={interestHref} variant="primary" size="small">
-                {d.expressInterest}
-              </ButtonLink>
+              <ProjectInterestHeaderButton projectId={p.id} referenceNumber={p.referenceNumber} label={d.expressInterest} />
             ) : null}
           </div>
         }
@@ -330,22 +327,14 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
           ) : null}
 
           {openForInterest ? (
-            <PortalPanel tinted title={d.interestTitle}>
-              <div className="flex flex-col gap-3">
-                <p className="text-body-2-regular text-text-secondary">{d.interestText}</p>
-                <div className="flex flex-wrap gap-2">
-                  <ButtonLink href={actor ? interestHref : '/contact'} variant="primary" size="small">
-                    {actor ? d.expressInterest : t.footer.initiative.contact}
-                  </ButtonLink>
-                </div>
-                <div className="border-t border-separator-border pt-2">
-                  <Link href={`/projects?block=${encodeURIComponent(block?.name ?? '')}&sector=${p.sector}`} className="text-body-2-medium text-portal-active hover:underline">
-                    {fmt(d.more, {sector: locale === 'hi' ? sectorName : sectorName.toLowerCase(), block: block?.name ?? ''})}
-                  </Link>
-                  <p className="mt-1 text-caption-1-regular text-text-tertiary">{fmt(d.costLine, {cost: formatINRCompact(p.estimatedBudget)})}</p>
-                </div>
-              </div>
-            </PortalPanel>
+            <ProjectInterestPanel
+              projectId={p.id}
+              referenceNumber={p.referenceNumber}
+              blockName={block?.name ?? ''}
+              sector={p.sector}
+              sectorName={sectorName}
+              estimatedBudget={p.estimatedBudget}
+            />
           ) : null}
         </div>
       </div>

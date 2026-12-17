@@ -2,27 +2,29 @@ import type {Metadata} from 'next';
 import {HomeLanding} from '@/components/public/home/home-landing';
 import {GALLERY_SLIDES} from '@/components/public/home/gallery-slides';
 import {JsonLd} from '@/components/seo/json-ld';
-import {getLocale, getT} from '@/lib/i18n/server';
+import {DEFAULT_LOCALE} from '@/lib/i18n/config';
+import {getStaticT} from '@/lib/i18n/server';
 import {organizationJsonLd, websiteJsonLd} from '@/lib/seo';
-import {publicPageMetadata} from '@/lib/seo-server';
+import {staticPublicPageMetadata} from '@/lib/seo-server';
 import {getPublicGallery, type PublicGalleryRecord} from '@/server/services/portal-content';
 import {getPublicProjectRows, getPublicStats, getVerifiedPartnerOrgs} from '@/server/services/public';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return publicPageMetadata('home', '/', {isAbsoluteTitle: true});
+export function generateMetadata(): Metadata {
+  return staticPublicPageMetadata('home', '/', {isAbsoluteTitle: true});
 }
 
 export default async function HomePage() {
-  const [stats, rows, partners, dbSlides, t, locale] = await Promise.all([
+  const [stats, rows, partners, dbSlides] = await Promise.all([
     getPublicStats(),
     getPublicProjectRows(),
     getVerifiedPartnerOrgs(),
     getPublicGallery({heroOnly: true}),
-    getT(),
-    getLocale(),
   ]);
+
+  const locale = DEFAULT_LOCALE;
+  const t = getStaticT(locale);
 
   const fallbackSlides: PublicGalleryRecord[] = GALLERY_SLIDES.map((s, idx) => ({
     id: `fallback-${idx}`,

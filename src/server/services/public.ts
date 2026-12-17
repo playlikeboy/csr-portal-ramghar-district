@@ -432,8 +432,8 @@ function matches(p: PublicProjectRow, f: PublicFilters, skip?: FacetKey): boolea
   if (f.budgetMax !== undefined && p.estimatedBudget > f.budgetMax) return false;
   if (f.benMin !== undefined && (p.targetBeneficiaries ?? 0) < f.benMin) return false;
   if (f.benMax !== undefined && (p.targetBeneficiaries ?? 0) > f.benMax) return false;
-  if (f.from && (!p.publishedAt || p.publishedAt.slice(0, 10) < f.from)) return false;
-  if (f.to && (!p.publishedAt || p.publishedAt.slice(0, 10) > f.to)) return false;
+  if (f.from && (!p.publishedAt || String(p.publishedAt).slice(0, 10) < f.from)) return false;
+  if (f.to && (!p.publishedAt || String(p.publishedAt).slice(0, 10) > f.to)) return false;
   return true;
 }
 
@@ -460,7 +460,7 @@ export async function searchPublicProjects(f: PublicFilters) {
       case 'title':
         return a.title.localeCompare(b.title);
       default:
-        return (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '');
+        return String(b.publishedAt ?? '').localeCompare(String(a.publishedAt ?? ''));
     }
   });
 

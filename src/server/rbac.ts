@@ -10,6 +10,7 @@
  * - Corporate and agency users are scoped to their own organization (see scope helpers in ./authz).
  */
 import type {Role} from './db/schema';
+export {homeForRole} from '@/lib/role-home';
 
 export const PERMISSIONS = {
   'project.view_public': 'View published projects',
@@ -172,25 +173,6 @@ export class UnauthenticatedError extends Error {
 
 export function assertPermission(role: Role | null | undefined, permission: Permission): void {
   if (!can(role, permission)) throw new ForbiddenError();
-}
-
-/** Which workspace a role lands in after sign-in. */
-export function homeForRole(role: Role): string {
-  switch (role) {
-    case 'CORPORATE_USER':
-      return '/corporate/dashboard';
-    case 'IMPLEMENTING_AGENCY_USER':
-      return '/agency/dashboard';
-    case 'DEPARTMENT_SUBMITTER':
-    case 'DEPARTMENT_REVIEWER':
-      return '/department/dashboard';
-    case 'COMPETENT_AUTHORITY':
-      return '/dc';
-    case 'PUBLIC':
-      return '/projects';
-    default:
-      return '/admin/dashboard';
-  }
 }
 
 /** Roles allowed into each workspace prefix (checked in layouts AND again in every action). */

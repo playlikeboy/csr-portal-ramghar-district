@@ -203,7 +203,7 @@ export function ProjectCards({projects, t}: {projects: ProjectCardData[]; t: Dic
     <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label={c.title}>
       {projects.map((project) => (
         <li key={project.slug} className="min-w-0">
-          <article className="flex h-full flex-col overflow-hidden rounded-none border border-border-button-default bg-background-primary-default shadow-2xs transition-colors hover:border-portal-active">
+          <article className="group flex h-full flex-col overflow-hidden rounded-none border border-border-button-default bg-background-primary-default shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-sm">
             <header className="flex flex-wrap items-center justify-between gap-2 bg-portal-panel-header px-4 py-2.5 text-portal-panel-header-text">
               <span className="truncate font-mono text-caption-1-semibold text-portal-panel-header-text">
                 {project.referenceNumber} · {project.departmentName}
@@ -246,7 +246,7 @@ export function ProjectCards({projects, t}: {projects: ProjectCardData[]; t: Dic
               className="inline-flex items-center justify-between gap-2 border-t border-separator-border bg-portal-surface-tint px-4 py-2.5 text-body-2-semibold text-portal-active hover:bg-background-secondary-default hover:underline"
             >
               <span>{c.viewProject}</span>
-              <RiArrowRightUpLine className="size-4" aria-hidden />
+              <RiArrowRightUpLine className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
             </Link>
           </article>
         </li>
@@ -266,7 +266,7 @@ export function LifecycleLine({
 }: {
   active?: number;
   t?: Dict;
-  dates?: Map<string, Date>;
+  dates?: Map<string, Date | string>;
   counts?: Record<string, number>;
   hrefFor?: (stage: (typeof LIFECYCLE_STAGES)[number]) => string;
   onMuted?: boolean;

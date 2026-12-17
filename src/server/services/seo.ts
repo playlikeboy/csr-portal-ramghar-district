@@ -21,7 +21,7 @@ export async function getPublicProjectIndex(): Promise<Array<{slug: string; titl
 
 /** When any public project last changed (real data, shown as "Project data last updated"). Null when there are none. */
 export async function getPublicDataUpdatedAt(): Promise<Date | null> {
-  return cachedQuery(
+  const iso = await cachedQuery(
     ['public-data-updated-at'],
     [CSR_CACHE_TAGS.projects, CSR_CACHE_TAGS.seo],
     300,
@@ -30,7 +30,8 @@ export async function getPublicDataUpdatedAt(): Promise<Date | null> {
         .select({at: max(schema.project.updatedAt)})
         .from(schema.project)
         .where(and(inArray(schema.project.status, [...PUBLIC_STATUSES]), isNull(schema.project.deletedAt)));
-      return row?.at ? new Date(row.at) : null;
+      return row?.at ? new Date(row.at).toISOString() : null;
     },
   );
+  return iso ? new Date(iso) : null;
 }

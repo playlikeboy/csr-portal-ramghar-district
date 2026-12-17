@@ -22,6 +22,7 @@ import {SearchField} from '@/components/base/search-field/search-field';
 import {Select, SelectItem} from '@/components/base/select/select';
 import {EmptyStateCard, PortalPanel, ToneChip} from '@/components/ui/common';
 import type {Locale} from '@/lib/i18n/config';
+import {useLocale} from '@/lib/i18n/client';
 import type {PublicGalleryRecord} from '@/server/services/portal-content';
 import {cx} from '@/utils/cx';
 
@@ -41,8 +42,9 @@ const CATEGORY_LABELS: Record<string, {en: string; hi: string}> = {
 
 const SLIDE_INTERVAL_MS = 5000;
 
-export function GalleryGrid({items, locale}: {items: PublicGalleryRecord[]; locale: Locale}) {
-  const isHi = locale === 'hi';
+export function GalleryGrid({items, locale: propLocale}: {items: PublicGalleryRecord[]; locale: Locale}) {
+  const ctxLocale = useLocale();
+  const isHi = (ctxLocale || propLocale) === 'hi';
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedBlock, setSelectedBlock] = useState<string>('__all__');
   const [query, setQuery] = useState('');
