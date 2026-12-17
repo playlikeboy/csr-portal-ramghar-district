@@ -4,13 +4,13 @@ import {DrillBarChart, DrillDonut} from '@/components/admin/charts';
 import {DateRangeFilter} from '@/components/admin/date-range-filter';
 import {Breadcrumb, BreadcrumbItem} from '@/components/base/breadcrumb/breadcrumb';
 import {HelpTip} from '@/components/guide/help-tip';
-import {DemoTag, EmptyStateCard, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {EmptyStateCard, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {FINANCIAL_CATEGORIES, MILESTONE_LABEL, SECTOR_META, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import type {ProjectStatus} from '@/server/db/schema';
-import {isDemoMode} from '@/server/env';
+import {can} from '@/server/rbac';
 import {STATUS_META} from '@/server/workflow';
 import {cx} from '@/utils/cx';
 import {getFundDashboard} from '@/server/services/funds';
@@ -64,7 +64,7 @@ export default async function CommandCentre({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  await requirePageActor({workspace: 'admin'});
+  const actor = await requirePageActor({workspace: 'admin'});
   const sp = await searchParams;
   const range = {from: sp.from, to: sp.to};
   const d = await getDashboardData(range, {block: sp.dBlock, panchayat: sp.dPanchayat});
@@ -95,8 +95,36 @@ export default async function CommandCentre({
       <PageHeader
         title="District overview"
         description="Projects, partners, and progress across Ramgarh."
-        eyebrow={isDemoMode() ? <DemoTag compact /> : undefined}
       />
+
+      {can(actor.role, 'content.manage') ? (
+        <SurfaceCard
+          title="Portal Content & IT Administration"
+          subtitle="Manage public photo slides, district CSR awards, news announcements, user accounts, and system configuration."
+        >
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/admin/gallery" size="small" variant="primary">
+              Manage Gallery &amp; Slides
+            </ButtonLink>
+            <ButtonLink href="/admin/awards" size="small" variant="secondary">
+              District Awards
+            </ButtonLink>
+            <ButtonLink href="/admin/news" size="small" variant="secondary">
+              News &amp; Updates
+            </ButtonLink>
+            {can(actor.role, 'user.manage') ? (
+              <ButtonLink href="/admin/users" size="small" variant="secondary">
+                Users &amp; Roles
+              </ButtonLink>
+            ) : null}
+            {can(actor.role, 'settings.manage') ? (
+              <ButtonLink href="/admin/settings" size="small" variant="secondary">
+                System Settings
+              </ButtonLink>
+            ) : null}
+          </div>
+        </SurfaceCard>
+      ) : null}
 
       <SurfaceCard tone="muted" padding="sm">
         <DateRangeFilter />

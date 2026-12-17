@@ -1,24 +1,34 @@
 'use client';
 
-import {useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {
   RiAddCircleLine,
+  RiArrowDownLine,
+  RiArrowUpLine,
+  RiCloseLine,
   RiDeleteBinLine,
   RiEditLine,
+  RiExternalLinkLine,
   RiEyeLine,
   RiEyeOffLine,
+  RiImageAddLine,
+  RiRestartLine,
   RiSlideshowLine,
+  RiUploadCloud2Line,
 } from '@remixicon/react';
-import {Button} from '@/components/base/buttons/button';
+import {Button, ButtonLink} from '@/components/base/buttons/button';
 import {Checkbox} from '@/components/base/checkbox/checkbox';
 import {Input} from '@/components/base/input/input';
+import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
+import {SearchField} from '@/components/base/search-field/search-field';
 import {Select, SelectItem} from '@/components/base/select/select';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
-import {AlertBanner, EmptyStateCard, SurfaceCard, ToneChip} from '@/components/ui/common';
-import {deleteGalleryPhotoAction, updateGalleryPhotoAction} from '@/server/actions/content';
+import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {deleteGalleryPhotoAction, reorderGalleryPhotosAction, updateGalleryPhotoAction} from '@/server/actions/content';
 import type {GalleryCategory} from '@/server/db/schema';
+import {cx} from '@/utils/cx';
 
 export interface AdminGalleryRow {
   id: string;
@@ -37,22 +47,56 @@ export interface AdminGalleryRow {
   isDemo: boolean;
 }
 
+interface BatchQueuedSlide {
+  key: string;
+  file: File;
+  previewUrl: string;
+  title: string;
+  titleHi: string;
+  caption: string;
+  blockName: string;
+  category: GalleryCategory;
+  sortOrder: number;
+}
+
 const CATEGORIES: Array<{id: GalleryCategory; label: string}> = [
-  {id: 'HERO', label: 'Hero Slide'},
+  {id: 'HERO', label: 'Hero Highlight'},
   {id: 'DISTRICT', label: 'District Landmark'},
   {id: 'PROJECT', label: 'CSR Project Site'},
   {id: 'EVENT', label: 'District Event'},
   {id: 'AWARD', label: 'CSR Award'},
+  {id: 'EDUCATION', label: 'Education'},
+  {id: 'HEALTH', label: 'Health'},
+  {id: 'WATER', label: 'Water & Sanitation'},
+  {id: 'LIVELIHOOD', label: 'Livelihood'},
+  {id: 'INFRASTRUCTURE', label: 'Infrastructure'},
 ];
 
 const BLOCKS = ['Ramgarh', 'Patratu', 'Chitarpur', 'Mandu', 'Gola', 'Dulmi'];
+const CTA_PRESETS = ['/projects', '/impact', '/gallery', '/awards', '/news', '/map'];
+
+function titleFromFilename(name: string): string {
+  const base = name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!base) return 'District Slide';
+  return base.replace(/\b\w/g, (ch) => ch.toUpperCase()).slice(0, 120);
+}
 
 export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
   const router = useRouter();
+  const formRef = useRef<HTMLDivElement>(null);
   const {run, isPending, error, setError} = useActionRunner();
-  const [isUploading, setIsUploading] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
 
+  const [mode, setMode] = useState<'single' | 'batch'>('single');
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminGalleryRow | null>(null);
+
+  // Filter state for admin list
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterScope, setFilterScope] = useState<string>('ALL');
+
+  // Single add / edit fields
   const [title, setTitle] = useState('');
   const [titleHi, setTitleHi] = useState('');
   const [caption, setCaption] = useState('');
@@ -61,11 +105,63 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
   const [blockName, setBlockName] = useState('__none__');
   const [sourceCredit, setSourceCredit] = useState('District CSR Cell, Ramgarh');
   const [ctaHref, setCtaHref] = useState('/projects');
-  const [sortOrder, setSortOrder] = useState('10');
+  const [sortOrder, setSortOrder] = useState(() => String(items.length + 1));
   const [showInHero, setShowInHero] = useState(false);
   const [isPublished, setIsPublished] = useState(true);
   const [imageUrl, setImageUrl] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [filePreviewUrl, setFilePreviewUrl] = useState<string | null>(null);
+
+  // Batch upload state
+  const [batchFiles, setBatchFiles] = useState<BatchQueuedSlide[]>([]);
+  const [batchCategory, setBatchCategory] = useState<GalleryCategory>('DISTRICT');
+  const [batchBlock, setBatchBlock] = useState('__none__');
+  const [batchCredit, setBatchCredit] = useState('District CSR Cell, Ramgarh');
+  const [batchHero, setBatchHero] = useState(true);
+  const [batchPublished, setBatchPublished] = useState(true);
+
+  const selectSingleFile = (nextFile: File | null) => {
+    if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl);
+    setFile(nextFile);
+    setFilePreviewUrl(nextFile ? URL.createObjectURL(nextFile) : null);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl);
+    };
+  }, [filePreviewUrl]);
+
+  useEffect(() => {
+    return () => {
+      for (const q of batchFiles) URL.revokeObjectURL(q.previewUrl);
+    };
+  }, [batchFiles]);
+
+  const stats = useMemo(
+    () => ({
+      total: items.length,
+      published: items.filter((i) => i.isPublished).length,
+      hero: items.filter((i) => i.showInHero).length,
+      hidden: items.filter((i) => !i.isPublished).length,
+    }),
+    [items],
+  );
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (filterScope === 'HERO_SLIDER' && !item.showInHero) return false;
+      if (filterScope === 'PUBLISHED' && !item.isPublished) return false;
+      if (filterScope === 'HIDDEN' && item.isPublished) return false;
+      if (!['ALL', 'HERO_SLIDER', 'PUBLISHED', 'HIDDEN'].includes(filterScope) && item.category !== filterScope) return false;
+      if (q) {
+        const hay = `${item.title} ${item.titleHi ?? ''} ${item.caption ?? ''} ${item.blockName ?? ''} ${item.sourceCredit ?? ''} ${item.category}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [items, searchQuery, filterScope]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -77,14 +173,16 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
     setBlockName('__none__');
     setSourceCredit('District CSR Cell, Ramgarh');
     setCtaHref('/projects');
-    setSortOrder('10');
+    setSortOrder(String(items.length + 1));
     setShowInHero(false);
     setIsPublished(true);
     setImageUrl('');
-    setFile(null);
+    selectSingleFile(null);
+    setUploadStatus(null);
   };
 
   const startEdit = (row: AdminGalleryRow) => {
+    setMode('single');
     setEditingId(row.id);
     setTitle(row.title);
     setTitleHi(row.titleHi ?? '');
@@ -98,43 +196,21 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
     setShowInHero(row.showInHero);
     setIsPublished(row.isPublished);
     setImageUrl(row.src);
-    setFile(null);
+    selectSingleFile(null);
+    setError(null);
+    setUploadStatus(null);
+    formRef.current?.scrollIntoView({behavior: 'smooth', block: 'start'});
   };
 
-  async function handleSave() {
+  async function handleSaveSingle() {
     setError(null);
+    setUploadStatus(null);
     const resolvedBlock = blockName === '__none__' ? null : blockName;
-
-    if (editingId) {
-      await run(
-        () =>
-          updateGalleryPhotoAction({
-            id: editingId,
-            title,
-            titleHi,
-            caption,
-            captionHi,
-            category,
-            blockName: resolvedBlock,
-            sourceCredit,
-            ctaHref,
-            showInHero,
-            sortOrder: Number(sortOrder || 0),
-            isPublished,
-          }),
-        {
-          onSuccess: () => {
-            resetForm();
-            router.refresh();
-          },
-        },
-      );
-      return;
-    }
 
     setIsUploading(true);
     try {
       const fd = new FormData();
+      if (editingId) fd.set('id', editingId);
       fd.set('title', title);
       if (titleHi.trim()) fd.set('titleHi', titleHi);
       if (caption.trim()) fd.set('caption', caption);
@@ -146,222 +222,677 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
       fd.set('showInHero', String(showInHero));
       fd.set('sortOrder', sortOrder || '10');
       fd.set('isPublished', String(isPublished));
-      if (file) fd.set('file', file);
-      else if (imageUrl.trim()) fd.set('imageUrl', imageUrl.trim());
+      if (file) {
+        fd.set('file', file);
+      } else if (imageUrl.trim() && !imageUrl.trim().startsWith('/api/gallery/')) {
+        fd.set('imageUrl', imageUrl.trim());
+      }
 
-      const res = await fetch('/api/gallery', {method: 'POST', body: fd});
+      const res = await fetch('/api/gallery', {method: editingId ? 'PATCH' : 'POST', body: fd});
       const json = (await res.json()) as {ok: boolean; error?: string};
       if (!res.ok || !json.ok) {
-        setError(json.error ?? 'Failed to add gallery photo.');
+        setError(json.error ?? 'Failed to save gallery slide.');
         return;
       }
+      setUploadStatus(editingId ? 'Slide updated.' : 'Slide added to gallery.');
       resetForm();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed.');
+      setError(err instanceof Error ? err.message : 'Save failed.');
     } finally {
       setIsUploading(false);
     }
   }
 
+  function addBatchFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    const baseOrder = items.length + batchFiles.length + 1;
+    const added: BatchQueuedSlide[] = Array.from(fileList).map((f, idx) => ({
+      key: `${f.name}-${f.size}-${Date.now()}-${idx}`,
+      file: f,
+      previewUrl: URL.createObjectURL(f),
+      title: titleFromFilename(f.name),
+      titleHi: '',
+      caption: '',
+      blockName: batchBlock,
+      category: batchCategory,
+      sortOrder: baseOrder + idx,
+    }));
+    setBatchFiles((prev) => [...prev, ...added]);
+  }
+
+  async function handleBatchUpload() {
+    if (batchFiles.length === 0) return;
+    setError(null);
+    setIsUploading(true);
+    let uploaded = 0;
+
+    try {
+      for (let idx = 0; idx < batchFiles.length; idx++) {
+        const entry = batchFiles[idx];
+        setUploadStatus(`Uploading slide ${idx + 1} of ${batchFiles.length}: ${entry.title}`);
+        const fd = new FormData();
+        fd.set('title', entry.title || titleFromFilename(entry.file.name));
+        if (entry.titleHi.trim()) fd.set('titleHi', entry.titleHi.trim());
+        if (entry.caption.trim()) fd.set('caption', entry.caption.trim());
+        fd.set('category', entry.category);
+        if (entry.blockName !== '__none__') fd.set('blockName', entry.blockName);
+        if (batchCredit.trim()) fd.set('sourceCredit', batchCredit.trim());
+        fd.set('ctaHref', '/gallery');
+        fd.set('showInHero', String(batchHero));
+        fd.set('sortOrder', String(entry.sortOrder));
+        fd.set('isPublished', String(batchPublished));
+        fd.set('file', entry.file);
+
+        const res = await fetch('/api/gallery', {method: 'POST', body: fd});
+        const json = (await res.json()) as {ok: boolean; error?: string};
+        if (!res.ok || !json.ok) {
+          setError(`Stopped at slide "${entry.title}": ${json.error ?? 'Upload failed'}`);
+          break;
+        }
+        uploaded++;
+      }
+
+      if (uploaded === batchFiles.length) {
+        for (const q of batchFiles) URL.revokeObjectURL(q.previewUrl);
+        setBatchFiles([]);
+        setUploadStatus(`Uploaded ${uploaded} slide(s) cleanly.`);
+      }
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Batch upload failed.');
+    } finally {
+      setIsUploading(false);
+    }
+  }
+
+  function swapOrder(idxA: number, idxB: number) {
+    const a = items[idxA];
+    const b = items[idxB];
+    if (!a || !b) return;
+    const nextOrderA = b.sortOrder === a.sortOrder ? (idxA < idxB ? b.sortOrder + 1 : Math.max(0, b.sortOrder - 1)) : b.sortOrder;
+    const nextOrderB = a.sortOrder;
+    void run(
+      () =>
+        reorderGalleryPhotosAction({
+          updates: [
+            {id: a.id, sortOrder: nextOrderA},
+            {id: b.id, sortOrder: nextOrderB},
+          ],
+        }),
+      {onSuccess: () => router.refresh()},
+    );
+  }
+
   const busy = isPending || isUploading;
+  const activePreviewSrc = filePreviewUrl ?? (imageUrl.trim() ? imageUrl.trim() : null);
+  const categoryLabel = (cat: string) => CATEGORIES.find((c) => c.id === cat)?.label ?? cat;
 
   return (
     <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <KpiTile label="Total slides" value={String(stats.total)} definition="All photos registered in gallery." />
+        <KpiTile label="Published live" value={String(stats.published)} definition="Visible on public /gallery." />
+        <KpiTile label="Hero slider slides" value={String(stats.hero)} definition="Shown in homepage & gallery slideshows." />
+        <KpiTile label="Hidden drafts" value={String(stats.hidden)} definition="Saved in admin only." />
+      </div>
+
       {error ? <AlertBanner tone="danger" title={error} /> : null}
+      {uploadStatus ? <AlertBanner tone="info" title={uploadStatus} /> : null}
 
-      <SurfaceCard
-        title={editingId ? 'Edit Gallery Photo' : 'Upload or Add Gallery Photo'}
-        subtitle="Photos marked “Show in Hero Slider” appear on the public homepage banner."
-      >
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Input label="Title (English)" value={title} onChange={setTitle} placeholder="e.g. Solar water tank at Dulmi" isRequired />
-            <Input label="Title (Hindi, optional)" value={titleHi} onChange={setTitleHi} placeholder="दुलमी में सौर पेयजल टंकी" />
-            <Select label="Category" selectedKey={category} onSelectionChange={(k: string | number | null) => k !== null && setCategory(String(k) as GalleryCategory)}>
-              {CATEGORIES.map((c) => (
-                <SelectItem key={c.id} id={c.id}>
-                  {c.label}
-                </SelectItem>
-              ))}
-            </Select>
-          </div>
+      <div ref={formRef}>
+        <SurfaceCard
+          title={
+            editingId
+              ? `Edit Slide — ${title || 'Selected photo'}`
+              : mode === 'batch'
+                ? 'Batch Upload Multiple Photo Slides'
+                : 'Add or Upload Gallery Photo Slide'
+          }
+          subtitle="IT Administrators can upload multiple slides, edit all titles/captions/sectors/blocks, swap or replace images, control slide order, and publish directly to Hero & Public Gallery."
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              {!editingId ? (
+                <div className="inline-flex border border-border-button-default bg-background-secondary-default p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setMode('single')}
+                    className={cx(
+                      'cursor-pointer px-3 py-1 text-caption-1-semibold transition-colors',
+                      mode === 'single' ? 'bg-portal-active text-portal-navy-foreground' : 'text-text-secondary hover:text-text-primary',
+                    )}
+                  >
+                    Single Slide
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode('batch')}
+                    className={cx(
+                      'inline-flex cursor-pointer items-center gap-1.5 px-3 py-1 text-caption-1-semibold transition-colors',
+                      mode === 'batch' ? 'bg-portal-active text-portal-navy-foreground' : 'text-text-secondary hover:text-text-primary',
+                    )}
+                  >
+                    <RiImageAddLine className="size-3.5" aria-hidden="true" />
+                    <span>Multi-Slide Upload</span>
+                  </button>
+                </div>
+              ) : null}
+              <ButtonLink href="/gallery" target="_blank" size="small" variant="secondary" trailingIcon={RiExternalLinkLine}>
+                View Public Gallery
+              </ButtonLink>
+            </div>
+          }
+        >
+          {mode === 'single' ? (
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="flex flex-col gap-3 lg:col-span-8">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <Input label="Title (English)" value={title} onChange={setTitle} placeholder="e.g. Solar water tank at Dulmi" isRequired />
+                    <Input label="Title (Hindi, optional)" value={titleHi} onChange={setTitleHi} placeholder="दुलमी में सौर पेयजल टंकी" />
+                    <Select
+                      label="Category"
+                      selectedKey={category}
+                      onSelectionChange={(k: string | number | null) => k !== null && setCategory(String(k) as GalleryCategory)}
+                    >
+                      {CATEGORIES.map((c) => (
+                        <SelectItem key={c.id} id={c.id}>
+                          {c.label}
+                        </SelectItem>
+                      ))}
+                    </Select>
+                  </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Textarea label="Caption (English, optional)" value={caption} onChange={setCaption} rows={2} />
-            <Textarea label="Caption (Hindi, optional)" value={captionHi} onChange={setCaptionHi} rows={2} />
-          </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Textarea label="Caption (English, optional)" value={caption} onChange={setCaption} rows={2} />
+                    <Textarea label="Caption (Hindi, optional)" value={captionHi} onChange={setCaptionHi} rows={2} />
+                  </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Select label="Block (optional)" selectedKey={blockName} onSelectionChange={(k: string | number | null) => k !== null && setBlockName(String(k))}>
-              <SelectItem id="__none__">District-wide</SelectItem>
-              {BLOCKS.map((b) => (
-                <SelectItem key={b} id={b}>
-                  {b}
-                </SelectItem>
-              ))}
-            </Select>
-            <Input label="Credit / Source" value={sourceCredit} onChange={setSourceCredit} placeholder="ramgarh.nic.in / CSR Cell" />
-            <Input label="CTA Link (optional)" value={ctaHref} onChange={setCtaHref} placeholder="/projects?block=Patratu" />
-            <Input label="Display Order" type="number" value={sortOrder} onChange={setSortOrder} />
-          </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <Select
+                      label="Block (optional)"
+                      selectedKey={blockName}
+                      onSelectionChange={(k: string | number | null) => k !== null && setBlockName(String(k))}
+                    >
+                      <SelectItem id="__none__">District-wide</SelectItem>
+                      {BLOCKS.map((b) => (
+                        <SelectItem key={b} id={b}>
+                          {b}
+                        </SelectItem>
+                      ))}
+                    </Select>
+                    <Input label="Credit / Source" value={sourceCredit} onChange={setSourceCredit} placeholder="ramgarh.nic.in / CSR Cell" />
+                    <div className="flex flex-col gap-1">
+                      <Input label="CTA Link (optional)" value={ctaHref} onChange={setCtaHref} placeholder="/projects?block=Patratu" />
+                      <div className="flex flex-wrap gap-1">
+                        {CTA_PRESETS.map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setCtaHref(preset)}
+                            className="cursor-pointer border border-separator-border bg-background-secondary-default px-1.5 py-0.5 text-[11px] text-text-secondary hover:border-portal-active hover:text-text-primary"
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <Input label="Slide Order #" type="number" value={sortOrder} onChange={setSortOrder} />
+                  </div>
+                </div>
 
-          {!editingId ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="gallery-file-upload" className="text-body-2-medium text-text-primary">
-                  Upload image file (JPG, PNG, WEBP up to 15 MB)
+                {/* Live Thumbnail Preview + Replace Photo Control */}
+                <div className="flex flex-col gap-2.5 border border-separator-border bg-background-secondary-default p-3 lg:col-span-4">
+                  <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">
+                    {editingId ? 'Slide Photo (Replace Anytime)' : 'Slide Photo Preview'}
+                  </span>
+                  <div className="relative aspect-[16/9] w-full overflow-hidden border border-border-button-default bg-background-tertiary-default">
+                    {activePreviewSrc ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={activePreviewSrc} alt={title || 'Preview'} className="size-full object-cover" />
+                    ) : (
+                      <div className="flex size-full flex-col items-center justify-center gap-1 text-text-tertiary">
+                        <RiUploadCloud2Line className="size-6" aria-hidden="true" />
+                        <span className="text-caption-1-regular">Choose JPG, PNG, or WEBP</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="gallery-file-upload" className="text-caption-1-semibold text-text-primary">
+                      {editingId ? 'Upload replacement image (optional)' : 'Upload image file (up to 15 MB)'}
+                    </label>
+                    <input
+                      id="gallery-file-upload"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => selectSingleFile(e.target.files?.[0] ?? null)}
+                      className="block w-full border border-border-button-default bg-background-primary-default px-2.5 py-1.5 text-caption-1-regular text-text-primary file:me-2.5 file:border-0 file:bg-background-secondary-default file:px-2.5 file:py-1 file:text-caption-1-semibold file:text-text-primary"
+                    />
+                  </div>
+                  <Input
+                    label="Or Image Path / HTTPS URL"
+                    value={imageUrl}
+                    onChange={setImageUrl}
+                    placeholder="/gallery/patratu-valley.webp"
+                    hint="Used when no file above is selected."
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-separator-border pt-3">
+                <div className="flex flex-wrap items-center gap-5">
+                  <Checkbox isSelected={showInHero} onChange={setShowInHero}>
+                    Show in Hero Slideshow (Home &amp; Gallery)
+                  </Checkbox>
+                  <Checkbox isSelected={isPublished} onChange={setIsPublished}>
+                    Published on Public Portal
+                  </Checkbox>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {editingId ? (
+                    <Button variant="ghost" onClick={resetForm}>
+                      Cancel edit
+                    </Button>
+                  ) : null}
+                  <Button
+                    variant="primary"
+                    leadingIcon={editingId ? RiEditLine : RiAddCircleLine}
+                    disabled={busy || !title.trim() || (!editingId && !file && !imageUrl.trim())}
+                    onClick={handleSaveSingle}
+                  >
+                    {isUploading ? 'Uploading…' : editingId ? 'Save All Changes' : 'Add Slide to Gallery'}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-3 border border-separator-border bg-background-secondary-default p-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Select
+                  label="Default Category"
+                  selectedKey={batchCategory}
+                  onSelectionChange={(k: string | number | null) => k !== null && setBatchCategory(String(k) as GalleryCategory)}
+                >
+                  {CATEGORIES.map((c) => (
+                    <SelectItem key={c.id} id={c.id}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
+                </Select>
+                <Select
+                  label="Default Block"
+                  selectedKey={batchBlock}
+                  onSelectionChange={(k: string | number | null) => k !== null && setBatchBlock(String(k))}
+                >
+                  <SelectItem id="__none__">District-wide</SelectItem>
+                  {BLOCKS.map((b) => (
+                    <SelectItem key={b} id={b}>
+                      {b}
+                    </SelectItem>
+                  ))}
+                </Select>
+                <Input label="Default Source / Credit" value={batchCredit} onChange={setBatchCredit} />
+                <div className="flex flex-col justify-end gap-2">
+                  <Checkbox isSelected={batchHero} onChange={setBatchHero}>
+                    Include in Hero Slider
+                  </Checkbox>
+                  <Checkbox isSelected={batchPublished} onChange={setBatchPublished}>
+                    Publish immediately
+                  </Checkbox>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <label htmlFor="gallery-batch-upload" className="text-body-2-medium text-text-primary">
+                  Select multiple slide images (JPG, PNG, WEBP up to 15 MB each)
                 </label>
                 <input
-                  id="gallery-file-upload"
+                  id="gallery-batch-upload"
                   type="file"
+                  multiple
                   accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                  className="block w-full rounded-xl border border-border-button-default bg-background-secondary-default px-3 py-2 text-body-2-regular text-text-primary file:me-3 file:rounded-lg file:border-0 file:bg-background-primary-default file:px-3 file:py-1 file:text-caption-1-semibold file:text-text-primary"
+                  onChange={(e) => {
+                    addBatchFiles(e.target.files);
+                    e.currentTarget.value = '';
+                  }}
+                  className="block w-full border border-dashed border-portal-active bg-background-secondary-default px-4 py-4 text-body-2-regular text-text-primary file:me-4 file:border-0 file:bg-portal-active file:px-3.5 file:py-1.5 file:text-caption-1-semibold file:text-portal-navy-foreground"
                 />
               </div>
-              <Input
-                label="Or existing static path"
-                value={imageUrl}
-                onChange={setImageUrl}
-                placeholder="/gallery/patratu-valley.webp"
-                hint="Used only if no file is uploaded above."
+
+              {batchFiles.length > 0 ? (
+                <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {batchFiles.map((q, idx) => (
+                      <div key={q.key} className="flex gap-3 border border-border-button-default bg-background-secondary-default p-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={q.previewUrl} alt={q.title} className="h-20 w-28 shrink-0 border border-separator-border object-cover" />
+                        <div className="flex min-w-0 flex-1 flex-col gap-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <Input
+                              label="Slide title"
+                              value={q.title}
+                              onChange={(val) =>
+                                setBatchFiles((prev) => prev.map((item, i) => (i === idx ? {...item, title: val} : item)))
+                              }
+                            />
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              iconOnly
+                              aria-label="Remove from queue"
+                              leadingIcon={RiCloseLine}
+                              onClick={() => {
+                                URL.revokeObjectURL(q.previewUrl);
+                                setBatchFiles((prev) => prev.filter((_, i) => i !== idx));
+                              }}
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <Select
+                              label="Block"
+                              selectedKey={q.blockName}
+                              onSelectionChange={(k: string | number | null) =>
+                                k !== null &&
+                                setBatchFiles((prev) => prev.map((item, i) => (i === idx ? {...item, blockName: String(k)} : item)))
+                              }
+                            >
+                              <SelectItem id="__none__">District-wide</SelectItem>
+                              {BLOCKS.map((b) => (
+                                <SelectItem key={b} id={b}>
+                                  {b}
+                                </SelectItem>
+                              ))}
+                            </Select>
+                            <Input
+                              label="Order #"
+                              type="number"
+                              value={String(q.sortOrder)}
+                              onChange={(val) =>
+                                setBatchFiles((prev) =>
+                                  prev.map((item, i) => (i === idx ? {...item, sortOrder: Number(val) || 0} : item)),
+                                )
+                              }
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator-border pt-3">
+                    <span className="text-body-2-regular text-text-secondary">
+                      {batchFiles.length} slide(s) queued for upload
+                    </span>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => {
+                          for (const q of batchFiles) URL.revokeObjectURL(q.previewUrl);
+                          setBatchFiles([]);
+                        }}
+                      >
+                        Clear Queue
+                      </Button>
+                      <Button variant="primary" leadingIcon={RiUploadCloud2Line} disabled={busy} onClick={handleBatchUpload}>
+                        {isUploading ? 'Uploading slides…' : `Upload ${batchFiles.length} Slide(s)`}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </SurfaceCard>
+      </div>
+
+      {/* Existing Slides Archive & Inline Controls */}
+      <SurfaceCard
+        title={`Managed Gallery Slides (${filteredItems.length} of ${items.length})`}
+        subtitle="Reorder slides directly with ↑ / ↓, toggle homepage Hero Slider visibility, replace photos, or edit bilingual metadata."
+        action={
+          searchQuery || filterScope !== 'ALL' ? (
+            <Button
+              size="xs"
+              variant="secondary"
+              leadingIcon={RiRestartLine}
+              onClick={() => {
+                setSearchQuery('');
+                setFilterScope('ALL');
+              }}
+            >
+              Reset Filter
+            </Button>
+          ) : null
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <SearchField
+                label="Search managed slides"
+                aria-label="Search managed slides"
+                placeholder="Search title, caption, block or source..."
+                value={searchQuery}
+                onChange={setSearchQuery}
+                onClear={() => setSearchQuery('')}
               />
             </div>
-          ) : null}
-
-          <div className="flex flex-wrap items-center gap-5 pt-1">
-            <Checkbox isSelected={showInHero} onChange={setShowInHero}>
-              Show in Homepage Hero Slider
-            </Checkbox>
-            <Checkbox isSelected={isPublished} onChange={setIsPublished}>
-              Published on Public Portal
-            </Checkbox>
+            <div className="flex flex-wrap items-end gap-1.5 lg:col-span-7">
+              {[
+                {id: 'ALL', label: `All (${items.length})`},
+                {id: 'HERO_SLIDER', label: `Hero Slider (${stats.hero})`},
+                {id: 'PUBLISHED', label: `Published (${stats.published})`},
+                {id: 'HIDDEN', label: `Hidden (${stats.hidden})`},
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setFilterScope(pill.id)}
+                  className={cx(
+                    'cursor-pointer border px-3 py-1.5 text-caption-1-semibold transition-colors',
+                    filterScope === pill.id
+                      ? 'border-portal-active bg-portal-active text-portal-navy-foreground'
+                      : 'border-border-button-default bg-background-secondary-default text-text-secondary hover:border-portal-active hover:text-text-primary',
+                  )}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="primary"
-              leadingIcon={editingId ? RiEditLine : RiAddCircleLine}
-              disabled={busy || !title.trim() || (!editingId && !file && !imageUrl.trim())}
-              onClick={handleSave}
-            >
-              {isUploading ? 'Uploading photo…' : isPending ? 'Saving…' : editingId ? 'Save Changes' : 'Add to Gallery'}
-            </Button>
-            {editingId ? (
-              <Button variant="ghost" onClick={resetForm}>
-                Cancel edit
-              </Button>
-            ) : null}
-          </div>
+          {filteredItems.length === 0 ? (
+            <EmptyStateCard
+              title={items.length === 0 ? 'No gallery slides yet' : 'No slides match this filter'}
+              description={
+                items.length === 0
+                  ? 'Upload single or multiple photo slides above to publish them to the public gallery and hero slider.'
+                  : 'Clear the search filter to view all slides.'
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredItems.map((item) => {
+                const fullIdx = items.findIndex((x) => x.id === item.id);
+                const isFirst = fullIdx <= 0;
+                const isLast = fullIdx === items.length - 1;
+
+                return (
+                  <article
+                    key={item.id}
+                    className={cx(
+                      'flex flex-col overflow-hidden border bg-background-secondary-default transition-colors',
+                      editingId === item.id ? 'border-portal-active ring-2 ring-border-focus-ring' : 'border-border-button-default',
+                    )}
+                  >
+                    <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-separator-border bg-background-tertiary-default">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={item.src} alt={item.title} className="size-full object-cover" />
+                      <div className="absolute start-2 top-2 flex flex-wrap gap-1">
+                        {item.showInHero ? <ToneChip tone="info" label="Hero Slide" /> : null}
+                        <ToneChip tone={item.isPublished ? 'success' : 'warning'} label={item.isPublished ? 'Published' : 'Hidden'} />
+                      </div>
+                      <span className="absolute end-2 top-2 border border-border-button-default bg-portal-navy px-2 py-0.5 font-mono text-[11px] font-semibold text-portal-navy-foreground">
+                        #{item.sortOrder}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-1 flex-col gap-2 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-body-semibold text-text-primary">{item.title}</h3>
+                      </div>
+                      {item.caption ? <p className="line-clamp-2 text-body-2-regular text-text-secondary">{item.caption}</p> : null}
+                      <div className="text-caption-1-regular text-text-tertiary">
+                        {categoryLabel(item.category)}
+                        {item.blockName ? ` · ${item.blockName}` : ' · District-wide'}
+                      </div>
+
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 border-t border-separator-border pt-3">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Button size="small" variant="secondary" leadingIcon={RiEditLine} onClick={() => startEdit(item)}>
+                            Edit
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="ghost"
+                            leadingIcon={RiSlideshowLine}
+                            disabled={busy}
+                            onClick={() =>
+                              run(
+                                () =>
+                                  updateGalleryPhotoAction({
+                                    id: item.id,
+                                    title: item.title,
+                                    titleHi: item.titleHi,
+                                    caption: item.caption,
+                                    captionHi: item.captionHi,
+                                    category: item.category as GalleryCategory,
+                                    blockName: item.blockName,
+                                    sourceCredit: item.sourceCredit,
+                                    ctaHref: item.ctaHref,
+                                    showInHero: !item.showInHero,
+                                    sortOrder: item.sortOrder,
+                                    isPublished: item.isPublished,
+                                  }),
+                                {onSuccess: () => router.refresh()},
+                              )
+                            }
+                          >
+                            {item.showInHero ? 'Hero On' : 'Set Hero'}
+                          </Button>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            iconOnly
+                            aria-label={`Move ${item.title} up`}
+                            leadingIcon={RiArrowUpLine}
+                            disabled={busy || isFirst}
+                            onClick={() => swapOrder(fullIdx, fullIdx - 1)}
+                          />
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            iconOnly
+                            aria-label={`Move ${item.title} down`}
+                            leadingIcon={RiArrowDownLine}
+                            disabled={busy || isLast}
+                            onClick={() => swapOrder(fullIdx, fullIdx + 1)}
+                          />
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            iconOnly
+                            aria-label={item.isPublished ? 'Hide photo' : 'Publish photo'}
+                            leadingIcon={item.isPublished ? RiEyeOffLine : RiEyeLine}
+                            disabled={busy}
+                            onClick={() =>
+                              run(
+                                () =>
+                                  updateGalleryPhotoAction({
+                                    id: item.id,
+                                    title: item.title,
+                                    titleHi: item.titleHi,
+                                    caption: item.caption,
+                                    captionHi: item.captionHi,
+                                    category: item.category as GalleryCategory,
+                                    blockName: item.blockName,
+                                    sourceCredit: item.sourceCredit,
+                                    ctaHref: item.ctaHref,
+                                    showInHero: item.showInHero,
+                                    sortOrder: item.sortOrder,
+                                    isPublished: !item.isPublished,
+                                  }),
+                                {onSuccess: () => router.refresh()},
+                              )
+                            }
+                          />
+                          <Button
+                            size="xs"
+                            variant="danger"
+                            iconOnly
+                            aria-label={`Delete ${item.title}`}
+                            leadingIcon={RiDeleteBinLine}
+                            disabled={busy}
+                            onClick={() => setDeleteTarget(item)}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
       </SurfaceCard>
 
-      <SurfaceCard title={`Gallery Photos (${items.length})`} subtitle="Manage order, hero slider visibility, and publication status.">
-        {items.length === 0 ? (
-          <EmptyStateCard title="No gallery photos yet" description="Upload a photo above to display it in the public gallery and hero slider." />
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item) => (
-              <article key={item.id} className="flex flex-col overflow-hidden rounded-3xl border border-border-button-default bg-background-secondary-default">
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-background-tertiary-default">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={item.src} alt={item.title} className="h-full w-full object-cover" />
-                  <div className="absolute start-2.5 top-2.5 flex flex-wrap gap-1">
-                    {item.showInHero ? <ToneChip tone="info" label="Hero Slide" /> : null}
-                    <ToneChip tone={item.isPublished ? 'success' : 'warning'} label={item.isPublished ? 'Published' : 'Hidden'} />
-                  </div>
-                </div>
-                <div className="flex flex-1 flex-col gap-2 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-body-medium font-semibold text-text-primary">{item.title}</h3>
-                    <span className="font-mono text-caption-1-regular text-text-tertiary">#{item.sortOrder}</span>
-                  </div>
-                  {item.caption ? <p className="line-clamp-2 text-body-2-regular text-text-secondary">{item.caption}</p> : null}
-                  <div className="text-caption-1-regular text-text-tertiary">
-                    {item.category}
-                    {item.blockName ? ` · ${item.blockName}` : ''}
-                  </div>
-                  <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-separator-border pt-3">
-                    <Button size="small" variant="secondary" leadingIcon={RiEditLine} onClick={() => startEdit(item)}>
-                      Edit
-                    </Button>
-                    <Button
-                      size="small"
-                      variant="ghost"
-                      leadingIcon={RiSlideshowLine}
-                      disabled={busy}
-                      onClick={() =>
-                        run(
-                          () =>
-                            updateGalleryPhotoAction({
-                              id: item.id,
-                              title: item.title,
-                              titleHi: item.titleHi,
-                              caption: item.caption,
-                              captionHi: item.captionHi,
-                              category: item.category as GalleryCategory,
-                              blockName: item.blockName,
-                              sourceCredit: item.sourceCredit,
-                              ctaHref: item.ctaHref,
-                              showInHero: !item.showInHero,
-                              sortOrder: item.sortOrder,
-                              isPublished: item.isPublished,
-                            }),
-                          {onSuccess: () => router.refresh()},
-                        )
-                      }
-                    >
-                      {item.showInHero ? 'Remove Hero' : 'Set Hero'}
-                    </Button>
-                    <Button
-                      size="small"
-                      variant="ghost"
-                      iconOnly
-                      aria-label={item.isPublished ? 'Hide photo' : 'Publish photo'}
-                      leadingIcon={item.isPublished ? RiEyeOffLine : RiEyeLine}
-                      disabled={busy}
-                      onClick={() =>
-                        run(
-                          () =>
-                            updateGalleryPhotoAction({
-                              id: item.id,
-                              title: item.title,
-                              titleHi: item.titleHi,
-                              caption: item.caption,
-                              captionHi: item.captionHi,
-                              category: item.category as GalleryCategory,
-                              blockName: item.blockName,
-                              sourceCredit: item.sourceCredit,
-                              ctaHref: item.ctaHref,
-                              showInHero: item.showInHero,
-                              sortOrder: item.sortOrder,
-                              isPublished: !item.isPublished,
-                            }),
-                          {onSuccess: () => router.refresh()},
-                        )
-                      }
-                    />
-                    <Button
-                      size="small"
-                      variant="danger"
-                      iconOnly
-                      aria-label={`Delete ${item.title}`}
-                      leadingIcon={RiDeleteBinLine}
-                      disabled={busy}
-                      onClick={() =>
-                        run(() => deleteGalleryPhotoAction({id: item.id}), {
-                          onSuccess: () => router.refresh(),
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </SurfaceCard>
+      {/* Safe Delete Confirmation Modal */}
+      <Modal isOpen={deleteTarget !== null} onOpenChange={(open: boolean) => !open && setDeleteTarget(null)} size="sm" isDismissable>
+        {deleteTarget ? (
+          <>
+            <ModalHeader
+              title="Delete gallery slide?"
+              description={`“${deleteTarget.title}” will be removed permanently from both the public gallery and hero slider.`}
+            />
+            <ModalBody>
+              <div className="aspect-[16/9] w-full overflow-hidden border border-separator-border bg-background-secondary-default">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={deleteTarget.src} alt={deleteTarget.title} className="size-full object-cover" />
+              </div>
+            </ModalBody>
+            <ModalFooter>
+              <div className="flex w-full justify-end gap-2">
+                <Button variant="ghost" size="small" onClick={() => setDeleteTarget(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="danger"
+                  size="small"
+                  leadingIcon={RiDeleteBinLine}
+                  disabled={busy}
+                  onClick={() => {
+                    const id = deleteTarget.id;
+                    setDeleteTarget(null);
+                    void run(() => deleteGalleryPhotoAction({id}), {
+                      onSuccess: () => {
+                        if (editingId === id) resetForm();
+                        router.refresh();
+                      },
+                    });
+                  }}
+                >
+                  Delete Permanently
+                </Button>
+              </div>
+            </ModalFooter>
+          </>
+        ) : null}
+      </Modal>
     </div>
   );
 }

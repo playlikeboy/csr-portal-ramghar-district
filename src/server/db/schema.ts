@@ -900,7 +900,18 @@ export const systemSetting = pgTable('system_setting', {
 
 /* ───────────────────────── Public Portal Content (Gallery, Awards, News) ───────────────────────── */
 
-export const GALLERY_CATEGORIES = ['HERO', 'DISTRICT', 'PROJECT', 'EVENT', 'AWARD'] as const;
+export const GALLERY_CATEGORIES = [
+  'HERO',
+  'DISTRICT',
+  'PROJECT',
+  'EVENT',
+  'AWARD',
+  'EDUCATION',
+  'HEALTH',
+  'WATER',
+  'LIVELIHOOD',
+  'INFRASTRUCTURE',
+] as const;
 export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number];
 
 export const galleryItem = pgTable(

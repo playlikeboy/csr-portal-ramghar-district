@@ -23,6 +23,7 @@ export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 type R2Like = {
   put(key: string, value: ArrayBuffer, opts?: {httpMetadata?: {contentType?: string}}): Promise<unknown>;
   get(key: string): Promise<{body: ReadableStream; httpMetadata?: {contentType?: string}} | null>;
+  delete?(key: string): Promise<unknown>;
 };
 
 async function bucket(): Promise<R2Like> {
@@ -72,6 +73,10 @@ async function localBucket(): Promise<R2Like> {
       }
       return {body: Readable.toWeb(createReadStream(full)) as unknown as ReadableStream};
     },
+    async delete(key) {
+      const full = resolveKey(key);
+      await fs.unlink(full).catch(() => undefined);
+    },
   };
 }
 
@@ -104,4 +109,9 @@ export async function putObject(key: string, bytes: Uint8Array, contentType: str
 export async function getObject(key: string) {
   const b = await bucket();
   return b.get(key);
+}
+
+export async function deleteObject(key: string) {
+  const b = await bucket();
+  await b.delete?.(key);
 }

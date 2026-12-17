@@ -6,7 +6,7 @@ import {UserFacingError} from '../action';
 import {getDb, schema} from '../db';
 import type {GalleryCategory, NewsCategory} from '../db/schema';
 import {can, ForbiddenError} from '../rbac';
-import {putObject, validateUpload} from '../storage';
+import {deleteObject, putObject, validateUpload} from '../storage';
 
 export interface PublicGalleryRecord {
   id: string;
@@ -107,6 +107,25 @@ export async function getAdminNews() {
 
 const IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
+function validateExternalOrLocalImageUrl(raw: string): string {
+  const url = raw.trim();
+  if (url.startsWith('/') || url.startsWith('https://')) return url;
+  throw new UserFacingError('Image URL must start with / (static asset) or https://.');
+}
+
+async function storeGalleryImageFile(id: string, file: File): Promise<{storageKey: string; mimeType: string}> {
+  if (!IMAGE_MIMES.has(file.type)) {
+    throw new UserFacingError('Only JPG, PNG or WEBP images are allowed for the gallery.');
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const problem = validateUpload(file.name, file.type, bytes);
+  if (problem) throw new UserFacingError(problem);
+  const safeName = file.name.replace(/[^\w.\-]+/g, '_').slice(-120);
+  const storageKey = `gallery/${id}/${Date.now()}_${safeName}`;
+  await putObject(storageKey, bytes, file.type);
+  return {storageKey, mimeType: file.type};
+}
+
 export async function createGalleryPhoto(
   actor: Actor,
   input: {
@@ -133,21 +152,14 @@ export async function createGalleryPhoto(
   let resolvedUrl: string | null = input.imageUrl?.trim() || null;
 
   if (input.file && input.file.size > 0) {
-    if (!IMAGE_MIMES.has(input.file.type)) {
-      throw new UserFacingError('Only JPG, PNG or WEBP images are allowed for the gallery.');
-    }
-    const bytes = new Uint8Array(await input.file.arrayBuffer());
-    const problem = validateUpload(input.file.name, input.file.type, bytes);
-    if (problem) throw new UserFacingError(problem);
-    const safeName = input.file.name.replace(/[^\w.\-]+/g, '_').slice(-120);
-    storageKey = `gallery/${id}/${safeName}`;
-    mimeType = input.file.type;
-    await putObject(storageKey, bytes, input.file.type);
+    const uploaded = await storeGalleryImageFile(id, input.file);
+    storageKey = uploaded.storageKey;
+    mimeType = uploaded.mimeType;
     resolvedUrl = null;
   } else if (!resolvedUrl) {
     throw new UserFacingError('Upload an image file or provide an image path.');
-  } else if (!resolvedUrl.startsWith('/')) {
-    throw new UserFacingError('Static image paths must start with / (or upload a file directly).');
+  } else {
+    resolvedUrl = validateExternalOrLocalImageUrl(resolvedUrl);
   }
 
   const [row] = await getDb()
@@ -197,12 +209,34 @@ export async function updateGalleryPhoto(
     showInHero: boolean;
     sortOrder: number;
     isPublished: boolean;
+    imageUrl?: string | null;
+    file?: File | null;
   },
 ) {
   if (!can(actor.role, 'content.manage')) throw new ForbiddenError();
   const db = getDb();
   const [before] = await db.select().from(schema.galleryItem).where(eq(schema.galleryItem.id, input.id));
   if (!before) throw new UserFacingError('Gallery item not found.');
+
+  let nextStorageKey = before.storageKey;
+  let nextMimeType = before.mimeType;
+  let nextImageUrl = before.imageUrl;
+
+  if (input.file && input.file.size > 0) {
+    const uploaded = await storeGalleryImageFile(input.id, input.file);
+    if (before.storageKey) await deleteObject(before.storageKey).catch(() => undefined);
+    nextStorageKey = uploaded.storageKey;
+    nextMimeType = uploaded.mimeType;
+    nextImageUrl = null;
+  } else if (input.imageUrl && input.imageUrl.trim() && !input.imageUrl.trim().startsWith('/api/gallery/')) {
+    const validatedUrl = validateExternalOrLocalImageUrl(input.imageUrl);
+    if (validatedUrl !== before.imageUrl) {
+      if (before.storageKey) await deleteObject(before.storageKey).catch(() => undefined);
+      nextStorageKey = null;
+      nextMimeType = null;
+      nextImageUrl = validatedUrl;
+    }
+  }
 
   await db
     .update(schema.galleryItem)
@@ -213,6 +247,9 @@ export async function updateGalleryPhoto(
       captionHi: input.captionHi?.trim() || null,
       category: input.category,
       blockName: input.blockName?.trim() || null,
+      imageUrl: nextImageUrl,
+      storageKey: nextStorageKey,
+      mimeType: nextMimeType,
       sourceCredit: input.sourceCredit?.trim() || null,
       ctaHref: input.ctaHref?.trim() || null,
       showInHero: input.showInHero,
@@ -230,12 +267,36 @@ export async function updateGalleryPhoto(
   });
 }
 
+export async function reorderGalleryPhotos(
+  actor: Actor,
+  updates: Array<{id: string; sortOrder: number}>,
+) {
+  if (!can(actor.role, 'content.manage')) throw new ForbiddenError();
+  const db = getDb();
+  const now = new Date();
+  for (const item of updates) {
+    await db
+      .update(schema.galleryItem)
+      .set({sortOrder: item.sortOrder, updatedAt: now})
+      .where(eq(schema.galleryItem.id, item.id));
+  }
+  await audit(actor, {
+    action: 'gallery.reorder',
+    targetType: 'gallery_item',
+    targetId: updates[0]?.id ?? 'batch',
+    summary: `Updated display order for ${updates.length} gallery slide(s).`,
+  });
+}
+
 export async function deleteGalleryPhoto(actor: Actor, id: string) {
   if (!can(actor.role, 'content.manage')) throw new ForbiddenError();
   const db = getDb();
   const [before] = await db.select().from(schema.galleryItem).where(eq(schema.galleryItem.id, id));
   if (!before) throw new UserFacingError('Gallery item not found.');
   await db.delete(schema.galleryItem).where(eq(schema.galleryItem.id, id));
+  if (before.storageKey) {
+    await deleteObject(before.storageKey).catch(() => undefined);
+  }
   await audit(actor, {
     action: 'gallery.delete',
     targetType: 'gallery_item',

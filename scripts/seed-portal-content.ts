@@ -4,9 +4,9 @@ import * as s from '../src/server/db/schema';
 import {connect, type ScriptDb} from './db-client';
 
 export async function seedPortalContent(db: ScriptDb, createdBy?: string) {
-  const [{n: gCount}] = (await db.execute(sql`SELECT count(*)::int AS n FROM gallery_item`)).rows as [{n: number}];
-  if (gCount === 0) {
-    await db.insert(s.galleryItem).values([
+  const existingGallery = await db.select({imageUrl: s.galleryItem.imageUrl}).from(s.galleryItem);
+  const existingUrls = new Set(existingGallery.map((r) => r.imageUrl).filter(Boolean));
+  const defaultSlides = [
       {
         title: 'Patratu Valley & Reservoir Corridor',
         titleHi: 'पतरातू घाटी और जलाशय क्षेत्र',
@@ -100,10 +100,109 @@ export async function seedPortalContent(db: ScriptDb, createdBy?: string) {
         showInHero: false,
         sortOrder: 6,
         isPublished: true,
-        isDemo: true,
+        isDemo: false,
         createdBy: createdBy ?? null,
       },
-    ]);
+      {
+        title: 'Hunar Project — Skill Development at ITI Gola',
+        titleHi: 'हुनर प्रोजेक्ट — आईटीआई गोला में कौशल विकास',
+        caption: 'Gola Block · Youth residential technical training & PVUNL skill partnership.',
+        captionHi: 'गोला प्रखंड · युवाओं के लिए आवासीय तकनीकी प्रशिक्षण एवं कौशल पहल।',
+        category: 'LIVELIHOOD',
+        blockName: 'Gola',
+        imageUrl: '/gallery/ramgarh-hunar-gola.jpg',
+        sourceCredit: 'District Administration, Ramgarh (ramgarh.nic.in)',
+        ctaHref: '/projects?block=Gola',
+        showInHero: true,
+        sortOrder: 7,
+        isPublished: true,
+        isDemo: false,
+        createdBy: createdBy ?? null,
+      },
+      {
+        title: 'Nikshay Mitra Health & Nutrition Drive, Collectorate',
+        titleHi: 'निक्षय मित्र स्वास्थ्य एवं पोषण अभियान, रामगढ़',
+        caption: 'Ramgarh Block · Community nutrition kit distribution & TB-free Ramgarh outreach.',
+        captionHi: 'रामगढ़ प्रखंड · सामुदायिक पोषण किट वितरण एवं टीबी-मुक्त रामगढ़ पहल।',
+        category: 'HEALTH',
+        blockName: 'Ramgarh',
+        imageUrl: '/gallery/ramgarh-nikshay-mitra.jpg',
+        sourceCredit: 'District Administration, Ramgarh (ramgarh.nic.in)',
+        ctaHref: '/projects?sector=HEALTH',
+        showInHero: false,
+        sortOrder: 8,
+        isPublished: true,
+        isDemo: false,
+        createdBy: createdBy ?? null,
+      },
+      {
+        title: 'Damodar Riverfront Plantation & Environment Drive',
+        titleHi: 'दामोदर नदी तट वृक्षारोपण एवं पर्यावरण अभियान',
+        caption: 'Ramgarh Block · Green belt plantation pledge & ecological conservation.',
+        captionHi: 'रामगढ़ प्रखंड · हरित पट्टी वृक्षारोपण एवं पर्यावरण संरक्षण अभियान।',
+        category: 'WATER',
+        blockName: 'Ramgarh',
+        imageUrl: '/gallery/ramgarh-damodar-plantation.jpg',
+        sourceCredit: 'District Administration, Ramgarh (ramgarh.nic.in)',
+        ctaHref: '/projects?sector=ENVIRONMENT',
+        showInHero: false,
+        sortOrder: 9,
+        isPublished: true,
+        isDemo: false,
+        createdBy: createdBy ?? null,
+      },
+      {
+        title: 'District Aamotsav & Rural Horticulture Fair',
+        titleHi: 'ज़िला आमोत्सव एवं ग्रामीण बागवानी मेला',
+        caption: 'Ramgarh Block · Supporting farmer produce, SHG livelihoods, and local markets.',
+        captionHi: 'रामगढ़ प्रखंड · किसान उत्पाद, स्वयं सहायता समूह आजीविका एवं स्थानीय बाज़ार को प्रोत्साहन।',
+        category: 'EVENT',
+        blockName: 'Ramgarh',
+        imageUrl: '/gallery/ramgarh-aamotsav-fair.jpg',
+        sourceCredit: 'District Administration, Ramgarh (ramgarh.nic.in)',
+        ctaHref: '/projects?block=Ramgarh',
+        showInHero: false,
+        sortOrder: 10,
+        isPublished: true,
+        isDemo: false,
+        createdBy: createdBy ?? null,
+      },
+      {
+        title: 'National Sports Day Youth Athletic Flag-Off',
+        titleHi: 'राष्ट्रीय खेल दिवस युवा एथलेटिक आयोजन',
+        caption: 'Ramgarh Block · District sports development & youth fitness engagement.',
+        captionHi: 'रामगढ़ प्रखंड · ज़िला खेल विकास एवं युवा फिटनेस प्रोत्साहन।',
+        category: 'EVENT',
+        blockName: 'Ramgarh',
+        imageUrl: '/gallery/ramgarh-sports-day.jpg',
+        sourceCredit: 'District Administration, Ramgarh (ramgarh.nic.in)',
+        ctaHref: '/projects?sector=SPORTS',
+        showInHero: false,
+        sortOrder: 11,
+        isPublished: true,
+        isDemo: false,
+        createdBy: createdBy ?? null,
+      },
+      {
+        title: 'Block-cum-Circle Public Infrastructure Inauguration',
+        titleHi: 'प्रखंड-सह-अंचल जन अवसंरचना लोकार्पण',
+        caption: 'Ramgarh Block · Strengthened civic delivery and public facility access.',
+        captionHi: 'रामगढ़ प्रखंड · सुदृढ़ जन सेवा केंद्र एवं बुनियादी ढाँचा।',
+        category: 'INFRASTRUCTURE',
+        blockName: 'Ramgarh',
+        imageUrl: '/gallery/ramgarh-block-office.jpg',
+        sourceCredit: 'District Administration, Ramgarh (ramgarh.nic.in)',
+        ctaHref: '/impact',
+        showInHero: false,
+        sortOrder: 12,
+        isPublished: true,
+        isDemo: false,
+        createdBy: createdBy ?? null,
+      },
+  ];
+  const missingSlides = defaultSlides.filter((row) => !existingUrls.has(row.imageUrl));
+  if (missingSlides.length > 0) {
+    await db.insert(s.galleryItem).values(missingSlides);
   }
 
   const [{n: aCount}] = (await db.execute(sql`SELECT count(*)::int AS n FROM award_entry`)).rows as [{n: number}];

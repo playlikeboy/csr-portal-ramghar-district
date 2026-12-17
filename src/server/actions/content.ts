@@ -9,6 +9,7 @@ import {
   deleteAwardEntry,
   deleteGalleryPhoto,
   deleteNewsItem,
+  reorderGalleryPhotos,
   saveAwardEntry,
   saveNewsItem,
   updateGalleryPhoto,
@@ -38,6 +39,7 @@ const GalleryUpdateInput = z.object({
   showInHero: z.boolean(),
   sortOrder: z.coerce.number().int().min(0).max(9999),
   isPublished: z.boolean(),
+  imageUrl: zOptText(300),
 });
 
 export async function updateGalleryPhotoAction(input: z.input<typeof GalleryUpdateInput>) {
@@ -46,6 +48,18 @@ export async function updateGalleryPhotoAction(input: z.input<typeof GalleryUpda
     await updateGalleryPhoto(actor, d);
     revalidateContentRoutes();
   }, 'Gallery photo updated.');
+}
+
+const ReorderGalleryInput = z.object({
+  updates: z.array(z.object({id: zUuid, sortOrder: z.coerce.number().int().min(0).max(9999)})).min(1).max(100),
+});
+
+export async function reorderGalleryPhotosAction(input: z.input<typeof ReorderGalleryInput>) {
+  return runAction(ReorderGalleryInput, input, async (d) => {
+    const actor = await requireActor('content.manage');
+    await reorderGalleryPhotos(actor, d.updates);
+    revalidateContentRoutes();
+  }, 'Gallery slide order updated.');
 }
 
 export async function deleteGalleryPhotoAction(input: {id: string}) {
