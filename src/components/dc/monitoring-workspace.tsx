@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useRef, useState} from 'react';
+import {useRef, useState} from 'react';
 import Link from 'next/link';
 import {RiCheckDoubleLine, RiDownloadLine, RiFileTextLine, RiImageLine, RiReplyLine} from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
@@ -8,7 +8,7 @@ import {Input} from '@/components/base/input/input';
 import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
-import {AlertBanner, EmptyStateCard, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {AlertBanner, EmptyStateCard, KpiTile, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
@@ -28,23 +28,25 @@ export function MonitoringWorkspace({
 }) {
   const {run, isPending, error} = useActionRunner();
   const [selectedTab, setSelectedTab] = useState<'post-sanction' | 'pre-sanction'>(initialTab);
+  const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
+  const [prevInitialSelectedId, setPrevInitialSelectedId] = useState(initialSelectedId);
+  if (prevInitialTab !== initialTab) {
+    setPrevInitialTab(initialTab);
+    setSelectedTab(initialTab);
+  }
+  if (prevInitialSelectedId !== initialSelectedId) {
+    setPrevInitialSelectedId(initialSelectedId);
+    if (initialSelectedId) {
+      setSelectedId(initialSelectedId);
+      setSelectedTab('pre-sanction');
+    }
+  }
   const [decision, setDecision] = useState<'approve_for_listing' | 'request_changes'>('approve_for_listing');
   const [orderRef, setOrderRef] = useState('');
   const [sanctionDate, setSanctionDate] = useState(new Date().toISOString().slice(0, 10));
   const [reason, setReason] = useState('');
   const decisionCardRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setSelectedTab(initialTab);
-  }, [initialTab]);
-
-  useEffect(() => {
-    if (initialSelectedId) {
-      setSelectedId(initialSelectedId);
-      setSelectedTab('pre-sanction');
-    }
-  }, [initialSelectedId]);
 
   const selectForDecision = (id: string) => {
     setSelectedId(id);
@@ -54,6 +56,11 @@ export function MonitoringWorkspace({
   };
 
   const selectedProposal = data.preSanctionPipeline.find((p) => p.id === selectedId) ?? null;
+  const avgPhysical = data.postSanctionSchemes.length
+    ? Math.round(data.postSanctionSchemes.reduce((s, x) => s + x.physicalPercent, 0) / data.postSanctionSchemes.length)
+    : 0;
+  const delayedCount = data.postSanctionSchemes.filter((x) => x.bucket === 'DELAYED').length;
+  const awaitingDcCount = data.preSanctionPipeline.filter((p) => p.status === 'RECOMMENDED').length;
 
   async function submitDecision() {
     if (!selectedProposal) return;
@@ -79,6 +86,13 @@ export function MonitoringWorkspace({
   return (
     <div className="flex flex-col gap-5">
       {error ? <AlertBanner tone="danger" title={error} /> : null}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiTile label="Active Sanctioned" value={data.postSanctionSchemes.length} definition="Under post-sanction tracking" />
+        <KpiTile label="Avg. Progress" value={`${avgPhysical}%`} definition="Physical completion" />
+        <KpiTile label="Delayed Works" value={delayedCount} definition="Flagged for review" />
+        <KpiTile label="Awaiting DC" value={awaitingDcCount} definition={`of ${data.preSanctionPipeline.length} in pipeline`} />
+      </div>
 
       <Tabs
         selectedKey={selectedTab}

@@ -6,7 +6,13 @@ import {DEFAULT_LOCALE} from '@/lib/i18n/config';
 import {getStaticT} from '@/lib/i18n/server';
 import {organizationJsonLd, websiteJsonLd} from '@/lib/seo';
 import {staticPublicPageMetadata} from '@/lib/seo-server';
-import {getPublicGallery, type PublicGalleryRecord} from '@/server/services/portal-content';
+import {
+  getHomeSuccessStoriesEnabled,
+  getPublicGallery,
+  getPublicNews,
+  getPublicSuccessStories,
+  type PublicGalleryRecord,
+} from '@/server/services/portal-content';
 import {getPublicProjectRows, getPublicStats, getVerifiedPartnerOrgs} from '@/server/services/public';
 
 export const dynamic = 'force-dynamic';
@@ -16,11 +22,14 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function HomePage() {
-  const [stats, rows, partners, dbSlides] = await Promise.all([
+  const [stats, rows, partners, allGallery, newsItems, homeStories, showStories] = await Promise.all([
     getPublicStats(),
     getPublicProjectRows(),
     getVerifiedPartnerOrgs(),
-    getPublicGallery({heroOnly: true}),
+    getPublicGallery(),
+    getPublicNews(),
+    getPublicSuccessStories({homeOnly: true}),
+    getHomeSuccessStoriesEnabled(),
   ]);
 
   const locale = DEFAULT_LOCALE;
@@ -42,6 +51,8 @@ export default async function HomePage() {
     isDemo: true,
   }));
 
+  const dbHeroSlides = allGallery.filter((g) => g.showInHero);
+
   return (
     <>
       <JsonLd data={[organizationJsonLd(t.seo.definition), websiteJsonLd(t.seo.home.description)]} />
@@ -49,7 +60,10 @@ export default async function HomePage() {
         rows={rows}
         stats={stats}
         partners={partners}
-        heroSlides={dbSlides.length > 0 ? dbSlides : fallbackSlides}
+        heroSlides={dbHeroSlides.length > 0 ? dbHeroSlides : fallbackSlides}
+        galleryItems={allGallery.length > 0 ? allGallery : fallbackSlides}
+        newsItems={newsItems}
+        successStories={showStories ? homeStories : []}
         t={t}
         locale={locale}
       />

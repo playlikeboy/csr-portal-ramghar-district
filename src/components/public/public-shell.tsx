@@ -41,7 +41,8 @@ const MAIN_NAV: NavEntry[] = [
       {href: '/reports', labelEn: 'Reports & Downloads', labelHi: 'रिपोर्ट और डाउनलोड'},
     ],
   },
-  {href: '/awards', labelEn: 'District CSR Awards', labelHi: 'ज़िला CSR पुरस्कार'},
+  {href: '/success-stories', labelEn: 'Success Stories', labelHi: 'सफलता की कहानियाँ'},
+  {href: '/awards', labelEn: 'CSR Awards', labelHi: 'CSR पुरस्कार'},
   {href: '/news', labelEn: 'News & Updates', labelHi: 'समाचार एवं अपडेट'},
   {href: '/gallery', labelEn: 'Gallery', labelHi: 'गैलरी'},
   {href: '/guide', labelEn: 'Help & FAQs', labelHi: 'सहायता और प्रश्न'},
@@ -205,7 +206,7 @@ export function PublicShell({
                       aria-expanded={dataMenuOpen}
                       onClick={() => setDataMenuOpen((v) => !v)}
                       className={cx(
-                        'inline-flex cursor-pointer items-center gap-1 px-4 py-3 text-body-2-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                        'inline-flex cursor-pointer items-center gap-1 px-2.5 py-3 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring xl:px-3.5 xl:text-body-2-medium',
                         active
                           ? 'bg-portal-active text-portal-navy-foreground'
                           : 'text-portal-navy-foreground/95 hover:bg-portal-navy-hover',
@@ -241,7 +242,7 @@ export function PublicShell({
                   key={item.href}
                   href={item.href}
                   className={cx(
-                    'inline-flex items-center px-4 py-3 text-body-2-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                    'inline-flex items-center px-2.5 py-3 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring xl:px-3.5 xl:text-body-2-medium',
                     active
                       ? 'bg-portal-active text-portal-navy-foreground'
                       : 'text-portal-navy-foreground/95 hover:bg-portal-navy-hover',

@@ -161,6 +161,7 @@ export const en = {
       'Blocks & geography': 'Blocks & geography',
       'Contact inbox': 'Contact inbox',
       'Gallery manager': 'Gallery manager',
+      'Success stories': 'Success stories',
       'District awards': 'District awards',
       'News & updates': 'News & updates',
       'Audit trail': 'Audit trail',

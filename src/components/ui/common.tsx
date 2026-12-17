@@ -143,13 +143,13 @@ export function KpiTile({
   return (
     <div
       className={cx(
-        'flex flex-col gap-1 rounded-none border border-border-button-default border-t-2 border-t-portal-panel-header p-4 shadow-2xs',
+        'group flex min-w-0 flex-col justify-between gap-1 overflow-hidden rounded-none border border-border-button-default border-t-2 border-t-portal-panel-header p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:border-t-portal-active hover:shadow-sm',
         tone === 'muted' ? 'bg-background-secondary-default' : 'bg-background-primary-default',
         className,
       )}
     >
-      <span className="text-body-2-medium text-text-secondary">{label}</span>
-      <span className="font-mono text-title-1-semibold text-portal-kpi-accent tabular-nums">{value}</span>
+      <span className="line-clamp-2 text-body-2-medium text-text-secondary">{label}</span>
+      <span className="whitespace-nowrap font-mono text-title-2-semibold text-portal-kpi-accent tabular-nums xl:text-title-1-semibold">{value}</span>
       {definition ? <span className="truncate text-caption-1-regular text-text-tertiary">{definition}</span> : null}
     </div>
   );

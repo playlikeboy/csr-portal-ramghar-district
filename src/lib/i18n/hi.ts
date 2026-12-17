@@ -151,6 +151,7 @@ export const hi: Dict = {
       'Blocks & geography': 'प्रखंड और भूगोल',
       'Contact inbox': 'संपर्क संदेश',
       'Gallery manager': 'गैलरी प्रबंधन',
+      'Success stories': 'सफलता की कहानियाँ',
       'District awards': 'ज़िला पुरस्कार',
       'News & updates': 'समाचार और अपडेट',
       'Audit trail': 'ऑडिट ट्रेल',

@@ -73,7 +73,7 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Partner interests'}]}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <KpiTile label="Open interests" value={open.length} definition="Not yet converted or closed." />
         <KpiTile label="Unassigned" value={unassigned} definition="Open interests without a district follow-up officer." />
         <KpiTile label="Follow-ups overdue" value={overdue} definition="Next action date has passed." />
@@ -119,7 +119,7 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
       />
 
       {view === 'board' ? (
-        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
           {STAGES.map((s) => {
             const col = rows.filter((r) => r.status === s);
             return (

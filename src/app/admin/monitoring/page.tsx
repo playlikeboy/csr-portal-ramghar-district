@@ -67,7 +67,7 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
         description="Implementation health across all partnered projects: milestones, progress reports awaiting review, and projects that need attention."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Monitoring'}]}
       />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <KpiTile label="Projects monitored" value={health.length} definition="Partnership formalized, under implementation or delayed." />
         <KpiTile label="Critical" value={critical} definition="Flagged delayed, or more than one overdue milestone." />
         <KpiTile label="Overdue milestones" value={overdue} definition="Past due date and not completed." />

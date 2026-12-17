@@ -125,12 +125,12 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
         </div>
       </SurfaceCard>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
         {tableMeasures.map((m) => (
           <div
             key={m.key}
             className={cx(
-              'flex flex-col gap-1 rounded-2xl border p-3.5',
+              'flex min-w-0 flex-col justify-between gap-1 overflow-hidden rounded-2xl border p-3.5',
               m.key === data.measure
                 ? 'border-accent-500 bg-accent-50/40 dark:bg-accent-950/30'
                 : 'border-border-button-default bg-background-primary-default',
@@ -140,7 +140,7 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
               <span className="truncate text-caption-1-medium text-text-secondary">{m.label}</span>
               <HelpTip label={m.label}>{m.definition}</HelpTip>
             </div>
-            <span className="font-mono text-title-3-semibold text-text-primary tabular-nums">{fmtMeasure(data.totals[m.key], m.kind)}</span>
+            <span className="whitespace-nowrap font-mono text-title-3-semibold text-text-primary tabular-nums">{fmtMeasure(data.totals[m.key], m.kind)}</span>
           </div>
         ))}
       </div>

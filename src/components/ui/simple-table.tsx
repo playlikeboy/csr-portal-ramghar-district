@@ -43,7 +43,16 @@ export function SimpleTable({
 }
 
 export function SimpleRow({children, className}: {children: ReactNode; className?: string}) {
-  return <tr className={cx('transition-colors hover:bg-background-secondary-default/60', className)}>{children}</tr>;
+  return (
+    <tr
+      className={cx(
+        'group transition-colors duration-150 hover:bg-portal-surface-tint/70 dark:hover:bg-background-secondary-default/80',
+        className,
+      )}
+    >
+      {children}
+    </tr>
+  );
 }
 
 export function SimpleCell({
@@ -56,7 +65,7 @@ export function SimpleCell({
   align?: 'start' | 'end';
 }) {
   return (
-    <td className={cx('px-4 py-3 align-top text-text-primary', align === 'end' && 'text-end', className)}>
+    <td className={cx('px-4 py-3.5 align-middle text-text-primary', align === 'end' && 'text-end', className)}>
       {children}
     </td>
   );

@@ -7,11 +7,12 @@ export default function WorkspaceLoading() {
         <Skeleton shape="text" className="h-7 w-64 rounded-none" />
         <Skeleton shape="text" className="h-4 w-96 rounded-none" />
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {Array.from({length: 5}).map((_, i) => (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({length: 6}).map((_, i) => (
           <div key={i} className="space-y-2 border border-border-button-default bg-background-primary-default p-4">
             <Skeleton shape="text" className="h-3.5 w-24 rounded-none" />
             <Skeleton shape="text" className="h-7 w-20 rounded-none" />
+            <Skeleton shape="text" className="h-3 w-32 rounded-none" />
           </div>
         ))}
       </div>

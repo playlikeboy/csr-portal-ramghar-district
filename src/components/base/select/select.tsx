@@ -148,7 +148,7 @@ export function Select<T extends object>({
           >
             <AriaSelectValue
               className={cx(
-                "flex min-w-0 items-center truncate",
+                "flex min-w-0 flex-1 items-center truncate text-start",
                 size === "sm" ? "gap-1" : "gap-[5px]",
               )}
             >

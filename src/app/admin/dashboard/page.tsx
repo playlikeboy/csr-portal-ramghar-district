@@ -46,7 +46,7 @@ export default async function CommandCentre({
         />
 
         <SurfaceCard title="Website Content Management">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Link
               href="/admin/gallery"
               className="flex flex-col gap-1.5 border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:border-portal-active"
@@ -56,6 +56,16 @@ export default async function CommandCentre({
                 <span>Gallery &amp; Photo Slides</span>
               </div>
               <span className="text-caption-1-regular text-text-secondary">Upload multi-photo slides, edit captions, set Hero banner.</span>
+            </Link>
+            <Link
+              href="/admin/success-stories"
+              className="flex flex-col gap-1.5 border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:border-portal-active"
+            >
+              <div className="flex items-center gap-2 text-body-semibold text-text-primary">
+                <RiAwardLine className="size-4.5 text-portal-active" aria-hidden="true" />
+                <span>Success Stories</span>
+              </div>
+              <span className="text-caption-1-regular text-text-secondary">Add stories with multiple photos and toggle homepage section.</span>
             </Link>
             <Link
               href="/admin/awards"
@@ -75,7 +85,7 @@ export default async function CommandCentre({
                 <RiNewspaperLine className="size-4.5 text-portal-active" aria-hidden="true" />
                 <span>News &amp; Updates</span>
               </div>
-              <span className="text-caption-1-regular text-text-secondary">Publish announcements and circulars on /news.</span>
+              <span className="text-caption-1-regular text-text-secondary">Publish announcements with photos &amp; PDFs on /news.</span>
             </Link>
           </div>
         </SurfaceCard>
@@ -186,7 +196,7 @@ export default async function CommandCentre({
 
       {/* Quick 1-Click All-Powers Module Grid */}
       <SurfaceCard title="All Operations — Quick Access" padding="sm">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {[
             {href: '/admin/projects', label: 'All Projects', icon: RiFolderAddLine},
             {href: '/admin/projects/review', label: 'Approve / Review', icon: RiShieldUserLine},
@@ -194,6 +204,8 @@ export default async function CommandCentre({
             {href: '/admin/corporates', label: 'CSR Companies', icon: RiBuilding2Line},
             {href: '/admin/monitoring', label: 'Progress', icon: RiLineChartLine},
             {href: '/admin/gallery', label: 'Gallery Slides', icon: RiGalleryLine},
+            {href: '/admin/success-stories', label: 'Success Stories', icon: RiAwardLine},
+            {href: '/admin/news', label: 'News & PDFs', icon: RiNewspaperLine},
             {href: '/admin/users', label: 'Users (3 Roles)', icon: RiUserSettingsLine},
             {href: '/admin/settings', label: 'Settings', icon: RiSettings3Line},
           ].map((tile) => {
@@ -213,7 +225,7 @@ export default async function CommandCentre({
       </SurfaceCard>
 
       {/* Compact Pipeline Status Tiles */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {[
           {label: 'Total Projects', value: String(d.kpis.total), href: '/admin/projects'},
           {label: 'Awaiting Decision', value: String(d.kpis.awaitingDecision), href: '/admin/projects/review'},
@@ -224,10 +236,10 @@ export default async function CommandCentre({
           <Link
             key={kpi.label}
             href={kpi.href}
-            className="flex flex-col gap-1 border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default p-4 shadow-2xs transition-colors hover:border-portal-active"
+            className="flex min-w-0 flex-col justify-between gap-1 overflow-hidden border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default p-4 shadow-2xs transition-colors hover:border-portal-active"
           >
-            <span className="text-body-2-medium text-text-secondary">{kpi.label}</span>
-            <span className="font-mono text-title-1-semibold text-portal-kpi-accent tabular-nums">{kpi.value}</span>
+            <span className="truncate text-body-2-medium text-text-secondary">{kpi.label}</span>
+            <span className="whitespace-nowrap font-mono text-title-2-semibold text-portal-kpi-accent tabular-nums xl:text-title-1-semibold">{kpi.value}</span>
           </Link>
         ))}
       </div>

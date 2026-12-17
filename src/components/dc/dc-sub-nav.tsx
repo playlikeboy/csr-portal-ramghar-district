@@ -25,7 +25,7 @@ export function DcSubNav() {
   return (
     <nav
       aria-label="DC Executive sections"
-      className="flex items-center gap-1.5 overflow-x-auto border border-border-button-default bg-background-secondary-default p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex items-center gap-1 overflow-x-auto border border-border-button-default bg-background-primary-default p-1 shadow-2xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {DC_TABS.map((item) => {
         const Icon = item.icon;
@@ -36,13 +36,13 @@ export function DcSubNav() {
             href={item.href}
             aria-current={active ? 'page' : undefined}
             className={cx(
-              'inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-body-2-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+              'inline-flex shrink-0 items-center gap-2 px-3.5 py-2 text-body-2-medium whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
               active
-                ? 'bg-portal-active text-portal-navy-foreground'
-                : 'text-text-secondary hover:bg-background-primary-default/60 hover:text-text-primary',
+                ? 'bg-portal-active text-portal-navy-foreground shadow-2xs'
+                : 'text-text-secondary hover:bg-portal-surface-tint hover:text-text-primary dark:hover:bg-background-secondary-default',
             )}
           >
-            <Icon className={cx('size-4 shrink-0', active ? 'text-portal-navy-foreground' : 'text-foreground-icon-tertiary')} aria-hidden="true" />
+            <Icon className={cx('size-4 shrink-0 transition-transform', active ? 'text-portal-navy-foreground' : 'text-foreground-icon-tertiary')} aria-hidden="true" />
             <span>{item.label}</span>
           </Link>
         );

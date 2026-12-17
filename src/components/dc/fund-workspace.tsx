@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {
   RiAddCircleLine,
@@ -65,12 +65,13 @@ export function FundWorkspace({
   const router = useRouter();
   const {run, isPending, error, setError} = useActionRunner();
   const [selectedTab, setSelectedTab] = useState<'receipts' | 'sanctions' | 'reconcile'>(initialTab);
+  const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
+  if (prevInitialTab !== initialTab) {
+    setPrevInitialTab(initialTab);
+    setSelectedTab(initialTab);
+  }
   const [isUploading, setIsUploading] = useState(false);
   const todayIso = new Date().toISOString().slice(0, 10);
-
-  useEffect(() => {
-    setSelectedTab(initialTab);
-  }, [initialTab]);
 
   // Account setup state
   const [accountName, setAccountName] = useState('District CSR Nodal Bank Account');
@@ -281,11 +282,19 @@ export function FundWorkspace({
         </div>
       ) : null}
 
-      <AlertBanner
-        tone="info"
-        title={`${a.accountName} · ${a.bankName}${a.maskedAccountNumber ? ` (${a.maskedAccountNumber})` : ''}`}
-        description={`Opening balance ${formatINR(p.openingBalance)} as on ${formatDate(a.openingBalanceDate)}. Cumulative funds received = Opening + Company deposits + Monthly bank interest + Legacy receipts.`}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2 border border-border-button-default bg-background-primary-default px-4 py-2.5 text-body-2-regular shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <RiBankLine className="size-4 shrink-0 text-portal-active" aria-hidden="true" />
+          <span className="font-semibold text-text-primary">{a.accountName}</span>
+          <span className="text-text-tertiary">·</span>
+          <span className="text-text-secondary">
+            {a.bankName}{a.maskedAccountNumber ? ` (${a.maskedAccountNumber})` : ''}
+          </span>
+        </div>
+        <span className="font-mono text-caption-1-medium text-text-secondary tabular-nums">
+          Opening {formatINR(p.openingBalance)} ({formatDate(a.openingBalanceDate)})
+        </span>
+      </div>
 
       {/* Top 4 core fund availability tiles */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

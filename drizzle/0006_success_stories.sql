@@ -1,0 +1,30 @@
+CREATE TABLE IF NOT EXISTS "success_story" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "title" text NOT NULL,
+  "title_hi" text,
+  "category" varchar(40) DEFAULT 'PROJECT' NOT NULL,
+  "summary" text NOT NULL,
+  "summary_hi" text,
+  "story_body" text,
+  "story_body_hi" text,
+  "block_name" text,
+  "partner_name" text,
+  "impact_metric" text,
+  "impact_metric_hi" text,
+  "outcome_year" varchar(16),
+  "project_slug" text,
+  "image_url" text,
+  "image_storage_key" text,
+  "image_mime_type" varchar(100),
+  "photos" jsonb DEFAULT '[]'::jsonb NOT NULL,
+  "show_on_home" boolean DEFAULT true NOT NULL,
+  "is_featured" boolean DEFAULT false NOT NULL,
+  "sort_order" integer DEFAULT 0 NOT NULL,
+  "is_published" boolean DEFAULT true NOT NULL,
+  "is_demo" boolean DEFAULT false NOT NULL,
+  "created_by" text REFERENCES "user"("id"),
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "success_story_pub_order_idx" ON "success_story" USING btree ("is_published","show_on_home","sort_order");

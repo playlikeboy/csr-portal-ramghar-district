@@ -136,20 +136,20 @@ export interface InputBaseProps extends Omit<AriaInputProps, "size" | "className
 const inputStyles = sortCx({
   field: [
     "relative flex w-full items-center",
-    "rounded-2lg",
-    "bg-background-tertiary-default text-foreground-icon-tertiary",
+    "rounded-2lg border border-border-button-default",
+    "bg-background-tertiary-default dark:bg-background-secondary-default text-foreground-icon-tertiary",
     "ring-2 ring-inset ring-transparent",
-    "transition-[background-color,box-shadow,color] duration-[var(--input-transition-ms)] ease",
+    "transition-[background-color,border-color,box-shadow,color] duration-[var(--input-transition-ms)] ease",
   ].join(" "),
 
   fieldSize: {
-    medium: "p-2",                // 8px all sides → h auto = 36
-    small:  "h-8 px-1.5 py-2",    // 32 / 6 / 8
+    medium: "min-h-[38px] p-2",    // aligned with Select md (38px)
+    small:  "h-8 px-1.5 py-2",     // 32 / 6 / 8
   },
 
   // When a leadingAddon is present (Phone basic): tighten left padding.
   fieldWithAddonSize: {
-    medium: "h-9 ps-1 pe-2 py-2", // 36 / 4 / 8 / 8
+    medium: "h-[38px] ps-1 pe-2 py-2", // aligned with Select md (38px)
     small:  "h-8 ps-1 pe-1.5 py-2",
   },
 
@@ -197,9 +197,9 @@ export function inputFieldClassName(
     inputStyles.field,
     hasAddon ? inputStyles.fieldWithAddonSize[size] : inputStyles.fieldSize[size],
     // Hover: idle, no focus, no disabled, no invalid
-    isHovered && !isFocusWithin && !isDisabled && !isInvalid && "ring-border-button-hover",
+    isHovered && !isFocusWithin && !isDisabled && !isInvalid && "border-border-button-hover ring-border-button-hover",
     // Focus wins over hover
-    isFocusWithin && !isDisabled && !isInvalid && "ring-border-button-active",
+    isFocusWithin && !isDisabled && !isInvalid && "border-border-button-active ring-border-button-active",
     // Disabled
     isDisabled && "bg-input-disabled-background text-input-disabled-foreground",
     // Invalid

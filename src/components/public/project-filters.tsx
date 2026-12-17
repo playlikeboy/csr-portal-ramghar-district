@@ -215,7 +215,7 @@ export function ProjectFilters({
               <div className="flex flex-col gap-3 pt-1">
                 {moreFacets.length ? <div className="flex flex-wrap gap-2">{moreFacets.map(renderFacet)}</div> : null}
                 <p className="text-caption-1-regular text-text-tertiary">{L.exact}</p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <NumberField
                     size="small"
                     label={L.minCost}

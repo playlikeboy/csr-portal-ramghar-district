@@ -119,6 +119,7 @@ export const ADMIN_NAV: NavSection[] = [
       {label: 'Blocks & geography', href: '/admin/blocks', icon: 'map', permission: 'master.manage'},
       {label: 'Contact inbox', href: '/admin/inbox', icon: 'inbox', permission: 'contact.view'},
       {label: 'Gallery manager', href: '/admin/gallery', icon: 'gallery', permission: 'content.manage'},
+      {label: 'Success stories', href: '/admin/success-stories', icon: 'awards', permission: 'content.manage'},
       {label: 'District awards', href: '/admin/awards', icon: 'awards', permission: 'content.manage'},
       {label: 'News & updates', href: '/admin/news', icon: 'news', permission: 'content.manage'},
       {label: 'Audit trail', href: '/admin/audit-logs', icon: 'audit', permission: 'audit.view'},

@@ -1,22 +1,25 @@
 'use client';
 
-import {useEffect, useMemo, useState} from 'react';
+import {useMemo, useState} from 'react';
 import Link from 'next/link';
-import {RiBuilding2Line, RiCheckLine, RiDownloadLine, RiEditLine} from '@remixicon/react';
+import {RiArrowRightUpLine, RiBuilding2Line, RiCheckLine, RiDownloadLine, RiEditLine, RiRestartLine} from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
 import {Input} from '@/components/base/input/input';
+import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
 import {SearchField} from '@/components/base/search-field/search-field';
 import {Select, SelectItem} from '@/components/base/select/select';
 import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
-import {AlertBanner, EmptyStateCard, KpiTile, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
 import {recordIndustryFinancialsAction} from '@/server/actions/dc';
 import type {DcExecutiveData, MasterRegisterBucket} from '@/server/services/dc-dashboard';
+import {cx} from '@/utils/cx';
 
 const BUCKET_LABELS: Record<MasterRegisterBucket, string> = {
-  SANCTIONED_NOT_STARTED: 'Sanctioned — Not Started',
+  SANCTIONED_NOT_STARTED: 'Sanctioned',
   IN_PROGRESS: 'In Progress',
   DELAYED: 'Delayed',
   COMPLETED: 'Completed',
@@ -50,33 +53,35 @@ export function RegisterWorkspace({
 }) {
   const {run, isPending, error} = useActionRunner();
   const [selectedTab, setSelectedTab] = useState<'register' | 'industries'>(initialTab);
+  const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
+  if (prevInitialTab !== initialTab) {
+    setPrevInitialTab(initialTab);
+    setSelectedTab(initialTab);
+  }
 
-  // Master Register filter state
+  // Master Register filters
   const [bucketFilter, setBucketFilter] = useState<MasterRegisterBucket | 'ALL'>(initialBucket ?? 'ALL');
+  const [prevInitialBucket, setPrevInitialBucket] = useState(initialBucket);
+  if (prevInitialBucket !== initialBucket) {
+    setPrevInitialBucket(initialBucket);
+    setBucketFilter(initialBucket ?? 'ALL');
+  }
   const [blockFilter, setBlockFilter] = useState<string>(initialBlock || 'ALL');
+  const [prevInitialBlock, setPrevInitialBlock] = useState(initialBlock);
+  if (prevInitialBlock !== initialBlock) {
+    setPrevInitialBlock(initialBlock);
+    setBlockFilter(initialBlock || 'ALL');
+  }
   const [sectorFilter, setSectorFilter] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [industrySearch, setIndustrySearch] = useState('');
 
-  useEffect(() => {
-    setSelectedTab(initialTab);
-  }, [initialTab]);
-
-  useEffect(() => {
-    setBucketFilter(initialBucket ?? 'ALL');
-  }, [initialBucket]);
-
-  useEffect(() => {
-    setBlockFilter(initialBlock || 'ALL');
-  }, [initialBlock]);
-
-  // Industry financial editor state
+  // Modal editor for industry financials
   const [editingOrgId, setEditingOrgId] = useState<string | null>(null);
   const [finYear, setFinYear] = useState('2025-26');
   const [turnover, setTurnover] = useState('');
   const [netProfit, setNetProfit] = useState('');
   const [obligation, setObligation] = useState('');
-  const [verified, setVerified] = useState(true);
 
   const filteredRegister = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -91,13 +96,29 @@ export function RegisterWorkspace({
     });
   }, [data.masterRegister, bucketFilter, blockFilter, sectorFilter, search]);
 
+  const registerTotals = useMemo(() => {
+    const sanctioned = filteredRegister.reduce((s, r) => s + r.sanctionedAmount, 0);
+    const verified = filteredRegister.reduce((s, r) => s + r.expenditureVerified, 0);
+    const avgProgress = filteredRegister.length
+      ? Math.round(filteredRegister.reduce((s, r) => s + r.physicalPercent, 0) / filteredRegister.length)
+      : 0;
+    return {sanctioned, verified, avgProgress};
+  }, [filteredRegister]);
+
+  const hasRegisterFilters = bucketFilter !== 'ALL' || blockFilter !== 'ALL' || sectorFilter !== 'ALL' || search.trim() !== '';
+  const resetRegisterFilters = () => {
+    setBucketFilter('ALL');
+    setBlockFilter('ALL');
+    setSectorFilter('ALL');
+    setSearch('');
+  };
+
   function openIndustryEdit(row: DcExecutiveData['industryOverview'][number]) {
     setEditingOrgId(row.id);
     setFinYear(row.financialDataYear ?? '2025-26');
     setTurnover(row.annualTurnover !== null ? String(row.annualTurnover) : '');
     setNetProfit(row.averageNetProfit !== null ? String(row.averageNetProfit) : '');
     setObligation(row.statutoryCsrObligation !== null ? String(row.statutoryCsrObligation) : '');
-    setVerified(true);
   }
 
   async function saveIndustryFin() {
@@ -110,7 +131,7 @@ export function RegisterWorkspace({
           annualTurnover: turnover ? Number(turnover) : null,
           averageNetProfit: netProfit ? Number(netProfit) : null,
           statutoryCsrObligation: obligation ? Number(obligation) : null,
-          verified,
+          verified: true,
         }),
       {onSuccess: () => setEditingOrgId(null)},
     );
@@ -120,7 +141,7 @@ export function RegisterWorkspace({
     const header = [
       'Reference',
       'Project Title',
-      'Register Status',
+      'Stage',
       'Block',
       'Department',
       'Sector',
@@ -150,7 +171,7 @@ export function RegisterWorkspace({
           .join(','),
       ),
     ];
-    const blob = new Blob([lines.join('\n')], {type: 'text/csv;charset=utf-8;'});
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], {type: 'text/csv;charset=utf-8;'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -170,7 +191,6 @@ export function RegisterWorkspace({
   const verifiedIndustriesCount = data.industryOverview.filter((i) => i.financialDataVerified).length;
   const totalStatutoryObligation = data.industryOverview.reduce((s, i) => s + (i.statutoryCsrObligation ?? 0), 0);
   const totalDistrictCommit = data.industryOverview.reduce((s, i) => s + i.districtCommitments, 0);
-
   const editingOrg = data.industryOverview.find((o) => o.id === editingOrgId) ?? null;
 
   return (
@@ -190,39 +210,70 @@ export function RegisterWorkspace({
         </TabList>
 
         <TabPanel id="register">
-          <div className="flex flex-col gap-4">
-            <SurfaceCard tone="muted" padding="md">
+          <div className="flex flex-col gap-5">
+            {/* Minimal Live Summary Row */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <KpiTile label="Matching Schemes" value={filteredRegister.length} definition={`of ${data.masterRegister.length} total`} />
+              <KpiTile label="Sanctioned Outlay" value={formatINRCompact(registerTotals.sanctioned)} definition="Filtered works total" />
+              <KpiTile label="Verified Spent" value={formatINRCompact(registerTotals.verified)} definition="District-checked spend" />
+              <KpiTile label="Avg. Progress" value={`${registerTotals.avgProgress}%`} definition="Physical completion" />
+            </div>
+
+            {/* Clean Single-Card Filter Bar */}
+            <SurfaceCard padding="sm">
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="small"
-                      variant={bucketFilter === 'ALL' ? 'primary' : 'secondary'}
-                      onClick={() => setBucketFilter('ALL')}
-                    >
-                      {`All (${data.masterRegister.length})`}
-                    </Button>
-                    {(Object.keys(BUCKET_LABELS) as MasterRegisterBucket[]).map((key) => {
-                      const count = data.masterRegister.filter((r) => r.bucket === key).length;
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by stage">
+                    {(
+                      [
+                        {id: 'ALL' as const, label: 'All', count: data.masterRegister.length},
+                        ...(Object.keys(BUCKET_LABELS) as MasterRegisterBucket[]).map((k) => ({
+                          id: k,
+                          label: BUCKET_LABELS[k],
+                          count: data.masterRegister.filter((r) => r.bucket === k).length,
+                        })),
+                      ]
+                    ).map((chip) => {
+                      const active = bucketFilter === chip.id;
                       return (
-                        <Button
-                          key={key}
-                          size="small"
-                          variant={bucketFilter === key ? 'primary' : 'secondary'}
-                          onClick={() => setBucketFilter(key)}
+                        <button
+                          key={chip.id}
+                          type="button"
+                          onClick={() => setBucketFilter(chip.id)}
+                          className={cx(
+                            'cursor-pointer border px-3 py-1.5 text-caption-1-semibold transition-all duration-150',
+                            active
+                              ? 'border-portal-active bg-portal-active text-portal-navy-foreground shadow-2xs'
+                              : 'border-border-button-default bg-background-secondary-default text-text-secondary hover:border-portal-active hover:text-text-primary',
+                          )}
                         >
-                          {`${BUCKET_LABELS[key]} (${count})`}
-                        </Button>
+                          {chip.label} ({chip.count})
+                        </button>
                       );
                     })}
                   </div>
-                  <Button size="small" variant="secondary" leadingIcon={RiDownloadLine} onClick={exportCsv}>
-                    Export CSV
-                  </Button>
+
+                  <div className="flex items-center gap-2">
+                    {hasRegisterFilters ? (
+                      <Button size="xs" variant="ghost" leadingIcon={RiRestartLine} onClick={resetRegisterFilters}>
+                        Reset
+                      </Button>
+                    ) : null}
+                    <Button size="xs" variant="secondary" leadingIcon={RiDownloadLine} onClick={exportCsv}>
+                      CSV
+                    </Button>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <SearchField aria-label="Search register" placeholder="Search scheme, order no, block…" value={search} onChange={setSearch} />
+                <div className="grid grid-cols-1 gap-3 border-t border-separator-border pt-3 sm:grid-cols-3">
+                  <SearchField
+                    aria-label="Search register"
+                    placeholder="Search scheme, order no, block…"
+                    value={search}
+                    onChange={setSearch}
+                    onClear={() => setSearch('')}
+                    shape="rounded"
+                  />
                   <Select aria-label="Filter by block" selectedKey={blockFilter} onSelectionChange={(k) => setBlockFilter(String(k))}>
                     <SelectItem id="ALL">All blocks</SelectItem>
                     {data.masterOptions.blocks.map((b) => (
@@ -243,46 +294,69 @@ export function RegisterWorkspace({
               </div>
             </SurfaceCard>
 
+            {/* Clean, Scannable Table */}
             {filteredRegister.length === 0 ? (
-              <EmptyStateCard title="No schemes match these filters" description="Clear filters or onboard prior-year works under Past Years & Docs." />
+              <EmptyStateCard
+                title="No schemes match these filters"
+                description="Reset filters or add prior-year records under Past Years & Docs."
+                action={
+                  hasRegisterFilters ? (
+                    <Button size="small" variant="primary" onClick={resetRegisterFilters}>
+                      Reset filters
+                    </Button>
+                  ) : null
+                }
+              />
             ) : (
               <SimpleTable
                 ariaLabel="CSR Master Register"
-                headers={['Scheme', 'Category', 'Block & Dept', 'Sanction Ref', 'Sanctioned', 'Verified Exp', 'Physical']}
+                headers={['Scheme', 'Stage', 'Block', 'Sanction', 'Sanctioned', 'Spent', 'Progress']}
               >
                 {filteredRegister.map((r) => (
                   <SimpleRow key={r.id}>
                     <SimpleCell>
-                      <Link href={`/admin/projects/${r.id}`} className="font-medium text-text-primary hover:text-accent-600 hover:underline">
-                        {r.title}
+                      <Link
+                        href={`/admin/projects/${r.id}`}
+                        className="inline-flex items-center gap-1 font-medium text-text-primary transition-colors group-hover:text-portal-active hover:underline"
+                      >
+                        <span className="line-clamp-1">{r.title}</span>
+                        <RiArrowRightUpLine className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
                       </Link>
-                      <div className="flex flex-wrap items-center gap-1.5 text-caption-1-regular text-text-tertiary">
-                        <span>{r.referenceNumber}</span>
-                        <span>· {SECTOR_META[r.sector].label}</span>
-                        {r.financialYear ? <ToneChip tone="neutral" label={`FY ${r.financialYear}`} /> : null}
-                        {r.isHistorical ? <ToneChip tone="info" label="Legacy" /> : null}
+                      <div className="mt-0.5 text-caption-1-regular text-text-tertiary">
+                        <span className="font-mono">{r.referenceNumber}</span>
+                        <span> · {SECTOR_META[r.sector].label}</span>
+                        {r.financialYear ? <span> · FY {r.financialYear}</span> : null}
                       </div>
                     </SimpleCell>
                     <SimpleCell>
-                      <div className="flex flex-col gap-1">
-                        <ToneChip tone={BUCKET_TONES[r.bucket]} label={BUCKET_LABELS[r.bucket]} />
-                        <ProjectStatusBadge status={r.status} />
-                      </div>
+                      <ToneChip tone={BUCKET_TONES[r.bucket]} label={BUCKET_LABELS[r.bucket]} />
                     </SimpleCell>
                     <SimpleCell>
-                      <div>{r.blockName}</div>
+                      <div className="text-body-2-medium text-text-primary">{r.blockName}</div>
                       <div className="text-caption-1-regular text-text-tertiary">{r.departmentName}</div>
                     </SimpleCell>
                     <SimpleCell>
-                      <div>{r.approvalReference ?? '—'}</div>
-                      <div className="text-caption-1-regular text-text-tertiary">
-                        {r.sanctionLetterDate ? formatDate(r.sanctionLetterDate) : ''}
-                      </div>
+                      <div className="font-mono text-caption-1-medium text-text-primary">{r.approvalReference ?? '—'}</div>
+                      {r.sanctionLetterDate ? (
+                        <div className="text-caption-1-regular text-text-tertiary">{formatDate(r.sanctionLetterDate)}</div>
+                      ) : null}
                     </SimpleCell>
-                    <SimpleCell align="end">{formatINRCompact(r.sanctionedAmount)}</SimpleCell>
-                    <SimpleCell align="end">{formatINRCompact(r.expenditureVerified)}</SimpleCell>
-                    <SimpleCell align="end">
-                      <span className="font-semibold tabular-nums">{r.physicalPercent}%</span>
+                    <SimpleCell align="end" className="font-mono font-medium tabular-nums">
+                      {formatINRCompact(r.sanctionedAmount)}
+                    </SimpleCell>
+                    <SimpleCell align="end" className="font-mono text-portal-kpi-accent tabular-nums">
+                      {formatINRCompact(r.expenditureVerified)}
+                    </SimpleCell>
+                    <SimpleCell>
+                      <div className="flex min-w-[92px] items-center gap-2">
+                        <ProgressBar
+                          label={`${r.title} progress`}
+                          isLabelHidden
+                          value={r.physicalPercent}
+                          tone={r.bucket === 'DELAYED' ? 'warning' : 'success'}
+                        />
+                        <span className="font-mono text-caption-1-semibold tabular-nums">{r.physicalPercent}%</span>
+                      </div>
                     </SimpleCell>
                   </SimpleRow>
                 ))}
@@ -292,64 +366,26 @@ export function RegisterWorkspace({
         </TabPanel>
 
         <TabPanel id="industries">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <KpiTile label="Industries Registered" value={data.industryOverview.length} definition="Corporate entities on portal" />
-              <KpiTile label="Verified Financials" value={`${verifiedIndustriesCount} / ${data.industryOverview.length}`} definition="District-checked §135 inputs" />
-              <KpiTile label="Computed 2% Obligation" value={formatINRCompact(totalStatutoryObligation)} definition="Net-profit statutory basis" />
-              <KpiTile label="District Commitments" value={formatINRCompact(totalDistrictCommit)} definition="MoUs + direct deposits" />
+              <KpiTile label="Registered Industries" value={data.industryOverview.length} definition="Corporate CSR entities" />
+              <KpiTile label="Verified Financials" value={`${verifiedIndustriesCount} / ${data.industryOverview.length}`} definition="§135 inputs checked" />
+              <KpiTile label="2% Obligation" value={formatINRCompact(totalStatutoryObligation)} definition="Avg. net-profit basis" />
+              <KpiTile label="District Commitments" value={formatINRCompact(totalDistrictCommit)} definition="MoUs & direct deposits" />
             </div>
-
-            <AlertBanner
-              tone="info"
-              title="Statutory CSR Liability Clarification (Companies Act §135)"
-              description="Statutory 2% CSR obligation is computed on the applicable 3-year average net-profit basis, not turnover alone. Update figures once verified financial inputs are supplied by district administration."
-            />
-
-            {editingOrg && canEditIndustries ? (
-              <SurfaceCard
-                title={`Update Verified Financial Inputs · ${editingOrg.legalName}`}
-                subtitle="Enter net profit to auto-compute statutory 2% CSR obligation, or specify the verified statutory figure."
-                tone="muted"
-              >
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <Input label="Financial year" value={finYear} onChange={setFinYear} placeholder="2025-26" isRequired />
-                  <Input label="Annual turnover (₹)" type="number" value={turnover} onChange={setTurnover} />
-                  <Input label="3-yr avg net profit (₹)" type="number" value={netProfit} onChange={setNetProfit} />
-                  <Input
-                    label="Statutory 2% CSR obligation (₹, optional override)"
-                    type="number"
-                    value={obligation}
-                    onChange={setObligation}
-                    placeholder={netProfit ? String(Math.round(Number(netProfit) * 0.02)) : 'Auto 2% of net profit'}
-                  />
-                </div>
-                {netProfit && Number(netProfit) > 0 && !obligation ? (
-                  <p className="mt-2 text-caption-1-medium text-accent-600">
-                    Auto-calculated 2% statutory obligation: {formatINRCompact(Math.round(Number(netProfit) * 0.02))}
-                  </p>
-                ) : null}
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button variant="primary" leadingIcon={RiCheckLine} disabled={isPending} onClick={saveIndustryFin}>
-                    {isPending ? 'Saving…' : 'Save & Mark District Verified'}
-                  </Button>
-                  <Button variant="ghost" onClick={() => setEditingOrgId(null)}>
-                    Cancel
-                  </Button>
-                </div>
-              </SurfaceCard>
-            ) : null}
 
             <SurfaceCard
               title="Industries Operating in Ramgarh"
-              subtitle="Turnover, net-profit statutory obligation, district CSR commitments, and actual expenditure."
+              subtitle="Statutory 2% CSR obligation is calculated on 3-year average net profit under Companies Act §135."
               action={
                 <div className="w-full sm:w-64">
                   <SearchField
                     aria-label="Search industries"
-                    placeholder="Search industry or CIN…"
+                    placeholder="Search company or CIN…"
                     value={industrySearch}
                     onChange={setIndustrySearch}
+                    onClear={() => setIndustrySearch('')}
+                    shape="rounded"
                   />
                 </div>
               }
@@ -357,46 +393,55 @@ export function RegisterWorkspace({
               {filteredIndustries.length === 0 ? (
                 <EmptyStateCard
                   title={data.industryOverview.length === 0 ? 'No industrial partners registered' : 'No matching industries'}
-                  description={data.industryOverview.length === 0 ? 'Registered corporate CSR entities appear here.' : 'Clear the search box to see all registered industries.'}
+                  description={data.industryOverview.length === 0 ? 'Corporate CSR entities appear here once registered.' : 'Clear the search box to see all companies.'}
                 />
               ) : (
                 <SimpleTable
                   ariaLabel="Industry CSR obligation overview"
-                  headers={['Industry / CIN', 'Turnover', 'Avg Net Profit', '2% CSR Obligation', 'District Commitment', 'Actual Exp.', 'Verification']}
+                  headers={['Industry / CIN', 'Turnover', 'Avg Net Profit', '2% Obligation', 'Commitment', 'Spent', 'Status']}
                 >
                   {filteredIndustries.map((ind) => (
                     <SimpleRow key={ind.id}>
                       <SimpleCell>
-                        <div className="flex items-center gap-1.5 font-medium text-text-primary">
-                          <RiBuilding2Line className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden="true" />
-                          <Link href={`/admin/corporates/${ind.id}`} className="hover:text-accent-600 hover:underline">
+                        <div className="flex items-center gap-2 font-medium text-text-primary">
+                          <RiBuilding2Line className="size-4 shrink-0 text-portal-active" aria-hidden="true" />
+                          <Link href={`/admin/corporates/${ind.id}`} className="transition-colors hover:text-portal-active hover:underline">
                             {ind.legalName}
                           </Link>
                         </div>
-                        <div className="text-caption-1-regular text-text-tertiary">
-                          {ind.cin ?? 'CIN pending'} {ind.financialDataYear ? `· FY ${ind.financialDataYear}` : ''}
+                        <div className="mt-0.5 font-mono text-caption-1-regular text-text-tertiary">
+                          {ind.cin ?? '—'} {ind.financialDataYear ? `· FY ${ind.financialDataYear}` : ''}
                         </div>
                       </SimpleCell>
-                      <SimpleCell align="end">{ind.annualTurnover !== null ? formatINRCompact(ind.annualTurnover) : 'Pending input'}</SimpleCell>
-                      <SimpleCell align="end">{ind.averageNetProfit !== null ? formatINRCompact(ind.averageNetProfit) : 'Pending input'}</SimpleCell>
-                      <SimpleCell align="end">
-                        {ind.statutoryCsrObligation !== null ? (
-                          <span className="font-semibold tabular-nums">{formatINRCompact(ind.statutoryCsrObligation)}</span>
-                        ) : (
-                          <span className="text-caption-1-regular text-text-tertiary">Needs net profit</span>
-                        )}
+                      <SimpleCell align="end" className="font-mono tabular-nums text-text-secondary">
+                        {ind.annualTurnover !== null ? formatINRCompact(ind.annualTurnover) : '—'}
                       </SimpleCell>
-                      <SimpleCell align="end">{formatINRCompact(ind.districtCommitments)}</SimpleCell>
-                      <SimpleCell align="end">{formatINRCompact(ind.actualExpenditure)}</SimpleCell>
+                      <SimpleCell align="end" className="font-mono tabular-nums text-text-secondary">
+                        {ind.averageNetProfit !== null ? formatINRCompact(ind.averageNetProfit) : '—'}
+                      </SimpleCell>
+                      <SimpleCell align="end" className="font-mono font-semibold tabular-nums">
+                        {ind.statutoryCsrObligation !== null ? formatINRCompact(ind.statutoryCsrObligation) : '—'}
+                      </SimpleCell>
+                      <SimpleCell align="end" className="font-mono tabular-nums">
+                        {formatINRCompact(ind.districtCommitments)}
+                      </SimpleCell>
+                      <SimpleCell align="end" className="font-mono text-portal-kpi-accent tabular-nums">
+                        {formatINRCompact(ind.actualExpenditure)}
+                      </SimpleCell>
                       <SimpleCell align="end">
-                        <div className="flex flex-col items-end gap-1">
+                        <div className="flex items-center justify-end gap-2">
                           <ToneChip
                             tone={ind.financialDataVerified ? 'success' : 'warning'}
-                            label={ind.financialDataVerified ? 'Admin verified' : 'Awaiting financial input'}
+                            label={ind.financialDataVerified ? 'Verified' : 'Pending'}
                           />
                           {canEditIndustries ? (
-                            <Button size="small" variant="ghost" leadingIcon={RiEditLine} onClick={() => openIndustryEdit(ind)}>
-                              Update financials
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              leadingIcon={RiEditLine}
+                              onClick={() => openIndustryEdit(ind)}
+                            >
+                              Edit
                             </Button>
                           ) : null}
                         </div>
@@ -409,6 +454,52 @@ export function RegisterWorkspace({
           </div>
         </TabPanel>
       </Tabs>
+
+      {/* Clean Slide/Modal Editor for Industry Financials */}
+      <Modal
+        isOpen={Boolean(editingOrg && canEditIndustries)}
+        onOpenChange={(open) => !open && setEditingOrgId(null)}
+        size="lg"
+        isDismissable
+      >
+        {editingOrg ? (
+          <>
+            <ModalHeader
+              title={`Update Financials · ${editingOrg.legalName}`}
+              description="Enter 3-year average net profit to auto-compute the statutory 2% CSR obligation."
+            />
+            <ModalBody>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input label="Financial year" value={finYear} onChange={setFinYear} placeholder="2025-26" isRequired />
+                <Input label="Annual turnover (₹)" type="number" value={turnover} onChange={setTurnover} />
+                <Input label="3-yr avg net profit (₹)" type="number" value={netProfit} onChange={setNetProfit} />
+                <Input
+                  label="Statutory 2% CSR (₹, optional override)"
+                  type="number"
+                  value={obligation}
+                  onChange={setObligation}
+                  placeholder={netProfit ? String(Math.round(Number(netProfit) * 0.02)) : 'Auto 2% of net profit'}
+                />
+              </div>
+              {netProfit && Number(netProfit) > 0 && !obligation ? (
+                <p className="mt-3 text-body-2-medium text-portal-kpi-accent">
+                  Auto-computed 2% statutory CSR obligation: {formatINRCompact(Math.round(Number(netProfit) * 0.02))}
+                </p>
+              ) : null}
+            </ModalBody>
+            <ModalFooter>
+              <div className="flex w-full justify-end gap-2">
+                <Button variant="ghost" onClick={() => setEditingOrgId(null)}>
+                  Cancel
+                </Button>
+                <Button variant="primary" leadingIcon={RiCheckLine} disabled={isPending} onClick={saveIndustryFin}>
+                  {isPending ? 'Saving…' : 'Save & Verify'}
+                </Button>
+              </div>
+            </ModalFooter>
+          </>
+        ) : null}
+      </Modal>
     </div>
   );
 }

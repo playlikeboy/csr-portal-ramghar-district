@@ -18,11 +18,19 @@ const securityHeaders = [
       "connect-src 'self'",
       "worker-src 'self'",
       "manifest-src 'self'",
+      "frame-src 'self'",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
     ].join('; '),
   },
+];
+
+const newsMediaHeaders = [
+  {key: 'X-Frame-Options', value: 'SAMEORIGIN'},
+  {key: 'X-Content-Type-Options', value: 'nosniff'},
+  {key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin'},
+  {key: 'Content-Security-Policy', value: "default-src 'self'; frame-ancestors 'self'"},
 ];
 
 // BUILD_TARGET=node builds a self-contained Node.js server (.next/standalone) for self-hosting (Dockerfile,
@@ -45,7 +53,9 @@ const nextConfig: NextConfig = {
     const publicPageCache = [{key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600'}];
     return [
       {source: '/:path*', headers: securityHeaders},
+      {source: '/api/news/:id', headers: newsMediaHeaders},
       {source: '/', headers: publicPageCache},
+      {source: '/success-stories', headers: publicPageCache},
       {source: '/awards', headers: publicPageCache},
       {source: '/news', headers: publicPageCache},
       {source: '/gallery', headers: publicPageCache},

@@ -27,6 +27,7 @@ function buildFooterGroups(t: Dict, isHi: boolean): FooterGroup[] {
       id: 'portal-sections',
       title: isHi ? 'पोर्टल अनुभाग' : 'Portal Sections',
       links: [
+        {label: isHi ? 'सफलता की कहानियाँ' : 'Success Stories', href: '/success-stories'},
         {label: isHi ? 'ज़िला CSR पुरस्कार' : 'District CSR Awards', href: '/awards'},
         {label: isHi ? 'समाचार एवं अपडेट' : 'News & Updates', href: '/news'},
         {label: isHi ? 'फ़ोटो गैलरी' : 'Photo Gallery', href: '/gallery'},

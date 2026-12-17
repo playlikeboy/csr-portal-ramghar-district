@@ -32,6 +32,7 @@ async function uploadLegacyDoc(file: File, title: string): Promise<string> {
 export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
   const {run, isPending, error, setError} = useActionRunner();
   const [isUploading, setIsUploading] = useState(false);
+  const [showForm, setShowForm] = useState(data.historicalProjects.length === 0);
   const opts = data.masterOptions;
   const todayIso = new Date().toISOString().slice(0, 10);
 
@@ -106,24 +107,38 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <AlertBanner
-        tone="info"
-        title="Onboard Past 2–3 Years CSR Works & Documents"
-        description="Because Ramgarh CSR has operated across prior financial years, add historical projects and upload scanned sanction orders or utilization certificates here so your Master Register stays complete. To record prior-year cash receipts or opening balances, use Funds & Sanctions."
-        action={
-          <ButtonLink href="/dc/funds?tab=receipts#direct-deposit" size="small" variant="secondary" leadingIcon={RiBankLine}>
-            Record prior fund receipt
-          </ButtonLink>
-        }
-      />
-
+    <div className="flex flex-col gap-5">
       {error ? <AlertBanner tone="danger" title={error} /> : null}
 
-      <SurfaceCard
-        title="Add Prior-Year CSR Project Record"
-        subtitle="Simple single-screen onboarding — automatically populates Master Register, Monitoring, and Portfolio Expenditure."
-      >
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-border-button-default bg-background-primary-default px-4 py-3 shadow-2xs">
+        <div className="flex flex-col">
+          <span className="text-body-2-semibold text-text-primary">
+            {data.historicalProjects.length} historical CSR record(s) onboarded
+          </span>
+          <span className="text-caption-1-regular text-text-secondary">
+            Prior-year projects, sanction orders, and utilization certificates linked to the Master Register.
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <ButtonLink href="/dc/funds?tab=receipts#direct-deposit" size="small" variant="secondary" leadingIcon={RiBankLine}>
+            Record Fund Receipt
+          </ButtonLink>
+          <Button
+            size="small"
+            variant={showForm ? 'ghost' : 'primary'}
+            leadingIcon={RiAddCircleLine}
+            onClick={() => setShowForm((v) => !v)}
+          >
+            {showForm ? 'Hide Form' : 'Add Past-Year Record'}
+          </Button>
+        </div>
+      </div>
+
+      {showForm ? (
+        <SurfaceCard
+          title="Add Prior-Year CSR Project Record"
+          subtitle="Populates Master Register, Monitoring, and Portfolio Expenditure."
+        >
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Select label="Financial year" selectedKey={financialYear} onSelectionChange={(k) => setFinancialYear(String(k))}>
@@ -232,6 +247,7 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
           </div>
         </div>
       </SurfaceCard>
+      ) : null}
 
       <SurfaceCard
         title="Onboarded Historical CSR Projects"

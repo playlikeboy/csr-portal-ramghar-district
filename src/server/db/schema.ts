@@ -961,7 +961,14 @@ export const awardEntry = pgTable(
   (t) => [index('award_year_published_idx').on(t.awardYear, t.isPublished)],
 );
 
-export const NEWS_CATEGORIES = ['CIRCULAR', 'EVENT', 'NOTICE', 'UPDATE'] as const;
+export const NEWS_CATEGORIES = [
+  'ANNOUNCEMENT',
+  'UPDATE',
+  'CIRCULAR',
+  'NOTICE',
+  'EVENT',
+  'PRESS_RELEASE',
+] as const;
 export type NewsCategory = (typeof NEWS_CATEGORIES)[number];
 
 export const newsItem = pgTable(
@@ -970,12 +977,22 @@ export const newsItem = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     title: text('title').notNull(),
     titleHi: text('title_hi'),
-    category: varchar('category', {length: 40}).notNull().default('UPDATE'), // CIRCULAR | EVENT | NOTICE | UPDATE
+    category: varchar('category', {length: 40}).notNull().default('UPDATE'), // ANNOUNCEMENT | UPDATE | CIRCULAR | EVENT | NOTICE | PRESS_RELEASE
     summary: text('summary').notNull(),
     summaryHi: text('summary_hi'),
+    body: text('body'),
+    bodyHi: text('body_hi'),
     publishedDate: date('published_date').notNull(),
     referenceCode: varchar('reference_code', {length: 80}),
     linkUrl: text('link_url'),
+    imageUrl: text('image_url'),
+    imageStorageKey: text('image_storage_key'),
+    imageMimeType: varchar('image_mime_type', {length: 100}),
+    attachmentUrl: text('attachment_url'),
+    attachmentStorageKey: text('attachment_storage_key'),
+    attachmentFileName: text('attachment_file_name'),
+    attachmentMimeType: varchar('attachment_mime_type', {length: 100}),
+    attachmentSizeBytes: integer('attachment_size_bytes'),
     isPinned: boolean('is_pinned').notNull().default(false),
     isPublished: boolean('is_published').notNull().default(true),
     isDemo: boolean('is_demo').notNull().default(false),
@@ -983,6 +1000,59 @@ export const newsItem = pgTable(
     ...timestamps,
   },
   (t) => [index('news_published_date_idx').on(t.isPublished, t.isPinned, t.publishedDate)],
+);
+
+export const STORY_CATEGORIES = [
+  'PROJECT',
+  'EDUCATION',
+  'HEALTH',
+  'WATER',
+  'ENVIRONMENT',
+  'LIVELIHOOD',
+  'COMMUNITY',
+  'PARTNERSHIP',
+  'OTHER',
+] as const;
+export type StoryCategory = (typeof STORY_CATEGORIES)[number];
+
+export interface StoryPhotoEntry {
+  id: string;
+  url?: string | null;
+  storageKey?: string | null;
+  mimeType?: string | null;
+  caption?: string | null;
+}
+
+export const successStory = pgTable(
+  'success_story',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: text('title').notNull(),
+    titleHi: text('title_hi'),
+    category: varchar('category', {length: 40}).notNull().default('PROJECT'),
+    summary: text('summary').notNull(),
+    summaryHi: text('summary_hi'),
+    storyBody: text('story_body'),
+    storyBodyHi: text('story_body_hi'),
+    blockName: text('block_name'),
+    partnerName: text('partner_name'),
+    impactMetric: text('impact_metric'),
+    impactMetricHi: text('impact_metric_hi'),
+    outcomeYear: varchar('outcome_year', {length: 16}),
+    projectSlug: text('project_slug'),
+    imageUrl: text('image_url'),
+    imageStorageKey: text('image_storage_key'),
+    imageMimeType: varchar('image_mime_type', {length: 100}),
+    photos: jsonb('photos').$type<StoryPhotoEntry[]>().notNull().default([]),
+    showOnHome: boolean('show_on_home').notNull().default(true),
+    isFeatured: boolean('is_featured').notNull().default(false),
+    sortOrder: integer('sort_order').notNull().default(0),
+    isPublished: boolean('is_published').notNull().default(true),
+    isDemo: boolean('is_demo').notNull().default(false),
+    createdBy: text('created_by').references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [index('success_story_pub_order_idx').on(t.isPublished, t.showOnHome, t.sortOrder)],
 );
 
 export type Role = (typeof ROLES)[number];

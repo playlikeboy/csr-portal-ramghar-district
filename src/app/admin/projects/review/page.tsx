@@ -70,7 +70,7 @@ export default async function ReviewQueuePage() {
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Projects', href: '/admin/projects'}, {label: 'Review queue'}]}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {STAGES.map((s) => (
           <KpiTile
             key={s.status}

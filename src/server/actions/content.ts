@@ -10,9 +10,11 @@ import {
   deleteAwardEntry,
   deleteGalleryPhoto,
   deleteNewsItem,
+  deleteSuccessStory,
   reorderGalleryPhotos,
   saveAwardEntry,
   saveNewsItem,
+  setHomeSuccessStoriesEnabled,
   updateGalleryPhoto,
 } from '../services/portal-content';
 
@@ -20,15 +22,18 @@ function revalidateContentRoutes() {
   updateTag(CSR_CACHE_TAGS.gallery);
   updateTag(CSR_CACHE_TAGS.awards);
   updateTag(CSR_CACHE_TAGS.news);
+  updateTag(CSR_CACHE_TAGS.stories);
   updateTag(CSR_CACHE_TAGS.seo);
   revalidatePath('/');
   revalidatePath('/gallery');
   revalidatePath('/awards');
   revalidatePath('/news');
+  revalidatePath('/success-stories');
   revalidatePath('/sitemap');
   revalidatePath('/admin/gallery');
   revalidatePath('/admin/awards');
   revalidatePath('/admin/news');
+  revalidatePath('/admin/success-stories');
 }
 
 const GalleryUpdateInput = z.object({
@@ -114,9 +119,15 @@ const NewsInput = z.object({
   category: z.enum(NEWS_CATEGORIES),
   summary: zRequired('Summary', 1500),
   summaryHi: zOptText(1500),
+  body: zOptText(12000),
+  bodyHi: zOptText(12000),
   publishedDate: zDate,
   referenceCode: zOptText(80),
   linkUrl: zOptText(240),
+  imageUrl: zOptText(300),
+  attachmentUrl: zOptText(300),
+  removePhoto: z.boolean().optional(),
+  removeAttachment: z.boolean().optional(),
   isPinned: z.boolean().default(false),
   isPublished: z.boolean().default(true),
 });
@@ -136,4 +147,20 @@ export async function deleteNewsItemAction(input: {id: string}) {
     await deleteNewsItem(actor, id);
     revalidateContentRoutes();
   }, 'News update removed.');
+}
+
+export async function deleteSuccessStoryAction(input: {id: string}) {
+  return runAction(z.object({id: zUuid}), input, async ({id}) => {
+    const actor = await requireActor('content.manage');
+    await deleteSuccessStory(actor, id);
+    revalidateContentRoutes();
+  }, 'Success story removed.');
+}
+
+export async function toggleHomeSuccessStoriesSectionAction(input: {enabled: boolean}) {
+  return runAction(z.object({enabled: z.boolean()}), input, async ({enabled}) => {
+    const actor = await requireActor('content.manage');
+    await setHomeSuccessStoriesEnabled(actor, enabled);
+    revalidateContentRoutes();
+  }, 'Landing page Success Stories visibility updated.');
 }

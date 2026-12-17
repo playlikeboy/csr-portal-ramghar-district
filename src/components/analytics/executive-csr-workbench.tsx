@@ -19,9 +19,12 @@ import {
   RiArrowUpDownLine,
   RiBankLine,
   RiBuilding2Line,
+  RiCheckboxCircleLine,
   RiDownloadLine,
   RiFilter3Line,
   RiFundsLine,
+  RiGroupLine,
+  RiHandCoinLine,
   RiRestartLine,
 } from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
@@ -301,118 +304,150 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
           </div>
         }
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-          <SearchField
-            label="Search"
-            aria-label="Search projects or companies"
-            placeholder="Title, Ref #, Order #..."
-            value={search}
-            onChange={setSearch}
-            onClear={() => setSearch('')}
-          />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="min-w-0">
+            <SearchField
+              label="Search"
+              aria-label="Search projects or companies"
+              placeholder="Title, Ref #, Order #..."
+              value={search}
+              onChange={setSearch}
+              onClear={() => setSearch('')}
+              shape="rounded"
+            />
+          </div>
 
-          <Select label="Financial Year" selectedKey={fy} onSelectionChange={(k) => k !== null && setFy(String(k))}>
-            <SelectItem id="ALL">All FYs</SelectItem>
-            {fyOptions.map((y) => (
-              <SelectItem key={y} id={y}>
-                FY {y}
-              </SelectItem>
-            ))}
-          </Select>
+          <div className="min-w-0">
+            <Select label="Financial Year" selectedKey={fy} onSelectionChange={(k) => k !== null && setFy(String(k))}>
+              <SelectItem id="ALL">All FYs</SelectItem>
+              {fyOptions.map((y) => (
+                <SelectItem key={y} id={y}>
+                  FY {y}
+                </SelectItem>
+              ))}
+            </Select>
+          </div>
 
-          <Select label="Block" selectedKey={block} onSelectionChange={(k) => k !== null && setBlock(String(k))}>
-            <SelectItem id="ALL">All 6 Blocks</SelectItem>
-            {data.masterOptions.blocks.map((b) => (
-              <SelectItem key={b.id} id={b.name}>
-                {b.name}
-              </SelectItem>
-            ))}
-          </Select>
+          <div className="min-w-0">
+            <Select label="Block" selectedKey={block} onSelectionChange={(k) => k !== null && setBlock(String(k))}>
+              <SelectItem id="ALL">All 6 Blocks</SelectItem>
+              {data.masterOptions.blocks.map((b) => (
+                <SelectItem key={b.id} id={b.name}>
+                  {b.name}
+                </SelectItem>
+              ))}
+            </Select>
+          </div>
 
-          <Select label="CSR Company" selectedKey={companyId} onSelectionChange={(k) => k !== null && setCompanyId(String(k))}>
-            <SelectItem id="ALL">All Companies ({data.industryOverview.length})</SelectItem>
-            {data.industryOverview.map((c) => (
-              <SelectItem key={c.id} id={c.id}>
-                {c.displayName}
-              </SelectItem>
-            ))}
-          </Select>
+          <div className="min-w-0">
+            <Select label="CSR Company" selectedKey={companyId} onSelectionChange={(k) => k !== null && setCompanyId(String(k))}>
+              <SelectItem id="ALL">All Companies ({data.industryOverview.length})</SelectItem>
+              {data.industryOverview.map((c) => (
+                <SelectItem key={c.id} id={c.id}>
+                  {c.displayName}
+                </SelectItem>
+              ))}
+            </Select>
+          </div>
 
-          <Select label="Sector" selectedKey={sector} onSelectionChange={(k) => k !== null && setSector(String(k))}>
-            <SelectItem id="ALL">All Sectors</SelectItem>
-            {Object.entries(SECTOR_META).map(([k, v]) => (
-              <SelectItem key={k} id={k}>
-                {v.label}
-              </SelectItem>
-            ))}
-          </Select>
+          <div className="min-w-0">
+            <Select label="Sector" selectedKey={sector} onSelectionChange={(k) => k !== null && setSector(String(k))}>
+              <SelectItem id="ALL">All Sectors</SelectItem>
+              {Object.entries(SECTOR_META).map(([k, v]) => (
+                <SelectItem key={k} id={k}>
+                  {v.label}
+                </SelectItem>
+              ))}
+            </Select>
+          </div>
 
-          <Select
-            label="Stage"
-            selectedKey={bucket}
-            onSelectionChange={(k) => k !== null && setBucket(String(k) as typeof bucket)}
-          >
-            <SelectItem id="ALL">All Stages</SelectItem>
-            <SelectItem id="IN_PROGRESS">In Progress</SelectItem>
-            <SelectItem id="SANCTIONED_NOT_STARTED">Sanctioned</SelectItem>
-            <SelectItem id="DELAYED">Delayed</SelectItem>
-            <SelectItem id="COMPLETED">Completed</SelectItem>
-            <SelectItem id="PENDING_SANCTION">Awaiting Sanction / Review</SelectItem>
-          </Select>
+          <div className="min-w-0">
+            <Select
+              label="Stage"
+              selectedKey={bucket}
+              onSelectionChange={(k) => k !== null && setBucket(String(k) as typeof bucket)}
+            >
+              <SelectItem id="ALL">All Stages</SelectItem>
+              <SelectItem id="IN_PROGRESS">In Progress</SelectItem>
+              <SelectItem id="SANCTIONED_NOT_STARTED">Sanctioned</SelectItem>
+              <SelectItem id="DELAYED">Delayed</SelectItem>
+              <SelectItem id="COMPLETED">Completed</SelectItem>
+              <SelectItem id="PENDING_SANCTION">Awaiting Sanction / Review</SelectItem>
+            </Select>
+          </div>
         </div>
       </SurfaceCard>
 
       {/* 6 High-Signal Financial & Fund KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <div className="flex flex-col gap-1 border border-portal-active bg-background-primary-default p-4 shadow-2xs">
-          <div className="flex items-center justify-between">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-portal-active bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
             <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Remaining Fund</span>
-            <RiBankLine className="size-4 text-portal-kpi-accent" aria-hidden="true" />
+            <RiBankLine className="size-4 shrink-0 text-portal-kpi-accent transition-transform group-hover:scale-110" aria-hidden="true" />
           </div>
-          <span className="font-mono text-title-1-semibold text-portal-kpi-accent tabular-nums">
+          <span className="whitespace-nowrap font-mono text-title-2-semibold text-portal-kpi-accent tabular-nums xl:text-title-1-semibold">
             {formatINRCompact(totals.bankRemaining)}
           </span>
-          <span className="text-caption-1-regular text-text-secondary">
+          <span className="truncate text-caption-1-regular text-text-secondary">
             {data.fundDashboard.position ? `Interest: ${formatINRCompact(totals.interestAdded)}` : 'Unspent commitment'}
           </span>
         </div>
 
-        <div className="flex flex-col gap-1 border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
-          <div className="flex items-center justify-between">
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
             <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">CSR Given</span>
-            <RiBuilding2Line className="size-4 text-portal-active" aria-hidden="true" />
+            <RiBuilding2Line className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
           </div>
-          <span className="font-mono text-title-1-semibold text-text-primary tabular-nums">
+          <span className="whitespace-nowrap font-mono text-title-2-semibold text-text-primary tabular-nums xl:text-title-1-semibold">
             {formatINRCompact(totals.committed > 0 ? totals.committed : totals.bankReceived)}
           </span>
-          <span className="text-caption-1-regular text-text-secondary">{filteredCompanies.length} CSR entities</span>
+          <span className="truncate text-caption-1-regular text-text-secondary">{filteredCompanies.length} CSR entities</span>
         </div>
 
-        <div className="flex flex-col gap-1 border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
-          <div className="flex items-center justify-between">
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
             <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Sanctioned</span>
-            <RiFundsLine className="size-4 text-portal-active" aria-hidden="true" />
+            <RiFundsLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
           </div>
-          <span className="font-mono text-title-1-semibold text-text-primary tabular-nums">{formatINRCompact(totals.sanctioned)}</span>
-          <span className="text-caption-1-regular text-text-secondary">{filteredProjects.length} schemes</span>
+          <span className="whitespace-nowrap font-mono text-title-2-semibold text-text-primary tabular-nums xl:text-title-1-semibold">
+            {formatINRCompact(totals.sanctioned)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">{filteredProjects.length} schemes</span>
         </div>
 
-        <div className="flex flex-col gap-1 border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
-          <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Released</span>
-          <span className="font-mono text-title-1-semibold text-text-primary tabular-nums">{formatINRCompact(totals.released)}</span>
-          <span className="text-caption-1-regular text-text-secondary">To agencies / works</span>
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Released</span>
+            <RiHandCoinLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
+          </div>
+          <span className="whitespace-nowrap font-mono text-title-2-semibold text-text-primary tabular-nums xl:text-title-1-semibold">
+            {formatINRCompact(totals.released)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">To agencies / works</span>
         </div>
 
-        <div className="flex flex-col gap-1 border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
-          <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Verified Spent</span>
-          <span className="font-mono text-title-1-semibold text-text-primary tabular-nums">{formatINRCompact(totals.verified)}</span>
-          <span className="text-caption-1-regular text-text-secondary">{totals.utilizationPct}% of sanctioned</span>
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Verified Spent</span>
+            <RiCheckboxCircleLine className="size-4 shrink-0 text-portal-kpi-accent transition-transform group-hover:scale-110" aria-hidden="true" />
+          </div>
+          <span className="whitespace-nowrap font-mono text-title-2-semibold text-text-primary tabular-nums xl:text-title-1-semibold">
+            {formatINRCompact(totals.verified)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">{totals.utilizationPct}% of sanctioned</span>
         </div>
 
-        <div className="flex flex-col gap-1 border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
-          <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Beneficiaries</span>
-          <span className="font-mono text-title-1-semibold text-text-primary tabular-nums">{formatNumber(totals.beneficiaries)}</span>
-          <span className="text-caption-1-regular text-text-secondary">{block === 'ALL' ? 'Across 6 blocks' : `${block} block`}</span>
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Beneficiaries</span>
+            <RiGroupLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
+          </div>
+          <span className="whitespace-nowrap font-mono text-title-2-semibold text-text-primary tabular-nums xl:text-title-1-semibold">
+            {formatNumber(totals.beneficiaries)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">
+            {block === 'ALL' ? 'Across 6 blocks' : `${block} block`}
+          </span>
         </div>
       </div>
 

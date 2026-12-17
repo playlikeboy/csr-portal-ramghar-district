@@ -30,6 +30,7 @@ export default async function SiteMapPage() {
       links: [
         {href: '/', label: t.common.home},
         {href: '/about', label: 'About CSR'},
+        {href: '/success-stories', label: 'Success Stories'},
         {href: '/awards', label: 'District CSR Awards'},
         {href: '/news', label: 'News & Updates'},
         {href: '/gallery', label: 'Photo Gallery'},

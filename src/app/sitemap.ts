@@ -10,6 +10,7 @@ const STATIC_PAGES: Array<{path: string; priority: number; changeFrequency: Meta
   {path: '/impact', priority: 0.7, changeFrequency: 'weekly'},
   {path: '/partners', priority: 0.6, changeFrequency: 'weekly'},
   {path: '/reports', priority: 0.6, changeFrequency: 'weekly'},
+  {path: '/success-stories', priority: 0.8, changeFrequency: 'weekly'},
   {path: '/awards', priority: 0.7, changeFrequency: 'weekly'},
   {path: '/news', priority: 0.7, changeFrequency: 'daily'},
   {path: '/gallery', priority: 0.7, changeFrequency: 'weekly'},

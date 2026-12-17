@@ -56,9 +56,9 @@ export function LanguageNavItem({collapsed = false}: {collapsed?: boolean}) {
       onClick={() => setLocale(locale === 'en' ? 'hi' : 'en')}
       title={collapsed ? t.lang.switchToOther : undefined}
       className={cx(
-        'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-body-medium text-text-secondary transition-colors hover:bg-background-tertiary-default hover:text-text-primary',
+        'flex cursor-pointer items-center rounded-xl text-start text-body-medium text-text-secondary transition-colors hover:bg-background-tertiary-default hover:text-text-primary',
         'outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:opacity-50',
-        collapsed && 'justify-center px-0',
+        collapsed ? 'size-8 shrink-0 justify-center px-0' : 'w-full gap-2.5 px-2.5 py-2',
       )}
     >
       <RiTranslate2 className="size-4.5 shrink-0 text-foreground-icon-secondary" aria-hidden />
