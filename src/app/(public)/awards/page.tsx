@@ -74,7 +74,7 @@ export default async function AwardsPage({
                 key={y}
                 href={`/awards?year=${encodeURIComponent(y)}`}
                 className={cx(
-                  'rounded-full border px-3.5 py-1.5 text-caption-1-semibold transition-colors',
+                  'border px-3.5 py-1.5 text-caption-1-semibold transition-colors',
                   selected
                     ? 'border-portal-active bg-portal-active text-portal-navy-foreground'
                     : 'border-border-button-default bg-background-primary-default text-text-secondary hover:bg-background-secondary-default',
@@ -87,7 +87,7 @@ export default async function AwardsPage({
         </nav>
       ) : null}
 
-      <div className="overflow-hidden rounded-2xl border border-border-button-default bg-portal-surface-tint">
+      <div className="overflow-hidden border border-border-button-default bg-portal-surface-tint">
         <div className="flex flex-wrap items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
           <div className="flex items-center gap-2">
             <RiAwardLine className="size-4.5 shrink-0" aria-hidden="true" />
@@ -117,7 +117,7 @@ export default async function AwardsPage({
                 const summary = isHi && item.summaryHi ? item.summaryHi : item.summary;
                 return (
                   <li key={item.id}>
-                    <article className="flex h-full flex-col gap-3 rounded-2xl border border-border-button-default bg-background-primary-default p-5 shadow-2xs">
+                    <article className="flex h-full flex-col gap-3 border border-border-button-default bg-background-primary-default p-5 shadow-2xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <ToneChip tone="info" label={`FY ${item.awardYear}`} />

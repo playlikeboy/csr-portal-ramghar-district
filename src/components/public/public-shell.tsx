@@ -111,7 +111,7 @@ export function PublicShell({
                 aria-label={isHi ? 'फ़ॉन्ट बड़ा करें' : 'Increase font size'}
                 onClick={() => setFontStep(1)}
                 className={cx(
-                  'cursor-pointer rounded px-1.5 py-0.5 text-caption-1-semibold transition-colors',
+                  'cursor-pointer px-1.5 py-0.5 text-caption-1-semibold transition-colors',
                   fontStep === 1 ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
                 )}
               >
@@ -122,7 +122,7 @@ export function PublicShell({
                 aria-label={isHi ? 'सामान्य फ़ॉन्ट' : 'Reset font size'}
                 onClick={() => setFontStep(0)}
                 className={cx(
-                  'cursor-pointer rounded px-1.5 py-0.5 text-caption-1-semibold transition-colors',
+                  'cursor-pointer px-1.5 py-0.5 text-caption-1-semibold transition-colors',
                   fontStep === 0 ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
                 )}
               >
@@ -133,7 +133,7 @@ export function PublicShell({
                 aria-label={isHi ? 'फ़ॉन्ट छोटा करें' : 'Decrease font size'}
                 onClick={() => setFontStep(-1)}
                 className={cx(
-                  'cursor-pointer rounded px-1.5 py-0.5 text-caption-1-semibold transition-colors',
+                  'cursor-pointer px-1.5 py-0.5 text-caption-1-semibold transition-colors',
                   fontStep === -1 ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
                 )}
               >
@@ -155,7 +155,7 @@ export function PublicShell({
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link
             href="/"
-            className="flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            className="flex items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             <BrandMark size={38} />
             <div className="flex flex-col">
@@ -262,7 +262,7 @@ export function PublicShell({
                     href={item.href}
                     onClick={() => setMenuOpen(false)}
                     className={cx(
-                      'rounded-xl px-3 py-2 text-body-medium',
+                      'px-3 py-2 text-body-medium',
                       isSelected(item)
                         ? 'bg-portal-navy text-portal-navy-foreground'
                         : 'text-text-secondary hover:bg-background-secondary-default hover:text-text-primary',
@@ -277,7 +277,7 @@ export function PublicShell({
                           key={sub.href}
                           href={sub.href}
                           onClick={() => setMenuOpen(false)}
-                          className="rounded-lg px-2.5 py-1.5 text-body-2-regular text-text-secondary hover:bg-background-secondary-default hover:text-text-primary"
+                          className="px-2.5 py-1.5 text-body-2-regular text-text-secondary hover:bg-background-secondary-default hover:text-text-primary"
                         >
                           {labelOf(sub)}
                         </Link>
@@ -289,7 +289,7 @@ export function PublicShell({
               <Link
                 href="/sitemap"
                 onClick={() => setMenuOpen(false)}
-                className="rounded-xl px-3 py-2 text-body-medium text-text-secondary hover:bg-background-secondary-default hover:text-text-primary"
+                className="px-3 py-2 text-body-medium text-text-secondary hover:bg-background-secondary-default hover:text-text-primary"
               >
                 {isHi ? 'साइट मैप' : 'Site Map'}
               </Link>

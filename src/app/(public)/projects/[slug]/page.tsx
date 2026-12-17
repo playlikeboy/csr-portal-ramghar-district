@@ -10,7 +10,7 @@ import {getActor} from '@/server/authz';
 import {READINESS_LABEL, MILESTONE_LABEL, formatINR, formatINRCompact, formatNumber, formatDate} from '@/lib/format';
 import {STATUS_META} from '@/server/workflow';
 import {Band, SectorBadge, stageIndex, LifecycleLine} from '@/components/public/blocks';
-import {PageHeader, ProjectStatusBadge, SurfaceCard} from '@/components/ui/common';
+import {PageHeader, PortalPanel, ProjectStatusBadge} from '@/components/ui/common';
 import {ShareButton} from '@/components/public/share-button';
 import {DistrictMap} from '@/components/map/district-map';
 import {fmt, getLocale, getLocaleOverride, getT} from '@/lib/i18n/server';
@@ -156,9 +156,8 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="flex flex-col gap-6 lg:col-span-7">
-          <SurfaceCard>
+          <PortalPanel title={d.recordTitle}>
             <div className="flex flex-col gap-4">
-              <h2 className="text-title-3-semibold text-text-primary">{d.recordTitle}</h2>
               <RecordPara label={d.sections.need} text={p.needStatement} />
               <RecordPara label={d.sections.objectives} text={p.objectives} />
               <RecordPara label={d.sections.intervention} text={p.proposedIntervention} />
@@ -169,15 +168,14 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
               <RecordPara label={d.sections.environment} text={p.environmentalConsiderations} />
               <RecordPara label={d.sections.convergence} text={p.schemeConvergence} />
             </div>
-          </SurfaceCard>
+          </PortalPanel>
 
           {milestones.length > 0 ? (
-            <SurfaceCard>
+            <PortalPanel
+              title={d.progressTitle}
+              subtitle={fmt(d.milestonesDone, {done: msDone, total: milestones.length})}
+            >
               <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-title-3-semibold text-text-primary">{d.progressTitle}</h2>
-                  <span className="text-body-2-regular text-text-secondary">{fmt(d.milestonesDone, {done: msDone, total: milestones.length})}</span>
-                </div>
                 <ProgressBar label={d.avgProgress} value={msAvg} hasValueLabel />
                 <ul className="divide-y divide-separator-border">
                   {milestones.map((m) => (
@@ -196,47 +194,40 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
                   ))}
                 </ul>
               </div>
-            </SurfaceCard>
+            </PortalPanel>
           ) : null}
 
           {indicators.length > 0 ? (
-            <SurfaceCard>
+            <PortalPanel title={d.resultsTitle} subtitle={d.resultsText}>
               <div className="flex flex-col gap-4">
-                <div>
-                  <h2 className="text-title-3-semibold text-text-primary">{d.resultsTitle}</h2>
-                  <p className="text-body-2-regular text-text-secondary">{d.resultsText}</p>
-                </div>
-                <div className="flex flex-col gap-4">
-                  {indicators.map((i) => (
-                    <div key={i.id} className="flex flex-col gap-1.5 border-b border-separator-border pb-3 last:border-b-0 last:pb-0">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-body-medium font-semibold text-text-primary">{i.name}</span>
-                        <span className="font-mono text-body-2-medium text-text-primary tabular-nums">
-                          {formatNumber(i.actual)} / {formatNumber(i.target)} {i.unit}
-                        </span>
-                      </div>
-                      <ProgressBar label={i.name} isLabelHidden value={Math.min(i.actual ?? 0, i.target ?? 0)} max={i.target || 1} />
-                      <p className="text-caption-1-regular text-text-tertiary">
-                        {fmt(d.indicatorLine, {
-                          definition: i.definition ?? '',
-                          baseline: formatNumber(i.baseline),
-                          from: formatDate(i.periodStart),
-                          to: formatDate(i.periodEnd),
-                          method: i.methodology ?? '—',
-                          source: i.evidenceSource ?? i.source ?? '—',
-                        })}
-                      </p>
+                {indicators.map((i) => (
+                  <div key={i.id} className="flex flex-col gap-1.5 border-b border-separator-border pb-3 last:border-b-0 last:pb-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-body-medium font-semibold text-text-primary">{i.name}</span>
+                      <span className="font-mono text-body-2-medium text-text-primary tabular-nums">
+                        {formatNumber(i.actual)} / {formatNumber(i.target)} {i.unit}
+                      </span>
                     </div>
-                  ))}
-                </div>
+                    <ProgressBar label={i.name} isLabelHidden value={Math.min(i.actual ?? 0, i.target ?? 0)} max={i.target || 1} />
+                    <p className="text-caption-1-regular text-text-tertiary">
+                      {fmt(d.indicatorLine, {
+                        definition: i.definition ?? '',
+                        baseline: formatNumber(i.baseline),
+                        from: formatDate(i.periodStart),
+                        to: formatDate(i.periodEnd),
+                        method: i.methodology ?? '—',
+                        source: i.evidenceSource ?? i.source ?? '—',
+                      })}
+                    </p>
+                  </div>
+                ))}
               </div>
-            </SurfaceCard>
+            </PortalPanel>
           ) : null}
         </div>
 
         <div className="flex flex-col gap-6 lg:col-span-5">
-          <SurfaceCard>
-            <h2 className="mb-2 text-title-3-semibold text-text-primary">{d.factsTitle}</h2>
+          <PortalPanel title={d.factsTitle}>
             <dl>
               <Fact label={d.facts.sector}>
                 {sectorName}
@@ -256,11 +247,10 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
               <Fact label={d.facts.approvalRef}>{p.approvalReference ?? '—'}</Fact>
               <Fact label={d.facts.published}>{formatDate(p.publishedAt)}</Fact>
             </dl>
-          </SurfaceCard>
+          </PortalPanel>
 
-          <SurfaceCard>
-            <h2 className="text-title-3-semibold text-text-primary">{d.costTitle}</h2>
-            <p className="mt-1 text-body-2-regular text-text-secondary">{d.costText}</p>
+          <PortalPanel title={d.costTitle}>
+            <p className="text-body-2-regular text-text-secondary">{d.costText}</p>
             <dl className="mt-2">
               <Fact label={d.estimated}>
                 {formatINR(p.estimatedBudget)} {p.estimateDate ? fmt(d.asOf, {date: formatDate(p.estimateDate)}) : ''}
@@ -268,14 +258,13 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
               <Fact label={d.approved}>{formatINR(p.approvedBudget)}</Fact>
             </dl>
             <p className="mt-2 text-caption-1-regular text-text-tertiary">{d.costNote}</p>
-          </SurfaceCard>
+          </PortalPanel>
 
           {partners.length > 0 ? (
-            <SurfaceCard>
-              <h2 className="mb-2 text-title-3-semibold text-text-primary">{d.partnersTitle}</h2>
+            <PortalPanel title={d.partnersTitle}>
               <ul className="divide-y divide-separator-border">
                 {partners.map((x) => (
-                  <li key={`${x.id}-${x.name}`} className="py-2.5">
+                  <li key={`${x.id}-${x.name}`} className="py-2.5 first:pt-0 last:pb-0">
                     <div className="text-body-medium text-text-primary">{x.name}</div>
                     <div className="text-caption-1-regular text-text-tertiary">
                       {x.partyRole === 'CSR_FUNDER' ? d.csrPartner : d.agency} · {fmt(d.since, {date: formatDate(x.effectiveDate)})}
@@ -283,18 +272,17 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
                   </li>
                 ))}
               </ul>
-            </SurfaceCard>
+            </PortalPanel>
           ) : null}
 
-          <SurfaceCard>
-            <h2 className="mb-2 text-title-3-semibold text-text-primary">{d.documentsTitle}</h2>
+          <PortalPanel title={d.documentsTitle}>
             {documents.length === 0 ? (
               <p className="text-body-2-regular text-text-secondary">{d.noDocuments}</p>
             ) : (
               <ul className="divide-y divide-separator-border">
                 {documents.map((doc) => (
-                  <li key={doc.id} className="py-2.5">
-                    <a href={`/api/documents/${doc.id}`} className="font-medium text-accent-600 hover:underline">
+                  <li key={doc.id} className="py-2.5 first:pt-0 last:pb-0">
+                    <a href={`/api/documents/${doc.id}`} className="font-medium text-portal-active hover:underline">
                       {doc.title}
                     </a>
                     <div className="text-caption-1-regular text-text-tertiary">
@@ -304,11 +292,10 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
                 ))}
               </ul>
             )}
-          </SurfaceCard>
+          </PortalPanel>
 
           {p.latitude != null && p.longitude != null ? (
-            <SurfaceCard>
-              <h2 className="mb-2 text-title-3-semibold text-text-primary">{d.locationTitle}</h2>
+            <PortalPanel title={d.locationTitle}>
               {isApproxLocation ? <p className="mb-2 text-caption-1-regular text-text-tertiary">{d.approxNote}</p> : null}
               <DistrictMap
                 height={280}
@@ -328,13 +315,12 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
                   },
                 ]}
               />
-            </SurfaceCard>
+            </PortalPanel>
           ) : null}
 
           {openForInterest ? (
-            <SurfaceCard tone="muted">
+            <PortalPanel tinted title={d.interestTitle}>
               <div className="flex flex-col gap-3">
-                <h2 className="text-title-3-semibold text-text-primary">{d.interestTitle}</h2>
                 <p className="text-body-2-regular text-text-secondary">{d.interestText}</p>
                 <div className="flex flex-wrap gap-2">
                   <ButtonLink href={interestHref} variant="primary" size="small">
@@ -347,13 +333,13 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
                   ) : null}
                 </div>
                 <div className="border-t border-separator-border pt-2">
-                  <Link href={`/projects?block=${encodeURIComponent(block?.name ?? '')}&sector=${p.sector}`} className="text-body-2-medium text-accent-600 hover:underline">
+                  <Link href={`/projects?block=${encodeURIComponent(block?.name ?? '')}&sector=${p.sector}`} className="text-body-2-medium text-portal-active hover:underline">
                     {fmt(d.more, {sector: locale === 'hi' ? sectorName : sectorName.toLowerCase(), block: block?.name ?? ''})}
                   </Link>
                   <p className="mt-1 text-caption-1-regular text-text-tertiary">{fmt(d.costLine, {cost: formatINRCompact(p.estimatedBudget)})}</p>
                 </div>
               </div>
-            </SurfaceCard>
+            </PortalPanel>
           ) : null}
         </div>
       </div>

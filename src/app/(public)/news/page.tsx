@@ -80,7 +80,7 @@ export default async function NewsPage({
               key={cat}
               href={cat === 'ALL' ? '/news' : `/news?category=${encodeURIComponent(cat)}`}
               className={cx(
-                'rounded-full border px-3.5 py-1.5 text-caption-1-semibold transition-colors',
+                'border px-3.5 py-1.5 text-caption-1-semibold transition-colors',
                 selected
                   ? 'border-portal-active bg-portal-active text-portal-navy-foreground'
                   : 'border-border-button-default bg-background-primary-default text-text-secondary hover:bg-background-secondary-default',
@@ -92,7 +92,7 @@ export default async function NewsPage({
         })}
       </nav>
 
-      <div className="overflow-hidden rounded-2xl border border-border-button-default bg-portal-surface-tint">
+      <div className="overflow-hidden border border-border-button-default bg-portal-surface-tint">
         <div className="flex flex-wrap items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
           <div className="flex items-center gap-2">
             <RiNotification3Line className="size-4.5 shrink-0" aria-hidden="true" />
@@ -126,7 +126,7 @@ export default async function NewsPage({
 
                 return (
                   <li key={item.id}>
-                    <article className="flex flex-col gap-2.5 rounded-2xl border border-border-button-default bg-background-primary-default p-5 shadow-2xs">
+                    <article className="flex flex-col gap-2.5 border border-border-button-default bg-background-primary-default p-5 shadow-2xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <ToneChip tone={catMeta.tone} label={isHi ? catMeta.hi : catMeta.en} />

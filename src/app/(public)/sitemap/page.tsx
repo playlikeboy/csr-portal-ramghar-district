@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {RiArrowRightLine, RiExternalLinkLine} from '@remixicon/react';
 import {Band} from '@/components/public/blocks';
-import {PageHeader, SurfaceCard} from '@/components/ui/common';
+import {PageHeader, PortalPanel} from '@/components/ui/common';
 import {getLocale, getT} from '@/lib/i18n/server';
 import {buildPageMetadata} from '@/lib/seo';
 import {SECTORS} from '@/server/db/schema';
@@ -94,13 +94,13 @@ export default async function SiteMapPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sections.map((sec) => (
-          <SurfaceCard key={sec.title} title={sec.title} padding="md">
+          <PortalPanel key={sec.title} title={sec.title} padding="md">
             <ul className="flex flex-col gap-2">
               {sec.links.map((l) => (
                 <li key={l.href}>
                   <Link
                     href={l.href}
-                    className="inline-flex items-center gap-1.5 text-body-2-medium text-accent-600 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-body-2-medium text-portal-active hover:underline"
                   >
                     <RiArrowRightLine className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>{l.label}</span>
@@ -108,10 +108,10 @@ export default async function SiteMapPage() {
                 </li>
               ))}
             </ul>
-          </SurfaceCard>
+          </PortalPanel>
         ))}
 
-        <SurfaceCard title={t.footer.official.title} padding="md">
+        <PortalPanel title={t.footer.official.title} padding="md">
           <ul className="flex flex-col gap-2">
             {external.map((l) => (
               <li key={l.href}>
@@ -119,7 +119,7 @@ export default async function SiteMapPage() {
                   href={l.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-body-2-medium text-accent-600 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-body-2-medium text-portal-active hover:underline"
                 >
                   <span>{l.label}</span>
                   <RiExternalLinkLine className="size-3.5 shrink-0" aria-hidden="true" />
@@ -127,7 +127,7 @@ export default async function SiteMapPage() {
               </li>
             ))}
           </ul>
-        </SurfaceCard>
+        </PortalPanel>
       </div>
     </Band>
   );

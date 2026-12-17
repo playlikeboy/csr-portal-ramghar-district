@@ -96,20 +96,20 @@ export async function PublicFooter({t}: {t: Dict}) {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/contact"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-caption-1-medium text-portal-navy-foreground transition-colors hover:bg-white/20"
+              className="inline-flex items-center gap-1.5 border border-white/25 bg-white/10 px-3 py-1.5 text-caption-1-medium text-portal-navy-foreground transition-colors hover:bg-white/20"
             >
               <RiMailLine className="size-3.5" aria-hidden="true" />
               <span>{t.footer.initiative.contact}</span>
             </Link>
             <Link
               href="/sitemap"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-caption-1-medium text-portal-navy-foreground transition-colors hover:bg-white/20"
+              className="inline-flex items-center gap-1.5 border border-white/25 bg-white/10 px-3 py-1.5 text-caption-1-medium text-portal-navy-foreground transition-colors hover:bg-white/20"
             >
               <span>{isHi ? 'साइट मैप' : 'Site Map'}</span>
             </Link>
             <Link
               href="/login?demo=dc"
-              className="inline-flex items-center gap-1 rounded-lg bg-portal-active px-3 py-1.5 text-caption-1-medium text-portal-navy-foreground transition-colors hover:opacity-90"
+              className="inline-flex items-center gap-1 bg-portal-active px-3 py-1.5 text-caption-1-medium text-portal-navy-foreground transition-colors hover:opacity-90"
             >
               <span>{isHi ? 'अधिकारी साइन इन' : 'Official Sign In'}</span>
               <RiArrowRightUpLine className="size-3.5" aria-hidden="true" />

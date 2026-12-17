@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import {Band} from './blocks';
-import {PageHeader, SurfaceCard} from '@/components/ui/common';
+import {PageHeader, PortalPanel} from '@/components/ui/common';
 import {fmt, getT} from '@/lib/i18n/server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {breadcrumbJsonLd} from '@/lib/seo';
@@ -44,14 +44,14 @@ export async function ProsePage({
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: crumb}])} />
       <PageHeader title={title} description={description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: crumb}]} />
       {intro}
-      <SurfaceCard padding="lg">
+      <PortalPanel title={crumb} padding="lg">
         <ProseDisclosure items={items} />
         {updated ? (
           <p className="mt-5 border-t border-separator-border pt-4 text-caption-1-regular text-text-tertiary">
             {fmt(t.common.updatedNote, {date: updated})}
           </p>
         ) : null}
-      </SurfaceCard>
+      </PortalPanel>
       {aside}
     </Band>
   );

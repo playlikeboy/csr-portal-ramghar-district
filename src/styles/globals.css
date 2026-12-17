@@ -111,6 +111,11 @@
   }
 }
 
+/* Sharp rectangular portal corners globally */
+:where([class*="rounded-"]) {
+  border-radius: 0px !important;
+}
+
 ::view-transition-old(root) {
   z-index: 1;
 }

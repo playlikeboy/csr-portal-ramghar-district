@@ -27,6 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: {
       icon: [
         {url: '/favicon.ico', sizes: 'any'},
+        {url: '/logo.png', type: 'image/png', sizes: '256x256'},
         {url: '/icons/icon-192.png', type: 'image/png', sizes: '192x192'},
       ],
       apple: [{url: '/icons/apple-touch-icon.png', sizes: '180x180'}],
@@ -39,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#155eef',
+  themeColor: '#08264b',
 };
 
 export default async function RootLayout({children}: {children: React.ReactNode}) {

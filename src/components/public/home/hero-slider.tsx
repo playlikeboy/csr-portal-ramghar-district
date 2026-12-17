@@ -134,7 +134,7 @@ export function HeroSlider({
               <figcaption className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[1280px] flex-col gap-3 px-4 pb-10 text-white sm:flex-row sm:items-end sm:justify-between sm:px-6 sm:pb-12">
                 <div className="flex max-w-2xl flex-col gap-1.5">
                   {sl.blockName ? (
-                    <span className="inline-flex w-fit items-center gap-1 rounded-full bg-portal-navy/85 px-3 py-0.5 text-caption-1-semibold text-white">
+                    <span className="inline-flex w-fit items-center gap-1 bg-portal-navy/85 px-3 py-0.5 text-caption-1-semibold text-white">
                       <RiMapPin2Line className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>{sl.blockName}</span>
                     </span>
@@ -180,7 +180,7 @@ export function HeroSlider({
             type="button"
             aria-label={isHi ? 'पिछली स्लाइड' : 'Previous slide'}
             onClick={() => go(index - 1)}
-            className="absolute start-3 top-1/2 z-10 -translate-y-1/2 cursor-pointer rounded-full border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            className="absolute start-3 top-1/2 z-10 -translate-y-1/2 cursor-pointer border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             <RiArrowLeftSLine className="size-6" aria-hidden="true" />
           </button>
@@ -188,7 +188,7 @@ export function HeroSlider({
             type="button"
             aria-label={isHi ? 'अगली स्लाइड' : 'Next slide'}
             onClick={() => go(index + 1)}
-            className="absolute end-3 top-1/2 z-10 -translate-y-1/2 cursor-pointer rounded-full border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            className="absolute end-3 top-1/2 z-10 -translate-y-1/2 cursor-pointer border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             <RiArrowRightSLine className="size-6" aria-hidden="true" />
           </button>
@@ -200,7 +200,7 @@ export function HeroSlider({
                 type="button"
                 aria-label={isPlaying ? (isHi ? 'स्लाइडशो रोकें' : 'Pause slideshow') : isHi ? 'स्लाइडशो चलाएँ' : 'Play slideshow'}
                 onClick={() => setIsPlaying((p) => !p)}
-                className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                className="inline-flex size-7 cursor-pointer items-center justify-center bg-black/50 text-white hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 {isPlaying ? <RiPauseFill className="size-3.5" aria-hidden="true" /> : <RiPlayFill className="size-3.5" aria-hidden="true" />}
               </button>
@@ -213,7 +213,7 @@ export function HeroSlider({
                     aria-current={i === index ? 'true' : undefined}
                     onClick={() => go(i)}
                     className={cx(
-                      'h-2 cursor-pointer rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                      'h-2 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
                       i === index ? 'w-6 bg-portal-active' : 'w-2 bg-white/60 hover:bg-white',
                     )}
                   />

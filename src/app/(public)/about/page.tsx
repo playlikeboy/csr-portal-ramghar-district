@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {ProsePage} from '@/components/public/prose';
-import {SurfaceCard} from '@/components/ui/common';
+import {PortalPanel} from '@/components/ui/common';
 import {getLocale, getT} from '@/lib/i18n/server';
 import {publicPageMetadata} from '@/lib/seo-server';
 import {CsrAnswers, DefinitionBlock} from '@/components/public/geo-blocks';
@@ -22,27 +22,24 @@ export default async function AboutPage() {
       sections={p.sections}
       updated={t.common.updatedDate}
       intro={
-        <SurfaceCard padding="lg">
+        <PortalPanel title={p.crumb} tinted>
           <DefinitionBlock t={t} />
-        </SurfaceCard>
+        </PortalPanel>
       }
       aside={
         <div className="flex flex-col gap-8">
           <GovernanceSections locale={locale} />
           <CsrAnswers t={t} />
-          <div className="flex flex-col gap-4">
-            <h2 className="text-title-2-semibold text-text-primary">{p.whoTitle}</h2>
+          <PortalPanel title={p.whoTitle} tinted>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {p.roles.map((r) => (
-                <SurfaceCard key={r.title}>
-                  <div className="flex flex-col gap-1">
-                    <div className="text-body-medium font-semibold text-text-primary">{r.title}</div>
-                    <p className="text-body-2-regular text-text-secondary">{r.text}</p>
-                  </div>
-                </SurfaceCard>
+                <div key={r.title} className="flex flex-col gap-1 border border-border-button-default bg-background-primary-default p-4">
+                  <div className="text-body-medium font-semibold text-text-primary">{r.title}</div>
+                  <p className="text-body-2-regular text-text-secondary">{r.text}</p>
+                </div>
               ))}
             </div>
-          </div>
+          </PortalPanel>
           <div className="flex flex-wrap gap-3">
             <ButtonLink href="/projects" variant="primary" size="small">
               {t.header.nav.projects}

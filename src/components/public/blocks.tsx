@@ -131,7 +131,7 @@ export function ProjectBoard({
       role="region"
       aria-label={ariaLabel ?? c.boardAria}
       className={cx(
-        'overflow-hidden rounded-3xl border',
+        'overflow-hidden rounded-none border',
         isOnDark
           ? 'border-white/15 bg-neutral-950 text-white'
           : 'border-border-button-default bg-background-primary-default text-text-primary',
@@ -210,50 +210,52 @@ export function ProjectCards({projects, t}: {projects: ProjectCardData[]; t: Dic
     <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label={c.title}>
       {projects.map((project) => (
         <li key={project.slug} className="min-w-0">
-          <article className="flex h-full flex-col gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-5 shadow-2xs transition-colors hover:border-border-button-hover">
-            <header className="flex flex-wrap items-center justify-between gap-2">
-              <SectorBadge sector={project.sector} t={t} />
+          <article className="flex h-full flex-col overflow-hidden rounded-none border border-border-button-default bg-background-primary-default shadow-2xs transition-colors hover:border-portal-active">
+            <header className="flex flex-wrap items-center justify-between gap-2 bg-portal-panel-header px-4 py-2.5 text-portal-panel-header-text">
+              <span className="truncate font-mono text-caption-1-semibold text-portal-panel-header-text">
+                {project.referenceNumber} · {project.departmentName}
+              </span>
               {project.isDemo ? (
                 <Chip color="orange" variant="caption">
                   {c.demoLabel}
                 </Chip>
               ) : null}
             </header>
-            <p className="font-mono text-caption-1-regular text-text-tertiary">
-              {project.referenceNumber} · {project.departmentName}
-            </p>
-            <h2 className="text-headline-medium text-text-primary">
-              <Link href={`/projects/${project.slug}`} className="hover:text-accent-600 hover:underline">
-                {project.title}
-              </Link>
-            </h2>
-            <p className="line-clamp-3 text-body-2-regular text-text-secondary">{project.needStatement}</p>
-            <div>
-              <Chip color="soft" variant="caption">
-                {t.tax.status[project.status]}
-              </Chip>
+            <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <SectorBadge sector={project.sector} t={t} />
+                <Chip color="soft" variant="caption">
+                  {t.tax.status[project.status]}
+                </Chip>
+              </div>
+              <h2 className="text-headline-medium text-text-primary">
+                <Link href={`/projects/${project.slug}`} className="hover:text-portal-active hover:underline">
+                  {project.title}
+                </Link>
+              </h2>
+              <p className="line-clamp-3 text-body-2-regular text-text-secondary">{project.needStatement}</p>
+              <dl className="mt-auto grid gap-2 border-y border-separator-border py-3 text-body-2-regular">
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-text-tertiary">{c.colLocation}</dt>
+                  <dd className="text-end font-medium text-text-primary">
+                    {[project.village, project.panchayat, project.blockName].filter(Boolean).join(' · ')}
+                  </dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-text-tertiary">{c.colCost}</dt>
+                  <dd className="font-mono font-semibold text-portal-kpi-accent tabular-nums">{formatINRCompact(project.estimatedBudget)}</dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-text-tertiary">{c.colPeople}</dt>
+                  <dd className="font-mono font-semibold text-text-primary tabular-nums">
+                    {project.targetBeneficiaries === null ? '—' : formatNumber(project.targetBeneficiaries)}
+                  </dd>
+                </div>
+              </dl>
             </div>
-            <dl className="mt-auto grid gap-2 border-y border-separator-border py-3 text-body-2-regular">
-              <div className="flex items-start justify-between gap-3">
-                <dt className="text-text-tertiary">{c.colLocation}</dt>
-                <dd className="text-end font-medium text-text-primary">
-                  {[project.village, project.panchayat, project.blockName].filter(Boolean).join(' · ')}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-3">
-                <dt className="text-text-tertiary">{c.colCost}</dt>
-                <dd className="font-mono font-semibold text-text-primary tabular-nums">{formatINRCompact(project.estimatedBudget)}</dd>
-              </div>
-              <div className="flex items-start justify-between gap-3">
-                <dt className="text-text-tertiary">{c.colPeople}</dt>
-                <dd className="font-mono font-semibold text-text-primary tabular-nums">
-                  {project.targetBeneficiaries === null ? '—' : formatNumber(project.targetBeneficiaries)}
-                </dd>
-              </div>
-            </dl>
             <Link
               href={`/projects/${project.slug}`}
-              className="inline-flex items-center justify-between gap-2 pt-1 text-body-medium font-semibold text-accent-600 hover:underline"
+              className="inline-flex items-center justify-between gap-2 border-t border-separator-border bg-portal-surface-tint px-4 py-2.5 text-body-2-semibold text-portal-active hover:bg-background-secondary-default hover:underline"
             >
               <span>{c.viewProject}</span>
               <RiArrowRightUpLine className="size-4" aria-hidden />
@@ -293,7 +295,7 @@ export function LifecycleLine({
         const body = (
           <div
             className={cx(
-              'flex h-full flex-col gap-1 rounded-2xl border p-3 transition-colors',
+              'flex h-full flex-col gap-1 rounded-none border p-3 transition-colors',
               state === 'current'
                 ? 'border-accent-500 bg-accent-50/50 dark:bg-accent-950/30'
                 : state === 'done'

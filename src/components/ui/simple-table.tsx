@@ -18,18 +18,18 @@ export function SimpleTable({
       role={ariaLabel ? 'region' : undefined}
       aria-label={ariaLabel}
       className={cx(
-        'w-full overflow-x-auto rounded-3xl border border-border-table bg-background-primary-default shadow-2xs',
+        'w-full overflow-x-auto rounded-none border border-border-table bg-background-primary-default shadow-2xs',
         className,
       )}
     >
       <table className="w-full border-collapse text-start text-body-2-regular">
         <thead>
-          <tr className="border-b border-border-table bg-background-secondary-default">
+          <tr className="border-b border-border-table bg-portal-panel-header text-portal-panel-header-text">
             {headers.map((h, i) => (
               <th
                 key={i}
                 scope="col"
-                className="px-4 py-3 text-start text-caption-1-semibold whitespace-nowrap text-text-secondary"
+                className="px-4 py-3 text-start text-caption-1-semibold whitespace-nowrap text-portal-panel-header-text"
               >
                 {h}
               </th>

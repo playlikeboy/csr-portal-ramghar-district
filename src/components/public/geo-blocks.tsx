@@ -1,5 +1,5 @@
 import {RiExternalLinkLine} from '@remixicon/react';
-import {SurfaceCard} from '@/components/ui/common';
+import {PortalPanel} from '@/components/ui/common';
 import type {Dict} from '@/lib/i18n/dictionaries';
 
 /** Short, quotable "What is Ramgarh CSR Connect?" answer, rendered on the server (home and About). */
@@ -17,7 +17,7 @@ export function DefinitionBlock({t, footnote}: {t: Dict; footnote?: string}) {
 export function CsrAnswers({t}: {t: Dict}) {
   const s = t.seo;
   return (
-    <SurfaceCard padding="lg">
+    <PortalPanel title={s.qa[0]?.q ?? s.definitionTitle} padding="lg">
       <div className="flex max-w-3xl flex-col gap-6">
         {s.qa.map((item) => (
           <div key={item.q} className="flex flex-col gap-2">
@@ -35,7 +35,7 @@ export function CsrAnswers({t}: {t: Dict}) {
             href="https://www.mca.gov.in"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-accent-600 hover:underline"
+            className="inline-flex items-center gap-1 text-portal-active hover:underline"
           >
             <span>{s.sourceAct}</span>
             <RiExternalLinkLine className="size-3.5" aria-hidden />
@@ -45,13 +45,13 @@ export function CsrAnswers({t}: {t: Dict}) {
             href="https://www.csr.gov.in"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-accent-600 hover:underline"
+            className="inline-flex items-center gap-1 text-portal-active hover:underline"
           >
             <span>{s.sourcePortal}</span>
             <RiExternalLinkLine className="size-3.5" aria-hidden />
           </a>
         </div>
       </div>
-    </SurfaceCard>
+    </PortalPanel>
   );
 }

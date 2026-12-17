@@ -31,7 +31,7 @@ export interface MapBlock {
 
 const Inner = dynamic(() => import('./district-map-inner'), {
   ssr: false,
-  loading: () => <Skeleton className="h-[480px] w-full rounded-3xl" />,
+  loading: () => <Skeleton className="h-[480px] w-full rounded-none" />,
 });
 
 /**
@@ -41,7 +41,7 @@ export function DistrictMap({points, blocks = [], height = 520}: {points: MapPoi
   const sectors = [...new Set(points.map((p) => p.sector))];
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default">
+      <div className="overflow-hidden rounded-none border border-border-button-default bg-background-primary-default">
         <Inner points={points} blocks={blocks} height={height} />
       </div>
       {sectors.length > 0 ? (

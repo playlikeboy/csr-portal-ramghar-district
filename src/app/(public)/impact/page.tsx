@@ -7,7 +7,7 @@ import {parsePublicFilters, searchPublicProjects, getImpactAnalytics, filtersToP
 import {formatINR, formatINRCompact, formatNumber, formatDate} from '@/lib/format';
 import {STATUS_META} from '@/server/workflow';
 import {Band, SectorBadge} from '@/components/public/blocks';
-import {AlertBanner, EmptyStateCard, KpiTile, PageHeader, ProjectStatusBadge, SurfaceCard} from '@/components/ui/common';
+import {AlertBanner, EmptyStateCard, KpiTile, PageHeader, PortalPanel, ProjectStatusBadge, SurfaceCard} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {ProjectFilters} from '@/components/public/project-filters';
 import {facetDefs, filterState, localizedSorts, MORE_FACETS} from '../projects/facets';
@@ -88,7 +88,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
           <a
             key={item.href}
             href={item.href}
-            className="rounded-full border border-border-button-default bg-background-primary-default px-3 py-1 text-caption-1-medium text-text-secondary hover:bg-background-secondary-default hover:text-text-primary"
+            className="border border-border-button-default bg-background-primary-default px-3.5 py-1.5 text-caption-1-semibold text-text-secondary hover:border-portal-active hover:bg-portal-surface-tint hover:text-text-primary"
           >
             {item.label}
           </a>
@@ -176,9 +176,9 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                 <h2 className="text-title-2-semibold text-text-primary">{geoTitle}</h2>
                 <p className="text-body-2-regular text-text-secondary">{geoHint}</p>
               </div>
-              <SurfaceCard>
+              <PortalPanel title={geoTitle} subtitle={geoHint}>
                 <HBarChart label={fmt(c.geoChart, {by: geoTitle.toLowerCase()})} data={a.geo.filter((g) => g.projects > 0 || a.level === 'district').map((g) => ({label: g.label, value: g.projects, href: g.href}))} />
-              </SurfaceCard>
+              </PortalPanel>
               <SimpleTable ariaLabel={geoTitle} headers={[a.level === 'district' ? c.block : a.level === 'block' ? c.panchayat : c.village, c.colProjects, c.colCost, c.colCommit, c.colPeople]}>
                 {a.geo.map((g) => (
                   <SimpleRow key={g.key}>
@@ -200,14 +200,14 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                 <h2 className="text-title-2-semibold text-text-primary">{c.bySector}</h2>
                 <p className="text-body-2-regular text-text-secondary">{c.bySectorHint}</p>
               </div>
-              <SurfaceCard>
+              <PortalPanel title={c.bySector} subtitle={c.bySectorHint}>
                 <HBarChart
                   kind="inr"
                   label={c.bySectorChart}
                   series={[c.seriesCost, c.seriesCommit]}
                   data={a.bySector.map((s) => ({label: tx.sectors[s.sector].label, value: s.estimated, value2: s.commitment, color: SECTOR_COLOR_VAR[s.sector], href: `/impact?${sectorQs(s.sector)}`}))}
                 />
-              </SurfaceCard>
+              </PortalPanel>
               <SimpleTable ariaLabel={c.bySector} headers={[c.colSector, c.colProjects, c.colCost, c.colVerified]}>
                 {a.bySector.map((s) => (
                   <SimpleRow key={s.sector}>
@@ -222,19 +222,17 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <SurfaceCard id="impact-stages">
-              <h2 className="mb-3 text-title-3-semibold text-text-primary">{c.byStage}</h2>
+            <PortalPanel id="impact-stages" title={c.byStage}>
               <HBarChart
                 label={c.byStageChart}
                 data={a.byStatus.filter((s) => s.projects > 0).map((s) => ({label: tx.status[s.status] ?? STATUS_META[s.status].label, value: s.projects, href: `/projects?${withQs({status: s.status}, ['status'])}`}))}
               />
               <p className="mt-2 text-caption-1-regular text-text-tertiary">{c.byStageHint}</p>
-            </SurfaceCard>
+            </PortalPanel>
 
-            <SurfaceCard>
-              <h2 className="mb-3 text-title-3-semibold text-text-primary">{c.byDept}</h2>
+            <PortalPanel title={c.byDept}>
               <HBarChart label={c.byDeptChart} data={a.byDepartment.map((d) => ({label: d.name, value: d.projects, href: `/impact?${withQs({dept: d.id}, ['dept'])}`}))} />
-            </SurfaceCard>
+            </PortalPanel>
           </div>
 
           <section id="impact-results" className="flex flex-col gap-3">

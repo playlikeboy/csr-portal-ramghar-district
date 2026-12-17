@@ -48,13 +48,13 @@ export function HBarChart({
           <Tooltip
             formatter={(v) => fmt(Number(v), kind)}
             cursor={{fill: 'var(--color-background-secondary-default)'}}
-            contentStyle={{background: 'var(--color-background-primary-default)', border: '1px solid var(--color-border-button-default)', borderRadius: 12, fontSize: 12}}
+            contentStyle={{background: 'var(--color-background-primary-default)', border: '1px solid var(--color-border-button-default)', borderRadius: 0, fontSize: 12}}
           />
           {series.length > 1 ? <Legend wrapperStyle={{fontSize: 12}} /> : null}
           <Bar
             dataKey="value"
             name={series[0]}
-            radius={[0, 4, 4, 0]}
+            radius={0}
             fill={ACCENT}
             cursor="pointer"
             onClick={(d: unknown) => {
@@ -64,7 +64,7 @@ export function HBarChart({
           >
             {series.length === 1 ? data.map((d) => <Cell key={d.label} fill={d.color ?? ACCENT} />) : null}
           </Bar>
-          {series.length > 1 ? <Bar dataKey="value2" name={series[1]} radius={[0, 4, 4, 0]} fill={SECOND} /> : null}
+          {series.length > 1 ? <Bar dataKey="value2" name={series[1]} radius={0} fill={SECOND} /> : null}
         </BarChart>
       </ResponsiveContainer>
     </figure>

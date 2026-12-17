@@ -21,7 +21,7 @@ export function ProseDisclosure({items}: {items: ProseDisclosureItem[]}) {
         {items.slice(0, 3).map((item, idx) => (
           <div
             key={item.id}
-            className="flex flex-col gap-1 rounded-2xl border border-border-button-default bg-background-secondary-default px-4 py-3"
+            className="flex flex-col gap-1 rounded-none border border-border-button-default bg-portal-surface-tint px-4 py-3"
           >
             <span className="font-mono text-caption-1-semibold text-accent-600">{String(idx + 1).padStart(2, '0')}</span>
             <span className="text-body-2-semibold text-text-primary">{item.heading}</span>

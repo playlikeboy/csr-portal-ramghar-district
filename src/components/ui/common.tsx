@@ -143,13 +143,13 @@ export function KpiTile({
   return (
     <div
       className={cx(
-        'flex flex-col gap-1 rounded-3xl border border-border-button-default p-4 shadow-2xs',
+        'flex flex-col gap-1 rounded-none border border-border-button-default border-t-2 border-t-portal-panel-header p-4 shadow-2xs',
         tone === 'muted' ? 'bg-background-secondary-default' : 'bg-background-primary-default',
         className,
       )}
     >
       <span className="text-body-2-medium text-text-secondary">{label}</span>
-      <span className="text-title-1-semibold text-text-primary tabular-nums">{value}</span>
+      <span className="font-mono text-title-1-semibold text-portal-kpi-accent tabular-nums">{value}</span>
       {definition ? <span className="truncate text-caption-1-regular text-text-tertiary">{definition}</span> : null}
     </div>
   );
@@ -179,7 +179,7 @@ export function SurfaceCard({
     <div
       id={id}
       className={cx(
-        'rounded-3xl border border-border-button-default shadow-2xs',
+        'rounded-none border border-border-button-default shadow-2xs',
         tone === 'muted' ? 'bg-background-secondary-default' : 'bg-background-primary-default',
         pad,
         className,
@@ -243,7 +243,7 @@ export function AlertBanner({
   return (
     <div
       role={resolvedTone === 'danger' ? 'alert' : 'status'}
-      className={cx('flex flex-wrap items-start justify-between gap-3 rounded-2xl border px-4 py-3', styles.box, className)}
+      className={cx('flex flex-wrap items-start justify-between gap-3 rounded-none border px-4 py-3', styles.box, className)}
     >
       <div className="flex min-w-0 flex-1 items-start gap-2.5">
         <Icon className={cx('mt-0.5 size-4.5 shrink-0', styles.icon)} aria-hidden />
@@ -271,7 +271,7 @@ export function EmptyStateCard({
   return (
     <div
       className={cx(
-        'flex flex-col items-center justify-center gap-2 rounded-3xl border border-dashed border-border-button-default bg-background-secondary-default px-6 py-10 text-center',
+        'flex flex-col items-center justify-center gap-2 rounded-none border border-dashed border-border-button-default bg-background-secondary-default px-6 py-10 text-center',
         className,
       )}
     >
@@ -292,11 +292,53 @@ export function MetadataGrid({
   return (
     <dl className={cx('grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3', className)}>
       {items.map((item) => (
-        <div key={item.label} className="flex flex-col gap-0.5 rounded-2xl border border-separator-border bg-background-secondary-default px-3.5 py-2.5">
+        <div key={item.label} className="flex flex-col gap-0.5 rounded-none border border-separator-border bg-background-secondary-default px-3.5 py-2.5">
           <dt className="text-caption-1-medium text-text-tertiary">{item.label}</dt>
           <dd className="text-body-medium text-text-primary">{item.value ?? '—'}</dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Crisp csr.gov.in style rectangular panel with steel-blue header bar. */
+export function PortalPanel({
+  id,
+  title,
+  subtitle,
+  action,
+  tinted = false,
+  padding = 'md',
+  className,
+  children,
+}: {
+  id?: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  action?: ReactNode;
+  tinted?: boolean;
+  padding?: 'none' | 'sm' | 'md' | 'lg';
+  className?: string;
+  children: ReactNode;
+}) {
+  const pad = {none: '', sm: 'p-3', md: 'p-4 sm:p-5', lg: 'p-5 sm:p-6'}[padding];
+  return (
+    <section
+      id={id}
+      className={cx(
+        'overflow-hidden rounded-none border border-border-button-default shadow-xs',
+        tinted ? 'bg-portal-surface-tint' : 'bg-background-primary-default',
+        className,
+      )}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 className="text-body-medium font-semibold text-portal-panel-header-text">{title}</h2>
+          {subtitle ? <span className="text-caption-1-regular text-portal-panel-header-text/85">{subtitle}</span> : null}
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
+      <div className={pad}>{children}</div>
+    </section>
   );
 }

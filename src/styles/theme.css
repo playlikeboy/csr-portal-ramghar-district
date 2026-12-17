@@ -63,13 +63,21 @@
                Consolas, "Liberation Mono", monospace;
 
   /* ----- Radii ---------------------------------------------------------------
-   * Extra step between lg (8) and xl (12). Used by medium-size buttons.
-   * Figma name: radius/2lg.
+   * Sharp rectangular portal aesthetic: zero rounded corners across cards,
+   * buttons, inputs, modals, badges, and containers.
    * --------------------------------------------------------------------------*/
-  --radius-2lg: 10px;
-  /* Figma `radius/2,5xl`: kanban columns and other large inset panels. */
-  --radius-2-5xl: 20px;
-  --radius-notification-card: 10px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-2lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-2-5xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+  --radius-full: 0px;
+  --radius-notification-card: 0px;
 
   /* ----- Shadows -------------------------------------------------------------
    * 2xs, xs, 2xl and the inner shadows already match Tailwind v4. Sizes sm, md,
@@ -468,6 +476,7 @@
 
   /* National CSR Portal inspired semantic tokens */
   --color-portal-navy:               #08264b;
+  --color-portal-logo-surface:       #ffffff;
   --color-portal-navy-hover:         #103463;
   --color-portal-navy-foreground:    #ffffff;
   --color-portal-active:             #1890f0;
@@ -728,6 +737,7 @@
 
   /* National CSR Portal inspired dark overrides */
   --color-portal-navy:               #061b36;
+  --color-portal-logo-surface:       #f8fafc;
   --color-portal-navy-hover:         #0d2b52;
   --color-portal-navy-foreground:    #ffffff;
   --color-portal-active:             #1e88e5;
@@ -973,6 +983,7 @@
   --color-map-bar-now:            var(--color-map-bar-now);
 
   --color-portal-navy:               var(--color-portal-navy);
+  --color-portal-logo-surface:       var(--color-portal-logo-surface);
   --color-portal-navy-hover:         var(--color-portal-navy-hover);
   --color-portal-navy-foreground:    var(--color-portal-navy-foreground);
   --color-portal-active:             var(--color-portal-active);

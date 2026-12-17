@@ -9,7 +9,7 @@ import {ProjectFilters} from '@/components/public/project-filters';
 import {facetDefs, filterState, withMapMeta, localizePoints, localizedSorts, MORE_FACETS} from './facets';
 import {UrlPagination} from '@/components/public/url-pagination';
 import {fmt, getT} from '@/lib/i18n/server';
-import {AlertBanner, EmptyStateCard, PageHeader, ProjectStatusBadge} from '@/components/ui/common';
+import {AlertBanner, EmptyStateCard, PageHeader, PortalPanel, ProjectStatusBadge} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {DistrictMap} from '@/components/map/district-map';
 import {toMapPoints} from '@/components/map/map-points';
@@ -58,14 +58,16 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
 
       <ProjectFilters facets={facets} state={filterState(f)} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} />
 
-      <div className="flex flex-wrap items-center gap-4 text-body-2-regular text-text-secondary">
-        <span>
-          {c.totalsCost} <strong className="font-mono font-semibold text-text-primary">{formatINRCompact(res.totals.estimated)}</strong> {c.totalsPeople}{' '}
-          <strong className="font-mono font-semibold text-text-primary">{formatNumber(res.totals.beneficiaries)}</strong>
-        </span>
-        <Link href={`/impact?${filtersToParams(f, ['page', 'view', 'sort']).toString()}`} className="font-medium text-accent-600 hover:underline">
-          {c.analytics}
-        </Link>
+      <div className="flex flex-wrap items-center justify-between gap-4 border border-border-button-default bg-portal-surface-tint px-4 py-3 text-body-2-regular text-text-secondary">
+        <div className="flex flex-wrap items-center gap-4">
+          <span>
+            {c.totalsCost} <strong className="font-mono font-semibold text-portal-kpi-accent">{formatINRCompact(res.totals.estimated)}</strong> {c.totalsPeople}{' '}
+            <strong className="font-mono font-semibold text-text-primary">{formatNumber(res.totals.beneficiaries)}</strong>
+          </span>
+          <Link href={`/impact?${filtersToParams(f, ['page', 'view', 'sort']).toString()}`} className="font-semibold text-portal-active hover:underline">
+            {c.analytics}
+          </Link>
+        </div>
         {updatedAt ? <span className="text-caption-1-regular text-text-tertiary">{fmt(t.seo.dataUpdated, {date: formatDate(updatedAt)})}</span> : null}
       </div>
 
@@ -80,10 +82,12 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
           }
         />
       ) : f.view === 'map' ? (
-        <DistrictMap
-          points={localizePoints(toMapPoints(withMapMeta(res.allMatching, t)), t)}
-          blocks={blocks.map((b) => ({name: b.name, nameHi: b.nameHi, lat: b.lat, lng: b.lng, count: res.allMatching.filter((p) => p.blockName === b.name).length}))}
-        />
+        <PortalPanel title={c.title} subtitle={`${res.allMatching.length} / ${res.totalAll}`}>
+          <DistrictMap
+            points={localizePoints(toMapPoints(withMapMeta(res.allMatching, t)), t)}
+            blocks={blocks.map((b) => ({name: b.name, nameHi: b.nameHi, lat: b.lat, lng: b.lng, count: res.allMatching.filter((p) => p.blockName === b.name).length}))}
+          />
+        </PortalPanel>
       ) : f.view === 'list' ? (
         <SimpleTable headers={[c.colProject, c.colSector, c.colLocation, c.colStage, c.colFunding, c.colWork, c.colCost, c.colPeople]}>
           {res.items.map((p) => (

@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {Band} from '@/components/public/blocks';
-import {PageHeader, SurfaceCard} from '@/components/ui/common';
+import {PageHeader, PortalPanel} from '@/components/ui/common';
 import {getT} from '@/lib/i18n/server';
 import {publicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
@@ -27,9 +27,8 @@ export default async function ReportsPage() {
       <PageHeader title={c.title} description={c.description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {c.list.map((r) => (
-          <SurfaceCard key={r.key}>
+          <PortalPanel key={r.key} title={r.title}>
             <div className="flex flex-col gap-3">
-              <h2 className="text-title-3-semibold text-text-primary">{r.title}</h2>
               <p className="text-body-regular text-text-secondary">{r.description}</p>
               <div className="flex flex-wrap gap-2 pt-1">
                 {FORMATS.map((f) => (
@@ -44,12 +43,11 @@ export default async function ReportsPage() {
                 ))}
               </div>
             </div>
-          </SurfaceCard>
+          </PortalPanel>
         ))}
       </div>
-      <SurfaceCard tone="muted">
+      <PortalPanel tinted title={c.includedTitle}>
         <div className="flex flex-col gap-3">
-          <h2 className="text-title-3-semibold text-text-primary">{c.includedTitle}</h2>
           <ul className="flex flex-col gap-2 border-s-2 border-separator-border ps-4">
             <li>
               <div className="text-body-medium text-text-primary">{c.included}</div>
@@ -66,7 +64,7 @@ export default async function ReportsPage() {
           </ul>
           <p className="text-caption-1-regular text-text-tertiary">{c.nationalNote}</p>
         </div>
-      </SurfaceCard>
+      </PortalPanel>
     </Band>
   );
 }

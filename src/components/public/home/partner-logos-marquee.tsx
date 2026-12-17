@@ -2,52 +2,61 @@
 
 import {useRef} from 'react';
 import Link from 'next/link';
-import {RiArrowLeftSLine, RiArrowRightSLine, RiBuilding2Line, RiTeamLine} from '@remixicon/react';
+import {RiArrowLeftSLine, RiArrowRightSLine, RiExternalLinkLine} from '@remixicon/react';
 import type {Locale} from '@/lib/i18n/config';
 import type {Dict} from '@/lib/i18n/dictionaries';
+import {isDisplayablePartnerName, resolvePartnerLogo, SCRAPED_PARTNER_LOGOS} from '@/lib/partner-logos';
 import type {getVerifiedPartnerOrgs} from '@/server/services/public';
 
 export type VerifiedPartnerOrg = Awaited<ReturnType<typeof getVerifiedPartnerOrgs>>[number];
 
-const TONES = [
-  'bg-accent-50 text-accent-700 border-accent-200 dark:bg-accent-950/50 dark:text-accent-300 dark:border-accent-800',
-  'bg-status-lime-background/50 text-status-lime-text border-border-button-default',
-  'bg-status-orange-background/50 text-status-orange-text border-border-button-default',
-  'bg-background-secondary-default text-text-primary border-border-button-default',
-] as const;
-
-function monogram(name: string): string {
-  const words = name
-    .replace(/\(.*?\)/g, '')
-    .trim()
-    .split(/\s+/)
-    .filter((w) => !['and', 'of', 'the', 'pvt', 'ltd', 'limited', '&'].includes(w.toLowerCase()));
-  return (words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || name.slice(0, 2).toUpperCase() || 'CS');
+interface MarqueeEntry {
+  key: string;
+  name: string;
+  logoSrc: string;
+  subtitle: string;
+  href: string;
+  external?: boolean;
 }
 
-function LogoCard({org, idx, typeLabel}: {org: VerifiedPartnerOrg; idx: number; typeLabel: string}) {
-  const tone = TONES[idx % TONES.length];
-  return (
-    <Link
-      href={`/projects?org=${encodeURIComponent(org.id)}`}
-      className="flex min-w-[230px] shrink-0 items-center gap-3 rounded-xl border border-border-button-default bg-background-primary-default px-4 py-2.5 shadow-2xs transition-colors hover:border-portal-active"
-    >
-      <span className={`relative flex size-10 shrink-0 items-center justify-center rounded-xl border font-display text-body-2-semibold font-bold ${tone}`}>
-        {monogram(org.name)}
-        <span className="absolute -end-1 -bottom-1 flex size-4 items-center justify-center rounded-full border border-border-button-default bg-background-primary-default text-foreground-icon-secondary">
-          {org.kind === 'CORPORATE' ? <RiBuilding2Line className="size-2.5" aria-hidden="true" /> : <RiTeamLine className="size-2.5" aria-hidden="true" />}
+function MarqueeTile({item}: {item: MarqueeEntry}) {
+  const inner = (
+    <div className="flex h-[74px] min-w-[240px] shrink-0 items-center gap-3 border border-border-button-default bg-background-primary-default px-3.5 py-2 transition-colors hover:border-portal-active">
+      <div className="flex h-12 w-16 shrink-0 items-center justify-center border border-separator-border bg-portal-logo-surface p-1.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={item.logoSrc}
+          alt={item.name}
+          loading="lazy"
+          className="max-h-9 max-w-full object-contain"
+        />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="flex items-center gap-1 truncate text-body-2-semibold font-semibold text-text-primary">
+          <span className="max-w-[140px] truncate">{item.name}</span>
+          {item.external ? <RiExternalLinkLine className="size-3 shrink-0 text-text-tertiary" aria-hidden="true" /> : null}
         </span>
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="max-w-[160px] truncate text-body-2-medium font-semibold text-text-primary">{org.name}</span>
-        <span className="text-caption-1-regular text-text-tertiary">{typeLabel}</span>
-      </span>
+        <span className="max-w-[155px] truncate text-caption-1-regular text-text-tertiary">{item.subtitle}</span>
+      </div>
+    </div>
+  );
+
+  if (item.external) {
+    return (
+      <a href={item.href} target="_blank" rel="noopener noreferrer" className="outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+        {inner}
+      </a>
+    );
+  }
+  return (
+    <Link href={item.href} className="outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+      {inner}
     </Link>
   );
 }
 
 /**
- * Horizontal CSR partners logo marquee strip (like csr.gov.in bottom partner strip).
+ * Horizontal marquee strip of scraped real CSR partner & government initiative logos (like csr.gov.in bottom strip).
  */
 export function PartnerLogosMarquee({
   partners,
@@ -62,7 +71,26 @@ export function PartnerLogosMarquee({
   const isHi = locale === 'hi';
   const typeLabels = t.orgTypes as Record<string, string>;
 
-  if (partners.length === 0) return null;
+  const dbEntries: MarqueeEntry[] = partners
+    .filter((org) => isDisplayablePartnerName(org.name))
+    .map((org) => ({
+      key: `org-${org.id}`,
+      name: org.name,
+      logoSrc: resolvePartnerLogo(org.name) ?? '/logo.png',
+      subtitle: typeLabels[org.organizationType] ?? org.organizationType,
+      href: `/projects?org=${encodeURIComponent(org.id)}`,
+    }));
+
+  const officialEntries: MarqueeEntry[] = SCRAPED_PARTNER_LOGOS.map((item) => ({
+    key: `scraped-${item.id}`,
+    name: item.name,
+    logoSrc: item.logoSrc,
+    subtitle: isHi ? item.subtitleHi : item.subtitleEn,
+    href: item.href,
+    external: item.external,
+  }));
+
+  const items = [...officialEntries, ...dbEntries];
 
   const nudge = (dir: -1 | 1) => {
     scrollerRef.current?.scrollBy({left: dir * 280, behavior: 'smooth'});
@@ -70,16 +98,16 @@ export function PartnerLogosMarquee({
 
   return (
     <section
-      aria-label={isHi ? 'पंजीकृत CSR साझेदार' : 'Verified CSR Partners'}
+      aria-label={isHi ? 'प्रमुख CSR साझेदार एवं संस्थागत पोर्टल' : 'CSR Partners & Institutional Portals'}
       className="border-t border-separator-border bg-background-primary-default py-6"
     >
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-3 px-4 sm:px-6">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-body-medium font-semibold uppercase tracking-wide text-text-secondary">
-            {isHi ? 'CSR साझेदार एवं कार्यान्वयन एजेंसियाँ' : 'CSR Partners & Implementing Agencies'}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-separator-border pb-2">
+          <h2 className="text-body-medium font-semibold uppercase tracking-wide text-text-primary">
+            {isHi ? 'CSR साझेदार, सार्वजनिक उपक्रम एवं संस्थागत लिंक' : 'CSR Partners, PSUs & Institutional Portals'}
           </h2>
-          <Link href="/partners" className="text-caption-1-semibold text-accent-600 hover:underline">
-            {isHi ? 'सभी देखें →' : 'View all →'}
+          <Link href="/partners" className="text-caption-1-semibold text-portal-active hover:underline">
+            {isHi ? 'सभी पंजीकृत साझेदार देखें →' : 'View verified partners →'}
           </Link>
         </div>
 
@@ -88,7 +116,7 @@ export function PartnerLogosMarquee({
             type="button"
             aria-label={isHi ? 'पिछला साझेदार' : 'Scroll partners left'}
             onClick={() => nudge(-1)}
-            className="hidden size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border-button-default bg-background-secondary-default text-text-secondary hover:text-text-primary sm:inline-flex"
+            className="hidden size-9 shrink-0 cursor-pointer items-center justify-center border border-border-button-default bg-background-secondary-default text-text-secondary hover:border-portal-active hover:text-text-primary sm:inline-flex"
           >
             <RiArrowLeftSLine className="size-5" aria-hidden="true" />
           </button>
@@ -97,22 +125,13 @@ export function PartnerLogosMarquee({
             ref={scrollerRef}
             className="portal-marquee min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            <div className="portal-marquee-track gap-4">
-              {partners.map((org, idx) => (
-                <LogoCard
-                  key={`a-${org.id}`}
-                  org={org}
-                  idx={idx}
-                  typeLabel={typeLabels[org.organizationType] ?? org.organizationType}
-                />
+            <div className="portal-marquee-track gap-3">
+              {items.map((item) => (
+                <MarqueeTile key={`a-${item.key}`} item={item} />
               ))}
-              {partners.map((org, idx) => (
-                <div key={`b-${org.id}`} aria-hidden="true" className="portal-marquee-clone">
-                  <LogoCard
-                    org={org}
-                    idx={idx}
-                    typeLabel={typeLabels[org.organizationType] ?? org.organizationType}
-                  />
+              {items.map((item) => (
+                <div key={`b-${item.key}`} aria-hidden="true" className="portal-marquee-clone">
+                  <MarqueeTile item={item} />
                 </div>
               ))}
             </div>
@@ -122,7 +141,7 @@ export function PartnerLogosMarquee({
             type="button"
             aria-label={isHi ? 'अगला साझेदार' : 'Scroll partners right'}
             onClick={() => nudge(1)}
-            className="hidden size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border-button-default bg-background-secondary-default text-text-secondary hover:text-text-primary sm:inline-flex"
+            className="hidden size-9 shrink-0 cursor-pointer items-center justify-center border border-border-button-default bg-background-secondary-default text-text-secondary hover:border-portal-active hover:text-text-primary sm:inline-flex"
           >
             <RiArrowRightSLine className="size-5" aria-hidden="true" />
           </button>

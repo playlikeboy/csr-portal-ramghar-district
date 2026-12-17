@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {eq} from 'drizzle-orm';
 import {Band} from '@/components/public/blocks';
-import {PageHeader, SurfaceCard} from '@/components/ui/common';
+import {PageHeader, PortalPanel} from '@/components/ui/common';
 import {ContactForm} from '@/components/public/contact-form';
 import {getT} from '@/lib/i18n/server';
 import {getDb, schema} from '@/server/db';
@@ -31,29 +31,27 @@ export default async function ContactPage({searchParams}: {searchParams: Promise
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
       <PageHeader title={c.title} description={c.description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]} />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <SurfaceCard padding="lg" className="lg:col-span-7">
+        <PortalPanel title={c.title} className="lg:col-span-7" padding="lg">
           <ContactForm defaultSubject={topic} />
-        </SurfaceCard>
+        </PortalPanel>
         <div className="flex flex-col gap-4 lg:col-span-5">
-          <SurfaceCard>
+          <PortalPanel title={c.beforeTitle}>
             <div className="flex flex-col gap-2">
-              <h2 className="text-title-3-semibold text-text-primary">{c.beforeTitle}</h2>
               <p className="text-body-regular text-text-secondary">
                 {c.registerBefore}
-                <Link href="/register" className="font-medium text-accent-600 hover:underline">
+                <Link href="/register" className="font-medium text-portal-active hover:underline">
                   {c.registerLink}
                 </Link>
                 {c.registerAfter}
               </p>
               <p className="text-body-regular text-text-secondary">{c.correction}</p>
             </div>
-          </SurfaceCard>
-          <SurfaceCard tone="muted">
+          </PortalPanel>
+          <PortalPanel tinted title={c.officialTitle}>
             <div className="flex flex-col gap-2">
-              <h2 className="text-title-3-semibold text-text-primary">{c.officialTitle}</h2>
               <p className="text-body-regular text-text-secondary">
                 {c.officialBefore}
-                <a href="https://ramgarh.nic.in" target="_blank" rel="noopener noreferrer" className="font-medium text-accent-600 hover:underline">
+                <a href="https://ramgarh.nic.in" target="_blank" rel="noopener noreferrer" className="font-medium text-portal-active hover:underline">
                   {c.officialLink}
                 </a>
                 {c.officialAfter}
@@ -61,7 +59,7 @@ export default async function ContactPage({searchParams}: {searchParams: Promise
               {supportNote ? <p className="text-body-regular text-text-secondary">{supportNote}</p> : null}
               <p className="text-caption-1-regular text-text-tertiary">{c.notGrievance}</p>
             </div>
-          </SurfaceCard>
+          </PortalPanel>
         </div>
       </div>
     </Band>

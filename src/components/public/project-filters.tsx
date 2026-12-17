@@ -139,8 +139,15 @@ export function ProjectFilters({
   };
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-border-button-default bg-background-primary-default p-4 shadow-2xs sm:p-5">
-      <div className="flex flex-wrap items-end gap-3">
+    <div className="overflow-hidden rounded-none border border-border-button-default bg-background-primary-default shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-portal-panel-header px-5 py-2.5 text-portal-panel-header-text">
+        <span className="text-body-medium font-semibold text-portal-panel-header-text">{L.filters}</span>
+        <span className="text-caption-1-medium text-portal-panel-header-text/90 tabular-nums">
+          {fmt(L.count, {total, all: totalAll})}
+        </span>
+      </div>
+      <div className="flex flex-col gap-4 p-4 sm:p-5">
+        <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[240px] flex-1">
           <SearchField
             aria-label={L.searchLabel}
@@ -258,7 +265,7 @@ export function ProjectFilters({
             key={c.key}
             type="button"
             onClick={c.remove}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-status-cyan-background px-2.5 py-1 text-caption-1-medium text-status-cyan-text transition-opacity hover:opacity-80"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-none border border-border-button-default bg-portal-surface-tint px-2.5 py-1 text-caption-1-medium text-text-primary transition-colors hover:border-portal-active"
           >
             <span>{c.label}</span>
             <RiCloseLine className="size-3.5" aria-hidden />
@@ -269,6 +276,7 @@ export function ProjectFilters({
             {L.clearAll}
           </Button>
         ) : null}
+      </div>
       </div>
     </div>
   );
