@@ -225,7 +225,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                 value={imageUrl}
                 onChange={setImageUrl}
                 placeholder="/gallery/patratu-valley.webp"
-                description="Used only if no file is uploaded above."
+                hint="Used only if no file is uploaded above."
               />
             </div>
           ) : null}

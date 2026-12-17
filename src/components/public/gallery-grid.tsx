@@ -170,66 +170,67 @@ export function GalleryGrid({items, locale}: {items: PublicGalleryRecord[]; loca
       </div>
 
       <Modal isOpen={activeItem !== null} onOpenChange={(open: boolean) => !open && setActiveIdx(null)} size="xl" isDismissable>
-        {activeItem
-          ? ({close}) => {
-              const title = isHi && activeItem.titleHi ? activeItem.titleHi : activeItem.title;
-              const caption = isHi && activeItem.captionHi ? activeItem.captionHi : activeItem.caption;
-              return (
-                <>
-                  <ModalHeader
-                    title={title}
-                    description={
-                      [labelFor(activeItem.category), activeItem.blockName, activeItem.sourceCredit].filter(Boolean).join(' · ') ||
-                      undefined
-                    }
+        {activeItem ? (
+          <>
+            <ModalHeader
+              title={isHi && activeItem.titleHi ? activeItem.titleHi : activeItem.title}
+              description={
+                [labelFor(activeItem.category), activeItem.blockName, activeItem.sourceCredit].filter(Boolean).join(' · ') || undefined
+              }
+            />
+            <ModalBody>
+              <div className="flex flex-col gap-3">
+                <div className="overflow-hidden rounded-xl border border-border-button-default bg-background-secondary-default">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activeItem.src}
+                    alt={isHi && activeItem.titleHi ? activeItem.titleHi : activeItem.title}
+                    className="max-h-[60dvh] w-full object-contain"
                   />
-                  <ModalBody>
-                    <div className="flex flex-col gap-3">
-                      <div className="overflow-hidden rounded-xl border border-border-button-default bg-background-secondary-default">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={activeItem.src} alt={title} className="max-h-[60dvh] w-full object-contain" />
-                      </div>
-                      {caption ? <p className="text-body-2-regular text-text-secondary">{caption}</p> : null}
-                    </div>
-                  </ModalBody>
-                  <ModalFooter>
-                    <div className="flex w-full flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="secondary"
-                          size="small"
-                          leadingIcon={RiArrowLeftSLine}
-                          disabled={filtered.length <= 1}
-                          onClick={() => setActiveIdx((i) => (i === null ? 0 : (i - 1 + filtered.length) % filtered.length))}
-                        >
-                          {isHi ? 'पिछला' : 'Previous'}
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="small"
-                          trailingIcon={RiArrowRightSLine}
-                          disabled={filtered.length <= 1}
-                          onClick={() => setActiveIdx((i) => (i === null ? 0 : (i + 1) % filtered.length))}
-                        >
-                          {isHi ? 'अगला' : 'Next'}
-                        </Button>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {activeItem.ctaHref ? (
-                          <ButtonLink href={activeItem.ctaHref} variant="primary" size="small" trailingIcon={RiArrowRightUpLine}>
-                            {isHi ? 'संबंधित अनुभाग' : 'Open section'}
-                          </ButtonLink>
-                        ) : null}
-                        <Button variant="ghost" size="small" onClick={close}>
-                          {isHi ? 'बंद करें' : 'Close'}
-                        </Button>
-                      </div>
-                    </div>
-                  </ModalFooter>
-                </>
-              );
-            }
-          : null}
+                </div>
+                {(isHi && activeItem.captionHi ? activeItem.captionHi : activeItem.caption) ? (
+                  <p className="text-body-2-regular text-text-secondary">
+                    {isHi && activeItem.captionHi ? activeItem.captionHi : activeItem.caption}
+                  </p>
+                ) : null}
+              </div>
+            </ModalBody>
+            <ModalFooter>
+              <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    leadingIcon={RiArrowLeftSLine}
+                    disabled={filtered.length <= 1}
+                    onClick={() => setActiveIdx((i) => (i === null ? 0 : (i - 1 + filtered.length) % filtered.length))}
+                  >
+                    {isHi ? 'पिछला' : 'Previous'}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    trailingIcon={RiArrowRightSLine}
+                    disabled={filtered.length <= 1}
+                    onClick={() => setActiveIdx((i) => (i === null ? 0 : (i + 1) % filtered.length))}
+                  >
+                    {isHi ? 'अगला' : 'Next'}
+                  </Button>
+                </div>
+                <div className="flex items-center gap-2">
+                  {activeItem.ctaHref ? (
+                    <ButtonLink href={activeItem.ctaHref} variant="primary" size="small" trailingIcon={RiArrowRightUpLine}>
+                      {isHi ? 'संबंधित अनुभाग' : 'Open section'}
+                    </ButtonLink>
+                  ) : null}
+                  <Button variant="ghost" size="small" onClick={() => setActiveIdx(null)}>
+                    {isHi ? 'बंद करें' : 'Close'}
+                  </Button>
+                </div>
+              </div>
+            </ModalFooter>
+          </>
+        ) : null}
       </Modal>
     </div>
   );
