@@ -577,29 +577,18 @@ export const en = {
   auth: {
     frameSignIn: 'Sign in',
     login: {
-      metaTitle: 'Sign in',
-      subtitle: 'District CSR Partnership, Project Discovery & Impact Monitoring Portal',
-      headline: 'One District. One Platform. Measurable Impact.',
-      intro:
-        'Departments publish checked local needs. Companies find projects that match their CSR goals. The district brings partners together and tracks every milestone, in the open.',
-      roleTitle: 'What you can do depends on your role',
-      roleText:
-        'The district team creates accounts for district officials and department staff. Companies and implementing agencies can register themselves. Partner features open after the district checks your organization.',
-      back: '← Back to the public portal',
-      demoAccounts: [
-        {email: '', label: 'District CSR nodal officer', description: 'Runs reviews, partners and monitoring.'},
-        {email: '', label: 'Competent authority', description: 'Records decisions to list projects.'},
-        {email: '', label: 'Department submitter', description: 'Line department — proposes projects.'},
-        {email: '', label: 'Department reviewer', description: 'Line department — checks proposals.'},
-        {email: '', label: 'Corporate CSR user', description: 'Corporate CSR partner.'},
-        {email: '', label: 'Implementing agency', description: 'Implementing agency reporting progress.'},
-        {email: '', label: 'Auditor (read-only)', description: 'Reads records and the audit trail.'},
-        {email: '', label: 'System administrator', description: 'Users and master data.'},
-      ],
+      metaTitle: 'Official Sign in',
+      subtitle: 'District CSR Partnership & Monitoring Portal',
+      headline: 'Ramgarh District CSR Portal',
+      intro: 'Official portal for District Collector (DC), District CSR Nodal Officer, and IT Administration.',
+      roleTitle: 'Portal Roles',
+      roleText: 'District CSR Nodal Officer · District Collector (DC) · IT Administrator.',
+      back: '← Back to public portal',
+      demoAccounts: [],
     },
     loginForm: {
       heading: 'Sign in',
-      subheading: 'For district officials, department staff, companies and implementing agencies.',
+      subheading: 'District Collector (DC), District CSR Nodal Officer & IT Admin.',
       missing: 'Enter your email address and password.',
       tooMany: 'Too many tries. Wait a minute and try again.',
       wrong: 'The email or password is wrong, or the account is not active.',

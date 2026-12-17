@@ -167,9 +167,6 @@ export function PublicShell({
           </Link>
 
           <div className="flex items-center gap-2">
-            <ButtonLink href="/register" variant="secondary" size="small" className="hidden sm:inline-flex">
-              {t.header.becomePartner}
-            </ButtonLink>
             <ButtonLink href={signedInHref ?? '/login'} variant="primary" size="small" leadingIcon={RiUser3Line}>
               {signedInHref ? t.header.myWorkspace : t.header.signIn}
             </ButtonLink>

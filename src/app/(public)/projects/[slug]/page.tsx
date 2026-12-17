@@ -323,14 +323,9 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
               <div className="flex flex-col gap-3">
                 <p className="text-body-2-regular text-text-secondary">{d.interestText}</p>
                 <div className="flex flex-wrap gap-2">
-                  <ButtonLink href={interestHref} variant="primary" size="small">
-                    {d.expressInterest}
+                  <ButtonLink href={actor ? interestHref : '/contact'} variant="primary" size="small">
+                    {actor ? d.expressInterest : t.footer.initiative.contact}
                   </ButtonLink>
-                  {!actor ? (
-                    <ButtonLink href="/register" variant="secondary" size="small">
-                      {d.register}
-                    </ButtonLink>
-                  ) : null}
                 </div>
                 <div className="border-t border-separator-border pt-2">
                   <Link href={`/projects?block=${encodeURIComponent(block?.name ?? '')}&sector=${p.sector}`} className="text-body-2-medium text-portal-active hover:underline">

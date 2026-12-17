@@ -17,7 +17,7 @@ import type {Locale} from '@/lib/i18n/config';
 import {HOME_LANDING_COPY} from './governance-copy';
 
 const audienceIcons = [RiBuilding2Line, RiGovernmentLine, RiTeamLine, RiUser3Line];
-const audienceHrefs = ['/projects', '/login', '/register', '/reports'];
+const audienceHrefs = ['/projects', '/login', '/partners', '/reports'];
 const trustIcons = [RiLock2Line, RiCheckboxCircleLine, RiHistoryLine, RiFolder3Line, RiSearchEyeLine, RiFileChartLine];
 
 /**

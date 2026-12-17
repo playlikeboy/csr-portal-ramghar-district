@@ -76,6 +76,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
     blocks,
     departments,
     directReceiptsByOrg,
+    partnershipParties,
   ] = await Promise.all([
     getFundDashboard(requestedAccountId),
     db
@@ -188,6 +189,16 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
       .from(schema.csrFundEntry)
       .where(and(eq(schema.csrFundEntry.direction, 'CREDIT'), isNull(schema.csrFundEntry.reversalOfId)))
       .groupBy(schema.csrFundEntry.organizationId),
+    db
+      .select({
+        projectId: schema.partnership.projectId,
+        organizationId: schema.partnershipParty.organizationId,
+        orgName: sql<string>`coalesce(${schema.organization.displayName}, ${schema.organization.legalName})`,
+      })
+      .from(schema.partnershipParty)
+      .innerJoin(schema.partnership, eq(schema.partnership.id, schema.partnershipParty.partnershipId))
+      .innerJoin(schema.organization, eq(schema.organization.id, schema.partnershipParty.organizationId))
+      .where(and(eq(schema.partnershipParty.partyRole, 'CSR_FUNDER'), inArray(schema.partnership.status, ['ACTIVE', 'COMPLETED']))),
   ]);
 
   // Index milestones, financial summaries & evidence docs by project
@@ -234,6 +245,26 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
     if (row.organizationId) directDepositMap.set(row.organizationId, n(row.total));
   }
 
+  const orgNameMap = new Map<string, string>();
+  for (const c of corporateOrgs) orgNameMap.set(c.id, c.displayName ?? c.legalName);
+
+  const projectCorpMap = new Map<string, Array<{id: string; name: string}>>();
+  const addProjCorp = (projectId: string, orgId: string | null | undefined, orgName?: string | null) => {
+    if (!orgId) return;
+    const name = orgName ?? orgNameMap.get(orgId);
+    if (!name) return;
+    const list = projectCorpMap.get(projectId) ?? [];
+    if (!list.some((x) => x.id === orgId)) list.push({id: orgId, name});
+    projectCorpMap.set(projectId, list);
+  };
+  for (const f of financialRows) addProjCorp(f.projectId, f.organizationId);
+  for (const pp of partnershipParties) addProjCorp(pp.projectId, pp.organizationId, pp.orgName);
+
+  const projectCountByOrg = new Map<string, number>();
+  for (const list of projectCorpMap.values()) {
+    for (const c of list) projectCountByOrg.set(c.id, (projectCountByOrg.get(c.id) ?? 0) + 1);
+  }
+
   const nowMs = Date.now();
   const preSanctionPipeline = projectRows
     .filter((r) => PRE_SANCTION_STATUSES.includes(r.status))
@@ -243,6 +274,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
       title: r.title,
       sector: r.sector,
       status: r.status,
+      financialYear: r.financialYear,
       stageLabel: preSanctionStageLabel(r.status),
       blockName: r.blockName,
       departmentName: r.departmentName ?? r.departmentFullName,
@@ -265,6 +297,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
       const latestSiteDoc =
         docs.find((d) => d.documentType === 'PHOTOGRAPH' || d.documentType === 'PROGRESS_EVIDENCE') ?? docs[0] ?? null;
       const sanctionDoc = docs.find((d) => d.documentType === 'APPROVAL_ORDER') ?? null;
+      const corps = projectCorpMap.get(r.id) ?? [];
 
       return {
         id: r.id,
@@ -278,6 +311,9 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
         isHistorical: r.isHistorical,
         blockName: r.blockName,
         departmentName: r.departmentName ?? r.departmentFullName,
+        targetBeneficiaries: r.targetBeneficiaries ?? 0,
+        corporateIds: corps.map((c) => c.id),
+        corporateNames: corps.map((c) => c.name),
         approvalReference: r.approvalReference,
         sanctionLetterDate: r.sanctionLetterDate,
         approvedBudget: n(r.approvedBudget ?? r.estimatedBudget),
@@ -299,6 +335,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
     .map((r) => {
       const fin = finByProject.get(r.id) ?? {commitment: 0, released: 0, reported: 0, verified: 0};
       const ms = milestoneMap.get(r.id) ?? [];
+      const corps = projectCorpMap.get(r.id) ?? [];
       const physicalPercent = ms.length
         ? Math.round(ms.reduce((s, item) => s + item.progressPercent, 0) / ms.length)
         : r.status === 'COMPLETED' || r.status === 'CLOSED'
@@ -315,9 +352,15 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
         departmentName: r.departmentName ?? r.departmentFullName,
         financialYear: r.financialYear,
         isHistorical: r.isHistorical,
+        targetBeneficiaries: r.targetBeneficiaries ?? 0,
+        corporateIds: corps.map((c) => c.id),
+        corporateNames: corps.map((c) => c.name),
         approvalReference: r.approvalReference,
         sanctionLetterDate: r.sanctionLetterDate,
         sanctionedAmount: n(r.approvedBudget ?? r.estimatedBudget),
+        csrCommitment: fin.commitment,
+        fundsReleased: fin.released,
+        expenditureReported: fin.reported,
         expenditureVerified: fin.verified,
         physicalPercent,
       };
@@ -387,6 +430,12 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
       financialDataVerified: org.financialDataVerified,
       districtCommitments: fin.commitment + directDeposits,
       directDeposits,
+      commitment: fin.commitment,
+      released: fin.released,
+      reported: fin.reported,
+      verified: fin.verified,
+      remainingFunds: Math.max(0, fin.commitment + directDeposits - fin.verified),
+      projectCount: projectCountByOrg.get(org.id) ?? 0,
       actualExpenditure: fin.verified > 0 ? fin.verified : fin.reported,
       isDemo: org.isDemo,
     };

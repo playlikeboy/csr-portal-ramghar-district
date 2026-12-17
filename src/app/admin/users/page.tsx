@@ -10,7 +10,7 @@ import {formatDateTime} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 import {ROLES, type Role} from '@/server/db/schema';
-import {ROLE_LABELS} from '@/server/rbac';
+import {CORE_PORTAL_ROLES, ROLE_LABELS} from '@/server/rbac';
 
 export const metadata: Metadata = {title: 'Users and roles'};
 const PAGE_SIZE = 25;
@@ -29,7 +29,7 @@ export default async function UsersPage({
   const roles = g('role')
     .split(',')
     .filter((r): r is Role => (ROLES as readonly string[]).includes(r));
-  const active = g('active');
+  const active = g('active') || 'yes';
   const dept = g('department');
   const org = g('organization');
   const q = g('q').slice(0, 100);
@@ -39,7 +39,7 @@ export default async function UsersPage({
   const conds: SQL[] = [];
   if (roles.length) conds.push(or(...roles.map((r) => eq(u.role, r)))!);
   if (active === 'yes') conds.push(eq(u.isActive, true));
-  if (active === 'no') conds.push(eq(u.isActive, false));
+  else if (active === 'no') conds.push(eq(u.isActive, false));
   if (/^[0-9a-f-]{36}$/i.test(dept)) conds.push(eq(u.departmentId, dept));
   if (/^[0-9a-f-]{36}$/i.test(org)) conds.push(eq(u.organizationId, org));
   if (q) conds.push(or(ilike(u.name, `%${q}%`), ilike(u.email, `%${q}%`), ilike(u.designation, `%${q}%`))!);
@@ -76,7 +76,7 @@ export default async function UsersPage({
   const rc = new Map(roleCounts.map((r) => [r.role, r.n]));
 
   const opts: ScopeOptions = {
-    roles: ROLES.filter((r) => r !== 'PUBLIC').map((r) => ({value: r, label: ROLE_LABELS[r].label})),
+    roles: CORE_PORTAL_ROLES.map((r) => ({value: r, label: ROLE_LABELS[r].label})),
     departments: depts.map((d) => ({value: d.id, label: d.name})),
     corporates: orgs.filter((o) => o.kind === 'CORPORATE').map((o) => ({value: o.id, label: o.name})),
     agencies: orgs.filter((o) => o.kind === 'IMPLEMENTING_AGENCY').map((o) => ({value: o.id, label: o.name})),
@@ -88,9 +88,9 @@ export default async function UsersPage({
       label: 'Role',
       type: 'multi',
       width: 240,
-      options: ROLES.filter((r) => r !== 'PUBLIC').map((r) => ({value: r, label: ROLE_LABELS[r].label, count: rc.get(r) ?? 0})),
+      options: CORE_PORTAL_ROLES.map((r) => ({value: r, label: ROLE_LABELS[r].label, count: rc.get(r) ?? 0})),
     },
-    {key: 'active', label: 'Status', type: 'select', options: [{value: 'yes', label: 'Active'}, {value: 'no', label: 'Deactivated'}]},
+    {key: 'active', label: 'Status', type: 'select', options: [{value: 'all', label: 'All statuses'}, {value: 'yes', label: 'Active'}, {value: 'no', label: 'Deactivated'}]},
     {key: 'department', label: 'Department', type: 'select', width: 240, options: opts.departments},
     {key: 'organization', label: 'Organization', type: 'select', width: 240, options: orgs.map((o) => ({value: o.id, label: o.name}))},
   ];

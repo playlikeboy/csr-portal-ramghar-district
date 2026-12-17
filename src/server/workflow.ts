@@ -58,7 +58,7 @@ export interface TransitionContext {
 }
 
 const sameDepartment = (ctx: TransitionContext) =>
-  ctx.actorDepartmentId && ctx.actorDepartmentId === ctx.projectDepartmentId
+  ctx.role === 'DISTRICT_CSR_NODAL_OFFICER' || (ctx.actorDepartmentId && ctx.actorDepartmentId === ctx.projectDepartmentId)
     ? null
     : 'Only users of the responsible department can take this action.';
 
@@ -74,7 +74,10 @@ export const TRANSITIONS: readonly TransitionRule[] = [
     to: 'RECOMMENDED',
     permission: 'project.review_nodal',
     requiresReason: true,
-    guard: (ctx) => (ctx.hasDepartmentRecommendation ? null : 'The department reviewer must verify and recommend the proposal first.'),
+    guard: (ctx) =>
+      ctx.role === 'DISTRICT_CSR_NODAL_OFFICER' || ctx.hasDepartmentRecommendation
+        ? null
+        : 'The department reviewer must verify and recommend the proposal first.',
     tone: 'primary',
   },
   {key: 'approve_for_listing', label: 'Record approval for listing', from: ['RECOMMENDED'], to: 'APPROVED_FOR_LISTING', permission: 'project.decide', requiresReason: true, requiresReference: true, tone: 'primary'},

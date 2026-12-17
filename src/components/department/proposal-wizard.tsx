@@ -17,6 +17,7 @@ import {deptTransitionAction, saveProposalAction, type ProposalInput} from '@/se
 import {cx} from '@/utils/cx';
 
 export interface WizardValues {
+  departmentId?: string;
   title: string;
   sector: string;
   subsector: string;
@@ -48,6 +49,7 @@ export interface WizardValues {
 }
 
 export const EMPTY_WIZARD: WizardValues = {
+  departmentId: '',
   title: '',
   sector: '',
   subsector: '',
@@ -108,12 +110,16 @@ export function ProposalWizard({
   projectId,
   initial,
   blocks,
+  departments,
+  adminBase = false,
   status,
   referenceNumber,
 }: {
   projectId?: string;
   initial: WizardValues;
   blocks: Array<{id: string; name: string}>;
+  departments?: Array<{id: string; name: string}>;
+  adminBase?: boolean;
   status?: string;
   referenceNumber?: string;
 }) {
@@ -142,6 +148,7 @@ export function ProposalWizard({
     const payload: ProposalInput = {
       ...v,
       id: projectId ?? null,
+      departmentId: v.departmentId || null,
       sector: v.sector as ProposalInput['sector'],
       readinessStatus: v.readinessStatus as ProposalInput['readinessStatus'],
       latitude: v.latitude ?? '',
@@ -168,8 +175,8 @@ export function ProposalWizard({
     const id = await save();
     setSaving(null);
     if (!id) return;
-    toast.success(projectId ? 'Draft saved.' : 'Draft created. You can come back to it anytime.');
-    if (!projectId) router.replace(`/department/projects/${id}/edit`);
+    toast.success(projectId ? 'Draft saved.' : 'Draft created.');
+    if (!projectId) router.replace(adminBase ? `/admin/projects/${id}` : `/department/projects/${id}/edit`);
     else router.refresh();
   };
 
@@ -191,8 +198,8 @@ export function ProposalWizard({
       if (!projectId) router.replace(`/department/projects/${id}/edit`);
       return;
     }
-    toast.success('Submitted for department review. The reviewer and district CSR cell have been notified.');
-    router.push(`/department/projects/${id}`);
+    toast.success('Submitted for review.');
+    router.push(adminBase ? `/admin/projects/${id}` : `/department/projects/${id}`);
     router.refresh();
   };
 
@@ -259,6 +266,21 @@ export function ProposalWizard({
         <div className="flex flex-col gap-4">
           {step === 0 ? (
             <>
+              {departments && departments.length > 0 ? (
+                <Select
+                  label="Department"
+                  placeholder="Select responsible department"
+                  selectedKey={v.departmentId || undefined}
+                  onSelectionChange={(k) => set('departmentId', k ? String(k) : '')}
+                  isRequired
+                >
+                  {departments.map((d) => (
+                    <SelectItem key={d.id} id={d.id}>
+                      {d.name}
+                    </SelectItem>
+                  ))}
+                </Select>
+              ) : null}
               <Input
                 label="Project title"
                 hint="Say what will be done and where, e.g. “Solar water supply for 6 tolas in Dulmi”."

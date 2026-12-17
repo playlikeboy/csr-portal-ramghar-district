@@ -72,6 +72,10 @@ const ALL_READ_INTERNAL: Permission[] = [
   'report.generate',
 ];
 
+const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
+
+export const CORE_PORTAL_ROLES = ['DISTRICT_CSR_NODAL_OFFICER', 'COMPETENT_AUTHORITY', 'SYSTEM_ADMIN'] as const;
+
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   PUBLIC: ['project.view_public'],
   CORPORATE_USER: [
@@ -115,27 +119,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'document.view_restricted',
     'report.generate',
   ],
-  DISTRICT_CSR_NODAL_OFFICER: [
-    ...ALL_READ_INTERNAL,
-    'project.assign_reviewer',
-    'project.review_nodal',
-    'project.publish',
-    'project.manage_lifecycle',
-    'project.comment_internal',
-    'org.verify',
-    'interest.manage',
-    'partnership.manage',
-    'milestone.manage',
-    'progress.review',
-    'financial.review',
-    'fund.manage',
-    'legacy.manage',
-    'impact.manage',
-    'document.upload',
-    'audit.view',
-    'content.manage',
-    'contact.view',
-  ],
+  // Nodal Officer can manage every operation, project, fund, partner, and portal control.
+  DISTRICT_CSR_NODAL_OFFICER: ALL_PERMISSIONS,
   COMPETENT_AUTHORITY: [
     ...ALL_READ_INTERNAL,
     'project.decide',
@@ -158,9 +143,9 @@ export const ROLE_LABELS: Record<Role, {label: string; description: string}> = {
   IMPLEMENTING_AGENCY_USER: {label: 'Implementing agency user', description: 'NGO / agency staff reporting progress on assigned projects.'},
   DEPARTMENT_SUBMITTER: {label: 'Department submitter', description: 'Prepares and submits project proposals for a line department.'},
   DEPARTMENT_REVIEWER: {label: 'Department reviewer', description: 'Reviews proposals of their department and recommends or returns them.'},
-  DISTRICT_CSR_NODAL_OFFICER: {label: 'District CSR nodal officer', description: 'Coordinates the district CSR workflow, partners and monitoring.'},
-  COMPETENT_AUTHORITY: {label: 'Competent authority', description: 'Records the formal decision to approve a project for listing.'},
-  SYSTEM_ADMIN: {label: 'System administrator', description: 'Technical administration of users and reference data. No approval authority.'},
+  DISTRICT_CSR_NODAL_OFFICER: {label: 'District CSR Nodal Officer', description: 'Full operational, project, fund, partner, and administrative control.'},
+  COMPETENT_AUTHORITY: {label: 'District Collector (DC)', description: 'Executive oversight, sanction decisions, fund balances, and CSR analytics.'},
+  SYSTEM_ADMIN: {label: 'IT Administrator', description: 'Website content, users, departments, blocks, and system settings.'},
   AUDITOR_READ_ONLY: {label: 'Auditor (read-only)', description: 'Reads records and the audit trail. Cannot change data.'},
 };
 
@@ -212,7 +197,7 @@ export function homeForRole(role: Role): string {
 export const WORKSPACE_ROLES: Record<'dc' | 'admin' | 'department' | 'corporate' | 'agency', readonly Role[]> = {
   dc: ['COMPETENT_AUTHORITY', 'DISTRICT_CSR_NODAL_OFFICER', 'SYSTEM_ADMIN', 'AUDITOR_READ_ONLY'],
   admin: ['DISTRICT_CSR_NODAL_OFFICER', 'COMPETENT_AUTHORITY', 'SYSTEM_ADMIN', 'AUDITOR_READ_ONLY'],
-  department: ['DEPARTMENT_SUBMITTER', 'DEPARTMENT_REVIEWER'],
+  department: ['DISTRICT_CSR_NODAL_OFFICER', 'DEPARTMENT_SUBMITTER', 'DEPARTMENT_REVIEWER'],
   corporate: ['CORPORATE_USER'],
   agency: ['IMPLEMENTING_AGENCY_USER'],
 };

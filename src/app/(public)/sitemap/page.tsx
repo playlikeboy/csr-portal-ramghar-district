@@ -68,7 +68,7 @@ export default async function SiteMapPage() {
       title: isHi ? 'खाता एवं कार्यक्षेत्र' : 'Portals & Policies',
       links: [
         {href: '/login', label: t.header.signIn},
-        {href: '/register', label: t.header.becomePartner},
+        {href: '/contact', label: t.footer.initiative.contact},
         {href: '/privacy', label: t.footer.policies.privacy},
         {href: '/terms', label: t.footer.policies.terms},
         {href: '/accessibility', label: t.footer.policies.accessibility},

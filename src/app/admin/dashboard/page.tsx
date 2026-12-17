@@ -1,63 +1,32 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
-import {DrillBarChart, DrillDonut} from '@/components/admin/charts';
-import {DateRangeFilter} from '@/components/admin/date-range-filter';
-import {Breadcrumb, BreadcrumbItem} from '@/components/base/breadcrumb/breadcrumb';
-import {HelpTip} from '@/components/guide/help-tip';
-import {EmptyStateCard, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
-import {ProgressBar} from '@/components/ui/progress';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {FINANCIAL_CATEGORIES, MILESTONE_LABEL, SECTOR_META, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
-import {requirePageActor} from '@/server/authz';
-import type {ProjectStatus} from '@/server/db/schema';
-import {can} from '@/server/rbac';
-import {STATUS_META} from '@/server/workflow';
-import {cx} from '@/utils/cx';
-import {getFundDashboard} from '@/server/services/funds';
+import {
+  RiAddCircleLine,
+  RiAwardLine,
+  RiBankLine,
+  RiBuilding2Line,
+  RiFileChartLine,
+  RiFolderAddLine,
+  RiGalleryLine,
+  RiGovernmentLine,
+  RiInboxLine,
+  RiLineChartLine,
+  RiMapPinLine,
+  RiNewspaperLine,
+  RiPercentLine,
+  RiSettings3Line,
+  RiShieldUserLine,
+  RiUserSettingsLine,
+} from '@remixicon/react';
+import {ExecutiveCsrWorkbench} from '@/components/analytics/executive-csr-workbench';
 import {ButtonLink} from '@/components/base/buttons/button';
+import {EmptyStateCard, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {MILESTONE_LABEL, formatDate} from '@/lib/format';
+import {requirePageActor} from '@/server/authz';
+import {getDcExecutiveData} from '@/server/services/dc-dashboard';
 import {getDashboardData} from './data';
 
-export const metadata: Metadata = {title: 'Command centre'};
-
-const q = (params: Record<string, string | string[] | undefined>) => {
-  const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') p.set(k, Array.isArray(v) ? v.join(',') : v);
-  const s = p.toString();
-  return s ? `?${s}` : '';
-};
-
-function KpiLink({
-  label,
-  value,
-  definition,
-  href,
-  tone,
-}: {
-  label: string;
-  value: number;
-  definition: string;
-  href: string;
-  tone?: 'warning' | 'danger';
-}) {
-  return (
-    <Link
-      href={href}
-      title={definition}
-      className={cx(
-        'flex flex-col gap-1 rounded-3xl border p-4 shadow-2xs transition-colors hover:bg-background-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-        tone === 'danger' && value > 0
-          ? 'border-border-error-default/40 bg-background-tertiary-error'
-          : tone === 'warning' && value > 0
-            ? 'border-border-button-default bg-status-orange-background/30'
-            : 'border-border-button-default bg-background-primary-default',
-      )}
-    >
-      <span className="text-body-2-medium text-text-secondary">{label}</span>
-      <span className="text-title-1-semibold text-text-primary tabular-nums">{formatNumber(value)}</span>
-      <span className="truncate text-caption-1-regular text-text-tertiary">{definition}</span>
-    </Link>
-  );
-}
+export const metadata: Metadata = {title: 'Control Panel'};
 
 export default async function CommandCentre({
   searchParams,
@@ -66,386 +35,237 @@ export default async function CommandCentre({
 }) {
   const actor = await requirePageActor({workspace: 'admin'});
   const sp = await searchParams;
-  const range = {from: sp.from, to: sp.to};
-  const d = await getDashboardData(range, {block: sp.dBlock, panchayat: sp.dPanchayat});
-  const fund = await getFundDashboard();
-  const rangeQ = {from: range.from, to: range.to};
-  const list = (extra: Record<string, string | undefined>) => `/admin/projects${q({...rangeQ, ...extra})}`;
-  const k = d.kpis;
-  const money = d.money;
-  const moneyValue: Record<string, number> = {
-    estimatedBudget: money.estimated,
-    approvedBudget: money.approved,
-    csrCommitment: money.commitment,
-    fundsReleased: money.released,
-    expenditureReported: money.reported,
-    expenditureVerified: money.verified,
-    otherSchemeFunding: money.other,
-  };
+
+  // Dedicated clean hub for IT Administrator (website content, users, settings)
+  if (actor.role === 'SYSTEM_ADMIN') {
+    return (
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 sm:p-6">
+        <PageHeader
+          title="IT Administrator Panel"
+          description="Manage website gallery slides, awards, news, portal login accounts, departments, blocks, and system configuration."
+        />
+
+        <SurfaceCard title="Website Content Management">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Link
+              href="/admin/gallery"
+              className="flex flex-col gap-1.5 border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:border-portal-active"
+            >
+              <div className="flex items-center gap-2 text-body-semibold text-text-primary">
+                <RiGalleryLine className="size-4.5 text-portal-active" aria-hidden="true" />
+                <span>Gallery &amp; Photo Slides</span>
+              </div>
+              <span className="text-caption-1-regular text-text-secondary">Upload multi-photo slides, edit captions, set Hero banner.</span>
+            </Link>
+            <Link
+              href="/admin/awards"
+              className="flex flex-col gap-1.5 border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:border-portal-active"
+            >
+              <div className="flex items-center gap-2 text-body-semibold text-text-primary">
+                <RiAwardLine className="size-4.5 text-portal-active" aria-hidden="true" />
+                <span>District CSR Awards</span>
+              </div>
+              <span className="text-caption-1-regular text-text-secondary">Add or edit awards displayed on /awards.</span>
+            </Link>
+            <Link
+              href="/admin/news"
+              className="flex flex-col gap-1.5 border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:border-portal-active"
+            >
+              <div className="flex items-center gap-2 text-body-semibold text-text-primary">
+                <RiNewspaperLine className="size-4.5 text-portal-active" aria-hidden="true" />
+                <span>News &amp; Updates</span>
+              </div>
+              <span className="text-caption-1-regular text-text-secondary">Publish announcements and circulars on /news.</span>
+            </Link>
+          </div>
+        </SurfaceCard>
+
+        <SurfaceCard title="Users, Master Data & Settings">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Link
+              href="/admin/users"
+              className="flex items-center justify-between border border-border-button-default bg-background-primary-default p-4 transition-colors hover:border-portal-active"
+            >
+              <div className="flex items-center gap-2.5">
+                <RiUserSettingsLine className="size-4.5 text-portal-active" aria-hidden="true" />
+                <span className="text-body-medium font-medium text-text-primary">Users &amp; Portal Logins</span>
+              </div>
+              <ToneChip tone="info" label="Manage" />
+            </Link>
+            <Link
+              href="/admin/departments"
+              className="flex items-center justify-between border border-border-button-default bg-background-primary-default p-4 transition-colors hover:border-portal-active"
+            >
+              <div className="flex items-center gap-2.5">
+                <RiGovernmentLine className="size-4.5 text-portal-active" aria-hidden="true" />
+                <span className="text-body-medium font-medium text-text-primary">Departments</span>
+              </div>
+              <ToneChip tone="neutral" label="Master" />
+            </Link>
+            <Link
+              href="/admin/blocks"
+              className="flex items-center justify-between border border-border-button-default bg-background-primary-default p-4 transition-colors hover:border-portal-active"
+            >
+              <div className="flex items-center gap-2.5">
+                <RiMapPinLine className="size-4.5 text-portal-active" aria-hidden="true" />
+                <span className="text-body-medium font-medium text-text-primary">Blocks &amp; Geography</span>
+              </div>
+              <ToneChip tone="neutral" label="6 Blocks" />
+            </Link>
+            <Link
+              href="/admin/inbox"
+              className="flex items-center justify-between border border-border-button-default bg-background-primary-default p-4 transition-colors hover:border-portal-active"
+            >
+              <div className="flex items-center gap-2.5">
+                <RiInboxLine className="size-4.5 text-portal-active" aria-hidden="true" />
+                <span className="text-body-medium font-medium text-text-primary">Contact Inbox</span>
+              </div>
+              <ToneChip tone="neutral" label="Messages" />
+            </Link>
+            <Link
+              href="/admin/settings"
+              className="flex items-center justify-between border border-border-button-default bg-background-primary-default p-4 transition-colors hover:border-portal-active"
+            >
+              <div className="flex items-center gap-2.5">
+                <RiSettings3Line className="size-4.5 text-portal-active" aria-hidden="true" />
+                <span className="text-body-medium font-medium text-text-primary">System Settings</span>
+              </div>
+              <ToneChip tone="neutral" label="Config" />
+            </Link>
+            <Link
+              href="/admin/audit-logs"
+              className="flex items-center justify-between border border-border-button-default bg-background-primary-default p-4 transition-colors hover:border-portal-active"
+            >
+              <div className="flex items-center gap-2.5">
+                <RiShieldUserLine className="size-4.5 text-portal-active" aria-hidden="true" />
+                <span className="text-body-medium font-medium text-text-primary">Audit Trail</span>
+              </div>
+              <ToneChip tone="neutral" label="Logs" />
+            </Link>
+          </div>
+        </SurfaceCard>
+      </div>
+    );
+  }
+
+  // Unified Superuser Panel for District CSR Nodal Officer (and executive views)
+  const [dcData, d] = await Promise.all([
+    getDcExecutiveData(),
+    getDashboardData({from: sp.from, to: sp.to}, {block: sp.dBlock, panchayat: sp.dPanchayat}),
+  ]);
+
   const attentionCount =
     d.attention.delayedProjects.length +
     d.attention.overdue.length +
     d.attention.pendingProgress.length +
     d.attention.staleInterests.length +
     d.attention.awaitingDecision.length;
-  const dashQ = (extra: Record<string, string | undefined>) => `/admin/dashboard${q({...rangeQ, ...extra})}#geography`;
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 sm:p-6">
+    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
-        title="District overview"
-        description="Projects, partners, and progress across Ramgarh."
-      />
-
-      {can(actor.role, 'content.manage') ? (
-        <SurfaceCard
-          title="Portal Content & IT Administration"
-          subtitle="Manage public photo slides, district CSR awards, news announcements, user accounts, and system configuration."
-        >
+        title="District CSR Nodal Control Panel"
+        description="Unified management for CSR funds, companies, projects, sanctions, monitoring, gallery & reports."
+        actions={
           <div className="flex flex-wrap gap-2">
-            <ButtonLink href="/admin/gallery" size="small" variant="primary">
-              Manage Gallery &amp; Slides
+            <ButtonLink href="/admin/projects/new" size="small" variant="primary" leadingIcon={RiFolderAddLine}>
+              New Project
             </ButtonLink>
-            <ButtonLink href="/admin/awards" size="small" variant="secondary">
-              District Awards
+            <ButtonLink href="/dc/funds?tab=receipts#direct-deposit" size="small" variant="secondary" leadingIcon={RiAddCircleLine}>
+              Add Company Fund
             </ButtonLink>
-            <ButtonLink href="/admin/news" size="small" variant="secondary">
-              News &amp; Updates
+            <ButtonLink href="/dc/funds?tab=receipts#bank-interest" size="small" variant="secondary" leadingIcon={RiPercentLine}>
+              Add Interest
             </ButtonLink>
-            {can(actor.role, 'user.manage') ? (
-              <ButtonLink href="/admin/users" size="small" variant="secondary">
-                Users &amp; Roles
-              </ButtonLink>
-            ) : null}
-            {can(actor.role, 'settings.manage') ? (
-              <ButtonLink href="/admin/settings" size="small" variant="secondary">
-                System Settings
-              </ButtonLink>
-            ) : null}
-          </div>
-        </SurfaceCard>
-      ) : null}
-
-      <SurfaceCard tone="muted" padding="sm">
-        <DateRangeFilter />
-      </SurfaceCard>
-
-      <SurfaceCard
-        title="District CSR Fund Balance"
-        subtitle="Cumulative direct receipts, monthly bank interest, administrative sanctions, and remaining funds."
-        action={
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink href="/dc/funds" size="small" variant="primary">
-              Manage funds &amp; interest
-            </ButtonLink>
-            <ButtonLink href="/dc" size="small" variant="secondary">
-              DC executive view
+            <ButtonLink href="/admin/reports" size="small" variant="secondary" leadingIcon={RiFileChartLine}>
+              Reports &amp; Exports
             </ButtonLink>
           </div>
         }
-      >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl border border-separator-border bg-background-secondary-default px-3.5 py-2.5">
-            <div className="text-caption-1-medium text-text-tertiary">Total Fund Remaining</div>
-            <div className="text-title-2-semibold text-text-primary tabular-nums">
-              {fund.position ? formatINRCompact(fund.position.availableForAllocation) : '₹0'}
-            </div>
-          </div>
-          <div className="rounded-2xl border border-separator-border bg-background-secondary-default px-3.5 py-2.5">
-            <div className="text-caption-1-medium text-text-tertiary">Cumulative Received</div>
-            <div className="text-title-2-semibold text-text-primary tabular-nums">
-              {fund.position ? formatINRCompact(fund.position.cumulativeReceived) : '₹0'}
-            </div>
-          </div>
-          <div className="rounded-2xl border border-separator-border bg-background-secondary-default px-3.5 py-2.5">
-            <div className="text-caption-1-medium text-text-tertiary">Monthly Bank Interest</div>
-            <div className="text-title-2-semibold text-text-primary tabular-nums">
-              {fund.position ? formatINRCompact(fund.position.interestCredits) : '₹0'}
-            </div>
-          </div>
-          <div className="rounded-2xl border border-separator-border bg-background-secondary-default px-3.5 py-2.5">
-            <div className="text-caption-1-medium text-text-tertiary">Allocated Sanctions</div>
-            <div className="text-title-2-semibold text-text-primary tabular-nums">
-              {fund.position ? formatINRCompact(fund.position.totalAllocated) : '₹0'}
-            </div>
-          </div>
+      />
+
+      {/* Quick 1-Click All-Powers Module Grid */}
+      <SurfaceCard title="All Operations — Quick Access" padding="sm">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+          {[
+            {href: '/admin/projects', label: 'All Projects', icon: RiFolderAddLine},
+            {href: '/admin/projects/review', label: 'Approve / Review', icon: RiShieldUserLine},
+            {href: '/dc/funds', label: 'Funds & Sanctions', icon: RiBankLine},
+            {href: '/admin/corporates', label: 'CSR Companies', icon: RiBuilding2Line},
+            {href: '/admin/monitoring', label: 'Progress', icon: RiLineChartLine},
+            {href: '/admin/gallery', label: 'Gallery Slides', icon: RiGalleryLine},
+            {href: '/admin/users', label: 'Users (3 Roles)', icon: RiUserSettingsLine},
+            {href: '/admin/settings', label: 'Settings', icon: RiSettings3Line},
+          ].map((tile) => {
+            const Icon = tile.icon;
+            return (
+              <Link
+                key={tile.href}
+                href={tile.href}
+                className="flex flex-col items-center justify-center gap-1.5 border border-border-button-default bg-background-secondary-default p-3 text-center transition-colors hover:border-portal-active hover:bg-background-primary-default"
+              >
+                <Icon className="size-4.5 text-portal-active" aria-hidden="true" />
+                <span className="text-caption-1-semibold text-text-primary">{tile.label}</span>
+              </Link>
+            );
+          })}
         </div>
       </SurfaceCard>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-title-3-semibold text-text-primary">Pipeline</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <KpiLink label="Total proposals" value={k.total} definition="All projects except archived." href={list({})} />
-          <KpiLink
-            label="Awaiting review"
-            value={k.awaitingReview}
-            definition="Submitted, under review or returned."
-            href={list({status: 'SUBMITTED,UNDER_REVIEW,CHANGES_REQUESTED'})}
-            tone="warning"
-          />
-          <KpiLink
-            label="Awaiting decision"
-            value={k.awaitingDecision}
-            definition="Recommended to the competent authority."
-            href={list({status: 'RECOMMENDED'})}
-            tone="warning"
-          />
-          <KpiLink
-            label="Approved for listing"
-            value={k.approvedForListing}
-            definition="Decision recorded, not yet published."
-            href={list({status: 'APPROVED_FOR_LISTING'})}
-          />
-          <KpiLink
-            label="Open for partnership"
-            value={k.published}
-            definition="Published, with or without interest."
-            href={list({status: 'PUBLISHED,INTEREST_RECEIVED,PARTNERSHIP_IN_PROGRESS'})}
-          />
-          <KpiLink label="Active partnerships" value={k.activePartnerships} definition="Partnership records with status Active." href="/admin/partnerships" />
-          <KpiLink label="Under implementation" value={k.implementation} definition="Implementation started, on track." href={list({status: 'IMPLEMENTATION'})} />
-          <KpiLink label="Delayed" value={k.delayed} definition="Flagged delayed by the district team." href={list({status: 'DELAYED'})} tone="danger" />
-          <KpiLink label="Completed" value={k.completed} definition="Completed or closed." href={list({status: 'COMPLETED,CLOSED'})} />
-          <KpiLink
-            label="Partner enquiries"
-            value={k.interestsTotal}
-            definition={`${k.interestsOpen} open. An enquiry is not a commitment.`}
-            href="/admin/partner-interests"
-          />
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <h2 className="text-title-3-semibold text-text-primary">Financial picture</h2>
-          <HelpTip text="Each category is a different stage of money and is shown separately. They are never added together. The portal does not receive or transfer funds." />
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {FINANCIAL_CATEGORIES.map((c) => (
-            <SurfaceCard key={c.key} padding="sm">
-              <div className="flex flex-col gap-1">
-                <span className="text-body-2-medium text-text-secondary">{c.label}</span>
-                <span className="text-title-2-semibold text-text-primary tabular-nums">{formatINRCompact(moneyValue[c.key])}</span>
-                <span className="text-caption-1-regular text-text-tertiary">{c.help}</span>
-              </div>
-            </SurfaceCard>
-          ))}
-        </div>
-        {money.reported > 0 ? (
-          <SurfaceCard tone="muted" padding="sm">
-            <ProgressBar
-              label="Share of reported expenditure verified"
-              value={Math.round((money.verified / money.reported) * 100)}
-              showValue
-              tone={money.verified / money.reported < 0.8 ? 'warning' : 'success'}
-            />
-          </SurfaceCard>
-        ) : null}
-      </section>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <SurfaceCard title="Projects by block">
-          <DrillBarChart
-            label="Projects"
-            data={d.byBlock.map((b) => ({label: b.block, value: b.n, href: list({block: b.block}), secondary: formatINRCompact(b.cost)}))}
-            color="teal"
-          />
-        </SurfaceCard>
-        <SurfaceCard title="Estimated cost by block">
-          <DrillBarChart
-            label="Estimated cost"
-            unit="inr"
-            data={d.byBlock.map((b) => ({label: b.block, value: b.cost, href: list({block: b.block}), secondary: `${b.n} projects`}))}
-            color="indigo"
-          />
-        </SurfaceCard>
-        <SurfaceCard title="Projects by sector">
-          <DrillBarChart
-            label="Projects"
-            layout="horizontal"
-            multicolor
-            height={300}
-            data={d.bySector.map((s) => ({
-              label: SECTOR_META[s.sector].label,
-              value: s.n,
-              href: list({sector: s.sector}),
-              secondary: formatINRCompact(s.cost),
-            }))}
-          />
-        </SurfaceCard>
-        <SurfaceCard title="Department portfolio">
-          <DrillBarChart
-            label="Projects"
-            layout="horizontal"
-            color="blue"
-            height={300}
-            data={d.byDept.map((x) => ({
-              label: x.name,
-              value: x.n,
-              href: list({department: x.id}),
-              secondary: formatINRCompact(x.cost),
-            }))}
-          />
-        </SurfaceCard>
-        <SurfaceCard title="Lifecycle status mix" className="lg:col-span-2">
-          <DrillDonut
-            label="Projects by status"
-            data={d.byStatus
-              .filter((s) => s.status !== 'ARCHIVED')
-              .sort((a, b) => b.n - a.n)
-              .map((s) => ({label: STATUS_META[s.status as ProjectStatus].label, value: s.n, href: list({status: s.status})}))}
-          />
-        </SurfaceCard>
+      {/* Compact Pipeline Status Tiles */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {[
+          {label: 'Total Projects', value: String(d.kpis.total), href: '/admin/projects'},
+          {label: 'Awaiting Decision', value: String(d.kpis.awaitingDecision), href: '/admin/projects/review'},
+          {label: 'Implementation', value: String(d.kpis.implementation), href: '/admin/projects?status=IMPLEMENTATION'},
+          {label: 'Delayed', value: String(d.kpis.delayed), href: '/admin/projects?status=DELAYED'},
+          {label: 'Completed', value: String(d.kpis.completed), href: '/admin/projects?status=COMPLETED,CLOSED'},
+        ].map((kpi) => (
+          <Link
+            key={kpi.label}
+            href={kpi.href}
+            className="flex flex-col gap-1 border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default p-4 shadow-2xs transition-colors hover:border-portal-active"
+          >
+            <span className="text-body-2-medium text-text-secondary">{kpi.label}</span>
+            <span className="font-mono text-title-1-semibold text-portal-kpi-accent tabular-nums">{kpi.value}</span>
+          </Link>
+        ))}
       </div>
 
-      <SurfaceCard>
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-col gap-1">
-              <h2 id="geography" className="text-title-3-semibold text-text-primary">
-                Geography drill-down
-              </h2>
-              <Breadcrumb>
-                <BreadcrumbItem href={dashQ({})} current={!sp.dBlock && !sp.dPanchayat}>
-                  Ramgarh district
-                </BreadcrumbItem>
-                {sp.dBlock ? (
-                  <BreadcrumbItem href={dashQ({dBlock: sp.dBlock})} current={!sp.dPanchayat}>
-                    {`${sp.dBlock} block`}
-                  </BreadcrumbItem>
-                ) : null}
-                {sp.dPanchayat ? <BreadcrumbItem current>{`${sp.dPanchayat} panchayat`}</BreadcrumbItem> : null}
-              </Breadcrumb>
-            </div>
-            <Link href={list({block: sp.dBlock, panchayat: sp.dPanchayat})} className="text-body-2-medium text-text-brand hover:underline">
-              Open these projects in the project bank →
-            </Link>
-          </div>
+      {/* Shared Excel-Like Filter, Charts, Company Fund Ledger & Remaining Balance */}
+      <ExecutiveCsrWorkbench data={dcData} />
 
-          {d.drill.level !== 'panchayat' ? (
-            d.drill.rows.length === 0 ? (
-              <EmptyStateCard title="No projects in this area for the selected period" />
-            ) : (
-              <SimpleTable headers={[d.drill.level === 'district' ? 'Block' : 'Panchayat', 'Projects', 'Estimated cost', 'Target beneficiaries', 'Share of projects']}>
-                {d.drill.rows.map((r) => {
-                  const total = d.drill.rows.reduce((a, x) => a + x.n, 0) || 1;
-                  return (
-                    <SimpleRow key={r.label}>
-                      <SimpleCell>
-                        <Link
-                          href={d.drill.level === 'district' ? dashQ({dBlock: r.label}) : dashQ({dBlock: sp.dBlock, dPanchayat: r.label})}
-                          className="text-body-medium text-text-brand hover:underline"
-                        >
-                          {r.label}
-                        </Link>
-                      </SimpleCell>
-                      <SimpleCell className="tabular-nums">{r.n}</SimpleCell>
-                      <SimpleCell className="tabular-nums">{formatINRCompact(r.cost)}</SimpleCell>
-                      <SimpleCell className="tabular-nums">{formatNumber(r.ben)}</SimpleCell>
-                      <SimpleCell>
-                        <div className="min-w-28">
-                          <ProgressBar label={`${r.label} share`} value={Math.round((r.n / total) * 100)} showValue />
-                        </div>
-                      </SimpleCell>
-                    </SimpleRow>
-                  );
-                })}
-              </SimpleTable>
-            )
-          ) : d.drill.projects.length === 0 ? (
-            <EmptyStateCard title="No projects in this panchayat" />
-          ) : (
-            <div className="flex flex-col divide-y divide-separator-border">
-              {d.drill.projects.map((p) => (
-                <Link
-                  key={p.id}
-                  href={`/admin/projects/${p.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 hover:opacity-90"
-                >
-                  <div>
-                    <p className="text-body-medium text-text-primary">{p.title}</p>
-                    <p className="text-caption-1-regular text-text-secondary">
-                      {p.ref} · {SECTOR_META[p.sector].label} · {p.village ?? '—'} · {formatINRCompact(p.cost)}
-                    </p>
-                  </div>
-                  <ProjectStatusBadge status={p.status} />
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </SurfaceCard>
-
+      {/* Compact Attention & Milestones */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <SurfaceCard
-          title="Needs attention"
-          action={
-            <ToneChip
-              tone={attentionCount > 0 ? 'warning' : 'success'}
-              label={String(attentionCount + d.attention.pendingFinancials)}
-            />
-          }
+          title="Action Queue"
+          action={<ToneChip tone={attentionCount > 0 ? 'warning' : 'success'} label={String(attentionCount + d.attention.pendingFinancials)} />}
         >
           {attentionCount === 0 && d.attention.pendingFinancials === 0 ? (
-            <EmptyStateCard title="Nothing needs attention right now" />
+            <EmptyStateCard title="No pending alerts" />
           ) : (
             <div className="flex flex-col divide-y divide-separator-border">
               {d.attention.awaitingDecision.map((p) => (
-                <Link key={`dec-${p.id}`} href={`/admin/projects/${p.id}`} className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 hover:opacity-90">
-                  <div>
-                    <p className="text-body-2-medium text-text-primary">{p.title}</p>
-                    <p className="text-caption-1-regular text-text-secondary">{p.ref} · awaiting competent-authority decision</p>
-                  </div>
-                  <ToneChip tone="warning" label="Decision" />
+                <Link key={`dec-${p.id}`} href={`/admin/projects/${p.id}`} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 hover:opacity-90">
+                  <span className="truncate text-body-2-medium text-text-primary">{p.ref} · {p.title}</span>
+                  <ToneChip tone="warning" label="Approve" />
                 </Link>
               ))}
               {d.attention.delayedProjects.map((p) => (
-                <Link key={`del-${p.id}`} href={`/admin/projects/${p.id}`} className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 hover:opacity-90">
-                  <div>
-                    <p className="text-body-2-medium text-text-primary">{p.title}</p>
-                    <p className="text-caption-1-regular text-text-secondary">{p.ref} · flagged delayed</p>
-                  </div>
+                <Link key={`del-${p.id}`} href={`/admin/projects/${p.id}`} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 hover:opacity-90">
+                  <span className="truncate text-body-2-medium text-text-primary">{p.ref} · {p.title}</span>
                   <ToneChip tone="danger" label="Delayed" />
                 </Link>
               ))}
               {d.attention.overdue.map((m) => (
-                <Link key={`od-${m.id}`} href={`/admin/projects/${m.projectId}?tab=milestones`} className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 hover:opacity-90">
-                  <div>
-                    <p className="text-body-2-medium text-text-primary">{m.title}</p>
-                    <p className="text-caption-1-regular text-text-secondary">
-                      {m.ref} · due {formatDate(m.dueDate)}
-                    </p>
-                  </div>
+                <Link key={`od-${m.id}`} href={`/admin/projects/${m.projectId}?tab=milestones`} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 hover:opacity-90">
+                  <span className="truncate text-body-2-medium text-text-primary">{m.ref} · {m.title} (due {formatDate(m.dueDate)})</span>
                   <ToneChip tone="danger" label="Overdue" />
                 </Link>
               ))}
-              {d.attention.pendingProgress.map((u) => (
-                <Link key={`pu-${u.id}`} href="/admin/monitoring" className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 hover:opacity-90">
-                  <div>
-                    <p className="text-body-2-medium text-text-primary">Progress report: {u.projectTitle}</p>
-                    <p className="text-caption-1-regular text-text-secondary">
-                      {u.ref} · submitted {formatDate(u.createdAt)}
-                    </p>
-                  </div>
-                  <ToneChip tone="info" label="Review" />
-                </Link>
-              ))}
-              {d.attention.staleInterests.map((i) => (
-                <Link key={`si-${i.id}`} href="/admin/partner-interests" className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 hover:opacity-90">
-                  <div>
-                    <p className="text-body-2-medium text-text-primary">
-                      {i.org ?? 'Partner'} → {i.projectTitle}
-                    </p>
-                    <p className="text-caption-1-regular text-text-secondary">
-                      {i.ref} · follow-up {i.due ? `due ${formatDate(i.due)}` : 'not acknowledged for 7+ days'}
-                    </p>
-                  </div>
-                  <ToneChip tone="warning" label="Follow up" />
-                </Link>
-              ))}
               {d.attention.pendingFinancials > 0 ? (
-                <Link href="/admin/financials" className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 hover:opacity-90">
-                  <span className="text-body-2-medium text-text-primary">{d.attention.pendingFinancials} financial report(s) awaiting verification</span>
+                <Link href="/admin/financials" className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 hover:opacity-90">
+                  <span className="text-body-2-medium text-text-primary">{d.attention.pendingFinancials} financial report(s) pending</span>
                   <ToneChip tone="info" label="Verify" />
                 </Link>
               ) : null}
@@ -453,20 +273,17 @@ export default async function CommandCentre({
           )}
         </SurfaceCard>
 
-        <SurfaceCard title="Milestones due in 30 days">
+        <SurfaceCard title="Milestones Due (Next 30 Days)">
           {d.upcoming.length === 0 ? (
-            <EmptyStateCard title="No milestones due in the next 30 days" />
+            <EmptyStateCard title="No upcoming milestones in next 30 days" />
           ) : (
             <div className="flex flex-col divide-y divide-separator-border">
               {d.upcoming.map((m) => (
-                <Link key={m.id} href={`/admin/projects/${m.projectId}?tab=milestones`} className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 hover:opacity-90">
-                  <div>
-                    <p className="text-body-2-medium text-text-primary">{m.title}</p>
-                    <p className="text-caption-1-regular text-text-secondary">
-                      {m.ref} · {m.projectTitle} · due {formatDate(m.dueDate)} · {m.progress}%
-                    </p>
-                  </div>
-                  <ToneChip tone={MILESTONE_LABEL[m.status].tone} label={MILESTONE_LABEL[m.status].label} />
+                <Link key={m.id} href={`/admin/projects/${m.projectId}?tab=milestones`} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 hover:opacity-90">
+                  <span className="truncate text-body-2-medium text-text-primary">
+                    {m.ref} · {m.title} · {formatDate(m.dueDate)}
+                  </span>
+                  <ToneChip tone={MILESTONE_LABEL[m.status].tone} label={`${m.progress}%`} />
                 </Link>
               ))}
             </div>

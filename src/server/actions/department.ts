@@ -20,6 +20,7 @@ const optNum = (max: number) =>
 /** All proposal fields. departmentId is never accepted from input — it comes from the signed-in user. */
 const ProposalSchema = z.object({
   id: z.string().uuid().optional().nullable(),
+  departmentId: z.string().uuid().optional().nullable(),
   title: zRequired('Project title', 200).refine((v) => v.length >= 8, 'Use a descriptive title (at least 8 characters)'),
   sector: z.enum(SECTORS, {message: 'Choose a sector'}),
   subsector: zOptText(120),
@@ -67,15 +68,18 @@ async function uniqueSlug(title: string, excludeId?: string | null) {
 export async function saveProposalAction(input: ProposalInput): Promise<ActionResult<{id: string}>> {
   return runAction(ProposalSchema, input, async (data) => {
     const actor = await requireActor('project.create');
-    if (!actor.departmentId) throw new UserFacingError('Your account is not linked to a department.');
+    const targetDepartmentId = actor.role === 'DISTRICT_CSR_NODAL_OFFICER' && data.departmentId ? data.departmentId : actor.departmentId;
+    if (!targetDepartmentId) throw new UserFacingError('Select a department for this project.');
     const [block] = await getDb()
       .select({id: schema.administrativeUnit.id})
       .from(schema.administrativeUnit)
       .where(and(eq(schema.administrativeUnit.id, data.blockId), eq(schema.administrativeUnit.unitType, 'BLOCK')));
     if (!block) throw new UserFacingError('Choose a valid block.');
-    const {id, ...fields} = data;
+    const {id, departmentId: _ignoredDeptId, ...fields} = data;
+    void _ignoredDeptId;
     const values = {
       ...fields,
+      departmentId: targetDepartmentId,
       latitude: fields.latitude,
       longitude: fields.longitude,
       estimatedBudget: String(fields.estimatedBudget),
@@ -89,10 +93,11 @@ export async function saveProposalAction(input: ProposalInput): Promise<ActionRe
         throw new UserFacingError('Only drafts and returned proposals can be edited.');
       }
       const slug = existing.title === fields.title ? existing.slug : await uniqueSlug(fields.title, id);
+      const deptWhere = actor.role === 'DISTRICT_CSR_NODAL_OFFICER' ? [] : [eq(schema.project.departmentId, targetDepartmentId)];
       await getDb()
         .update(schema.project)
         .set({...values, slug})
-        .where(and(eq(schema.project.id, id), eq(schema.project.departmentId, actor.departmentId), isNull(schema.project.deletedAt)));
+        .where(and(eq(schema.project.id, id), ...deptWhere, isNull(schema.project.deletedAt)));
       await audit(actor, {action: 'project.update', targetType: 'project', targetId: id, summary: `${existing.referenceNumber}: draft updated`});
       revalidatePath(`/department/projects/${id}`);
       revalidatePath('/department/projects');
@@ -109,7 +114,7 @@ export async function saveProposalAction(input: ProposalInput): Promise<ActionRe
         id: newId,
         referenceNumber,
         slug,
-        departmentId: actor.departmentId,
+        departmentId: targetDepartmentId,
         ownerUserId: actor.id,
         createdBy: actor.id,
         status: 'DRAFT',

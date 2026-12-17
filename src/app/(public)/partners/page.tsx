@@ -39,8 +39,8 @@ export default async function PartnersPage() {
         description={c.description}
         breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
         actions={
-          <ButtonLink href="/register" variant="primary" size="small">
-            {c.register}
+          <ButtonLink href="/contact" variant="primary" size="small">
+            {t.footer.initiative.contact}
           </ButtonLink>
         }
       />

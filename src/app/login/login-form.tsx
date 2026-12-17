@@ -94,8 +94,8 @@ export function LoginForm({
             <Link href="/forgot-password" className="text-accent-600 hover:underline">
               {f.forgot}
             </Link>
-            <Link href="/register" className="text-accent-600 hover:underline">
-              {f.register}
+            <Link href="/contact" className="text-text-secondary hover:text-text-primary hover:underline">
+              Contact CSR Cell
             </Link>
           </div>
         </form>

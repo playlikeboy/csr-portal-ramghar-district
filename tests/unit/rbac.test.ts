@@ -13,8 +13,14 @@ describe('rbac matrix', () => {
     for (const r of ROLES) for (const p of ROLE_PERMISSIONS[r]) expect(PERMISSIONS).toHaveProperty(p);
   });
 
-  it('only the competent authority can record project decisions', () => {
-    for (const r of ROLES) expect(can(r, 'project.decide')).toBe(r === 'COMPETENT_AUTHORITY');
+  it('competent authority and nodal officer can record project decisions', () => {
+    for (const r of ROLES) expect(can(r, 'project.decide')).toBe(r === 'COMPETENT_AUTHORITY' || r === 'DISTRICT_CSR_NODAL_OFFICER');
+  });
+
+  it('nodal officer holds all portal permissions', () => {
+    for (const p of Object.keys(PERMISSIONS) as Permission[]) {
+      expect(can('DISTRICT_CSR_NODAL_OFFICER', p), p).toBe(true);
+    }
   });
 
   it('system admin has no approval, review or publication authority', () => {
@@ -38,8 +44,8 @@ describe('rbac matrix', () => {
     }
   });
 
-  it('only implementing agencies submit progress', () => {
-    for (const r of ROLES) expect(can(r, 'progress.submit')).toBe(r === 'IMPLEMENTING_AGENCY_USER');
+  it('only implementing agencies and nodal officer submit progress', () => {
+    for (const r of ROLES) expect(can(r, 'progress.submit')).toBe(r === 'IMPLEMENTING_AGENCY_USER' || r === 'DISTRICT_CSR_NODAL_OFFICER');
   });
 
   it('anonymous users only see public projects', () => {

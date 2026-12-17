@@ -87,6 +87,7 @@ export const ADMIN_NAV: NavSection[] = [
     title: 'Project bank',
     items: [
       {label: 'All projects', href: '/admin/projects', icon: 'projects', permission: 'project.view_internal'},
+      {label: 'New project', href: '/admin/projects/new', icon: 'add', permission: 'project.create'},
       {label: 'Review queue', href: '/admin/projects/review', icon: 'review', permission: 'project.view_internal'},
     ],
   },

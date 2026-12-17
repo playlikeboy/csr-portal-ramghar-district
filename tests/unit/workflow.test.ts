@@ -63,10 +63,10 @@ describe('workflow: required inputs', () => {
 });
 
 describe('workflow: separation of duties', () => {
-  it('only the competent authority can approve for listing', () => {
+  it('only the competent authority and nodal officer can approve for listing', () => {
     for (const role of ROLES) {
       const run = () => validateTransition('RECOMMENDED', 'approve_for_listing', ctx(role), full);
-      if (role === 'COMPETENT_AUTHORITY') expect(run().to).toBe('APPROVED_FOR_LISTING');
+      if (role === 'COMPETENT_AUTHORITY' || role === 'DISTRICT_CSR_NODAL_OFFICER') expect(run().to).toBe('APPROVED_FOR_LISTING');
       else expect(run).toThrow(WorkflowError);
     }
   });
@@ -105,11 +105,10 @@ describe('workflow: guards', () => {
     expect(availableTransitions('DRAFT', ctx('DEPARTMENT_SUBMITTER')).map((t) => t.key)).toContain('submit');
   });
 
-  it('nodal recommendation needs a department recommendation', () => {
-    const c = ctx('DISTRICT_CSR_NODAL_OFFICER', {hasDepartmentRecommendation: false});
-    expect(() => validateTransition('UNDER_REVIEW', 'recommend', c, full)).toThrow(/department reviewer/i);
-    const shown = availableTransitions('UNDER_REVIEW', c).find((t) => t.key === 'recommend');
-    expect(shown?.blockedReason).toMatch(/department reviewer/i);
+  it('nodal officer can advance proposals directly across departments', () => {
+    const c = ctx('DISTRICT_CSR_NODAL_OFFICER', {hasDepartmentRecommendation: false, actorDepartmentId: null});
+    expect(validateTransition('DRAFT', 'submit', c, full).to).toBe('SUBMITTED');
+    expect(validateTransition('UNDER_REVIEW', 'recommend', c, full).to).toBe('RECOMMENDED');
   });
 
   it('partnership must be recorded before it is marked formalized', () => {

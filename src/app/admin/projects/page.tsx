@@ -5,6 +5,7 @@ import {ProjectFilterBar} from '@/components/admin/project-filter-bar';
 import {ProjectTable} from '@/components/admin/project-table';
 import {UrlPagination} from '@/components/admin/url-pagination';
 import {ViewTabs} from '@/components/admin/view-tabs';
+import {ButtonLink} from '@/components/base/buttons/button';
 import {PageHeader, SurfaceCard} from '@/components/ui/common';
 import {READINESS_LABEL, SECTOR_META, formatINRCompact, formatNumber} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
@@ -70,20 +71,25 @@ export default async function AdminProjectsPage({
         description="Every proposal from draft to closure. Filters are saved in the address bar — copy the link to share this exact view."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Projects'}]}
         actions={
-          can(actor.role, 'report.generate') ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {(['csv', 'xlsx', 'pdf'] as const).map((fmt) => (
-                <a
-                  key={fmt}
-                  href={exportHref(fmt)}
-                  download
-                  className="inline-flex h-8 items-center rounded-lg border border-border-button-default bg-background-primary-default px-3 text-body-2-medium text-text-primary transition-colors hover:bg-background-secondary-hover"
-                >
-                  {fmt === 'pdf' ? 'PDF report' : `Export ${fmt.toUpperCase()}`}
-                </a>
-              ))}
-            </div>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {can(actor.role, 'project.create') ? (
+              <ButtonLink href="/admin/projects/new" size="small" variant="primary">
+                + New Project
+              </ButtonLink>
+            ) : null}
+            {can(actor.role, 'report.generate')
+              ? (['csv', 'xlsx', 'pdf'] as const).map((fmt) => (
+                  <a
+                    key={fmt}
+                    href={exportHref(fmt)}
+                    download
+                    className="inline-flex h-8 items-center border border-border-button-default bg-background-primary-default px-3 text-body-2-medium text-text-primary transition-colors hover:bg-background-secondary-hover"
+                  >
+                    {fmt === 'pdf' ? 'PDF report' : `Export ${fmt.toUpperCase()}`}
+                  </a>
+                ))
+              : null}
+          </div>
         }
       />
 

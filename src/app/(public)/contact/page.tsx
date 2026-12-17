@@ -39,8 +39,8 @@ export default async function ContactPage({searchParams}: {searchParams: Promise
             <div className="flex flex-col gap-2">
               <p className="text-body-regular text-text-secondary">
                 {c.registerBefore}
-                <Link href="/register" className="font-medium text-portal-active hover:underline">
-                  {c.registerLink}
+                <Link href="/projects" className="font-medium text-portal-active hover:underline">
+                  {t.header.nav.projects}
                 </Link>
                 {c.registerAfter}
               </p>
