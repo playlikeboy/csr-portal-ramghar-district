@@ -2,6 +2,7 @@ import Link from 'next/link';
 import {
   RiArrowRightLine,
   RiBuilding2Line,
+  RiCheckboxCircleLine,
   RiFileChartLine,
   RiFolder3Line,
   RiGovernmentLine,
