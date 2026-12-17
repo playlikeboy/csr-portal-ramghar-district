@@ -3,7 +3,8 @@
  * Server actions for the project workflow. Shared by admin and department workspaces.
  * Every action re-checks the actor and permission on the server; the UI only mirrors it.
  */
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
+import {CSR_CACHE_TAGS} from '../cache';
 import {z} from 'zod';
 import {requireActor} from '../authz';
 import {runAction, type ActionResult} from '../action';
@@ -20,6 +21,10 @@ function revalidateProject(projectId: string) {
   revalidatePath(`/department/projects/${projectId}`);
   revalidatePath('/department/projects');
   revalidatePath('/department/dashboard');
+  updateTag(CSR_CACHE_TAGS.projects);
+  updateTag(CSR_CACHE_TAGS.stats);
+  updateTag(CSR_CACHE_TAGS.seo);
+  revalidatePath('/sitemap.xml');
   revalidatePath('/projects');
 }
 

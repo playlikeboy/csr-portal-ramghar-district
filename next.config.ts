@@ -32,8 +32,12 @@ const isNodeBuild = process.env.BUILD_TARGET === 'node';
 const nextConfig: NextConfig = {
   ...(isNodeBuild ? {output: 'standalone' as const} : {}),
   poweredByHeader: false,
-  images: {unoptimized: true},
-  experimental: {optimizePackageImports: ['@remixicon/react'], useTypeScriptCli: false},
+  images: {unoptimized: true, formats: ['image/avif', 'image/webp']},
+  experimental: {
+    optimizePackageImports: ['@remixicon/react', 'lucide-react'],
+    staleTimes: {dynamic: 30, static: 180},
+    useTypeScriptCli: false,
+  },
   serverExternalPackages: ['ws'],
   async headers() {
     // On Cloudflare, files in public/ are served by Workers Assets and use public/_headers instead; keep both in step.

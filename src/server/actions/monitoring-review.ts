@@ -1,6 +1,7 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
+import {CSR_CACHE_TAGS} from '../cache';
 import {z} from 'zod';
 import {requireActor} from '../authz';
 import {runAction, zRequired, zUuid} from '../action';
@@ -14,6 +15,8 @@ export async function reviewProgressAction(input: z.input<typeof ProgressSchema>
     async (d) => {
       const actor = await requireActor('progress.review');
       await reviewProgressUpdate(actor, d.updateId, d.decision, d.comment);
+      updateTag(CSR_CACHE_TAGS.projects);
+      updateTag(CSR_CACHE_TAGS.stats);
       revalidatePath('/admin/monitoring');
     },
     'Review recorded.',
@@ -33,6 +36,8 @@ export async function reviewFinancialAction(input: z.input<typeof FinancialSchem
     async (d) => {
       const actor = await requireActor('financial.review');
       await reviewFinancialReport(actor, d.reportId, d);
+      updateTag(CSR_CACHE_TAGS.projects);
+      updateTag(CSR_CACHE_TAGS.stats);
       revalidatePath('/admin/financials');
     },
     'Financial review recorded.',
@@ -47,6 +52,8 @@ export async function reviewObservationAction(input: z.input<typeof ObservationS
     async (d) => {
       const actor = await requireActor('impact.manage');
       await reviewImpactObservation(actor, d.observationId, d.decision, d.comment);
+      updateTag(CSR_CACHE_TAGS.projects);
+      updateTag(CSR_CACHE_TAGS.stats);
       revalidatePath('/admin/impact');
     },
     'Observation review recorded.',
@@ -73,6 +80,8 @@ export async function createIndicatorAction(input: z.input<typeof IndicatorSchem
     async (d) => {
       const actor = await requireActor('impact.manage');
       const id = await createImpactIndicator(actor, d);
+      updateTag(CSR_CACHE_TAGS.projects);
+      updateTag(CSR_CACHE_TAGS.stats);
       revalidatePath('/admin/impact');
       return id;
     },

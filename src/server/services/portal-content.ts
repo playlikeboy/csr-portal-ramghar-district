@@ -4,6 +4,7 @@ import {audit} from '../audit';
 import type {Actor} from '../authz';
 import {UserFacingError} from '../action';
 import {getDb, schema} from '../db';
+import {CSR_CACHE_TAGS, cachedQuery} from '../cache';
 import type {GalleryCategory, NewsCategory} from '../db/schema';
 import {can, ForbiddenError} from '../rbac';
 import {deleteObject, putObject, validateUpload} from '../storage';
@@ -31,29 +32,36 @@ function resolveImageSrc(row: typeof schema.galleryItem.$inferSelect): string {
 
 export async function getPublicGallery(opts: {heroOnly?: boolean} = {}): Promise<PublicGalleryRecord[]> {
   try {
-    const rows = await getDb()
-      .select()
-      .from(schema.galleryItem)
-      .where(eq(schema.galleryItem.isPublished, true))
-      .orderBy(asc(schema.galleryItem.sortOrder), desc(schema.galleryItem.createdAt));
+    return await cachedQuery(
+      ['public-gallery', opts.heroOnly ? 'hero' : 'all'],
+      [CSR_CACHE_TAGS.gallery],
+      300,
+      async () => {
+        const rows = await getDb()
+          .select()
+          .from(schema.galleryItem)
+          .where(eq(schema.galleryItem.isPublished, true))
+          .orderBy(asc(schema.galleryItem.sortOrder), desc(schema.galleryItem.createdAt));
 
-    return rows
-      .filter((r) => !opts.heroOnly || r.showInHero)
-      .map((r) => ({
-        id: r.id,
-        src: resolveImageSrc(r),
-        title: r.title,
-        titleHi: r.titleHi,
-        caption: r.caption,
-        captionHi: r.captionHi,
-        category: r.category,
-        blockName: r.blockName,
-        sourceCredit: r.sourceCredit,
-        ctaHref: r.ctaHref,
-        showInHero: r.showInHero,
-        sortOrder: r.sortOrder,
-        isDemo: r.isDemo,
-      }));
+        return rows
+          .filter((r) => !opts.heroOnly || r.showInHero)
+          .map((r) => ({
+            id: r.id,
+            src: resolveImageSrc(r),
+            title: r.title,
+            titleHi: r.titleHi,
+            caption: r.caption,
+            captionHi: r.captionHi,
+            category: r.category,
+            blockName: r.blockName,
+            sourceCredit: r.sourceCredit,
+            ctaHref: r.ctaHref,
+            showInHero: r.showInHero,
+            sortOrder: r.sortOrder,
+            isDemo: r.isDemo,
+          }));
+      },
+    );
   } catch {
     return [];
   }
@@ -69,11 +77,13 @@ export async function getAdminGallery() {
 
 export async function getPublicAwards() {
   try {
-    return await getDb()
-      .select()
-      .from(schema.awardEntry)
-      .where(eq(schema.awardEntry.isPublished, true))
-      .orderBy(desc(schema.awardEntry.awardYear), desc(schema.awardEntry.createdAt));
+    return await cachedQuery(['public-awards'], [CSR_CACHE_TAGS.awards], 900, () =>
+      getDb()
+        .select()
+        .from(schema.awardEntry)
+        .where(eq(schema.awardEntry.isPublished, true))
+        .orderBy(desc(schema.awardEntry.awardYear), desc(schema.awardEntry.createdAt)),
+    );
   } catch {
     return [];
   }
@@ -88,11 +98,13 @@ export async function getAdminAwards() {
 
 export async function getPublicNews() {
   try {
-    return await getDb()
-      .select()
-      .from(schema.newsItem)
-      .where(eq(schema.newsItem.isPublished, true))
-      .orderBy(desc(schema.newsItem.isPinned), desc(schema.newsItem.publishedDate), desc(schema.newsItem.createdAt));
+    return await cachedQuery(['public-news'], [CSR_CACHE_TAGS.news], 300, () =>
+      getDb()
+        .select()
+        .from(schema.newsItem)
+        .where(eq(schema.newsItem.isPublished, true))
+        .orderBy(desc(schema.newsItem.isPinned), desc(schema.newsItem.publishedDate), desc(schema.newsItem.createdAt)),
+    );
   } catch {
     return [];
   }

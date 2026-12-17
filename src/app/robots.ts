@@ -26,7 +26,7 @@ const PRIVATE = [
 const SEARCH_BOTS = ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Applebot'];
 const TRAINING_BOTS = ['GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'CCBot'];
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export default function robots(): MetadataRoute.Robots {
   const base = siteUrl();

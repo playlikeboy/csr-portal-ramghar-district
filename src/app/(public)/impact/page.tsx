@@ -21,7 +21,7 @@ import {breadcrumbJsonLd} from '@/lib/seo';
 export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata('impact', '/impact');
 }
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 const FIN_KEYS = ['estimated', 'approved', 'commit', 'released', 'reported', 'verified', 'other'] as const;
 

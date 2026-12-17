@@ -1,6 +1,7 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
+import {CSR_CACHE_TAGS} from '../cache';
 import {z} from 'zod';
 import {runAction, zDate, zOptText, zRequired, zUuid} from '../action';
 import {requireActor} from '../authz';
@@ -16,6 +17,10 @@ import {
 } from '../services/portal-content';
 
 function revalidateContentRoutes() {
+  updateTag(CSR_CACHE_TAGS.gallery);
+  updateTag(CSR_CACHE_TAGS.awards);
+  updateTag(CSR_CACHE_TAGS.news);
+  updateTag(CSR_CACHE_TAGS.seo);
   revalidatePath('/');
   revalidatePath('/gallery');
   revalidatePath('/awards');

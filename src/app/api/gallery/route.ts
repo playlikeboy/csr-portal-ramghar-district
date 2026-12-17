@@ -1,8 +1,9 @@
 import {NextResponse} from 'next/server';
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, revalidateTag} from 'next/cache';
 import {z} from 'zod';
 import {toActionError} from '@/server/action';
 import {requireActor} from '@/server/authz';
+import {CSR_CACHE_TAGS} from '@/server/cache';
 import {GALLERY_CATEGORIES} from '@/server/db/schema';
 import {createGalleryPhoto, updateGalleryPhoto} from '@/server/services/portal-content';
 
@@ -47,6 +48,8 @@ function parseGalleryFormData(form: FormData) {
 }
 
 function revalidateGalleryRoutes() {
+  revalidateTag(CSR_CACHE_TAGS.gallery, 'max');
+  revalidateTag(CSR_CACHE_TAGS.seo, 'max');
   revalidatePath('/');
   revalidatePath('/gallery');
   revalidatePath('/admin/gallery');

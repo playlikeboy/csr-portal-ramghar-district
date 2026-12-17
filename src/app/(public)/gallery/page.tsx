@@ -6,7 +6,7 @@ import {getLocale, getT} from '@/lib/i18n/server';
 import {buildPageMetadata} from '@/lib/seo';
 import {getPublicGallery} from '@/server/services/portal-content';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();

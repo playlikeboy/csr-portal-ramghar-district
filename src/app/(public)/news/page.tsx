@@ -14,7 +14,7 @@ import {buildPageMetadata} from '@/lib/seo';
 import {getPublicNews} from '@/server/services/portal-content';
 import {cx} from '@/utils/cx';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();

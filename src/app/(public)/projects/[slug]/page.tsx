@@ -6,6 +6,18 @@ import {ButtonLink} from '@/components/base/buttons/button';
 import {Chip, type ChipColor} from '@/components/base/badges/chip';
 import {ProgressBar} from '@/components/ui/progress';
 import {getPublicProjectBySlug} from '@/server/services/public';
+import {getPublicProjectIndex} from '@/server/services/seo';
+
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  try {
+    const rows = await getPublicProjectIndex();
+    return rows.map((p) => ({slug: p.slug}));
+  } catch {
+    return [];
+  }
+}
 import {getActor} from '@/server/authz';
 import {READINESS_LABEL, MILESTONE_LABEL, formatINR, formatINRCompact, formatNumber, formatDate} from '@/lib/format';
 import {STATUS_META} from '@/server/workflow';
@@ -17,7 +29,6 @@ import {fmt, getLocale, getLocaleOverride, getT} from '@/lib/i18n/server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {breadcrumbJsonLd, buildPageMetadata, clip, projectPageJsonLd} from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
 
 const MILESTONE_CHIP: Record<string, ChipColor> = {
   neutral: 'neutral',

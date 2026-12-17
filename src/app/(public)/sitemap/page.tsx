@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 900;
 
 export default async function SiteMapPage() {
   const [blocks, t, locale] = await Promise.all([getBlocks(), getT(), getLocale()]);

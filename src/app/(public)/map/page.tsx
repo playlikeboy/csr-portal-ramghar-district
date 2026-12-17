@@ -17,7 +17,7 @@ import {breadcrumbJsonLd} from '@/lib/seo';
 export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata('map', '/map');
 }
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export default async function MapPage({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const f = parsePublicFilters(await searchParams);

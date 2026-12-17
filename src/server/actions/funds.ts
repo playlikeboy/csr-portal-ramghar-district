@@ -1,6 +1,7 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
+import {CSR_CACHE_TAGS} from '../cache';
 import {z} from 'zod';
 import {runAction, zRequired, zUuid} from '../action';
 import {requireActor} from '../authz';
@@ -19,6 +20,8 @@ const AccountInput = z.object({
 });
 
 function revalidateFundRoutes() {
+  updateTag(CSR_CACHE_TAGS.projects);
+  updateTag(CSR_CACHE_TAGS.stats);
   revalidatePath('/dc');
   revalidatePath('/dc/funds');
   revalidatePath('/admin/dashboard');

@@ -20,7 +20,7 @@ import {breadcrumbJsonLd, projectListJsonLd} from '@/lib/seo';
 export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata('projects', '/projects');
 }
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export default async function ProjectsPage({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const sp = await searchParams;

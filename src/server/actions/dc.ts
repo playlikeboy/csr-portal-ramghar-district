@@ -1,6 +1,7 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
+import {CSR_CACHE_TAGS} from '../cache';
 import {eq} from 'drizzle-orm';
 import {z} from 'zod';
 import {runAction, UserFacingError, zDate, zMoney, zOptText, zRequired, zUuid} from '../action';
@@ -11,6 +12,10 @@ import {createHistoricalProject, recordIndustryFinancials} from '../services/dc-
 import {transitionProject} from '../services/projects';
 
 function revalidateDcRoutes() {
+  updateTag(CSR_CACHE_TAGS.projects);
+  updateTag(CSR_CACHE_TAGS.partners);
+  updateTag(CSR_CACHE_TAGS.stats);
+  updateTag(CSR_CACHE_TAGS.seo);
   revalidatePath('/dc');
   revalidatePath('/dc/funds');
   revalidatePath('/dc/monitoring');

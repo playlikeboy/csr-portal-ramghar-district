@@ -23,7 +23,7 @@ const STATIC_PAGES: Array<{path: string; priority: number; changeFrequency: Meta
 ];
 
 // Built per request from the database (works on Cloudflare without a build-time DB). Cache headers: next.config.ts.
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 function entry(path: string, extra: Partial<MetadataRoute.Sitemap[number]>): MetadataRoute.Sitemap[number] {
   return {

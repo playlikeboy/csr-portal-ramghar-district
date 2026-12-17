@@ -1,6 +1,7 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
+import {CSR_CACHE_TAGS} from '../cache';
 import {count, eq} from 'drizzle-orm';
 import {z} from 'zod';
 import {requireActor} from '../authz';
@@ -82,6 +83,7 @@ export async function saveAdminUnitAction(input: unknown) {
       const [row] = await db.insert(schema.administrativeUnit).values(values).returning({id: schema.administrativeUnit.id});
       await audit(actor, {action: 'master.unit_create', targetType: 'administrative_unit', targetId: row.id, summary: `${d.unitType} ${d.name}`, after: values});
     }
+    updateTag(CSR_CACHE_TAGS.blocks);
     revalidatePath('/admin/blocks');
     return null;
   }, 'Saved.');
@@ -101,6 +103,7 @@ export async function deleteAdminUnitAction(input: unknown) {
     if ((children?.n ?? 0) > 0 || (projects?.n ?? 0) > 0) throw new UserFacingError('Remove the records under it first.');
     await db.delete(schema.administrativeUnit).where(eq(schema.administrativeUnit.id, id));
     await audit(actor, {action: 'master.unit_delete', targetType: 'administrative_unit', targetId: id, summary: `${u.unitType} ${u.name}`, before: u});
+    updateTag(CSR_CACHE_TAGS.blocks);
     revalidatePath('/admin/blocks');
     return null;
   }, 'Deleted.');

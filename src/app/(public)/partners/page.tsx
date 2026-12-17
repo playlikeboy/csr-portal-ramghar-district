@@ -16,7 +16,7 @@ import {breadcrumbJsonLd} from '@/lib/seo';
 export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata('partners', '/partners');
 }
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export default async function PartnersPage() {
   const [orgs, rows, t, locale] = await Promise.all([getVerifiedPartnerOrgs(), getPublicProjectRows(), getT(), getLocale()]);

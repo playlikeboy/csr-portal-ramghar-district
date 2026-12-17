@@ -10,7 +10,7 @@ import {breadcrumbJsonLd} from '@/lib/seo';
 export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata('reports', '/reports');
 }
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 const FORMATS = [
   {key: 'pdf', label: 'PDF'},

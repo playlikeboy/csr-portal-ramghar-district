@@ -10,8 +10,22 @@
   },
   "observability": {"enabled": true},
   "r2_buckets": [
-    {"binding": "DOCS", "bucket_name": "ramgarh-csr-docs"}
+    {"binding": "DOCS", "bucket_name": "ramgarh-csr-docs"},
+    {"binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "ramgarh-csr-next-cache"}
   ],
+  "services": [
+    {"binding": "WORKER_SELF_REFERENCE", "service": "ramgarh-csr-connect"}
+  ],
+  "durable_objects": {
+    "bindings": [
+      {"name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler"},
+      {"name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache"}
+    ]
+  },
+  "migrations": [
+    {"tag": "v1", "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"]}
+  ],
+  "keep_vars": true,
   "vars": {
     "DEMO_MODE": "false"
   }

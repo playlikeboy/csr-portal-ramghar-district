@@ -8,7 +8,7 @@ import {publicPageMetadata} from '@/lib/seo-server';
 import {getPublicGallery, type PublicGalleryRecord} from '@/server/services/portal-content';
 import {getPublicProjectRows, getPublicStats, getVerifiedPartnerOrgs} from '@/server/services/public';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata('home', '/', {isAbsoluteTitle: true});

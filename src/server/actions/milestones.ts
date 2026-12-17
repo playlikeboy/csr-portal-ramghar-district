@@ -1,6 +1,7 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
+import {CSR_CACHE_TAGS} from '../cache';
 import {z} from 'zod';
 import {requireActor} from '../authz';
 import {runAction, zDate, zOptText, zRequired, zUuid} from '../action';
@@ -8,6 +9,8 @@ import {createMilestone, updateMilestone} from '../services/milestones';
 import {schema} from '../db';
 
 function revalidateProject(projectId: string) {
+  updateTag(CSR_CACHE_TAGS.projects);
+  updateTag(CSR_CACHE_TAGS.stats);
   revalidatePath(`/admin/projects/${projectId}`);
   revalidatePath(`/department/projects/${projectId}`);
   revalidatePath('/admin/monitoring');

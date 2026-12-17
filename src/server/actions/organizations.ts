@@ -1,6 +1,7 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
+import {CSR_CACHE_TAGS} from '../cache';
 import {z} from 'zod';
 import {requireActor} from '../authz';
 import {runAction, zOptText, zUuid} from '../action';
@@ -22,6 +23,9 @@ export async function verifyOrganizationAction(input: z.input<typeof VerifySchem
     async (d) => {
       const actor = await requireActor('org.verify');
       await verifyOrganization(actor, d.organizationId, {status: d.status, source: d.source, notes: d.notes});
+      updateTag(CSR_CACHE_TAGS.partners);
+      updateTag(CSR_CACHE_TAGS.projects);
+      updateTag(CSR_CACHE_TAGS.stats);
       revalidatePath('/admin/corporates');
       revalidatePath('/admin/implementing-agencies');
       revalidatePath(`/admin/corporates/${d.organizationId}`);

@@ -1,5 +1,6 @@
 import 'server-only';
 import {and, eq, inArray, isNull, desc, asc} from 'drizzle-orm';
+import {CSR_CACHE_TAGS, cachedQuery} from '../cache';
 import {getDb, schema} from '../db';
 import type {ProjectStatus, Sector} from '../db/schema';
 import {SECTORS, READINESS} from '../db/schema';
@@ -231,6 +232,15 @@ export interface PublicProjectRow {
 
 /** All publicly visible projects (lightweight columns). */
 export async function getPublicProjectRows(): Promise<PublicProjectRow[]> {
+  return cachedQuery(
+    ['public-project-rows'],
+    [CSR_CACHE_TAGS.projects, CSR_CACHE_TAGS.partners, CSR_CACHE_TAGS.blocks],
+    300,
+    getPublicProjectRowsUncached,
+  );
+}
+
+async function getPublicProjectRowsUncached(): Promise<PublicProjectRow[]> {
   const db = getDb();
   const rows = await db
     .select({
@@ -534,44 +544,57 @@ export async function searchPublicProjects(f: PublicFilters) {
 }
 
 export async function getBlocks() {
-  return getDb()
-    .select({
-      id: schema.administrativeUnit.id,
-      name: schema.administrativeUnit.name,
-      nameHi: schema.administrativeUnit.nameHi,
-      lat: schema.administrativeUnit.centroidLat,
-      lng: schema.administrativeUnit.centroidLng,
-      isVerified: schema.administrativeUnit.isVerified,
-      source: schema.administrativeUnit.source,
-    })
-    .from(schema.administrativeUnit)
-    .where(eq(schema.administrativeUnit.unitType, 'BLOCK'))
-    .orderBy(asc(schema.administrativeUnit.name));
+  return cachedQuery(['blocks'], [CSR_CACHE_TAGS.blocks], 3600, () =>
+    getDb()
+      .select({
+        id: schema.administrativeUnit.id,
+        name: schema.administrativeUnit.name,
+        nameHi: schema.administrativeUnit.nameHi,
+        lat: schema.administrativeUnit.centroidLat,
+        lng: schema.administrativeUnit.centroidLng,
+        isVerified: schema.administrativeUnit.isVerified,
+        source: schema.administrativeUnit.source,
+      })
+      .from(schema.administrativeUnit)
+      .where(eq(schema.administrativeUnit.unitType, 'BLOCK'))
+      .orderBy(asc(schema.administrativeUnit.name)),
+  );
 }
 
 export async function getVerifiedPartnerOrgs() {
-  const rows = await getDb()
-    .select({
-      id: schema.organization.id,
-      kind: schema.organization.kind,
-      organizationType: schema.organization.organizationType,
-      displayName: schema.organization.displayName,
-      legalName: schema.organization.legalName,
-      website: schema.organization.website,
-      sectors: schema.organization.sectorsOfInterest,
-      blocks: schema.organization.blockPreferences,
-      verifiedAt: schema.organization.verifiedAt,
-      isDemo: schema.organization.isDemo,
-      experienceSummary: schema.organization.experienceSummary,
-    })
-    .from(schema.organization)
-    .where(and(eq(schema.organization.verificationStatus, 'VERIFIED'), isNull(schema.organization.deletedAt)))
-    .orderBy(asc(schema.organization.legalName));
-  return rows.map((r) => ({...r, name: r.displayName ?? r.legalName}));
+  return cachedQuery(['verified-partner-orgs'], [CSR_CACHE_TAGS.partners], 300, async () => {
+    const rows = await getDb()
+      .select({
+        id: schema.organization.id,
+        kind: schema.organization.kind,
+        organizationType: schema.organization.organizationType,
+        displayName: schema.organization.displayName,
+        legalName: schema.organization.legalName,
+        website: schema.organization.website,
+        sectors: schema.organization.sectorsOfInterest,
+        blocks: schema.organization.blockPreferences,
+        verifiedAt: schema.organization.verifiedAt,
+        isDemo: schema.organization.isDemo,
+        experienceSummary: schema.organization.experienceSummary,
+      })
+      .from(schema.organization)
+      .where(and(eq(schema.organization.verificationStatus, 'VERIFIED'), isNull(schema.organization.deletedAt)))
+      .orderBy(asc(schema.organization.legalName));
+    return rows.map((r) => ({...r, name: r.displayName ?? r.legalName}));
+  });
 }
 
 /** Full public detail for one project, or null if not public. */
 export async function getPublicProjectBySlug(slug: string) {
+  return cachedQuery(
+    ['public-project-by-slug', slug],
+    [CSR_CACHE_TAGS.projects, CSR_CACHE_TAGS.project(slug), CSR_CACHE_TAGS.partners],
+    300,
+    () => getPublicProjectBySlugUncached(slug),
+  );
+}
+
+async function getPublicProjectBySlugUncached(slug: string) {
   const db = getDb();
   const [p] = await db
     .select()
@@ -637,6 +660,16 @@ export async function getPublicProjectBySlug(slug: string) {
 
 /** Indicators with their latest ACCEPTED observation, for public projects only. */
 export async function getPublicIndicators(projectIds?: string[]) {
+  const key = projectIds ? [...projectIds].sort().join(',') : 'all';
+  return cachedQuery(
+    ['public-indicators', key],
+    [CSR_CACHE_TAGS.projects],
+    300,
+    () => getPublicIndicatorsUncached(projectIds),
+  );
+}
+
+async function getPublicIndicatorsUncached(projectIds?: string[]) {
   const db = getDb();
   const publicIds = projectIds ?? (await getPublicProjectRows()).map((p) => p.id);
   if (publicIds.length === 0) return [];
@@ -691,6 +724,15 @@ export async function getPublicIndicators(projectIds?: string[]) {
 
 /** District-level public statistics, each with a definition. */
 export async function getPublicStats() {
+  return cachedQuery(
+    ['public-stats'],
+    [CSR_CACHE_TAGS.stats, CSR_CACHE_TAGS.projects, CSR_CACHE_TAGS.partners, CSR_CACHE_TAGS.blocks],
+    300,
+    getPublicStatsUncached,
+  );
+}
+
+async function getPublicStatsUncached() {
   const db = getDb();
   const [rows, orgs, fin, blocks] = await Promise.all([
     getPublicProjectRows(),

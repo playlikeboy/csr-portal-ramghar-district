@@ -1,6 +1,7 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
+import {CSR_CACHE_TAGS} from '../cache';
 import {z} from 'zod';
 import {requireActor} from '../authz';
 import {runAction, zDate, zOptMoney, zOptText, zRequired, zUuid} from '../action';
@@ -32,6 +33,8 @@ export async function submitProgressAction(input: unknown) {
     async (d) => {
       const actor = await requireActor('progress.submit');
       const row = await submitProgress(actor, d);
+      updateTag(CSR_CACHE_TAGS.projects);
+      updateTag(CSR_CACHE_TAGS.stats);
       revalidatePath('/agency', 'layout');
       return row;
     },
@@ -55,6 +58,8 @@ export async function submitImpactAction(input: unknown) {
     async (d) => {
       const actor = await requireActor('impact.submit');
       const row = await submitImpactObservation(actor, d);
+      updateTag(CSR_CACHE_TAGS.projects);
+      updateTag(CSR_CACHE_TAGS.stats);
       revalidatePath('/agency/impact');
       return row;
     },
@@ -80,6 +85,8 @@ export async function submitFinancialAction(input: unknown) {
     async (d) => {
       const actor = await requireActor('financial.submit');
       const row = await submitFinancialReport(actor, d);
+      updateTag(CSR_CACHE_TAGS.projects);
+      updateTag(CSR_CACHE_TAGS.stats);
       revalidatePath('/agency/financials');
       return row;
     },
