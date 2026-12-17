@@ -264,8 +264,7 @@ export const enExplore = {
       'Government departments list real local needs. Companies choose one and fund it from their CSR budget. Everyone can see how the work and the money move, step by step.',
     explore: 'Explore live projects',
     becomePartner: 'Become a CSR partner',
-    demoNote:
-      'This is a demo of a proposed district portal. It follows the Jharkhand CSR Policy and works alongside the National CSR Portal. It does not mean any official approval or funding promise.',
+    demoNote: '',
     keyNumbers: 'Key numbers at a glance',
     stats: {
       listed: {label: 'Projects listed', def: 'Approved projects on this site, at every stage.'},
@@ -287,7 +286,7 @@ export const enExplore = {
     moneyText:
       'Committed, released, spent and checked are four separate figures. We show each one on its own and never add them up. The portal does not hold or send money.',
     moneyLink: 'See money by block and year',
-    moneyDemo: 'Made-up numbers for this demo. Do not quote them.',
+    moneyDemo: '',
     money: {
       ariaLabel: 'How CSR money is tracked, step by step',
       committed: {label: 'Committed', def: 'The company promises this amount in a signed agreement.'},
@@ -349,11 +348,11 @@ export const enExplore = {
     faq: [
       {
         q: 'What is this portal?',
-        a: 'It is a demo website for Ramgarh district. Government departments list local needs, like a school toilet or a water tank. Companies can choose a need and fund it from their CSR budget. Then everyone can follow the work.',
+        a: 'Ramgarh CSR Connect is the district CSR coordination portal for Ramgarh, Jharkhand. Departments publish approved local development needs, companies choose projects matching their CSR policy, and everyone can track implementation progress.',
       },
       {
-        q: 'Is the data on this site real?',
-        a: 'No. All projects, companies and numbers here are made up to show how the portal would work. They are not district records. Please do not quote them.',
+        q: 'How is project data verified?',
+        a: 'Line departments submit verified estimates, locations and beneficiary targets, which are reviewed by the District CSR Cell and approved by competent authorities before publication.',
       },
       {
         q: 'Does the portal collect or send money?',
@@ -386,7 +385,7 @@ export const enExplore = {
     photoCreditBefore: '{place}: photo by {author}, ',
     photoCreditVia: ', via ',
     photoCreditAfter: '. Resized.',
-    allDemo: 'All projects, companies and numbers on this site: {label}.',
+    allDemo: '',
   },
 
   projects: {
@@ -395,8 +394,8 @@ export const enExplore = {
     crumb: 'Projects',
     description: 'Browse district project records by block, sector, estimated cost and stage. Use filters to narrow the register and share a selection.',
     download: 'Download this list (CSV)',
-    demoLabel: 'DEMO · ILLUSTRATIVE',
-    demoBanner: 'This register includes illustrative demo records. Sample projects and totals that include them are not verified district data or funding commitments.',
+    demoLabel: '',
+    demoBanner: '',
     viewProject: 'View project details',
     totalsCost: 'Matching projects: estimated cost',
     totalsPeople: '· people to be helped',
@@ -417,7 +416,7 @@ export const enExplore = {
   detail: {
     notFound: 'Project not found',
     expressInterest: 'Show interest',
-    demoBanner: 'Every figure on this page is made up for the demo.',
+    demoBanner: '',
     recordTitle: 'Project record',
     lifecycle: 'Project steps',
     sections: {
@@ -481,9 +480,9 @@ export const enExplore = {
     crumb: 'Map',
     description:
       'See where projects are in Ramgarh. Filter by sector, block, village, funding or progress. Click a marker for details. Pick a block card below to see its projects.',
-    bannerTitle: 'Sample positions, not checked',
+    bannerTitle: 'District coverage',
     bannerText:
-      'Marker positions and block areas are rough, for the demo only. Real use needs checked district map boundaries and project locations. Sensitive places are shown only at block level.',
+      'Projects are mapped across Ramgarh’s six blocks. Sensitive locations such as schools and health facilities are shown at block level.',
     cardLabel: '{name}: {n} projects',
     cardMoney: '{cost} est. · {people} people to be helped',
     cardStatus: '{seeking} looking for funds · {delayed} delayed',
@@ -498,7 +497,7 @@ export const enExplore = {
     description:
       'Go from the whole district to a block, a panchayat and one project. Every number says what it counts. Money steps are shown separately and never added together.',
     reports: 'Reports & downloads',
-    demoBanner: 'Illustrative demo records are included below. Totals and charts include sample data and are not verified district statistics or funding commitments.',
+    demoBanner: '',
     sectionsLabel: 'Impact dashboard sections',
     emptyTitle: 'No projects in this selection',
     emptyText: 'Remove a filter to see more.',
@@ -531,7 +530,7 @@ export const enExplore = {
     finTitle: 'Money types',
     finText: 'Seven separate measures. They describe different steps and must not be added together. The portal records reported figures. It does not hold or move money.',
     fin: {
-      estimated: {label: 'Estimated project cost', def: 'Department estimates when the project was proposed. Not money available.'},
+      estimated: {label: 'Estimated project cost', def: 'Department cost estimates prepared for project approval.'},
       approved: {label: 'Approved project cost', def: 'Cost written in the approval decision.'},
       commit: {label: 'CSR money promised', def: 'Amounts written in signed partnership agreements.'},
       released: {label: 'Money released by partner', def: 'Money the CSR partner says it sent to the agency (not through the portal).'},

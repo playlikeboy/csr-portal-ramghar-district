@@ -346,7 +346,6 @@ export default async function AdminProjectDetail({
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      {u.isDemo ? <ToneChip tone="orange" label="Demo" /> : null}
                       <ToneChip tone={SUBMISSION_BADGE[u.status] ?? 'neutral'} label={u.status.charAt(0) + u.status.slice(1).toLowerCase()} />
                     </div>
                   </div>
@@ -389,7 +388,6 @@ export default async function AdminProjectDetail({
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      {i.isDemo ? <ToneChip tone="orange" label="Demo" /> : null}
                       <ToneChip
                         tone={i.status === 'CONVERTED' ? 'success' : i.status === 'CLOSED' ? 'neutral' : 'info'}
                         label={INTEREST_LABEL[i.status] ?? i.status}
@@ -419,7 +417,6 @@ export default async function AdminProjectDetail({
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-body-medium text-text-primary">{ps.agreementReference ?? 'Agreement reference pending'}</span>
                         <div className="flex items-center gap-1.5">
-                          {ps.isDemo ? <ToneChip tone="orange" label="Demo" /> : null}
                           <ToneChip
                             tone={ps.status === 'ACTIVE' ? 'success' : ps.status === 'TERMINATED' ? 'danger' : 'neutral'}
                             label={ps.status.charAt(0) + ps.status.slice(1).toLowerCase()}
@@ -486,7 +483,6 @@ export default async function AdminProjectDetail({
                     </SimpleCell>
                     <SimpleCell>
                       <div className="flex items-center gap-1.5">
-                        {f.isDemo ? <ToneChip tone="orange" label="Demo" /> : null}
                         <ToneChip tone={SUBMISSION_BADGE[f.status] ?? 'neutral'} label={f.status.charAt(0) + f.status.slice(1).toLowerCase()} />
                       </div>
                     </SimpleCell>
@@ -536,7 +532,6 @@ export default async function AdminProjectDetail({
                           <span className="tabular-nums">{latest.actualValue}</span>
                           <span className="text-caption-1-regular text-text-secondary">
                             {formatDate(latest.periodEnd)} · {latest.reviewStatus.charAt(0) + latest.reviewStatus.slice(1).toLowerCase()}
-                            {latest.isDemo ? ' · demo' : ''}
                           </span>
                         </div>
                       ) : (

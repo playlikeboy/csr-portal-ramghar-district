@@ -14,13 +14,11 @@ import {
 } from '@remixicon/react';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {DcSubNav} from '@/components/dc/dc-sub-nav';
-import {DemoStrip} from '@/components/shell/demo-strip';
 import {AlertBanner, EmptyStateCard, KpiTile, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, formatINRCompact, formatNumber} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
-import {isDemoMode} from '@/server/env';
 import {can} from '@/server/rbac';
 import {getDcExecutiveData} from '@/server/services/dc-dashboard';
 import {cx} from '@/utils/cx';
@@ -97,7 +95,6 @@ export default async function DcOverviewPage() {
   const b = data.bucketCounts;
   const p = data.portfolioSummary;
   const canManageFunds = can(actor.role, 'fund.manage');
-  const demo = isDemoMode();
   const mfaNotice = !actor.mfaEnabled;
 
   const verifiedPct =
@@ -111,8 +108,6 @@ export default async function DcOverviewPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6">
-      {demo ? <DemoStrip /> : null}
-
       <PageHeader
         title="DC Executive CSR Overview"
         description="Bird’s-eye district position across bank receipts, remaining sanctions balance, and scheme execution."
@@ -145,11 +140,7 @@ export default async function DcOverviewPage() {
         <AlertBanner
           tone="warning"
           title="Authority MFA is recommended on your account"
-          description={
-            demo
-              ? 'Demo mode lets you preview immediately. Before live district use, activate 6-digit authenticator MFA in My Account.'
-              : 'Activate authenticator MFA immediately to secure district sanction controls.'
-          }
+          description="Activate authenticator MFA in My Account to secure district sanction controls."
           action={
             <ButtonLink href="/account" size="small" variant="secondary" leadingIcon={RiShieldCheckLine}>
               Configure MFA

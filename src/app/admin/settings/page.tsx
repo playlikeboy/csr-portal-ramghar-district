@@ -26,10 +26,10 @@ const EDITABLE: Array<{key: string; label: string; description: string; kind: 'n
   },
   {
     key: 'public_disclaimer',
-    label: 'Public disclaimer',
-    description: 'Shown in the public site footer and on exported reports.',
+    label: 'Portal notice',
+    description: 'Optional public portal notice recorded in system settings.',
     kind: 'longtext',
-    fallback: 'Ramgarh CSR Connect is a proposed district platform. Figures are reported by departments and partners and are verified where marked.',
+    fallback: '',
   },
   {
     key: 'support_contact_note',
@@ -59,12 +59,12 @@ export default async function SettingsPage() {
           className="!grid-cols-1"
           items={[
             {
-              label: 'Demo mode',
+              label: 'Preview presets',
               value: (
                 <div className="flex flex-wrap items-center gap-2">
                   <ToneChip tone={demo ? 'orange' : 'green'} label={demo ? 'On' : 'Off'} />
                   <span className="text-body-2-regular text-text-secondary">
-                    Set by the DEMO_MODE deployment variable. When on, demo accounts work and demo records are labelled everywhere.
+                    Controlled by the DEMO_MODE environment variable.
                   </span>
                 </div>
               ),

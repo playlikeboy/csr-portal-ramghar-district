@@ -153,7 +153,6 @@ export const GLOSSARY = [
   {term: 'DPR', definition: 'Detailed Project Report — the technical and financial document describing scope, design, cost and implementation plan.'},
   {term: 'Expression of interest', definition: 'A company’s request to discuss supporting a project. It is not a sanction, commitment or transfer of funds.'},
   {term: 'Partnership', definition: 'A recorded agreement (for example an MoU) between the parties, kept separate from interest enquiries.'},
-  {term: 'DMFT', definition: 'District Mineral Foundation Trust funds are a separate statutory source with their own governance. CSR and DMFT records are kept separate and this portal does not manage DMFT works.'},
   {term: 'Financial categories', definition: 'Estimated cost, approved cost, CSR commitment, funds released (as reported), expenditure reported, expenditure verified and other scheme funding are always shown separately — never added into one figure.'},
 ] as const;
 

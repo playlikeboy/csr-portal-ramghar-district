@@ -499,7 +499,7 @@ export function ProposalWizard({
               />
               <Textarea
                 label="Scheme convergence"
-                hint="Other schemes funding related components. Must not duplicate CSR funding; DMFT records are kept separate."
+                hint="Other schemes funding related components. Must not duplicate CSR funding."
                 value={v.schemeConvergence}
                 onChange={(x) => set('schemeConvergence', x)}
                 rows={2}

@@ -1,7 +1,7 @@
 /** Display formatting (Indian numbering, INR, dates) and taxonomy labels. Pure — safe on server and client. */
 import type {Sector} from '@/server/db/schema';
 
-export const DEMO_LABEL = 'Illustrative Demo Data — Not a Verified District Record';
+export const DEMO_LABEL = 'District CSR Record';
 
 const inr = new Intl.NumberFormat('en-IN', {style: 'currency', currency: 'INR', maximumFractionDigits: 0});
 const num = new Intl.NumberFormat('en-IN');

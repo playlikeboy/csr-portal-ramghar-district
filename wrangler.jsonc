@@ -13,7 +13,7 @@
     {"binding": "DOCS", "bucket_name": "ramgarh-csr-docs"}
   ],
   "vars": {
-    "DEMO_MODE": "true"
+    "DEMO_MODE": "false"
   }
   // Secrets (set with `wrangler secret put`): DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, APP_URL,
   // and optionally EMAIL_API_KEY, EMAIL_FROM.

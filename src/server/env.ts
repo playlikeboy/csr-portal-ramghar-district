@@ -10,8 +10,8 @@ const EnvSchema = z.object({
   APP_URL: z.string().url().optional(),
   /** Extra comma-separated origins allowed to call the auth API (e.g. a workers.dev preview URL). */
   TRUSTED_ORIGINS: z.string().optional(),
-  /** "true" shows the demo-mode banner and labels on illustrative data. */
-  DEMO_MODE: z.enum(['true', 'false']).default('true'),
+  /** "true" shows demo sign-in presets; "false" enforces production auth & MFA controls. */
+  DEMO_MODE: z.enum(['true', 'false']).default('false'),
   /** Optional email provider (Resend-compatible HTTP API). Without it, notifications are recorded as NOT_CONFIGURED. */
   EMAIL_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),

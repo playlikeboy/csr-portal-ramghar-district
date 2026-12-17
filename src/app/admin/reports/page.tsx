@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import {ExportButtons} from '@/components/reports/export-buttons';
 import {UrlFilters, type FilterField} from '@/components/reports/url-filters';
-import {DemoTag, KpiTile, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {KpiTile, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {READINESS_LABEL} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {DATE_BASIS_LABEL, applyFilters, filterOptions, filtersToParams, loadProjectFacts, parseAnalyticsFilters} from '@/server/services/analytics';
@@ -33,7 +33,7 @@ export default async function ReportsPage({
   const qs = filtersToParams(filters).toString();
   const blocks = new Set(facts.map((f) => f.blockName)).size;
   const delayed = facts.filter((f) => f.status === 'DELAYED' || f.milestonesDelayed > 0).length;
-  const hasDemo = facts.some((f) => f.isDemo);
+  const completed = facts.filter((f) => f.status === 'COMPLETED').length;
 
   const fields: FilterField[] = [
     {key: 'fy', label: 'Financial year', type: 'multi', options: opts.fys},
@@ -60,7 +60,6 @@ export default async function ReportsPage({
         title="Reports"
         description="Download meeting-ready reports as PDF, Excel or CSV. Set the filters once; every report below uses them. Each file states its filters, definitions and source, and every download is recorded in the audit trail."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Reports'}]}
-        eyebrow={hasDemo ? <DemoTag /> : undefined}
       />
 
       <SurfaceCard>
@@ -80,9 +79,9 @@ export default async function ReportsPage({
           definition="Projects marked delayed, or with at least one delayed milestone."
         />
         <KpiTile
-          label="Demo records"
-          value={String(facts.filter((f) => f.isDemo).length)}
-          definition="Illustrative records created for demonstration; they are labelled in every export."
+          label="Completed"
+          value={String(completed)}
+          definition="Projects marked completed or formally closed within the current filter scope."
         />
       </div>
 
