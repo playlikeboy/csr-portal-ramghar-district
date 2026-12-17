@@ -6,6 +6,7 @@ import {CsrPortalDashboard} from './csr-portal-dashboard';
 import {HeroSlider} from './hero-slider';
 import {PartnerLogosMarquee} from './partner-logos-marquee';
 import type {VerifiedPartnerOrg} from './partner-logos-marquee';
+import {TokrieShowcase} from './tokrie-showcase';
 
 type HomeStats = Awaited<ReturnType<typeof getPublicStats>>;
 
@@ -15,6 +16,7 @@ type HomeStats = Awaited<ReturnType<typeof getPublicStats>>;
  * 2) FY-wise Tabs + 5-Column Green KPIs
  * 3) District Block Map + Sector Hexagons + Top Blocks & Top Partners Bar Charts
  * 4) Marquee of CSR Partner Logos
+ * 5) Immutable Tokrie Ramgarh Local Products Banner & Showcase (locked against admin edits)
  */
 export function HomeLanding({
   rows,
@@ -36,6 +38,7 @@ export function HomeLanding({
       <HeroSlider slides={heroSlides} locale={locale} />
       <CsrPortalDashboard rows={rows} stats={stats} partners={partners} t={t} locale={locale} />
       <PartnerLogosMarquee partners={partners} t={t} locale={locale} />
+      <TokrieShowcase locale={locale} />
     </div>
   );
 }

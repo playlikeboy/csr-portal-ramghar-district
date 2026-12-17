@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import {RiArrowRightUpLine, RiMailLine} from '@remixicon/react';
+import {RiArrowRightUpLine, RiMailLine, RiStore2Line} from '@remixicon/react';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {InstallAppButton} from '@/components/pwa/install-app';
 import type {Dict} from '@/lib/i18n/dictionaries';
@@ -51,6 +51,7 @@ function buildFooterGroups(t: Dict, isHi: boolean): FooterGroup[] {
         {label: f.official.mca, href: 'https://www.mca.gov.in', external: true},
         {label: f.official.district, href: 'https://ramgarh.nic.in', external: true},
         {label: f.official.jharkhand, href: 'https://www.jharkhand.gov.in', external: true},
+        {label: isHi ? 'टोकरी रामगढ़ (उत्पाद पोर्टल)' : 'Tokrie Ramgarh (Local Products)', href: 'https://tokrie.in/', external: true},
       ],
     },
   ];
@@ -90,6 +91,16 @@ export async function PublicFooter({t}: {t: Dict}) {
             >
               <span>{isHi ? 'साइट मैप' : 'Site Map'}</span>
             </Link>
+            <a
+              href="https://tokrie.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 border border-white/25 bg-white/10 px-3 py-1.5 text-caption-1-medium text-portal-navy-foreground transition-colors hover:bg-white/20"
+            >
+              <RiStore2Line className="size-3.5" aria-hidden="true" />
+              <span>{isHi ? 'टोकरी उत्पाद (tokrie.in)' : 'Tokrie Store (tokrie.in)'}</span>
+              <RiArrowRightUpLine className="size-3.5" aria-hidden="true" />
+            </a>
             <Link
               href="/login"
               className="inline-flex items-center gap-1 bg-portal-active px-3 py-1.5 text-caption-1-medium text-portal-navy-foreground transition-colors hover:opacity-90"
