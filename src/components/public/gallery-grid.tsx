@@ -238,7 +238,6 @@ export function GalleryGrid({items, locale}: {items: PublicGalleryRecord[]; loca
               <div className="flex flex-wrap items-center gap-1.5">
                 <ToneChip tone="info" label={labelFor(featuredItem.category)} />
                 {featuredItem.showInHero ? <ToneChip tone="accent" label={isHi ? 'मुख्य झलकी' : 'Featured'} /> : null}
-                {featuredItem.isDemo ? <ToneChip tone="warning" label="DEMO" /> : null}
               </div>
 
               <h2 className="text-title-2-semibold text-text-primary">
@@ -323,11 +322,6 @@ export function GalleryGrid({items, locale}: {items: PublicGalleryRecord[]; loca
                         <RiFullscreenLine className="size-3.5" aria-hidden="true" />
                         <span>{isHi ? 'बड़ा करें' : 'Zoom'}</span>
                       </span>
-                      {item.isDemo ? (
-                        <span className="pointer-events-none absolute start-2.5 top-2.5 bg-portal-navy/90 px-2 py-0.5 text-[11px] font-semibold tracking-wider text-portal-navy-foreground uppercase">
-                          DEMO
-                        </span>
-                      ) : null}
                     </button>
 
                     <div className="flex flex-1 flex-col gap-2 p-4">

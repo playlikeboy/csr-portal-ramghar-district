@@ -20,7 +20,6 @@ const STATIC_PAGES: Array<{path: string; priority: number; changeFrequency: Meta
   {path: '/accessibility', priority: 0.3, changeFrequency: 'yearly'},
   {path: '/privacy', priority: 0.3, changeFrequency: 'yearly'},
   {path: '/terms', priority: 0.3, changeFrequency: 'yearly'},
-  {path: '/disclaimer', priority: 0.3, changeFrequency: 'yearly'},
 ];
 
 // Built per request from the database (works on Cloudflare without a build-time DB). Cache headers: next.config.ts.

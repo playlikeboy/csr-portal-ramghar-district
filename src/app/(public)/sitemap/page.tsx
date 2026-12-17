@@ -72,7 +72,6 @@ export default async function SiteMapPage() {
         {href: '/privacy', label: t.footer.policies.privacy},
         {href: '/terms', label: t.footer.policies.terms},
         {href: '/accessibility', label: t.footer.policies.accessibility},
-        {href: '/disclaimer', label: t.footer.policies.disclaimer},
       ],
     },
   ];

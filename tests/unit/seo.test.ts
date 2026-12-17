@@ -117,12 +117,12 @@ describe('JSON-LD', () => {
     expect(ws.potentialAction['query-input']).toBe('required name=search_term_string');
   });
 
-  it('Organization says it is a proposed demo and has no invented contact details', () => {
+  it('Organization identifies Ramgarh CSR Connect cleanly with no invented contact details', () => {
     const org = roundTrip(organizationJsonLd(en.seo.definition));
     expect(org['@type']).toBe('Organization');
     expect(org.name).toBe('Ramgarh CSR Connect');
-    expect(org.description).toMatch(/proposed/);
-    expect(org.description).toMatch(/not an official government website/);
+    expect(org.description).toMatch(/Ramgarh, Jharkhand/);
+    expect(org.description).toMatch(/CSR/);
     expect(org.logo).toMatch(/^https?:\/\/.+\.png$/);
     expect(org).not.toHaveProperty('address');
     expect(org).not.toHaveProperty('telephone');

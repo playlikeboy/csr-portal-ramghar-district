@@ -518,11 +518,6 @@ export function CsrPortalDashboard({
               );
             })}
           </div>
-          {stats.anyDemo ? (
-            <span className="hidden shrink-0 border border-border-button-default bg-status-orange-background px-2.5 py-0.5 text-caption-1-semibold text-status-orange-text md:inline">
-              {t.explore.projects.demoLabel}
-            </span>
-          ) : null}
         </div>
       </div>
 

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import {Chip} from '@/components/base/badges/chip';
 import {EmptyStateCard, ProjectStatusBadge} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SectorBadge} from '@/components/public/blocks';
@@ -35,11 +34,6 @@ export function ProjectTable({
               <div className="flex flex-wrap items-center gap-1.5 text-caption-1-regular text-text-tertiary">
                 <span className="font-mono tabular-nums">{r.referenceNumber}</span>
                 <span>· {READINESS_LABEL[r.readinessStatus] ?? r.readinessStatus}</span>
-                {r.isDemo ? (
-                  <Chip variant="caption" color="orange">
-                    Demo
-                  </Chip>
-                ) : null}
               </div>
             </div>
           </SimpleCell>

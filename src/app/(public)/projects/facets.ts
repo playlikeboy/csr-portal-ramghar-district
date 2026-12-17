@@ -78,7 +78,6 @@ export function withMapMeta<T extends PublicProjectRow>(rows: T[], t: Dict): Arr
   return rows.map((p) => ({
     ...p,
     meta: [
-      p.isDemo ? t.explore.projects.demoLabel : null,
       p.funding.map((x) => t.tax.funding[x] ?? FUNDING_STATUS[x].label).join(', '),
       p.progressPct === null ? null : fmt(t.tax.workDonePct, {pct: p.progressPct}),
       t.tax.schedule[p.schedule] ?? SCHEDULE_STATUS[p.schedule].label,

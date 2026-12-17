@@ -178,13 +178,6 @@ export function ProjectBoard({
                   <span className={cx('truncate text-body-2-regular', isOnDark ? 'text-white/70' : 'text-text-secondary')}>
                     {place}
                   </span>
-                  {p.isDemo ? (
-                    <span className="pt-0.5">
-                      <Chip color="orange" variant="caption">
-                        {t.explore.projects.demoLabel}
-                      </Chip>
-                    </span>
-                  ) : null}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-body-2-medium">
                   <StatusDot color={TONE_DOT[STATUS_META[p.status].tone]} halo={false} />
@@ -215,11 +208,6 @@ export function ProjectCards({projects, t}: {projects: ProjectCardData[]; t: Dic
               <span className="truncate font-mono text-caption-1-semibold text-portal-panel-header-text">
                 {project.referenceNumber} · {project.departmentName}
               </span>
-              {project.isDemo ? (
-                <Chip color="orange" variant="caption">
-                  {c.demoLabel}
-                </Chip>
-              ) : null}
             </header>
             <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">

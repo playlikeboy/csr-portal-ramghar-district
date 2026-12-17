@@ -19,7 +19,7 @@ export default function DistrictMapInner({points, blocks, height}: {points: MapP
     const map = L.map(ref.current, {scrollWheelZoom: false, attributionControl: true}).setView([23.63, 85.55], 10);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 17,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Positions illustrative',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
     map.on('focus', () => map.scrollWheelZoom.enable());
     map.on('blur', () => map.scrollWheelZoom.disable());

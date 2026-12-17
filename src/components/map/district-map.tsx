@@ -57,8 +57,7 @@ export function DistrictMap({points, blocks = [], height = 520}: {points: MapPoi
         </div>
       ) : null}
       <p className="text-caption-1-regular text-text-tertiary">
-        Positions are illustrative and unverified. Dashed markers show sites displayed at block level only (schools, health facilities and other sensitive
-        locations are never pinned exactly). Block circles are approximate areas, not official boundaries.
+        Dashed markers indicate sensitive public facility locations (such as schools and health centres) displayed at block level.
       </p>
     </div>
   );

@@ -119,7 +119,6 @@ export default async function ReviewQueuePage() {
                             <span>
                               {r.ref} · {SECTOR_META[r.sector].label}
                             </span>
-                            {r.isDemo ? <ToneChip tone="warning" label="Demo" /> : null}
                           </div>
                         </div>
                       </SimpleCell>

@@ -1,7 +1,6 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {ButtonLink} from '@/components/base/buttons/button';
-import {Chip} from '@/components/base/badges/chip';
 import {parsePublicFilters, searchPublicProjects, PAGE_SIZE, getBlocks, filtersToParams, FUNDING_STATUS, SCHEDULE_STATUS} from '@/server/services/public';
 import {READINESS_LABEL, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
 import {Band, ProjectCards, SectorBadge} from '@/components/public/blocks';
@@ -9,7 +8,7 @@ import {ProjectFilters} from '@/components/public/project-filters';
 import {facetDefs, filterState, withMapMeta, localizePoints, localizedSorts, MORE_FACETS} from './facets';
 import {UrlPagination} from '@/components/public/url-pagination';
 import {fmt, getT} from '@/lib/i18n/server';
-import {AlertBanner, EmptyStateCard, PageHeader, PortalPanel, ProjectStatusBadge} from '@/components/ui/common';
+import {EmptyStateCard, PageHeader, PortalPanel, ProjectStatusBadge} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {DistrictMap} from '@/components/map/district-map';
 import {toMapPoints} from '@/components/map/map-points';
@@ -33,7 +32,6 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
     getPublicDataUpdatedAt().catch(() => null),
   ]);
   const c = t.explore.projects;
-  const hasIllustrativeRecords = res.allMatching.some((project) => project.isDemo);
 
   const facets = facetDefs(t, res.facets, ['sector', 'block', 'panchayat', 'village', 'status', 'funding'], MORE_FACETS.filter((k) => k !== 'funding'));
   const csvParams = new URLSearchParams(
@@ -53,8 +51,6 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
           </ButtonLink>
         }
       />
-
-      {hasIllustrativeRecords ? <AlertBanner tone="warning" title={c.demoLabel} description={c.demoBanner} /> : null}
 
       <ProjectFilters facets={facets} state={filterState(f)} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} />
 
@@ -101,11 +97,6 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
                     <span>
                       {p.referenceNumber} · {p.departmentName}
                     </span>
-                    {p.isDemo ? (
-                      <Chip color="orange" variant="caption">
-                        {c.demoLabel}
-                      </Chip>
-                    ) : null}
                   </div>
                 </div>
               </SimpleCell>

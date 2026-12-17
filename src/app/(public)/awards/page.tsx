@@ -122,7 +122,6 @@ export default async function AwardsPage({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <ToneChip tone="info" label={`FY ${item.awardYear}`} />
                           <ToneChip tone="accent" label={item.category} />
-                          {item.isDemo ? <ToneChip tone="warning" label="DEMO" /> : null}
                         </div>
                         {item.citationRef ? (
                           <span className="font-mono text-caption-1-regular text-text-tertiary">{item.citationRef}</span>

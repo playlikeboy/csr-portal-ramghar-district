@@ -1,13 +1,12 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {ButtonLink} from '@/components/base/buttons/button';
-import {Chip} from '@/components/base/badges/chip';
 import {ProgressBar} from '@/components/ui/progress';
 import {parsePublicFilters, searchPublicProjects, getImpactAnalytics, filtersToParams} from '@/server/services/public';
 import {formatINR, formatINRCompact, formatNumber, formatDate} from '@/lib/format';
 import {STATUS_META} from '@/server/workflow';
 import {Band, SectorBadge} from '@/components/public/blocks';
-import {AlertBanner, EmptyStateCard, KpiTile, PageHeader, PortalPanel, ProjectStatusBadge, SurfaceCard} from '@/components/ui/common';
+import {EmptyStateCard, KpiTile, PageHeader, PortalPanel, ProjectStatusBadge, SurfaceCard} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {ProjectFilters} from '@/components/public/project-filters';
 import {facetDefs, filterState, localizedSorts, MORE_FACETS} from '../projects/facets';
@@ -75,7 +74,6 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
       />
 
       <ProjectFilters facets={facets} state={filterState(f, 'grid')} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} showView={false} />
-      {a.anyDemo ? <AlertBanner tone="warning" title={t.explore.projects.demoLabel} description={c.demoBanner} /> : null}
 
       <nav aria-label={c.sectionsLabel} className="flex flex-wrap gap-2">
         {[
@@ -254,7 +252,6 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                       <div className="flex flex-col gap-1">
                         <Link href={`/projects/${i.projectSlug}`} className="text-accent-600 hover:underline">{i.projectTitle}</Link>
                         <div className="flex flex-wrap gap-1">
-                          {i.isDemo ? <Chip color="orange" variant="caption">{t.explore.projects.demoLabel}</Chip> : null}
                           <SectorBadge sector={i.sector} t={t} />
                         </div>
                       </div>
@@ -277,7 +274,6 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                   <SimpleCell>
                     <div className="flex flex-col gap-0.5">
                       <Link href={`/projects/${p.slug}`} className="font-medium text-accent-600 hover:underline">{p.title}</Link>
-                      {p.isDemo ? <div><Chip color="orange" variant="caption">{t.explore.projects.demoLabel}</Chip></div> : null}
                       <span className="text-caption-1-regular text-text-tertiary">{[p.village, p.panchayat, p.blockName].filter(Boolean).join(', ')}</span>
                     </div>
                   </SimpleCell>

@@ -131,7 +131,6 @@ export default async function NewsPage({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <ToneChip tone={catMeta.tone} label={isHi ? catMeta.hi : catMeta.en} />
                           {item.isPinned ? <ToneChip tone="warning" label={isHi ? 'प्रमुख' : 'Pinned'} /> : null}
-                          {item.isDemo ? <ToneChip tone="neutral" label="DEMO" /> : null}
                         </div>
                         <div className="flex flex-wrap items-center gap-3 text-caption-1-regular text-text-tertiary">
                           {item.referenceCode ? <span className="font-mono">{item.referenceCode}</span> : null}

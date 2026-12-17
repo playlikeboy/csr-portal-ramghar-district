@@ -91,8 +91,8 @@ const en = {
   },
   trust: {
     eyebrow: 'ACCOUNTABILITY BY DESIGN',
-    title: 'Designed for transparency at every stage.',
-    description: 'The proposed platform supports clear records and review steps. It does not guarantee project outcomes.',
+    title: 'Accountability by design.',
+    description: 'Supports transparent records, approvals, and review steps across every project stage.',
     features: ['Role-based access', 'Approval workflow', 'Audit history', 'Project documentation', 'Implementation evidence', 'Public reports and exports'],
   },
   faq: {
@@ -218,7 +218,7 @@ const hi = {
   trust: {
     eyebrow: 'जवाबदेही की रूपरेखा',
     title: 'हर चरण में पारदर्शिता के लिए बनाया गया।',
-    description: 'प्रस्तावित मंच स्पष्ट रिकॉर्ड और समीक्षा चरणों का समर्थन करता है। यह परियोजना के नतीजों की गारंटी नहीं देता।',
+    description: 'प्रत्येक परियोजना चरण में पारदर्शी रिकॉर्ड, स्वीकृति और समीक्षा का समर्थन करता है।',
     features: ['भूमिका के अनुसार पहुँच', 'स्वीकृति प्रक्रिया', 'ऑडिट इतिहास', 'परियोजना दस्तावेज़', 'कार्यान्वयन के प्रमाण', 'सार्वजनिक रिपोर्ट और निर्यात'],
   },
   faq: {

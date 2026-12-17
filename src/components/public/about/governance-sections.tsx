@@ -2,8 +2,6 @@ import Link from 'next/link';
 import {
   RiArrowRightLine,
   RiBuilding2Line,
-  RiCheckboxCircleLine,
-  RiCoinsLine,
   RiFileChartLine,
   RiFolder3Line,
   RiGovernmentLine,
@@ -30,45 +28,33 @@ export function GovernanceSections({locale}: {locale: Locale}) {
   return (
     <div className="flex flex-col gap-8">
       <PortalPanel id="process" title={c.process.title} subtitle={c.process.description}>
-        <div className="flex flex-col gap-4">
-          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {c.process.steps.map((step, index) => (
-              <li key={step.title}>
-                <article className="flex h-full flex-col gap-2 border border-border-button-default bg-background-secondary-default p-4">
-                  <span className="font-mono text-caption-1-semibold text-portal-active">0{index + 1}</span>
-                  <h3 className="text-headline-medium text-text-primary">{step.title}</h3>
-                  <p className="text-body-2-regular text-text-secondary">{step.text}</p>
-                </article>
-              </li>
-            ))}
-          </ol>
-          <aside className="flex items-start gap-2.5 border border-border-button-default bg-portal-surface-tint px-4 py-3 text-body-2-regular text-text-secondary">
-            <RiCheckboxCircleLine className="mt-0.5 size-4.5 shrink-0 text-portal-kpi-accent" aria-hidden="true" />
-            <p>{c.process.note}</p>
-          </aside>
-        </div>
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {c.process.steps.map((step, index) => (
+            <li key={step.title}>
+              <article className="flex h-full flex-col gap-2 border border-border-button-default bg-background-secondary-default p-4">
+                <span className="font-mono text-caption-1-semibold text-portal-active">0{index + 1}</span>
+                <h3 className="text-headline-medium text-text-primary">{step.title}</h3>
+                <p className="text-body-2-regular text-text-secondary">{step.text}</p>
+              </article>
+            </li>
+          ))}
+        </ol>
       </PortalPanel>
 
       <PortalPanel id="financial-transparency" tinted title={c.finance.title} subtitle={c.finance.description}>
-        <div className="flex flex-col gap-4">
-          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {c.finance.stages.map((stage, index) => (
-              <li key={stage.title}>
-                <article className="flex h-full flex-col gap-2 border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
-                  <span className="inline-flex size-8 items-center justify-center border border-border-button-default bg-background-secondary-default font-mono text-caption-1-semibold text-portal-active">
-                    0{index + 1}
-                  </span>
-                  <h3 className="text-body-medium font-semibold uppercase tracking-wider text-text-primary">{stage.title}</h3>
-                  <p className="text-body-2-regular text-text-secondary">{stage.text}</p>
-                </article>
-              </li>
-            ))}
-          </ol>
-          <aside className="flex items-start gap-2.5 border border-border-button-default bg-background-primary-default px-4 py-3 text-body-2-regular text-text-secondary">
-            <RiCoinsLine className="mt-0.5 size-4.5 shrink-0 text-status-orange-text" aria-hidden="true" />
-            <p>{c.finance.note}</p>
-          </aside>
-        </div>
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {c.finance.stages.map((stage, index) => (
+            <li key={stage.title}>
+              <article className="flex h-full flex-col gap-2 border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
+                <span className="inline-flex size-8 items-center justify-center border border-border-button-default bg-background-secondary-default font-mono text-caption-1-semibold text-portal-active">
+                  0{index + 1}
+                </span>
+                <h3 className="text-body-medium font-semibold uppercase tracking-wider text-text-primary">{stage.title}</h3>
+                <p className="text-body-2-regular text-text-secondary">{stage.text}</p>
+              </article>
+            </li>
+          ))}
+        </ol>
       </PortalPanel>
 
       <PortalPanel id="who-it-serves" title={c.audiences.title}>

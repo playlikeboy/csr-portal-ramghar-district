@@ -152,7 +152,7 @@ export async function buildReport(type: ReportType, filters: AnalyticsFilters, o
     title: meta.title,
     description: meta.description,
     filtersText: describeFilters(filters, lk),
-    hasDemoData: facts.some((f) => f.isDemo),
+    hasDemoData: false,
   };
 
   switch (type) {

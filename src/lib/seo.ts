@@ -11,7 +11,7 @@ import type {Locale} from './i18n/config';
 export const SITE_NAME = 'Ramgarh CSR Connect';
 /** Public URL of the deployed demo, used when APP_URL / BETTER_AUTH_URL are not set. */
 export const DEFAULT_SITE_URL = 'https://ramgarh-csr-connect.campusloop.workers.dev';
-export const OG_IMAGE = {url: '/og/ramgarh-csr-connect.png', width: 1200, height: 630, alt: 'Ramgarh CSR Connect — District CSR Partnership Portal (demo)'};
+export const OG_IMAGE = {url: '/og/ramgarh-csr-connect.png', width: 1200, height: 630, alt: 'Ramgarh CSR Connect — District CSR Partnership & Impact Portal'};
 export const LOGO_PATH = '/icons/icon-512.png';
 
 /** Origin of the site, without a trailing slash. */

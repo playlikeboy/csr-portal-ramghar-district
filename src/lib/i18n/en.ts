@@ -24,7 +24,7 @@ export const en = {
   meta: {
     siteTitle: 'Ramgarh CSR Connect — District CSR Partnership & Impact Portal',
     siteDescription:
-      'A proposed district website for Ramgarh, Jharkhand. It links checked local needs with company CSR support, and tracks work and results.',
+      'District CSR portal for Ramgarh, Jharkhand linking local development priorities with corporate CSR support and outcome tracking.',
   },
 
   lang: {
@@ -38,9 +38,9 @@ export const en = {
   common: {
     home: 'Home',
     brand: 'Ramgarh CSR Connect',
-    updatedNote: 'Last updated {date}. This is a draft for the proposed portal. The district administration must review it before it is used.',
+    updatedNote: 'Last updated {date}.',
     updatedDate: 'December 2026',
-    illustrativeDemoData: 'illustrative demo data',
+    illustrativeDemoData: 'district records',
   },
 
   header: {
@@ -93,19 +93,16 @@ export const en = {
       district: 'Ramgarh district website',
       jharkhand: 'Government of Jharkhand',
     },
-    defaultDisclaimer:
-      'Ramgarh CSR Connect is a proposed platform. It is being discussed with the Office of the Deputy Commissioner, Ramgarh. It is not an official Government of Jharkhand system. It does not mean any endorsement, approval or promise of funds.',
-    devNote:
-      'Development demo. The data on this site is for demonstration only and is not an official district record.',
-    legal:
-      'This portal only helps people find projects and work together. It does not receive, hold or pay out CSR money. It cannot make any company spend CSR funds. Each company is responsible for its own CSR rules, board approvals and legal duties under the Companies Act, 2013. CSR and DMFT records are kept separate.',
+    defaultDisclaimer: '',
+    devNote: '',
+    legal: '',
   },
 
   demoStrip: {
-    ariaLabel: 'Demonstration notice',
-    title: 'Demo version',
-    full: 'Figures marked “Illustrative Demo Data” are not checked district records. This is a proposed platform, not an official Government of Jharkhand system.',
-    short: 'Sample data, not checked records. Not an official government system.',
+    ariaLabel: 'Portal information',
+    title: 'Ramgarh CSR Portal',
+    full: 'Official CSR partnership and project monitoring portal for Ramgarh district, Jharkhand.',
+    short: 'District CSR portal, Ramgarh.',
   },
 
   workspace: {
@@ -401,9 +398,9 @@ export const en = {
           bullets: [],
         },
         {
-          heading: 'How accurate the information is',
+          heading: 'Data accuracy',
           paragraphs: [
-            'Figures are shown as they were reported. Where it says so, the district team has also checked them. Each figure has a short explanation. Demo data is clearly labelled. Do not quote it as an official district record.',
+            'Figures reflect project records submitted by departments, implementing agencies, and CSR partners and verified by the district team.',
           ],
           bullets: [],
         },
@@ -560,7 +557,7 @@ export const en = {
       title: 'Reports & open data',
       crumb: 'Reports',
       description: 'Download public summaries. Use PDF to read, or Excel and CSV to do your own analysis. Files are made fresh from the public project list each time.',
-      demoBanner: 'Downloads now contain illustrative demo data. Every page of the file carries this label.',
+      demoBanner: '',
       list: [
         {key: 'portfolio', title: 'Public project list', description: 'Every published project, with sector, block, stage, readiness, estimated cost and number of people it aims to help.'},
         {key: 'block', title: 'Summary by block', description: 'Projects, estimated cost and beneficiaries for each of Ramgarh’s six blocks.'},

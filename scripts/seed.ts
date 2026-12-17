@@ -338,9 +338,9 @@ async function main() {
 
   /* System settings */
   await db.insert(s.systemSetting).values([
-    {key: 'demo_mode', value: true, description: 'Show demo banner and labels.'},
+    {key: 'demo_mode', value: false, description: 'Show demo banner and labels.'},
     {key: 'milestone_due_soon_days', value: 14, description: 'Days ahead to flag milestones as due soon.'},
-    {key: 'public_disclaimer', value: 'Ramgarh CSR Connect is a proposed platform under discussion. It is not an official Government of Jharkhand system and implies no endorsement, approval, or funding commitment.', description: 'Disclaimer shown in the public footer.'},
+    {key: 'public_disclaimer', value: '', description: 'Optional public footer note.'},
   ]);
 
   await seedPortalContent(db, users.nodal);

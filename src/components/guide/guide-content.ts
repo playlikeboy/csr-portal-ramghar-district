@@ -158,7 +158,7 @@ export const GLOSSARY = [
 ] as const;
 
 export const FAQ = [
-  {q: 'Is this an official Government of Jharkhand system?', a: 'No. Ramgarh CSR Connect is a proposed platform for discussion with the Office of the Deputy Commissioner, Ramgarh. It implies no endorsement, approval or funding commitment.'},
+  {q: 'What is Ramgarh CSR Connect?', a: 'Ramgarh CSR Connect is the district CSR partnership, project discovery, and monitoring portal for Ramgarh district, Jharkhand.'},
   {q: 'Does the portal collect or transfer CSR money?', a: 'No. The portal coordinates discovery, partnerships and monitoring. Any fund flow follows the company’s own approved process and applicable law.'},
   {q: 'Can the district require a company to fund a project?', a: 'No. Companies decide their CSR spending under their own CSR policy and board approvals. The portal only facilitates.'},
   {q: 'Who verifies projects before they are listed?', a: 'The responsible department verifies the proposal, the District CSR nodal officer recommends it, and the competent authority records the decision with a formal reference.'},
