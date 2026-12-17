@@ -90,7 +90,7 @@ export function GuideHost({role, autoOpen}: {role: Role | 'PUBLIC'; autoOpen?: b
               aria-selected={i === step}
               onClick={() => setStep(i)}
               className={cx(
-                'cursor-pointer rounded-full px-3 py-1 text-caption-1-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                'cursor-pointer rounded-none px-3 py-1 text-caption-1-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
                 i === step
                   ? 'bg-accent-600 text-white'
                   : 'bg-background-secondary-default text-text-secondary hover:bg-background-tertiary-default hover:text-text-primary',
@@ -101,7 +101,7 @@ export function GuideHost({role, autoOpen}: {role: Role | 'PUBLIC'; autoOpen?: b
           ))}
         </div>
 
-        <div className="flex flex-col gap-2 rounded-2xl border border-border-button-default bg-background-secondary-default p-4">
+        <div className="flex flex-col gap-2 rounded-none border border-border-button-default bg-background-secondary-default p-4">
           <h3 className="text-headline-medium text-text-primary">{current.title}</h3>
           <p className="text-body-regular text-text-secondary">{current.body}</p>
           {current.href ? (

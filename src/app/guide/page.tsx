@@ -22,33 +22,29 @@ export function generateMetadata(): Metadata {
   return {...seo, alternates: {canonical: '/guide'}, openGraph: {...seo.openGraph, alternateLocale: undefined}};
 }
 
-const ROLE_ORDER: Role[] = [
+const CORE_GUIDE_ROLES: Role[] = [
   'PUBLIC',
-  'CORPORATE_USER',
-  'IMPLEMENTING_AGENCY_USER',
-  'DEPARTMENT_SUBMITTER',
-  'DEPARTMENT_REVIEWER',
-  'DISTRICT_CSR_NODAL_OFFICER',
   'COMPETENT_AUTHORITY',
+  'DISTRICT_CSR_NODAL_OFFICER',
   'SYSTEM_ADMIN',
-  'AUDITOR_READ_ONLY',
 ];
 
 const ROLE_SHORT_LABELS: Record<Role, string> = {
   PUBLIC: 'Public',
+  COMPETENT_AUTHORITY: 'DC Sir',
+  DISTRICT_CSR_NODAL_OFFICER: 'CSR Nodal (All Powers)',
+  SYSTEM_ADMIN: 'IT Admin',
   CORPORATE_USER: 'Corporate',
   IMPLEMENTING_AGENCY_USER: 'NGO / Agency',
   DEPARTMENT_SUBMITTER: 'Dept Submitter',
   DEPARTMENT_REVIEWER: 'Dept Reviewer',
-  DISTRICT_CSR_NODAL_OFFICER: 'CSR Nodal',
-  COMPETENT_AUTHORITY: 'DC Sir',
-  SYSTEM_ADMIN: 'System Admin',
   AUDITOR_READ_ONLY: 'Auditor',
 };
 
 export default async function GuidePage() {
   const [actor, t] = await Promise.all([getActor(), getT()]);
   const role: Role = actor?.role ?? 'PUBLIC';
+  const visibleRoles = CORE_GUIDE_ROLES.includes(role) ? CORE_GUIDE_ROLES : [...CORE_GUIDE_ROLES, role];
 
   return (
     <PublicShell signedInHref={actor ? homeForRole(actor.role) : null} footer={<PublicFooter t={t} />}>
@@ -73,7 +69,7 @@ export default async function GuidePage() {
         <PortalPanel title="Step-by-step by role">
           <RoleGuideTabs
             defaultRoleKey={role}
-            roles={ROLE_ORDER.map((r) => {
+            roles={visibleRoles.map((r) => {
               const g = ROLE_GUIDES[r];
               return {
                 roleKey: r,

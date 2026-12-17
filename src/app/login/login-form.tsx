@@ -22,11 +22,13 @@ export interface DemoCredentialPreset {
 
 export function LoginForm({
   next,
+  resetDone = false,
   demoPresets = [],
   demoPassword,
   initialPresetId,
 }: {
   next?: string;
+  resetDone?: boolean;
   demoPresets?: DemoCredentialPreset[];
   demoPassword?: string;
   initialPresetId?: string;
@@ -84,6 +86,9 @@ export function LoginForm({
             <h2 className="text-title-2-semibold text-text-primary">{f.heading}</h2>
             <p className="text-body-2-regular text-text-secondary">{f.subheading}</p>
           </div>
+          {resetDone && !error ? (
+            <AlertBanner tone="success" title="Password updated. Sign in with your new password." />
+          ) : null}
           {error ? <AlertBanner tone="danger" title={error} /> : null}
           <Input label={f.email} type="email" value={email} onChange={setEmail} autoComplete="username" isRequired />
           <Input label={f.password} type="password" value={password} onChange={setPassword} autoComplete="current-password" isRequired />
@@ -121,7 +126,7 @@ export function LoginForm({
                   <div
                     key={preset.id}
                     className={cx(
-                      'flex flex-col justify-between gap-2 rounded-2xl border p-3 transition-colors',
+                      'flex flex-col justify-between gap-2 border p-3 transition-colors',
                       preset.highlight
                         ? 'border-accent-500/60 bg-background-primary-default sm:col-span-2'
                         : 'border-border-button-default bg-background-primary-default',

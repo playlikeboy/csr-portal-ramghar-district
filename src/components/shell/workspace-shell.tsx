@@ -84,7 +84,7 @@ function SidebarContent({
   return (
     <aside
       className={cx(
-        'flex h-full flex-col justify-between rounded-3xl border border-border-button-default bg-background-secondary-default p-2 shadow-xs transition-[width] duration-300 ease-in-out',
+        'flex h-full flex-col justify-between rounded-none border border-border-button-default bg-background-secondary-default p-2 shadow-xs transition-[width] duration-300 ease-in-out',
         collapsed && !mobile ? 'w-[68px]' : 'w-[264px]',
       )}
     >
@@ -94,7 +94,7 @@ function SidebarContent({
           href="/"
           onClick={onCloseMobile}
           className={cx(
-            'flex min-w-0 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+            'flex min-w-0 items-center gap-2.5 rounded-none outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
             collapsed && !mobile && 'justify-center',
           )}
         >
@@ -140,7 +140,7 @@ function SidebarContent({
                     onClick={onCloseMobile}
                     title={collapsed && !mobile ? item.label : undefined}
                     className={cx(
-                      'flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-body-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                      'flex items-center gap-2.5 rounded-none px-2.5 py-2 text-body-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
                       active
                         ? 'bg-background-primary-default text-text-primary shadow-2xs'
                         : 'text-text-secondary hover:bg-background-tertiary-default hover:text-text-primary',
@@ -165,7 +165,7 @@ function SidebarContent({
           onClick={onCloseMobile}
           title={collapsed && !mobile ? t.workspace.notifications : undefined}
           className={cx(
-            'flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-body-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+            'flex items-center justify-between gap-2 rounded-none px-2.5 py-2 text-body-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
             pathname === '/notifications'
               ? 'bg-background-primary-default text-text-primary shadow-2xs'
               : 'text-text-secondary hover:bg-background-tertiary-default hover:text-text-primary',
@@ -187,7 +187,7 @@ function SidebarContent({
           }}
           title={collapsed && !mobile ? 'Quick tour' : undefined}
           className={cx(
-            'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-body-medium text-text-secondary transition-colors hover:bg-background-tertiary-default hover:text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+            'flex w-full cursor-pointer items-center gap-2.5 rounded-none px-2.5 py-2 text-start text-body-medium text-text-secondary transition-colors hover:bg-background-tertiary-default hover:text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
             collapsed && !mobile && 'justify-center px-0',
           )}
         >
@@ -200,7 +200,7 @@ function SidebarContent({
           onClick={onCloseMobile}
           title={collapsed && !mobile ? t.workspace.publicPortal : undefined}
           className={cx(
-            'flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-body-medium text-text-secondary transition-colors hover:bg-background-tertiary-default hover:text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+            'flex items-center gap-2.5 rounded-none px-2.5 py-2 text-body-medium text-text-secondary transition-colors hover:bg-background-tertiary-default hover:text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
             collapsed && !mobile && 'justify-center px-0',
           )}
         >
@@ -214,9 +214,9 @@ function SidebarContent({
         <Link
           href={profileHref ?? '/account'}
           onClick={onCloseMobile}
-          title={collapsed && !mobile ? `${userName} · ${roleLabel}` : undefined}
+          title={collapsed && !mobile ? `${userName} · ${roleLabel} (Account & MFA)` : 'Open account settings, password & MFA QR'}
           className={cx(
-            'mt-1 flex items-center gap-2.5 rounded-2xl border border-border-button-default bg-background-primary-default p-2 transition-colors hover:bg-background-primary-hover outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+            'mt-1 flex items-center gap-2.5 rounded-none border border-border-button-default bg-background-primary-default p-2 transition-colors hover:bg-background-primary-hover outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
             collapsed && !mobile && 'justify-center p-1.5',
           )}
         >
@@ -224,7 +224,7 @@ function SidebarContent({
           {(!collapsed || mobile) && (
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-body-2-medium text-text-primary">{userName}</span>
-              <span className="truncate text-caption-1-regular text-text-tertiary">{roleLabel}</span>
+              <span className="truncate text-caption-1-regular text-text-tertiary">{roleLabel} · Account &amp; MFA</span>
             </div>
           )}
           {(!collapsed || mobile) && <RiUser3Line className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden />}
@@ -235,7 +235,7 @@ function SidebarContent({
           onClick={() => void handleSignOut()}
           title={collapsed && !mobile ? t.workspace.signOut : undefined}
           className={cx(
-            'flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-body-medium text-text-error-primary transition-colors hover:bg-background-tertiary-error outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+            'flex w-full cursor-pointer items-center gap-2.5 rounded-none px-2.5 py-2 text-start text-body-medium text-text-error-primary transition-colors hover:bg-background-tertiary-error outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
             collapsed && !mobile && 'justify-center px-0',
           )}
         >

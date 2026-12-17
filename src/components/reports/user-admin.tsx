@@ -2,7 +2,7 @@
 
 import {useRouter} from 'next/navigation';
 import {useState} from 'react';
-import {RiMore2Fill} from '@remixicon/react';
+import {RiCheckLine, RiFileCopyLine, RiMore2Fill} from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
 import {Dropdown, DropdownDivider, DropdownItem, DropdownPopover, DropdownTrigger} from '@/components/base/dropdown/dropdown';
 import {Input} from '@/components/base/input/input';
@@ -11,7 +11,7 @@ import {Select, SelectItem} from '@/components/base/select/select';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {AlertBanner} from '@/components/ui/common';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
-import {changeRoleAction, createUserAction, resetPasswordAction, setUserActiveAction, suggestPasswordAction} from '@/server/actions/accounts';
+import {changeRoleAction, createUserAction, resetPasswordAction, resetUserMfaAction, setUserActiveAction, suggestPasswordAction} from '@/server/actions/accounts';
 
 export interface Opt {
   value: string;
@@ -115,6 +115,19 @@ function ScopeFields({
 }
 
 function PasswordField({value, onChange, errorMsg}: {value: string; onChange: (v: string) => void; errorMsg?: string}) {
+  const [copied, setCopied] = useState(false);
+
+  async function copyPassword() {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
       <div className="flex-1">
@@ -128,9 +141,21 @@ function PasswordField({value, onChange, errorMsg}: {value: string; onChange: (v
           errorMessage={errorMsg}
         />
       </div>
-      <Button variant="secondary" onClick={async () => onChange(await suggestPasswordAction())}>
-        Generate
-      </Button>
+      <div className="flex gap-1.5">
+        <Button type="button" variant="secondary" onClick={async () => onChange(await suggestPasswordAction())}>
+          Generate
+        </Button>
+        {value ? (
+          <Button
+            type="button"
+            variant="secondary"
+            leadingIcon={copied ? RiCheckLine : RiFileCopyLine}
+            onClick={() => void copyPassword()}
+          >
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -270,6 +295,7 @@ export function UserRowActions({
     email: string;
     role: string;
     isActive: boolean;
+    mfaEnabled?: boolean;
     departmentId: string | null;
     organizationId: string | null;
   };
@@ -278,7 +304,7 @@ export function UserRowActions({
 }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [mode, setMode] = useState<null | 'role' | 'password' | 'active'>(null);
+  const [mode, setMode] = useState<null | 'role' | 'password' | 'mfa' | 'active'>(null);
   const {run, isPending, error, fieldError} = useActionRunner();
   const [role, setRole] = useState<string | null>(user.role);
   const [departmentId, setDepartmentId] = useState<string | null>(user.departmentId);
@@ -323,6 +349,14 @@ export function UserRowActions({
           <DropdownItem
             onSelect={() => {
               setMenuOpen(false);
+              setMode('mfa');
+            }}
+          >
+            {user.mfaEnabled ? 'Reset MFA (re-scan QR)' : 'Clear pending MFA setup'}
+          </DropdownItem>
+          <DropdownItem
+            onSelect={() => {
+              setMenuOpen(false);
               router.push(`/admin/audit-logs?actor=${user.id}`);
             }}
           >
@@ -349,9 +383,11 @@ export function UserRowActions({
               ? 'Change role'
               : mode === 'password'
                 ? 'Reset password'
-                : user.isActive
-                  ? 'Deactivate user'
-                  : 'Reactivate user'
+                : mode === 'mfa'
+                  ? 'Reset Authenticator MFA'
+                  : user.isActive
+                    ? 'Deactivate user'
+                    : 'Reactivate user'
           }
           description={`${user.name} · ${user.email}`}
           tone={mode === 'active' && user.isActive ? 'danger' : 'default'}
@@ -400,6 +436,13 @@ export function UserRowActions({
                 <PasswordField value={tempPassword} onChange={setTempPassword} errorMsg={fieldError('tempPassword')} />
                 <p className="text-body-2-regular text-text-secondary">All of the user’s sessions end immediately.</p>
               </>
+            ) : mode === 'mfa' ? (
+              <>
+                <Textarea label="Reason (recorded in audit log)" value={reason} onChange={setReason} rows={2} />
+                <p className="text-body-2-regular text-text-secondary">
+                  Clears the user’s existing authenticator key and signs them out. On next sign-in they will scan a new QR code on /mfa.
+                </p>
+              </>
             ) : (
               <>
                 <Textarea label="Reason" value={reason} onChange={setReason} rows={2} />
@@ -425,11 +468,21 @@ export function UserRowActions({
                   ? await run(() => changeRoleAction({userId: user.id, role, departmentId, organizationId, reason}))
                   : mode === 'password'
                     ? await run(() => resetPasswordAction({userId: user.id, tempPassword}))
-                    : await run(() => setUserActiveAction({userId: user.id, isActive: !user.isActive, reason}));
+                    : mode === 'mfa'
+                      ? await run(() => resetUserMfaAction({userId: user.id, reason}))
+                      : await run(() => setUserActiveAction({userId: user.id, isActive: !user.isActive, reason}));
               if (res.ok) close();
             }}
           >
-            {mode === 'role' ? 'Change role' : mode === 'password' ? 'Set password' : user.isActive ? 'Deactivate' : 'Reactivate'}
+            {mode === 'role'
+              ? 'Change role'
+              : mode === 'password'
+                ? 'Set password'
+                : mode === 'mfa'
+                  ? 'Reset MFA'
+                  : user.isActive
+                    ? 'Deactivate'
+                    : 'Reactivate'}
           </Button>
         </ModalFooter>
       </Modal>

@@ -54,6 +54,7 @@ export default async function UsersPage({
         email: u.email,
         role: u.role,
         isActive: u.isActive,
+        mfaEnabled: u.mfaEnabled,
         designation: u.designation,
         departmentId: u.departmentId,
         organizationId: u.organizationId,
@@ -147,7 +148,12 @@ export default async function UsersPage({
                   />
                 </SimpleCell>
                 <SimpleCell>{r.deptName ?? r.orgName ?? 'District-wide'}</SimpleCell>
-                <SimpleCell>{r.isActive ? <ToneChip label="Active" tone="green" /> : <ToneChip label="Deactivated" tone="red" />}</SimpleCell>
+                <SimpleCell>
+                  <div className="flex flex-wrap gap-1.5">
+                    {r.isActive ? <ToneChip label="Active" tone="green" /> : <ToneChip label="Deactivated" tone="red" />}
+                    {r.mfaEnabled ? <ToneChip label="MFA Active" tone="info" /> : <ToneChip label="MFA Pending" tone="neutral" />}
+                  </div>
+                </SimpleCell>
                 <SimpleCell className="text-body-2-regular text-text-secondary">
                   {r.lastLoginAt ? formatDateTime(r.lastLoginAt) : 'Never'}
                 </SimpleCell>
@@ -159,6 +165,7 @@ export default async function UsersPage({
                       email: r.email,
                       role: r.role,
                       isActive: r.isActive,
+                      mfaEnabled: r.mfaEnabled,
                       departmentId: r.departmentId,
                       organizationId: r.organizationId,
                     }}

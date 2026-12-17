@@ -18,57 +18,22 @@ const DEMO_PRESETS: DemoCredentialPreset[] = [
     label: 'DC Sir (Competent Authority)',
     roleTag: 'DC Executive View',
     email: 'authority@demo.ramgarh-csr.in',
-    summary: 'Bird’s-eye CSR fund balance, sanctions, post/pre-sanction monitoring & industry register.',
+    summary: 'Executive CSR balance, company contributions, Recharts graphs, Excel slicers & sanctions.',
     highlight: true,
   },
   {
     id: 'nodal',
     label: 'District CSR Nodal Officer',
-    roleTag: 'District Cell',
+    roleTag: 'All Powers',
     email: 'nodal@demo.ramgarh-csr.in',
-    summary: 'Fund ledger, company receipts, interest credits, verification & partnerships.',
-  },
-  {
-    id: 'submitter',
-    label: 'Department Submitter (Education)',
-    roleTag: 'Line Dept',
-    email: 'education@demo.ramgarh-csr.in',
-    summary: 'Draft and submit department CSR project proposals and DPR documents.',
-  },
-  {
-    id: 'reviewer',
-    label: 'Department Reviewer (Education)',
-    roleTag: 'Dept Review',
-    email: 'education.review@demo.ramgarh-csr.in',
-    summary: 'Technical review and recommendation of department proposals.',
-  },
-  {
-    id: 'corporate',
-    label: 'Corporate CSR Partner',
-    roleTag: 'Corporate',
-    email: 'csr@damodar.demo',
-    summary: 'Browse approved CSR projects, express interest, and track funding.',
-  },
-  {
-    id: 'agency',
-    label: 'Implementing Agency (NGO)',
-    roleTag: 'NGO / Agency',
-    email: 'programs@sahyog.demo',
-    summary: 'Submit physical milestones, site photos, and financial utilization.',
-  },
-  {
-    id: 'auditor',
-    label: 'Internal Auditor (Read-Only)',
-    roleTag: 'Audit',
-    email: 'auditor@demo.ramgarh-csr.in',
-    summary: 'Read-only access to audit trail, sanctions, and fund ledgers.',
+    summary: 'Full operations: create projects, manage funds, companies, sanctions & monitoring.',
   },
   {
     id: 'admin',
-    label: 'System Administrator',
+    label: 'IT Administrator',
     roleTag: 'IT Admin',
     email: 'admin@demo.ramgarh-csr.in',
-    summary: 'User accounts, master departments, blocks, and portal settings.',
+    summary: 'Multi-slide Gallery, Awards, News, active user logins, Blocks, Departments & Settings.',
   },
 ];
 
@@ -76,8 +41,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {title: (await getT()).auth.login.metaTitle};
 }
 
-export default async function LoginPage({searchParams}: {searchParams: Promise<{next?: string; demo?: string}>}) {
-  const {next, demo} = await searchParams;
+export default async function LoginPage({searchParams}: {searchParams: Promise<{next?: string; demo?: string; reset?: string}>}) {
+  const {next, demo, reset} = await searchParams;
   const actor = await getActor();
   if (actor) redirect(homeForRole(actor.role));
   const l = (await getT()).auth.login;
@@ -103,9 +68,17 @@ export default async function LoginPage({searchParams}: {searchParams: Promise<{
             <div className="flex flex-col gap-2">
               <div className="text-body-medium font-semibold text-text-primary">{l.roleTitle}</div>
               <p className="text-body-2-regular text-text-secondary">{l.roleText}</p>
-              <Link href="/" className="text-body-2-medium text-accent-600 hover:underline">
-                {l.back}
-              </Link>
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <Link href="/" className="text-body-2-medium text-accent-600 hover:underline">
+                  {l.back}
+                </Link>
+                <Link href="/pitch#logins" className="text-body-2-medium text-text-secondary hover:text-text-primary hover:underline">
+                  Logins &amp; Walkthrough Guide
+                </Link>
+                <Link href="/guide" className="text-body-2-medium text-text-secondary hover:text-text-primary hover:underline">
+                  Help &amp; FAQs
+                </Link>
+              </div>
             </div>
           </SurfaceCard>
         </div>
@@ -113,6 +86,7 @@ export default async function LoginPage({searchParams}: {searchParams: Promise<{
         <div className="lg:col-span-6">
           <LoginForm
             next={next}
+            resetDone={reset === '1'}
             demoPresets={demoEnabled ? DEMO_PRESETS : []}
             demoPassword={demoEnabled ? DEMO_PASSWORD : undefined}
             initialPresetId={demoEnabled ? demo : undefined}

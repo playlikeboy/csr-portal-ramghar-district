@@ -45,9 +45,16 @@ export async function WorkspaceLayout({
     .from(schema.notification)
     .where(and(eq(schema.notification.userId, actor.id), isNull(schema.notification.readAt)));
 
+  const resolvedWorkspaceLabel =
+    workspace === 'admin' && actor.role === 'SYSTEM_ADMIN'
+      ? 'IT Administrator'
+      : workspace === 'admin' && actor.role === 'DISTRICT_CSR_NODAL_OFFICER'
+        ? 'CSR Nodal Control'
+        : lookup(t.workspace.labels, workspaceLabel);
+
   return (
     <WorkspaceShell
-      workspaceLabel={lookup(t.workspace.labels, workspaceLabel)}
+      workspaceLabel={resolvedWorkspaceLabel}
       sections={sections}
       userName={actor.name}
       roleLabel={t.workspace.roles[actor.role] ?? ROLE_LABELS[actor.role].label}

@@ -132,6 +132,37 @@ export async function updateUserProfile(actor: Actor, userId: string, input: {na
   await audit(actor, {action: 'user.update', targetType: 'user', targetId: userId, summary: `Profile updated for ${u.email}`, before: {name: u.name, designation: u.designation, phone: u.phone}, after: input});
 }
 
+export async function resetUserMfa(actor: Actor, userId: string, reason: string) {
+  assertPermission(actor.role, 'user.manage');
+  const [u] = await getDb().select().from(schema.user).where(eq(schema.user.id, userId));
+  if (!u) throw new UserFacingError('User not found.');
+  await withTransaction(async (tx) => {
+    await tx
+      .update(schema.user)
+      .set({mfaEnabled: false, mfaSecret: null, mfaVerifiedAt: null, updatedAt: new Date()})
+      .where(eq(schema.user.id, userId));
+    await tx.delete(schema.session).where(eq(schema.session.userId, userId));
+    await audit(
+      actor,
+      {
+        action: 'user.reset_mfa',
+        targetType: 'user',
+        targetId: userId,
+        summary: `Reset authenticator MFA for ${u.email}${reason ? ` — ${reason}` : ''}`,
+        before: {mfaEnabled: u.mfaEnabled},
+        after: {mfaEnabled: false},
+      },
+      tx,
+    );
+  });
+  await notifyUsers([userId], {
+    event: 'ORG_VERIFIED',
+    title: 'Your MFA authenticator was reset by an administrator',
+    body: 'Sign in again and scan a fresh authenticator QR code on the MFA setup screen.',
+    href: '/mfa',
+  });
+}
+
 /** Generates a policy-compliant temporary password (shown once to the administrator). */
 export function generateTempPassword(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';

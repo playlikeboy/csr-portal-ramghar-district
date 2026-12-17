@@ -62,6 +62,8 @@ export const DC_NAV: NavSection[] = [
   {
     title: 'Others',
     items: [
+      {label: 'All projects', href: '/admin/projects', icon: 'projects', permission: 'project.view_internal'},
+      {label: 'Analytics', href: '/admin/analytics', icon: 'monitoring', permission: 'project.view_internal'},
       {label: 'District map', href: '/admin/map', icon: 'map', permission: 'project.view_internal'},
       {label: 'Impact', href: '/admin/impact', icon: 'impact', permission: 'project.view_internal'},
       {label: 'Reports', href: '/admin/reports', icon: 'reports', permission: 'report.generate'},

@@ -5,7 +5,7 @@ import {z} from 'zod';
 import {requireActor} from '../authz';
 import {runAction, zOptText, zRequired} from '../action';
 import {ROLES} from '../db/schema';
-import {changeUserRole, createUser, generateTempPassword, resetUserPassword, setUserActive, updateUserProfile} from '../services/accounts';
+import {changeUserRole, createUser, generateTempPassword, resetUserMfa, resetUserPassword, setUserActive, updateUserProfile} from '../services/accounts';
 
 const zOptUuid = z
   .union([z.literal(''), z.null(), z.undefined(), z.string().uuid()])
@@ -74,6 +74,15 @@ export async function updateUserProfileAction(input: unknown) {
     revalidatePath('/admin/users');
     return null;
   });
+}
+
+export async function resetUserMfaAction(input: unknown) {
+  return runAction(z.object({userId: z.string().min(1), reason: z.string().trim().max(500).default('')}), input, async (d) => {
+    const actor = await requireActor('user.manage');
+    await resetUserMfa(actor, d.userId, d.reason);
+    revalidatePath('/admin/users');
+    return null;
+  }, 'Authenticator MFA reset. User will scan a fresh QR code at next sign-in.');
 }
 
 /** Suggests a strong temporary password (generated server-side). */

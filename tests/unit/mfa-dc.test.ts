@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import QRCode from 'qrcode';
 import {buildOtpAuthUri, generateBase32Secret, generateCurrentTotpCode, isAuthorityMfaRole, verifyTotpCode} from '@/server/services/mfa';
 import {bucketForStatus, preSanctionStageLabel} from '@/server/services/dc-dashboard';
 
@@ -12,7 +13,10 @@ describe('TOTP MFA & DC Executive helpers', () => {
     expect(await verifyTotpCode(secret, token, now)).toBe(true);
     expect(await verifyTotpCode(secret, token, now + 29_000)).toBe(true);
     expect(await verifyTotpCode(secret, '000000', now)).toBe(false);
-    expect(buildOtpAuthUri('authority@demo.ramgarh-csr.in', secret)).toContain('otpauth://totp/');
+    const uri = buildOtpAuthUri('authority@demo.ramgarh-csr.in', secret);
+    expect(uri).toContain('otpauth://totp/');
+    const qrDataUrl = await QRCode.toDataURL(uri, {width: 220, margin: 2});
+    expect(qrDataUrl.startsWith('data:image/png;base64,')).toBe(true);
   });
 
   it('identifies authority roles requiring MFA enforcement', () => {

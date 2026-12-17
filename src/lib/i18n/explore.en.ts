@@ -227,8 +227,8 @@ export const enExplore = {
       {
         alt: 'Forest and low hills seen from the road between Ramgarh and Chutupalu',
         place: 'Hills between Ramgarh and Chutupalu',
-        message: 'NGOs and agencies can register to help carry out and report on projects.',
-        cta: 'Register your organization',
+        message: 'Companies and implementing partners can connect directly with the District CSR Cell.',
+        cta: 'Contact CSR Cell',
       },
     ],
   },

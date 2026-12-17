@@ -3,10 +3,12 @@
 import {
   createContext,
   useContext,
+  useState,
   type ComponentType,
   type ReactNode,
   type Ref,
 } from "react";
+import { RiEyeLine, RiEyeOffLine } from "@remixicon/react";
 import {
   FieldError as AriaFieldError,
   Group as AriaGroup,
@@ -301,9 +303,29 @@ export function Input({
   className,
   ...textFieldProps
 }: InputProps) {
+  const isPassword = textFieldProps.type === "password";
+  const [showPassword, setShowPassword] = useState(false);
+  const resolvedType = isPassword && showPassword ? "text" : textFieldProps.type;
+  const effectiveTrailingAddon =
+    trailingAddon !== undefined
+      ? trailingAddon
+      : isPassword
+        ? (
+            <button
+              type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              onClick={() => setShowPassword((s) => !s)}
+              className="flex size-7 shrink-0 cursor-pointer items-center justify-center text-foreground-icon-tertiary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            >
+              {showPassword ? <RiEyeOffLine className="size-4" aria-hidden /> : <RiEyeLine className="size-4" aria-hidden />}
+            </button>
+          )
+        : undefined;
+
   return (
     <TextField
       {...textFieldProps}
+      type={resolvedType}
       className={className}
       // Don't clobber an explicit aria-label; fall back to the placeholder
       // only for unlabelled fields that don't provide one.
@@ -331,7 +353,7 @@ export function Input({
             leadingIcon={leadingIcon}
             trailingIcon={trailingIcon}
             leadingAddon={leadingAddon}
-            trailingAddon={trailingAddon}
+            trailingAddon={effectiveTrailingAddon}
             fieldClassName={fieldClassName}
           />
           {isInvalid && errorMessage != null ? (
