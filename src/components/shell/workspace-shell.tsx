@@ -85,7 +85,7 @@ function SidebarContent({
     <aside
       className={cx(
         'flex h-full flex-col rounded-none border border-border-button-default bg-background-secondary-default p-2 shadow-xs transition-[width] duration-200 ease-out',
-        isMini ? 'w-[64px]' : 'w-[252px]',
+        isMini ? 'w-[64px]' : mobile ? 'w-[280px] max-w-[85vw]' : 'w-[252px]',
       )}
     >
       {/* Compact Brand Header */}
@@ -159,6 +159,7 @@ function SidebarContent({
                     title={isMini ? item.label : undefined}
                     className={cx(
                       'group flex items-center gap-2.5 border-s-2 px-2 py-1.5 text-body-2-medium transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                      mobile && 'min-h-10 py-2 text-body-regular',
                       active
                         ? 'border-portal-active bg-portal-surface-tint font-semibold text-text-primary dark:bg-background-primary-default'
                         : 'border-transparent text-text-secondary hover:border-portal-active/50 hover:bg-background-tertiary-default/80 hover:text-text-primary',
@@ -309,41 +310,65 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="relative flex h-dvh w-full gap-4 overflow-hidden bg-background-full p-2.5 sm:p-3 lg:gap-5 lg:pe-5">
+    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-background-full p-0 lg:flex-row lg:gap-5 lg:p-3 lg:pe-5">
       <div className="hidden h-full lg:block">
         <SidebarContent {...props} collapsed={collapsed} mobile={false} onToggleCollapse={() => setCollapsed((c) => !c)} />
       </div>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-100 flex lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${props.workspaceLabel} navigation`}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setMobileOpen(false);
+          }}
+          className="fixed inset-0 z-100 flex lg:hidden"
+        >
           <button
             type="button"
             aria-label="Close navigation"
             onClick={() => setMobileOpen(false)}
-            className="absolute inset-0 cursor-pointer bg-black/45"
+            className="absolute inset-0 cursor-pointer bg-black/50 backdrop-blur-[1px]"
           />
-          <div className="relative flex h-full p-2.5">
+          <div className="relative flex h-full p-2">
             <SidebarContent {...props} collapsed={false} mobile onCloseMobile={() => setMobileOpen(false)} />
           </div>
         </div>
       )}
 
-      <main className="relative flex min-h-0 min-w-0 flex-1 justify-center overflow-x-hidden overflow-y-auto bg-background-full">
-        <div className="flex w-full max-w-[1300px] flex-col gap-5 px-2 py-2 sm:px-4 sm:py-4">
-          <div className="flex items-center justify-between gap-2 lg:hidden">
-            <Button
-              variant="secondary"
-              size="small"
-              leadingIcon={RiMenuLine}
-              onClick={() => setMobileOpen(true)}
+      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-background-full">
+        <div className="sticky top-0 z-30 flex w-full shrink-0 items-center justify-between gap-2 border-b border-border-button-default bg-background-primary-default/95 px-3 py-2 backdrop-blur-xs lg:hidden">
+          <Button
+            variant="secondary"
+            size="small"
+            leadingIcon={RiMenuLine}
+            onClick={() => setMobileOpen(true)}
+            className="min-w-0"
+          >
+            <span className="truncate">{props.workspaceLabel}</span>
+          </Button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              href="/"
+              title="Public portal"
+              aria-label="Public portal"
+              className="inline-flex size-8 items-center justify-center border border-border-button-default bg-background-secondary-default text-text-secondary transition-colors hover:text-text-primary"
             >
-              {props.workspaceLabel}
-            </Button>
-            <Link href="/notifications" className="inline-flex items-center gap-1.5 text-body-2-medium text-text-secondary">
+              <RiGlobeLine className="size-4" aria-hidden />
+            </Link>
+            <ThemeToggle collapsed />
+            <Link
+              href="/notifications"
+              aria-label="Notifications"
+              className="inline-flex h-8 items-center gap-1.5 border border-border-button-default bg-background-secondary-default px-2 text-body-2-medium text-text-secondary transition-colors hover:text-text-primary"
+            >
               <RiNotification3Line className="size-4" aria-hidden />
               {props.unreadCount > 0 ? <Counter color="primary">{props.unreadCount}</Counter> : null}
             </Link>
           </div>
+        </div>
+        <div className="mx-auto flex w-full max-w-[1300px] flex-col gap-4 px-0 py-1 sm:px-2 sm:py-2 lg:gap-5 lg:px-4 lg:py-4">
           {props.children}
         </div>
       </main>

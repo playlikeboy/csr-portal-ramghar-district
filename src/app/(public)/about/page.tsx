@@ -23,7 +23,21 @@ export default function AboutPage() {
   return (
     <Band>
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: p.crumb}])} />
-      <PageHeader title={p.title} description={p.description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: p.crumb}]} />
+      <PageHeader
+        title={p.title}
+        description={p.description}
+        breadcrumbs={[{label: t.common.home, href: '/'}, {label: p.crumb}]}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/documents/District_CSR_Management_Portal_Concept_Note.docx" variant="primary" size="small">
+              Concept Note (DOCX)
+            </ButtonLink>
+            <ButtonLink href="/documents/CSR-status.xlsx" variant="secondary" size="small">
+              CSR Status Sheet (XLSX)
+            </ButtonLink>
+          </div>
+        }
+      />
 
       <PortalPanel title={p.crumb} tinted>
         <DefinitionBlock t={t} />

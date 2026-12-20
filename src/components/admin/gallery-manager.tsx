@@ -329,8 +329,8 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
   const categoryLabel = (cat: string) => CATEGORIES.find((c) => c.id === cat)?.label ?? cat;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="flex flex-col gap-5 sm:gap-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiTile label="Total slides" value={String(stats.total)} definition="All photos registered in gallery." />
         <KpiTile label="Published live" value={String(stats.published)} definition="Visible on public /gallery." />
         <KpiTile label="Hero slider slides" value={String(stats.hero)} definition="Shown in homepage & gallery slideshows." />
@@ -349,16 +349,16 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                 ? 'Batch Upload Multiple Photo Slides'
                 : 'Add or Upload Gallery Photo Slide'
           }
-          subtitle="IT Administrators can upload multiple slides, edit all titles/captions/sectors/blocks, swap or replace images, control slide order, and publish directly to Hero & Public Gallery."
+          subtitle="IT Administrators can upload single or batch slides, edit titles/captions/blocks, reorder slides, and publish directly to Hero & Public Gallery."
           action={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               {!editingId ? (
-                <div className="inline-flex border border-border-button-default bg-background-secondary-default p-0.5">
+                <div className="inline-flex w-full border border-border-button-default bg-background-secondary-default p-0.5 sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setMode('single')}
                     className={cx(
-                      'cursor-pointer px-3 py-1 text-caption-1-semibold transition-colors',
+                      'flex-1 cursor-pointer px-3 py-1.5 text-center text-caption-1-semibold transition-colors sm:flex-initial sm:py-1',
                       mode === 'single' ? 'bg-portal-active text-portal-navy-foreground' : 'text-text-secondary hover:text-text-primary',
                     )}
                   >
@@ -368,17 +368,23 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                     type="button"
                     onClick={() => setMode('batch')}
                     className={cx(
-                      'inline-flex cursor-pointer items-center gap-1.5 px-3 py-1 text-caption-1-semibold transition-colors',
+                      'inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 px-3 py-1.5 text-caption-1-semibold transition-colors sm:flex-initial sm:py-1',
                       mode === 'batch' ? 'bg-portal-active text-portal-navy-foreground' : 'text-text-secondary hover:text-text-primary',
                     )}
                   >
-                    <RiImageAddLine className="size-3.5" aria-hidden="true" />
-                    <span>Multi-Slide Upload</span>
+                    <RiImageAddLine className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>Multi-Slide</span>
                   </button>
                 </div>
               ) : null}
+              <a
+                href="#managed-gallery-slides"
+                className="inline-flex h-8 items-center border border-border-button-default bg-background-secondary-default px-2.5 text-caption-1-semibold text-text-primary transition-colors hover:border-portal-active lg:hidden"
+              >
+                All Slides ({items.length})
+              </a>
               <ButtonLink href="/gallery" target="_blank" size="small" variant="secondary" trailingIcon={RiExternalLinkLine}>
-                View Public Gallery
+                View Gallery
               </ButtonLink>
             </div>
           }
@@ -564,9 +570,9 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                 <div className="flex flex-col gap-3">
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {batchFiles.map((q, idx) => (
-                      <div key={q.key} className="flex gap-3 border border-border-button-default bg-background-secondary-default p-3">
+                      <div key={q.key} className="flex flex-col gap-3 border border-border-button-default bg-background-secondary-default p-3 sm:flex-row">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={q.previewUrl} alt={q.title} className="h-20 w-28 shrink-0 border border-separator-border object-cover" />
+                        <img src={q.previewUrl} alt={q.title} className="h-36 w-full shrink-0 border border-separator-border object-cover sm:h-20 sm:w-28" />
                         <div className="flex min-w-0 flex-1 flex-col gap-2">
                           <div className="flex items-start justify-between gap-2">
                             <Input
@@ -588,7 +594,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                               }}
                             />
                           </div>
-                          <div className="grid grid-cols-2 gap-2">
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             <Select
                               label="Block"
                               selectedKey={q.blockName}
@@ -679,7 +685,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                 onClear={() => setSearchQuery('')}
               />
             </div>
-            <div className="flex flex-wrap items-end gap-1.5 lg:col-span-7">
+            <div id="managed-gallery-slides" className="flex flex-wrap items-center gap-1.5 lg:col-span-7 lg:justify-end">
               {[
                 {id: 'ALL', label: `All (${items.length})`},
                 {id: 'HERO_SLIDER', label: `Hero Slider (${stats.hero})`},
@@ -691,7 +697,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                   type="button"
                   onClick={() => setFilterScope(pill.id)}
                   className={cx(
-                    'cursor-pointer border px-3 py-1.5 text-caption-1-semibold transition-colors',
+                    'cursor-pointer whitespace-nowrap border px-3 py-1.5 text-caption-1-semibold transition-colors',
                     filterScope === pill.id
                       ? 'border-portal-active bg-portal-active text-portal-navy-foreground'
                       : 'border-border-button-default bg-background-secondary-default text-text-secondary hover:border-portal-active hover:text-text-primary',
@@ -713,7 +719,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filteredItems.map((item) => {
                 const fullIdx = items.findIndex((x) => x.id === item.id);
                 const isFirst = fullIdx <= 0;
@@ -723,8 +729,10 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                   <article
                     key={item.id}
                     className={cx(
-                      'flex flex-col overflow-hidden border bg-background-secondary-default transition-colors',
-                      editingId === item.id ? 'border-portal-active ring-2 ring-border-focus-ring' : 'border-border-button-default',
+                      'flex flex-col overflow-hidden border bg-background-secondary-default transition-all duration-150 hover:shadow-sm',
+                      editingId === item.id
+                        ? 'border-portal-active ring-2 ring-border-focus-ring'
+                        : 'border-border-button-default hover:border-portal-active',
                     )}
                   >
                     <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-separator-border bg-background-tertiary-default">

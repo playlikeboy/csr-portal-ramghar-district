@@ -196,7 +196,7 @@ export default async function CommandCentre({
 
       {/* Quick 1-Click All-Powers Module Grid */}
       <SurfaceCard title="All Operations — Quick Access" padding="sm">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
           {[
             {href: '/admin/projects', label: 'All Projects', icon: RiFolderAddLine},
             {href: '/admin/projects/review', label: 'Approve / Review', icon: RiShieldUserLine},
@@ -236,10 +236,10 @@ export default async function CommandCentre({
           <Link
             key={kpi.label}
             href={kpi.href}
-            className="flex min-w-0 flex-col justify-between gap-1 overflow-hidden border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default p-4 shadow-2xs transition-colors hover:border-portal-active"
+            className="flex min-w-0 flex-col justify-between gap-1 overflow-hidden border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default p-3.5 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-portal-active hover:border-t-portal-active hover:shadow-sm sm:p-4"
           >
             <span className="truncate text-body-2-medium text-text-secondary">{kpi.label}</span>
-            <span className="whitespace-nowrap font-mono text-title-2-semibold text-portal-kpi-accent tabular-nums xl:text-title-1-semibold">{kpi.value}</span>
+            <span className="break-words font-mono text-title-3-semibold text-portal-kpi-accent tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">{kpi.value}</span>
           </Link>
         ))}
       </div>

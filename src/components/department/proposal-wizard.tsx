@@ -12,6 +12,7 @@ import {Switch} from '@/components/base/switch/switch';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {toast} from '@/components/base/toast/toast';
 import {AlertBanner, MetadataGrid, SurfaceCard} from '@/components/ui/common';
+import {ProjectCoverEditor} from '@/components/projects/project-cover-editor';
 import {READINESS_LABEL, SECTOR_META, formatINR, formatINRCompact} from '@/lib/format';
 import {deptTransitionAction, saveProposalAction, type ProposalInput} from '@/server/actions/department';
 import {cx} from '@/utils/cx';
@@ -46,6 +47,7 @@ export interface WizardValues {
   environmentalConsiderations: string;
   operationMaintenancePlan: string;
   schemeConvergence: string;
+  coverImageUrl: string;
 }
 
 export const EMPTY_WIZARD: WizardValues = {
@@ -78,12 +80,13 @@ export const EMPTY_WIZARD: WizardValues = {
   environmentalConsiderations: '',
   operationMaintenancePlan: '',
   schemeConvergence: '',
+  coverImageUrl: '',
 };
 
 type Key = keyof WizardValues;
 
 const STEPS: Array<{label: string; description: string; fields: Key[]}> = [
-  {label: 'Basics', description: 'Title, sector, readiness', fields: ['title', 'sector', 'subsector', 'readinessStatus']},
+  {label: 'Basics', description: 'Title, sector, readiness, photo', fields: ['title', 'sector', 'subsector', 'readinessStatus', 'coverImageUrl']},
   {label: 'Need', description: 'Problem and objectives', fields: ['needStatement', 'objectives', 'proposedIntervention', 'description']},
   {label: 'Location', description: 'Block, panchayat, village', fields: ['blockId', 'panchayat', 'village', 'locationDescription', 'latitude', 'longitude', 'isLocationSensitive']},
   {label: 'Beneficiaries', description: 'Who benefits and how counted', fields: ['targetBeneficiaries', 'beneficiaryDefinition', 'beneficiaryMethodology']},
@@ -209,8 +212,8 @@ export function ProposalWizard({
 
   return (
     <div className="flex flex-col gap-5">
-      <nav aria-label="Proposal steps" className="rounded-3xl border border-border-button-default bg-background-primary-default p-3">
-        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      <nav aria-label="Proposal steps" className="rounded-none border border-border-button-default bg-background-primary-default p-2.5 sm:p-3">
+        <ol className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2 lg:grid-cols-7">
           {STEPS.map((s, i) => {
             const active = i === step;
             const hasErr = stepHasError(i);
@@ -222,8 +225,10 @@ export function ProposalWizard({
                   onClick={() => setStep(i)}
                   aria-current={active ? 'step' : undefined}
                   className={cx(
-                    'flex w-full items-start gap-2 rounded-2xl p-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-                    active ? 'bg-accent-50 text-accent-700' : 'hover:bg-background-secondary-hover text-text-primary',
+                    'flex w-full cursor-pointer items-start gap-2 rounded-none border p-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                    active
+                      ? 'border-portal-active bg-portal-surface-tint text-text-primary dark:bg-background-secondary-default'
+                      : 'border-transparent text-text-primary hover:bg-background-secondary-hover',
                   )}
                 >
                   <span
@@ -323,6 +328,10 @@ export function ProposalWizard({
                   </Select>
                   <span className="text-caption-1-regular text-text-tertiary">How ready is the project to start?</span>
                 </div>
+              </div>
+              <div className="border-t border-separator-border pt-3">
+                <p className="mb-2 text-body-2-medium text-text-primary">Project cover photo (optional)</p>
+                <ProjectCoverEditor value={v.coverImageUrl} onChange={(url) => set('coverImageUrl', url ?? '')} />
               </div>
             </>
           ) : null}
@@ -532,7 +541,7 @@ export function ProposalWizard({
           {step === 6 ? (
             <div className="flex flex-col gap-4">
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className="rounded-2xl border border-separator-border bg-background-secondary-default p-4">
+                <div className="rounded-none border border-separator-border bg-background-secondary-default p-4">
                   <p className="mb-3 text-body-medium text-text-primary">Submission checklist</p>
                   <ul className="flex flex-col gap-2">
                     {checks.map((c) => (

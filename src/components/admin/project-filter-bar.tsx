@@ -86,9 +86,9 @@ export function ProjectFilterBar({
   const moreOpen = Boolean(sp.get('budgetMin') || sp.get('budgetMax') || sp.get('benMin') || sp.get('benMax') || sp.get('from') || sp.get('to'));
 
   return (
-    <div className="flex flex-col gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
+    <div className="flex flex-col gap-3 rounded-none border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
       <div className="flex flex-wrap items-end gap-2.5">
-        <div className="min-w-[220px] flex-1">
+        <div className="w-full min-w-0 flex-1 sm:min-w-[220px]">
           <SearchField
             aria-label="Search projects"
             placeholder={searchPlaceholder}
@@ -109,7 +109,7 @@ export function ProjectFilterBar({
             const v = String(k ?? 'updated');
             push({sort: v === 'updated' ? null : v});
           }}
-          className="w-48"
+          className="w-full sm:w-48"
         >
           {Object.entries(sorts).map(([value, label]) => (
             <SelectItem key={value} id={value}>

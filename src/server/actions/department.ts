@@ -1,6 +1,7 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
+import {CSR_CACHE_TAGS} from '../cache';
 import {and, eq, isNull, like} from 'drizzle-orm';
 import {z} from 'zod';
 import {getDb, schema} from '../db';
@@ -49,6 +50,10 @@ const ProposalSchema = z.object({
   environmentalConsiderations: zOptText(4000),
   operationMaintenancePlan: zOptText(4000),
   schemeConvergence: zOptText(4000),
+  coverImageUrl: zOptText(500).refine(
+    (v) => v === null || v.startsWith('/') || v.startsWith('https://'),
+    'Cover image URL must start with / or https://',
+  ),
 });
 export type ProposalInput = z.input<typeof ProposalSchema>;
 
@@ -79,6 +84,7 @@ export async function saveProposalAction(input: ProposalInput): Promise<ActionRe
     void _ignoredDeptId;
     const values = {
       ...fields,
+      coverImageUrl: fields.coverImageUrl || null,
       departmentId: targetDepartmentId,
       latitude: fields.latitude,
       longitude: fields.longitude,
@@ -99,8 +105,12 @@ export async function saveProposalAction(input: ProposalInput): Promise<ActionRe
         .set({...values, slug})
         .where(and(eq(schema.project.id, id), ...deptWhere, isNull(schema.project.deletedAt)));
       await audit(actor, {action: 'project.update', targetType: 'project', targetId: id, summary: `${existing.referenceNumber}: draft updated`});
+      updateTag(CSR_CACHE_TAGS.projects);
       revalidatePath(`/department/projects/${id}`);
       revalidatePath('/department/projects');
+      revalidatePath('/projects');
+      revalidatePath(`/projects/${slug}`);
+      revalidatePath('/');
       return {id};
     }
 
@@ -147,10 +157,13 @@ export async function deptTransitionAction(input: z.input<typeof TransitionSchem
       if (missing.length) throw new UserFacingError(`Complete these before submitting: ${missing.join(', ')}.`);
     }
     const res = await transitionProject(actor, data.projectId, data.key, {reason: data.reason});
+    updateTag(CSR_CACHE_TAGS.projects);
     revalidatePath(`/department/projects/${data.projectId}`);
     revalidatePath('/department/projects');
     revalidatePath('/department/reviews');
     revalidatePath('/department/dashboard');
+    revalidatePath('/projects');
+    revalidatePath('/');
     return {to: res.to, label: res.label};
   }, 'Status updated');
 }

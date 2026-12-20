@@ -5,6 +5,7 @@ import {ViewTabs} from '@/components/admin/view-tabs';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {DocumentList} from '@/components/documents/document-list';
 import {DocumentUploader} from '@/components/documents/document-uploader';
+import {ProjectCoverEditor} from '@/components/projects/project-cover-editor';
 import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
@@ -150,6 +151,12 @@ export default async function AdminProjectDetail({
             </div>
           </SurfaceCard>
           <div className="flex flex-col gap-4">
+            <SurfaceCard
+              title="Project Photo (Optional)"
+              subtitle="Shown on the public /projects showcase card and project detail header."
+            >
+              <ProjectCoverEditor projectId={p.id} initialUrl={p.coverImageUrl} />
+            </SurfaceCard>
             <SurfaceCard title="Key facts">
               <MetadataGrid
                 className="!grid-cols-1 sm:!grid-cols-2"

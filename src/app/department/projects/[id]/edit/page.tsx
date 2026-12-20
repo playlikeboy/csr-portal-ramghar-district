@@ -47,6 +47,7 @@ export default async function EditProposalPage({params}: {params: Promise<{id: s
     environmentalConsiderations: p.environmentalConsiderations ?? '',
     operationMaintenancePlan: p.operationMaintenancePlan ?? '',
     schemeConvergence: p.schemeConvergence ?? '',
+    coverImageUrl: p.coverImageUrl ?? '',
   };
 
   return (

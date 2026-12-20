@@ -104,6 +104,7 @@ export interface ProjectCardData {
   targetBeneficiaries: number | null;
   needStatement: string;
   departmentName: string;
+  coverImageUrl?: string | null;
   isDemo: boolean;
   referenceNumber: string;
 }
@@ -209,6 +210,20 @@ export function ProjectCards({projects, t}: {projects: ProjectCardData[]; t: Dic
                 {project.referenceNumber} · {project.departmentName}
               </span>
             </header>
+            {project.coverImageUrl ? (
+              <Link
+                href={`/projects/${project.slug}`}
+                className="relative block h-44 w-full overflow-hidden border-b border-separator-border bg-background-secondary-default"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={project.coverImageUrl}
+                  alt={project.title}
+                  loading="lazy"
+                  className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              </Link>
+            ) : null}
             <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <SectorBadge sector={project.sector} t={t} />

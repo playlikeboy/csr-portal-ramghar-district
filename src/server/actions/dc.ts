@@ -69,6 +69,10 @@ const HistoricalProjectInput = z.object({
   corporateId: z.string().uuid().optional().nullable().or(z.literal('').transform(() => null)),
   agencyId: z.string().uuid().optional().nullable().or(z.literal('').transform(() => null)),
   documentId: z.string().uuid().optional().nullable().or(z.literal('').transform(() => null)),
+  coverImageUrl: zOptText(500).refine(
+    (v) => v === null || v.startsWith('/') || v.startsWith('https://'),
+    'Cover image URL must start with / or https://',
+  ),
 });
 
 export async function createHistoricalProjectAction(input: z.input<typeof HistoricalProjectInput>) {
@@ -79,6 +83,7 @@ export async function createHistoricalProjectAction(input: z.input<typeof Histor
       corporateId: d.corporateId || null,
       agencyId: d.agencyId || null,
       documentId: d.documentId || null,
+      coverImageUrl: d.coverImageUrl || null,
     });
     revalidateDcRoutes();
     return {id: row.id, referenceNumber: row.referenceNumber};

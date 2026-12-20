@@ -89,14 +89,22 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
           {res.items.map((p) => (
             <SimpleRow key={p.id}>
               <SimpleCell>
-                <div className="flex flex-col gap-0.5">
-                  <Link href={`/projects/${p.slug}`} className="font-medium text-accent-600 hover:underline">
-                    {p.title}
-                  </Link>
-                  <div className="flex flex-wrap items-center gap-1.5 text-caption-1-regular text-text-tertiary">
-                    <span>
-                      {p.referenceNumber} · {p.departmentName}
-                    </span>
+                <div className="flex items-start gap-3">
+                  {p.coverImageUrl ? (
+                    <Link href={`/projects/${p.slug}`} className="hidden h-10 w-14 shrink-0 overflow-hidden border border-separator-border bg-background-secondary-default sm:block">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.coverImageUrl} alt={p.title} loading="lazy" className="size-full object-cover" />
+                    </Link>
+                  ) : null}
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <Link href={`/projects/${p.slug}`} className="font-medium text-accent-600 hover:underline">
+                      {p.title}
+                    </Link>
+                    <div className="flex flex-wrap items-center gap-1.5 text-caption-1-regular text-text-tertiary">
+                      <span>
+                        {p.referenceNumber} · {p.departmentName}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </SimpleCell>

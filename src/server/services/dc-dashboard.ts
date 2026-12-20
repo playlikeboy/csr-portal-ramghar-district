@@ -535,6 +535,7 @@ export async function createHistoricalProject(
     corporateId?: string | null;
     agencyId?: string | null;
     documentId?: string | null;
+    coverImageUrl?: string | null;
   },
 ) {
   if (!can(actor.role, 'legacy.manage')) throw new ForbiddenError();
@@ -579,6 +580,7 @@ export async function createHistoricalProject(
         publishedAt: new Date(`${input.sanctionLetterDate}T00:00:00Z`),
         status: targetStatus,
         readinessStatus: 'SITE_READY',
+        coverImageUrl: input.coverImageUrl?.trim() || null,
         createdBy: actor.id,
         isDemo: false,
       })

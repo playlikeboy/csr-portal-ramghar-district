@@ -157,11 +157,11 @@ export const SCRAPED_PARTNER_LOGOS: ScrapedPartnerLogo[] = [
 const KEYWORD_MATCHERS: Array<{pattern: RegExp; logoSrc: string}> = [
   {pattern: /\b(ccl|coalfield)\b/i, logoSrc: '/partners/ccl.jpg'},
   {pattern: /\b(coal india|cil)\b/i, logoSrc: '/partners/coal-india.svg'},
-  {pattern: /\b(ntpc|pvunl|power|chotanagpur)\b/i, logoSrc: '/partners/ntpc.svg'},
+  {pattern: /\b(ntpc|pvunl|patratu vidyut)\b/i, logoSrc: '/partners/ntpc.svg'},
   {pattern: /\b(damodar|dvc)\b/i, logoSrc: '/partners/dvc.svg'},
   {pattern: /\btata steel\b/i, logoSrc: '/partners/tata-steel.svg'},
   {pattern: /\btata power\b/i, logoSrc: '/partners/tata-power.svg'},
-  {pattern: /\b(sail|steel|steelworks)\b/i, logoSrc: '/partners/sail.svg'},
+  {pattern: /\b(sail|steel authority)\b/i, logoSrc: '/partners/sail.svg'},
   {pattern: /\b(indian ?oil|iocl)\b/i, logoSrc: '/partners/indianoil.svg'},
   {pattern: /\bhdfc\b/i, logoSrc: '/partners/hdfc-bank.svg'},
   {pattern: /\breliance\b/i, logoSrc: '/partners/reliance.svg'},

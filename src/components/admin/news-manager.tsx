@@ -459,15 +459,15 @@ export function NewsManager({items}: {items: AdminNewsRow[]}) {
             {items.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-wrap items-start justify-between gap-3 border border-border-button-default bg-background-secondary-default p-4"
+                className="flex flex-wrap items-start justify-between gap-3 border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:border-portal-active"
               >
-                <div className="flex min-w-0 flex-1 items-start gap-3">
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-3 sm:flex-row">
                   {item.photoSrc ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={item.photoSrc}
                       alt={item.title}
-                      className="hidden h-16 w-24 shrink-0 border border-separator-border object-cover sm:block"
+                      className="h-36 w-full shrink-0 border border-separator-border object-cover sm:h-16 sm:w-24"
                     />
                   ) : null}
                   <div className="flex min-w-0 flex-1 flex-col gap-1">

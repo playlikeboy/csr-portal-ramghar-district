@@ -509,7 +509,7 @@ export const en = {
       registerBefore: 'Is your company ready to look at a project? ',
       registerLink: 'Register your organization',
       registerAfter: ' and show interest directly. It is the fastest way to talk with the district team.',
-      correction: 'To correct a figure, give the project reference (for example RGH-CSR-2026-0001) and where the correct value comes from.',
+      correction: 'To correct a figure, give the project reference (for example CSR-RGH-13) and where the correct value comes from.',
       officialTitle: 'Official channels',
       officialBefore: 'Office of the Deputy Commissioner, Ramgarh, Jharkhand. For official letters, use the contact details on the ',
       officialLink: 'district website',

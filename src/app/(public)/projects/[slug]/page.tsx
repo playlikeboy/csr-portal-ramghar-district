@@ -162,6 +162,15 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
         <p className="text-caption-1-regular text-text-tertiary">{fmt(t.seo.projectUpdated, {date: formatDate(p.updatedAt)})}</p>
       </div>
 
+      {p.coverImageUrl ? (
+        <div className="overflow-hidden border border-border-button-default bg-background-primary-default shadow-2xs">
+          <div className="relative aspect-[21/9] max-h-[340px] w-full bg-background-secondary-default">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={p.coverImageUrl} alt={p.title} className="size-full object-cover" />
+          </div>
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="flex flex-col gap-6 lg:col-span-7">
           <PortalPanel title={d.recordTitle}>

@@ -82,7 +82,7 @@ export function UrlFilters({
             switch (f.type) {
               case 'multi':
                 return (
-                  <div key={f.key} className="w-48">
+                  <div key={f.key} className="w-full sm:w-48">
                     <MultiSelect
                       label={f.label}
                       options={f.options.map((o) => ({
@@ -97,7 +97,7 @@ export function UrlFilters({
                 );
               case 'select':
                 return (
-                  <div key={f.key} className="w-48">
+                  <div key={f.key} className="w-full sm:w-48">
                     <Select
                       label={f.label}
                       size="sm"
@@ -126,7 +126,7 @@ export function UrlFilters({
                 );
               case 'number':
                 return (
-                  <div key={f.key} className="w-36">
+                  <div key={f.key} className="w-[calc(50%-0.25rem)] sm:w-36">
                     <NumberField
                       label={f.label}
                       size="small"
@@ -140,7 +140,7 @@ export function UrlFilters({
                 );
               case 'date':
                 return (
-                  <div key={f.key} className="w-44">
+                  <div key={f.key} className="w-full sm:w-44">
                     <Input
                       label={f.label}
                       type="date"

@@ -25,10 +25,10 @@ function KpiLink({label, value, href, hint}: {label: string; value: number | str
     <Link
       href={href}
       title={hint}
-      className="flex flex-col gap-1 rounded-3xl border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-colors hover:bg-background-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+      className="flex min-w-0 flex-col gap-1 overflow-hidden rounded-none border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default p-3.5 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-portal-active hover:border-t-portal-active hover:bg-background-secondary-hover hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring sm:p-4"
     >
       <span className="text-body-2-medium text-text-secondary">{label}</span>
-      <span className="text-title-1-semibold text-text-primary tabular-nums">{value}</span>
+      <span className="break-words font-mono text-title-3-semibold text-portal-kpi-accent tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">{value}</span>
       <span className="truncate text-caption-1-regular text-text-tertiary">{hint}</span>
     </Link>
   );

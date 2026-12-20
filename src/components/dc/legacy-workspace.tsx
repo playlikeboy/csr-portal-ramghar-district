@@ -9,6 +9,7 @@ import {Select, SelectItem} from '@/components/base/select/select';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {AlertBanner, EmptyStateCard, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ProjectCoverEditor} from '@/components/projects/project-cover-editor';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
 import {createHistoricalProjectAction} from '@/server/actions/dc';
@@ -54,6 +55,7 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
   const [agencyId, setAgencyId] = useState<string>('__none__');
   const [needStatement, setNeedStatement] = useState('');
   const [docFile, setDocFile] = useState<File | null>(null);
+  const [coverImageUrl, setCoverImageUrl] = useState('');
 
   const busy = isPending || isUploading;
 
@@ -91,6 +93,7 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
           corporateId: corporateId === '__none__' ? null : corporateId,
           agencyId: agencyId === '__none__' ? null : agencyId,
           documentId,
+          coverImageUrl: coverImageUrl.trim() || null,
         }),
       {
         onSuccess: () => {
@@ -101,6 +104,7 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
           setExpenditureVerified('');
           setNeedStatement('');
           setDocFile(null);
+          setCoverImageUrl('');
         },
       },
     );
@@ -224,7 +228,7 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
 
           <div className="flex flex-col gap-1.5">
             <label className="text-body-2-medium text-text-primary" htmlFor="legacy-project-doc">
-              Attach Sanction Order / Utilization Certificate / Completion Photo (PDF or image)
+              Attach Sanction Order / Utilization Certificate / Completion Document (PDF or image)
             </label>
             <input
               id="legacy-project-doc"
@@ -233,6 +237,11 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
               onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
               className="block w-full rounded-xl border border-border-button-default bg-background-secondary-default px-3 py-2 text-body-2-regular text-text-primary file:me-3 file:rounded-lg file:border-0 file:bg-background-primary-default file:px-3 file:py-1 file:text-caption-1-semibold file:text-text-primary"
             />
+          </div>
+
+          <div className="border-t border-separator-border pt-3">
+            <p className="mb-2 text-body-2-medium text-text-primary">Project Card Photo (Optional — shown on /projects)</p>
+            <ProjectCoverEditor value={coverImageUrl} onChange={(url) => setCoverImageUrl(url ?? '')} />
           </div>
 
           <div>

@@ -163,7 +163,7 @@ export function AwardsManager({items}: {items: AdminAwardRow[]}) {
         ) : (
           <div className="flex flex-col gap-3">
             {items.map((item) => (
-              <div key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border-button-default bg-background-secondary-default p-4">
+              <div key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-none border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:border-portal-active">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <RiAwardLine className="size-4 text-accent-600" aria-hidden="true" />

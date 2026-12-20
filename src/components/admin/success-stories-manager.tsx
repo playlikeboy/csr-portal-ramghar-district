@@ -325,7 +325,7 @@ export function SuccessStoriesManager({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Input label="Key Impact Metric (English)" value={impactMetric} onChange={setImpactMetric} placeholder="5,400+ students reached" />
             <Input label="Key Impact Metric (Hindi, optional)" value={impactMetricHi} onChange={setImpactMetricHi} placeholder="5,400+ छात्र लाभान्वित" />
-            <Input label="Linked Project Slug (optional)" value={projectSlug} onChange={setProjectSlug} placeholder="smart-classrooms" />
+            <Input label="Linked Project Slug (optional)" value={projectSlug} onChange={setProjectSlug} placeholder="upgradation-157-model-awcs" />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -497,15 +497,15 @@ export function SuccessStoriesManager({
             {items.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-wrap items-start justify-between gap-3 border border-border-button-default bg-background-secondary-default p-4"
+                className="flex flex-wrap items-start justify-between gap-3 border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:border-portal-active"
               >
-                <div className="flex min-w-0 flex-1 items-start gap-3">
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-3 sm:flex-row">
                   {item.coverSrc ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={item.coverSrc}
                       alt={item.title}
-                      className="hidden h-18 w-28 shrink-0 border border-separator-border object-cover sm:block"
+                      className="h-36 w-full shrink-0 border border-separator-border object-cover sm:h-18 sm:w-28"
                     />
                   ) : null}
                   <div className="flex min-w-0 flex-1 flex-col gap-1">

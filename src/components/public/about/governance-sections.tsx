@@ -28,6 +28,20 @@ export function GovernanceSections({locale}: {locale: Locale}) {
 
   return (
     <div className="flex flex-col gap-8">
+      <PortalPanel id="stakeholders" tinted title={c.stakeholders.title} subtitle={c.stakeholders.description}>
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {c.stakeholders.items.map((item, index) => (
+            <li key={item.title}>
+              <article className="flex h-full flex-col gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
+                <span className="font-mono text-caption-1-semibold text-portal-active">0{index + 1}</span>
+                <h3 className="text-body-medium font-semibold text-text-primary">{item.title}</h3>
+                <p className="text-body-2-regular text-text-secondary">{item.text}</p>
+              </article>
+            </li>
+          ))}
+        </ol>
+      </PortalPanel>
+
       <PortalPanel id="process" title={c.process.title} subtitle={c.process.description}>
         <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {c.process.steps.map((step, index) => (

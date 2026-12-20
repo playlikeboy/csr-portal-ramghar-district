@@ -89,7 +89,7 @@ export function FilterBar({
             />
           </div>
           {multi.map((m) => (
-            <div key={m.key} className="w-48">
+            <div key={m.key} className="w-full sm:w-48">
               <MultiSelect
                 label={m.label}
                 options={m.options}
@@ -101,7 +101,7 @@ export function FilterBar({
           ))}
           {hasBudget ? (
             <>
-              <div className="w-36">
+              <div className="w-[calc(50%-0.25rem)] sm:w-36">
                 <NumberField
                   aria-label="Minimum budget (₹)"
                   placeholder="Min ₹"
@@ -111,7 +111,7 @@ export function FilterBar({
                   onChange={(v) => setParam('budgetMin', Number.isFinite(v) ? String(v) : null)}
                 />
               </div>
-              <div className="w-36">
+              <div className="w-[calc(50%-0.25rem)] sm:w-36">
                 <NumberField
                   aria-label="Maximum budget (₹)"
                   placeholder="Max ₹"
@@ -124,7 +124,7 @@ export function FilterBar({
             </>
           ) : null}
           {sortOptions ? (
-            <div className="w-44">
+            <div className="w-full sm:w-44">
               <Select
                 aria-label="Sort by"
                 selectedKey={params.get('sort') ?? sortOptions[0].value}

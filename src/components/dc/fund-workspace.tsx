@@ -380,7 +380,7 @@ export function FundWorkspace({
                       type="file"
                       accept=".pdf,image/*"
                       onChange={(e) => setCreditFile(e.target.files?.[0] ?? null)}
-                      className="block w-full rounded-xl border border-border-button-default bg-background-secondary-default px-3 py-2 text-body-2-regular text-text-primary file:me-3 file:rounded-lg file:border-0 file:bg-background-primary-default file:px-3 file:py-1 file:text-caption-1-semibold file:text-text-primary"
+                      className="block w-full rounded-none border border-border-button-default bg-background-secondary-default px-3 py-2 text-body-2-regular text-text-primary file:me-3 file:rounded-none file:border-0 file:bg-background-primary-default file:px-3 file:py-1 file:text-caption-1-semibold file:text-text-primary"
                     />
                   </div>
                   <Button
@@ -417,7 +417,7 @@ export function FundWorkspace({
                       type="file"
                       accept=".pdf,image/*"
                       onChange={(e) => setInterestFile(e.target.files?.[0] ?? null)}
-                      className="block w-full rounded-xl border border-border-button-default bg-background-secondary-default px-3 py-2 text-body-2-regular text-text-primary file:me-3 file:rounded-lg file:border-0 file:bg-background-primary-default file:px-3 file:py-1 file:text-caption-1-semibold file:text-text-primary"
+                      className="block w-full rounded-none border border-border-button-default bg-background-secondary-default px-3 py-2 text-body-2-regular text-text-primary file:me-3 file:rounded-none file:border-0 file:bg-background-primary-default file:px-3 file:py-1 file:text-caption-1-semibold file:text-text-primary"
                     />
                   </div>
                   <AlertBanner

@@ -1794,9 +1794,17 @@ export function CsrPortalDashboard({
                         </span>
                       </div>
                       <div className="flex items-start justify-between gap-3">
-                        <h3 className="line-clamp-1 text-body-medium font-semibold text-text-primary group-hover:text-portal-active">
-                          {proj.title}
-                        </h3>
+                        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                          {proj.coverImageUrl ? (
+                            <div className="hidden h-11 w-16 shrink-0 overflow-hidden border border-separator-border bg-background-secondary-default sm:block">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={proj.coverImageUrl} alt={proj.title} loading="lazy" className="size-full object-cover" />
+                            </div>
+                          ) : null}
+                          <h3 className="line-clamp-2 text-body-medium font-semibold text-text-primary group-hover:text-portal-active">
+                            {proj.title}
+                          </h3>
+                        </div>
                         <span className="shrink-0 font-mono text-body-2-semibold text-portal-kpi-accent tabular-nums">
                           {formatINRCompact(amount)}
                         </span>

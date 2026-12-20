@@ -205,6 +205,7 @@ export interface PublicProjectRow {
   targetBeneficiaries: number | null;
   needStatement: string;
   publishedAt: string | null;
+  coverImageUrl: string | null;
   isDemo: boolean;
   /** Display coordinates. For sensitive sites this is the block centroid. */
   lat: number | null;
@@ -266,6 +267,7 @@ async function getPublicProjectRowsUncached(): Promise<PublicProjectRow[]> {
       needStatement: schema.project.needStatement,
       publishedAt: schema.project.publishedAt,
       approvedAt: schema.project.approvedAt,
+      coverImageUrl: schema.project.coverImageUrl,
       financialYear: schema.project.financialYear,
       startDate: schema.project.startDate,
       expectedCompletionDate: schema.project.expectedCompletionDate,
@@ -329,6 +331,7 @@ async function getPublicProjectRowsUncached(): Promise<PublicProjectRow[]> {
       targetBeneficiaries: r.targetBeneficiaries,
       needStatement: r.needStatement,
       publishedAt: r.publishedAt ? r.publishedAt.toISOString() : null,
+      coverImageUrl: r.coverImageUrl ?? null,
       isDemo: r.isDemo,
       lat: sensitive ? r.blockLat : r.latitude,
       lng: sensitive ? r.blockLng : r.longitude,

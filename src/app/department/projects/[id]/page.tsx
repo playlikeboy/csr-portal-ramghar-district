@@ -5,6 +5,7 @@ import {SubmitCard} from '@/components/department/submit-card';
 import {LinkTabs} from '@/components/department/url-tabs-pagination';
 import {DocumentList} from '@/components/documents/document-list';
 import {DocumentUploader} from '@/components/documents/document-uploader';
+import {ProjectCoverEditor} from '@/components/projects/project-cover-editor';
 import {MilestoneManager} from '@/components/monitoring/milestone-manager';
 import {AlertBanner, DemoTag, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard} from '@/components/ui/common';
 import {LifecycleStepper, ReviewThread, StatusTimeline} from '@/components/workflow/history';
@@ -141,6 +142,14 @@ export default async function DepartmentProjectPage({
                     </div>
                   ) : null}
                 </div>
+              </SurfaceCard>
+
+              <SurfaceCard title="Project cover photo (optional)">
+                <ProjectCoverEditor
+                  projectId={p.id}
+                  initialUrl={p.coverImageUrl}
+                  canEdit={editable || can(actor.role, 'project.view_internal')}
+                />
               </SurfaceCard>
 
               <SurfaceCard title="Results & sustainability">

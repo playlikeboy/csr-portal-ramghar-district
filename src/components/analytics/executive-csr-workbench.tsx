@@ -385,7 +385,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
             <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Remaining Fund</span>
             <RiBankLine className="size-4 shrink-0 text-portal-kpi-accent transition-transform group-hover:scale-110" aria-hidden="true" />
           </div>
-          <span className="whitespace-nowrap font-mono text-title-2-semibold text-portal-kpi-accent tabular-nums xl:text-title-1-semibold">
+          <span className="break-words font-mono text-title-3-semibold text-portal-kpi-accent tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
             {formatINRCompact(totals.bankRemaining)}
           </span>
           <span className="truncate text-caption-1-regular text-text-secondary">
@@ -398,7 +398,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
             <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">CSR Given</span>
             <RiBuilding2Line className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
           </div>
-          <span className="whitespace-nowrap font-mono text-title-2-semibold text-text-primary tabular-nums xl:text-title-1-semibold">
+          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
             {formatINRCompact(totals.committed > 0 ? totals.committed : totals.bankReceived)}
           </span>
           <span className="truncate text-caption-1-regular text-text-secondary">{filteredCompanies.length} CSR entities</span>
@@ -409,7 +409,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
             <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Sanctioned</span>
             <RiFundsLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
           </div>
-          <span className="whitespace-nowrap font-mono text-title-2-semibold text-text-primary tabular-nums xl:text-title-1-semibold">
+          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
             {formatINRCompact(totals.sanctioned)}
           </span>
           <span className="truncate text-caption-1-regular text-text-secondary">{filteredProjects.length} schemes</span>
@@ -420,7 +420,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
             <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Released</span>
             <RiHandCoinLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
           </div>
-          <span className="whitespace-nowrap font-mono text-title-2-semibold text-text-primary tabular-nums xl:text-title-1-semibold">
+          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
             {formatINRCompact(totals.released)}
           </span>
           <span className="truncate text-caption-1-regular text-text-secondary">To agencies / works</span>
@@ -431,7 +431,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
             <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Verified Spent</span>
             <RiCheckboxCircleLine className="size-4 shrink-0 text-portal-kpi-accent transition-transform group-hover:scale-110" aria-hidden="true" />
           </div>
-          <span className="whitespace-nowrap font-mono text-title-2-semibold text-text-primary tabular-nums xl:text-title-1-semibold">
+          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
             {formatINRCompact(totals.verified)}
           </span>
           <span className="truncate text-caption-1-regular text-text-secondary">{totals.utilizationPct}% of sanctioned</span>
@@ -442,7 +442,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
             <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Beneficiaries</span>
             <RiGroupLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
           </div>
-          <span className="whitespace-nowrap font-mono text-title-2-semibold text-text-primary tabular-nums xl:text-title-1-semibold">
+          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
             {formatNumber(totals.beneficiaries)}
           </span>
           <span className="truncate text-caption-1-regular text-text-secondary">
@@ -461,7 +461,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
               <BarChart data={companyChartData} layout="vertical" margin={{top: 6, right: 18, bottom: 6, left: 6}}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-separator-border)" horizontal={false} />
                 <XAxis type="number" tickFormatter={fmtAxis} tick={{fontSize: 11, fill: 'var(--color-text-secondary)'}} stroke="var(--color-separator-border)" />
-                <YAxis type="category" dataKey="name" width={145} tick={{fontSize: 11, fill: 'var(--color-text-primary)'}} stroke="var(--color-separator-border)" />
+                <YAxis type="category" dataKey="name" width={110} tick={{fontSize: 11, fill: 'var(--color-text-primary)'}} stroke="var(--color-separator-border)" />
                 <Tooltip
                   cursor={{fill: 'var(--color-background-secondary-default)'}}
                   contentStyle={{background: 'var(--color-background-primary-default)', border: '1px solid var(--color-border-button-default)', fontSize: 12}}

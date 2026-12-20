@@ -143,13 +143,13 @@ export function KpiTile({
   return (
     <div
       className={cx(
-        'group flex min-w-0 flex-col justify-between gap-1 overflow-hidden rounded-none border border-border-button-default border-t-2 border-t-portal-panel-header p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:border-t-portal-active hover:shadow-sm',
+        'group flex min-w-0 flex-col justify-between gap-1 overflow-hidden rounded-none border border-border-button-default border-t-2 border-t-portal-panel-header p-3.5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:border-t-portal-active hover:shadow-sm sm:p-4',
         tone === 'muted' ? 'bg-background-secondary-default' : 'bg-background-primary-default',
         className,
       )}
     >
       <span className="line-clamp-2 text-body-2-medium text-text-secondary">{label}</span>
-      <span className="whitespace-nowrap font-mono text-title-2-semibold text-portal-kpi-accent tabular-nums xl:text-title-1-semibold">{value}</span>
+      <span className="break-words font-mono text-title-3-semibold text-portal-kpi-accent tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">{value}</span>
       {definition ? <span className="truncate text-caption-1-regular text-text-tertiary">{definition}</span> : null}
     </div>
   );
@@ -186,12 +186,12 @@ export function SurfaceCard({
       )}
     >
       {title || subtitle || action ? (
-        <div className={cx('flex flex-wrap items-start justify-between gap-2 pb-3', padding === 'none' && 'px-4 pt-4')}>
-          <div className="flex min-w-0 flex-col gap-0.5">
+        <div className={cx('flex flex-col gap-2 pb-3 sm:flex-row sm:items-start sm:justify-between', padding === 'none' && 'px-4 pt-4')}>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             {title ? <h2 className="text-headline-medium text-text-primary">{title}</h2> : null}
             {subtitle ? <p className="text-body-2-regular text-text-secondary">{subtitle}</p> : null}
           </div>
-          {action ? <div className="shrink-0">{action}</div> : null}
+          {action ? <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{action}</div> : null}
         </div>
       ) : null}
       {children}
