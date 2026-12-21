@@ -16,6 +16,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "tsx scripts/seed.ts --reset",
     "db:import-official": "tsx scripts/import-official-data.ts",
+    "db:partner-logins": "tsx scripts/ensure-partner-logins.ts",
     "db:create-admin": "tsx scripts/create-admin.ts",
     "db:setup": "drizzle-kit migrate && tsx scripts/seed.ts",
     "cf:build": "opennextjs-cloudflare build && node scripts/patch-open-next.mjs",

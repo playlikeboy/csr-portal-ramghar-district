@@ -45,6 +45,7 @@ export const PERMISSIONS = {
   'financial.view_all': 'View district financial monitoring',
   'fund.view': 'View district CSR bank ledger and fund availability',
   'fund.manage': 'Manage district CSR bank deposits, monthly bank interest, allocations and releases',
+  'fund.submit': 'Submit company CSR fund transfers for district Nodal Officer approval',
   'legacy.manage': 'Record prior-year CSR projects and historical records with documents',
   'impact.submit': 'Submit impact observations',
   'impact.manage': 'Define impact indicators and review observations',
@@ -75,7 +76,7 @@ const ALL_READ_INTERNAL: Permission[] = [
 
 const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
 
-export const CORE_PORTAL_ROLES = ['DISTRICT_CSR_NODAL_OFFICER', 'COMPETENT_AUTHORITY', 'SYSTEM_ADMIN'] as const;
+export const CORE_PORTAL_ROLES = ['DISTRICT_CSR_NODAL_OFFICER', 'COMPETENT_AUTHORITY', 'SYSTEM_ADMIN', 'CORPORATE_USER'] as const;
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   PUBLIC: ['project.view_public'],
@@ -86,6 +87,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'interest.view_own',
     'partnership.view_own',
     'financial.submit',
+    'fund.submit',
     'document.upload',
   ],
   IMPLEMENTING_AGENCY_USER: [
@@ -140,7 +142,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
 
 export const ROLE_LABELS: Record<Role, {label: string; description: string}> = {
   PUBLIC: {label: 'Public visitor', description: 'Browses published projects and impact information.'},
-  CORPORATE_USER: {label: 'Corporate CSR user', description: 'Discovers projects and expresses interest on behalf of a company.'},
+  CORPORATE_USER: {
+    label: 'CSR Corporate Partner',
+    description: 'CSR company user: logs funds sent to the district for Nodal approval, expresses project interest, and tracks partnered works.',
+  },
   IMPLEMENTING_AGENCY_USER: {label: 'Implementing agency user', description: 'NGO / agency staff reporting progress on assigned projects.'},
   DEPARTMENT_SUBMITTER: {label: 'Department submitter', description: 'Prepares and submits project proposals for a line department.'},
   DEPARTMENT_REVIEWER: {label: 'Department reviewer', description: 'Reviews proposals of their department and recommends or returns them.'},

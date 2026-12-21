@@ -5,6 +5,7 @@ import {audit} from '../audit';
 import type {Actor} from '../authz';
 import {getDb, schema, withTransaction, type Tx} from '../db';
 import {can, ForbiddenError} from '../rbac';
+import {listPartnerSubmissionsForNodal} from './partner-funds';
 
 const n = (v: unknown) => Number(v ?? 0);
 
@@ -414,7 +415,7 @@ export async function getFundDashboard(requestedAccountId?: string) {
     .orderBy(desc(schema.csrFundAccount.createdAt));
   const account = accounts.find((a) => a.id === requestedAccountId) ?? accounts[0] ?? null;
 
-  const [projects, corporates] = await Promise.all([
+  const [projects, corporates, partnerSubmissions] = await Promise.all([
     db
       .select({
         id: schema.project.id,
@@ -431,7 +432,10 @@ export async function getFundDashboard(requestedAccountId?: string) {
       .from(schema.organization)
       .where(and(eq(schema.organization.kind, 'CORPORATE'), isNull(schema.organization.deletedAt)))
       .orderBy(schema.organization.legalName),
+    listPartnerSubmissionsForNodal(),
   ]);
+
+  const pendingPartnerSubmissionsCount = partnerSubmissions.filter((s) => s.status === 'PENDING').length;
 
   if (!account) {
     return {
@@ -445,6 +449,8 @@ export async function getFundDashboard(requestedAccountId?: string) {
       sources: [],
       projects,
       corporates,
+      partnerSubmissions,
+      pendingPartnerSubmissionsCount,
     };
   }
 
@@ -577,6 +583,8 @@ export async function getFundDashboard(requestedAccountId?: string) {
     sources,
     projects,
     corporates,
+    partnerSubmissions,
+    pendingPartnerSubmissionsCount,
   };
 }
 

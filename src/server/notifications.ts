@@ -21,6 +21,8 @@ export const NOTIFICATION_EVENTS = {
   PROJECT_COMPLETED: 'Project completed',
   ORG_VERIFIED: 'Organization verification updated',
   FINANCIAL_SUBMITTED: 'Financial report submitted',
+  PARTNER_FUND_SUBMITTED: 'CSR partner fund remittance submitted',
+  PARTNER_FUND_REVIEWED: 'CSR partner fund submission reviewed',
 } as const;
 export type NotificationEvent = keyof typeof NOTIFICATION_EVENTS;
 

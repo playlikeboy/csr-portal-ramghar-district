@@ -11,6 +11,7 @@ import 'dotenv/config';
 import {eq, notInArray, sql} from 'drizzle-orm';
 import * as s from '../src/server/db/schema';
 import {connect} from './db-client';
+import {ensurePartnerLogins} from './ensure-partner-logins';
 import {seedPortalContent} from './seed-portal-content';
 
 const KEEP_EMAILS = [
@@ -26,6 +27,7 @@ async function run() {
   console.log('Cleaning existing operational, demo, and test data...');
 
   // 1. Delete Fund Ledger & dependent transaction records
+  await db.execute(sql`DELETE FROM csr_fund_submission`);
   await db.execute(sql`DELETE FROM csr_fund_release`);
   await db.execute(sql`DELETE FROM csr_fund_allocation`);
   await db.execute(sql`UPDATE csr_fund_entry SET reversal_of_id = NULL WHERE reversal_of_id IS NOT NULL`);
@@ -212,6 +214,8 @@ async function run() {
       isDemo: false,
     },
   ]);
+
+  await ensurePartnerLogins(db, {pvunlId, cclId, dayalId});
 
   console.log('Inserting 15 official CSR projects from CSR-status.xlsx...');
 

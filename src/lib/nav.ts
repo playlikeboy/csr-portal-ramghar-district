@@ -148,6 +148,7 @@ export const CORPORATE_NAV: NavSection[] = [
     title: 'Company workspace',
     items: [
       {label: 'Dashboard', href: '/corporate/dashboard', icon: 'dashboard'},
+      {label: 'CSR Funds Sent', href: '/corporate/funds', icon: 'finance', permission: 'fund.submit'},
       {label: 'Discover projects', href: '/corporate/projects', icon: 'projects'},
       {label: 'Saved projects', href: '/corporate/saved', icon: 'bookmark'},
       {label: 'Our interests', href: '/corporate/interests', icon: 'interest'},

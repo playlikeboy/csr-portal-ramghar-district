@@ -33,7 +33,28 @@ const DEMO_PRESETS: DemoCredentialPreset[] = [
     label: 'IT Administrator',
     roleTag: 'IT Admin',
     email: 'admin@demo.ramgarh-csr.in',
-    summary: 'Multi-slide Gallery, Awards, News, active user logins, Blocks, Departments & Settings.',
+    summary: 'Multi-slide Gallery, Success Stories, News PDFs, Awards, User Logins, Blocks & Settings.',
+  },
+  {
+    id: 'pvunl',
+    label: 'PVUNL — CSR Partner',
+    roleTag: 'CSR Company',
+    email: 'pvunl@demo.ramgarh-csr.in',
+    summary: 'Log CSR funds sent, upload bank proofs for Nodal approval & view PVUNL project utilisation.',
+  },
+  {
+    id: 'ccl',
+    label: 'CCL — CSR Partner',
+    roleTag: 'CSR Company',
+    email: 'ccl@demo.ramgarh-csr.in',
+    summary: 'Track CCL ₹3.67 Cr passbook credits, log remittances & monitor 157 AWCs / Bijulia Pond.',
+  },
+  {
+    id: 'dayal',
+    label: 'Dayal Steels — CSR Partner',
+    roleTag: 'CSR Company',
+    email: 'dayal@demo.ramgarh-csr.in',
+    summary: 'Manage company CSR transfers, upload transfer advices & track district approvals.',
   },
 ];
 

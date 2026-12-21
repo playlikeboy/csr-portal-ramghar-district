@@ -6,6 +6,8 @@ import {
   RiAddCircleLine,
   RiBankLine,
   RiCheckboxCircleLine,
+  RiCheckLine,
+  RiCloseLine,
   RiDownloadLine,
   RiFileTextLine,
   RiPercentLine,
@@ -13,6 +15,7 @@ import {
 } from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
 import {Input} from '@/components/base/input/input';
+import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
 import {Select, SelectItem} from '@/components/base/select/select';
 import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {Textarea} from '@/components/base/textarea/textarea';
@@ -27,7 +30,9 @@ import {
   recordFundCreditAction,
   releaseFundAction,
 } from '@/server/actions/funds';
+import {reviewPartnerFundAction} from '@/server/actions/partner-funds';
 import type {FundDashboard} from '@/server/services/funds';
+import {cx} from '@/utils/cx';
 
 async function uploadSupportingDoc(file: File, title: string, organizationId?: string | null): Promise<string | null> {
   const fd = new FormData();
@@ -60,16 +65,26 @@ export function FundWorkspace({
 }: {
   data: FundDashboard;
   canManage: boolean;
-  initialTab?: 'receipts' | 'sanctions' | 'reconcile';
+  initialTab?: 'receipts' | 'submissions' | 'sanctions' | 'reconcile';
 }) {
   const router = useRouter();
   const {run, isPending, error, setError} = useActionRunner();
-  const [selectedTab, setSelectedTab] = useState<'receipts' | 'sanctions' | 'reconcile'>(initialTab);
+  const [selectedTab, setSelectedTab] = useState<'receipts' | 'submissions' | 'sanctions' | 'reconcile'>(initialTab);
   const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
   if (prevInitialTab !== initialTab) {
     setPrevInitialTab(initialTab);
     setSelectedTab(initialTab);
   }
+  const [subFilter, setSubFilter] = useState<'PENDING' | 'APPROVED' | 'RETURNED' | 'ALL'>('PENDING');
+  const [reviewModal, setReviewModal] = useState<{
+    id: string;
+    mode: 'APPROVE' | 'RETURN';
+    company: string;
+    amount: string;
+    transactionDate: string;
+    bankReference: string;
+    comment: string;
+  } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const todayIso = new Date().toISOString().slice(0, 10);
 
@@ -320,16 +335,35 @@ export function FundWorkspace({
         />
       </div>
 
+      {canManage && data.pendingPartnerSubmissionsCount > 0 && selectedTab !== 'submissions' ? (
+        <AlertBanner
+          tone="warning"
+          title={`${data.pendingPartnerSubmissionsCount} CSR partner fund remittance(s) awaiting Nodal approval`}
+          description="Verify the UTR / bank advice submitted by CSR companies to credit their funds into the District CSR Passbook."
+          action={
+            <Button size="small" variant="primary" onClick={() => setSelectedTab('submissions')}>
+              Review Partner Approvals
+            </Button>
+          }
+        />
+      ) : null}
+
       {canManage ? (
         <Tabs
           selectedKey={selectedTab}
-          onSelectionChange={(k) => setSelectedTab(String(k) as 'receipts' | 'sanctions' | 'reconcile')}
+          onSelectionChange={(k) => setSelectedTab(String(k) as 'receipts' | 'submissions' | 'sanctions' | 'reconcile')}
         >
           <TabList
             aria-label="District CSR Fund Actions"
             className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <Tab id="receipts">Direct Fund & Bank Interest</Tab>
+            <Tab
+              id="submissions"
+              count={data.pendingPartnerSubmissionsCount > 0 ? `${data.pendingPartnerSubmissionsCount} pending` : data.partnerSubmissions.length}
+            >
+              Partner Fund Approvals
+            </Tab>
             <Tab id="sanctions">Sanction & Release</Tab>
             <Tab id="reconcile">Bank Reconciliation</Tab>
           </TabList>
@@ -611,8 +645,263 @@ export function FundWorkspace({
               </div>
             </SurfaceCard>
           </TabPanel>
+
+          <TabPanel id="submissions">
+            <SurfaceCard
+              title="CSR Partner Fund Remittance Approvals"
+              subtitle="Verify bank transfer proofs logged by registered CSR companies (PVUNL, CCL, Dayal Steels, etc.). Approving automatically credits the District CSR Bank Ledger."
+              action={
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      {id: 'PENDING', label: `Pending (${data.partnerSubmissions.filter((s) => s.status === 'PENDING').length})`},
+                      {id: 'APPROVED', label: `Approved (${data.partnerSubmissions.filter((s) => s.status === 'APPROVED').length})`},
+                      {id: 'RETURNED', label: `Returned (${data.partnerSubmissions.filter((s) => s.status === 'RETURNED').length})`},
+                      {id: 'ALL', label: `All (${data.partnerSubmissions.length})`},
+                    ] as const
+                  ).map((pill) => (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setSubFilter(pill.id)}
+                      className={cx(
+                        'cursor-pointer border px-2.5 py-1 text-caption-1-semibold transition-colors',
+                        subFilter === pill.id
+                          ? 'border-portal-active bg-portal-active text-portal-navy-foreground'
+                          : 'border-border-button-default bg-background-secondary-default text-text-secondary hover:border-portal-active hover:text-text-primary',
+                      )}
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
+              }
+            >
+              {(() => {
+                const rows =
+                  subFilter === 'ALL' ? data.partnerSubmissions : data.partnerSubmissions.filter((s) => s.status === subFilter);
+                if (rows.length === 0) {
+                  return (
+                    <EmptyStateCard
+                      title={subFilter === 'PENDING' ? 'No pending partner remittances' : 'No matching partner fund submissions'}
+                      description="When CSR partners declare funds sent from their /corporate/funds workspace, they appear here for Nodal approval."
+                    />
+                  );
+                }
+                return (
+                  <SimpleTable
+                    ariaLabel="Partner CSR fund submissions"
+                    headers={['CSR Company & Date', 'Amount Sent', 'UTR & Mode', 'Allocation Target & Narration', 'Proof', 'Status / Decision']}
+                  >
+                    {rows.map((s) => {
+                      const tone =
+                        s.status === 'APPROVED'
+                          ? 'success'
+                          : s.status === 'PENDING'
+                            ? 'warning'
+                            : s.status === 'RETURNED'
+                              ? 'danger'
+                              : 'neutral';
+                      return (
+                        <SimpleRow key={s.id}>
+                          <SimpleCell>
+                            <div className="font-medium text-text-primary">{s.organizationDisplayName ?? s.organizationName}</div>
+                            <div className="text-caption-1-regular text-text-tertiary">
+                              {formatDate(s.transactionDate)} {s.financialYear ? `· FY ${s.financialYear}` : ''}
+                            </div>
+                            <div className="text-caption-1-regular text-text-tertiary">By {s.submittedByName}</div>
+                          </SimpleCell>
+                          <SimpleCell>
+                            <span className="font-mono font-semibold text-portal-kpi-accent tabular-nums">
+                              {formatINR(Number(s.amount))}
+                            </span>
+                          </SimpleCell>
+                          <SimpleCell>
+                            <code className="font-mono text-caption-1-semibold text-text-primary" dir="ltr">
+                              {s.bankReference}
+                            </code>
+                            <div className="text-caption-1-regular text-text-tertiary">
+                              {s.paymentMode}
+                              {s.remitterBank ? ` · ${s.remitterBank}` : ''}
+                            </div>
+                          </SimpleCell>
+                          <SimpleCell>
+                            <div className="text-body-2-medium text-text-primary">
+                              {s.projectReference ? `${s.projectReference} · ${s.projectTitle}` : 'District CSR General Pool'}
+                            </div>
+                            <p className="mt-0.5 text-caption-1-regular text-text-secondary">{s.narration}</p>
+                          </SimpleCell>
+                          <SimpleCell>
+                            {s.sourceDocumentId ? (
+                              <a
+                                href={`/api/documents/${s.sourceDocumentId}`}
+                                className="inline-flex items-center gap-1 text-caption-1-medium text-portal-active hover:underline"
+                              >
+                                <RiDownloadLine className="size-3.5 shrink-0" aria-hidden="true" />
+                                <span>{s.documentFileName ?? 'Proof'}</span>
+                              </a>
+                            ) : (
+                              <span className="text-caption-1-regular text-text-tertiary">—</span>
+                            )}
+                          </SimpleCell>
+                          <SimpleCell>
+                            {s.status === 'PENDING' ? (
+                              <div className="flex flex-wrap gap-1.5">
+                                <Button
+                                  size="small"
+                                  variant="primary"
+                                  leadingIcon={RiCheckLine}
+                                  disabled={isPending}
+                                  onClick={() =>
+                                    setReviewModal({
+                                      id: s.id,
+                                      mode: 'APPROVE',
+                                      company: s.organizationDisplayName ?? s.organizationName,
+                                      amount: String(Number(s.amount)),
+                                      transactionDate: s.transactionDate,
+                                      bankReference: s.bankReference,
+                                      comment: '',
+                                    })
+                                  }
+                                >
+                                  Approve &amp; Credit
+                                </Button>
+                                <Button
+                                  size="small"
+                                  variant="secondary"
+                                  leadingIcon={RiCloseLine}
+                                  disabled={isPending}
+                                  onClick={() =>
+                                    setReviewModal({
+                                      id: s.id,
+                                      mode: 'RETURN',
+                                      company: s.organizationDisplayName ?? s.organizationName,
+                                      amount: String(Number(s.amount)),
+                                      transactionDate: s.transactionDate,
+                                      bankReference: s.bankReference,
+                                      comment: '',
+                                    })
+                                  }
+                                >
+                                  Return
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col gap-1">
+                                <ToneChip tone={tone} label={s.status} />
+                                {s.reviewComment ? (
+                                  <span className="text-caption-1-regular text-text-secondary">
+                                    {s.reviewedByName ? `${s.reviewedByName}: ` : ''}
+                                    {s.reviewComment}
+                                  </span>
+                                ) : null}
+                              </div>
+                            )}
+                          </SimpleCell>
+                        </SimpleRow>
+                      );
+                    })}
+                  </SimpleTable>
+                );
+              })()}
+            </SurfaceCard>
+          </TabPanel>
         </Tabs>
       ) : null}
+
+      <Modal isOpen={Boolean(reviewModal)} onOpenChange={(open) => !open && setReviewModal(null)} size="md" isDismissable>
+        {reviewModal ? (
+          <>
+            <ModalHeader
+              title={
+                reviewModal.mode === 'APPROVE'
+                  ? `Approve & Credit Fund · ${reviewModal.company}`
+                  : `Return Fund Remittance · ${reviewModal.company}`
+              }
+              description={
+                reviewModal.mode === 'APPROVE'
+                  ? 'Confirm verified bank deposit details. Approving credits this amount into the active District CSR Passbook immediately.'
+                  : 'Explain what UTR, amount, or supporting bank receipt must be corrected by the CSR partner.'
+              }
+            />
+            <ModalBody className="flex flex-col gap-3">
+              {reviewModal.mode === 'APPROVE' ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input
+                    label="Verified Credit Amount (₹)"
+                    type="number"
+                    value={reviewModal.amount}
+                    onChange={(v) => setReviewModal((m) => (m ? {...m, amount: v} : null))}
+                    isRequired
+                  />
+                  <Input
+                    label="Passbook Credit Date"
+                    type="date"
+                    value={reviewModal.transactionDate}
+                    onChange={(v) => setReviewModal((m) => (m ? {...m, transactionDate: v} : null))}
+                    isRequired
+                  />
+                  <div className="sm:col-span-2">
+                    <Input
+                      label="Verified UTR / Bank Reference"
+                      value={reviewModal.bankReference}
+                      onChange={(v) => setReviewModal((m) => (m ? {...m, bankReference: v} : null))}
+                      isRequired
+                    />
+                  </div>
+                </div>
+              ) : null}
+              <Textarea
+                label={reviewModal.mode === 'APPROVE' ? 'Approval notes (optional)' : 'Clarification / Return Reason'}
+                value={reviewModal.comment}
+                onChange={(v) => setReviewModal((m) => (m ? {...m, comment: v} : null))}
+                rows={3}
+                isRequired={reviewModal.mode === 'RETURN'}
+              />
+            </ModalBody>
+            <ModalFooter>
+              <Button variant="ghost" onClick={() => setReviewModal(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant={reviewModal.mode === 'APPROVE' ? 'primary' : 'danger'}
+                disabled={
+                  isPending ||
+                  (reviewModal.mode === 'APPROVE'
+                    ? !(Number(reviewModal.amount) > 0) || !reviewModal.transactionDate || !reviewModal.bankReference.trim()
+                    : !reviewModal.comment.trim())
+                }
+                onClick={() => {
+                  const target = reviewModal;
+                  void run(
+                    () =>
+                      reviewPartnerFundAction({
+                        submissionId: target.id,
+                        decision: target.mode,
+                        amount: target.mode === 'APPROVE' ? Number(target.amount) : null,
+                        transactionDate: target.mode === 'APPROVE' ? target.transactionDate : null,
+                        bankReference: target.mode === 'APPROVE' ? target.bankReference : null,
+                        comment: target.comment || null,
+                      }),
+                    {
+                      onSuccess: () => {
+                        setReviewModal(null);
+                        router.refresh();
+                      },
+                    },
+                  );
+                }}
+              >
+                {isPending
+                  ? 'Saving…'
+                  : reviewModal.mode === 'APPROVE'
+                    ? 'Approve & Credit District Fund'
+                    : 'Return to CSR Partner'}
+              </Button>
+            </ModalFooter>
+          </>
+        ) : null}
+      </Modal>
 
       {/* Ledger History & Allocations Register */}
       <div id="ledger-entries" className="flex flex-col gap-5">

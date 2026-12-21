@@ -24,6 +24,7 @@ export function generateMetadata(): Metadata {
 
 const CORE_GUIDE_ROLES: Role[] = [
   'PUBLIC',
+  'CORPORATE_USER',
   'COMPETENT_AUTHORITY',
   'DISTRICT_CSR_NODAL_OFFICER',
   'SYSTEM_ADMIN',

@@ -6,17 +6,19 @@ import {ProgressBar} from '@/components/ui/progress';
 import {INTEREST_LABEL, MILESTONE_LABEL, SECTOR_META, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
 import type {Actor} from '@/server/authz';
 import {agencyOverview, discoverProjects, listBookmarked, listOwnInterests, listOwnPartnerships, parseDiscoveryFilters, partnerMonitoring} from '@/server/services/partner';
+import {getPartnerFundWorkspace} from '@/server/services/partner-funds';
 import {VerificationBanner} from './views';
 
 const OPEN_INTEREST = ['NEW', 'ACKNOWLEDGED', 'MEETING_SCHEDULED', 'DUE_DILIGENCE'];
 
 export async function CorporateDashboard({actor}: {actor: Actor}) {
-  const [disc, interests, partnerships, saved, mon] = await Promise.all([
+  const [disc, interests, partnerships, saved, mon, fundData] = await Promise.all([
     discoverProjects(actor, {...parseDiscoveryFilters({}), openOnly: true}),
     listOwnInterests(actor),
     listOwnPartnerships(actor),
     listBookmarked(actor),
     partnerMonitoring(actor),
+    getPartnerFundWorkspace(actor),
   ]);
   const org = disc.org;
   const open = interests.filter((r) => OPEN_INTEREST.includes(r.interest.status));
@@ -28,24 +30,50 @@ export async function CorporateDashboard({actor}: {actor: Actor}) {
     <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
         title={`Welcome, ${firstName}`}
-        description={`Hello, ${firstName}. Find projects and track your requests.`}
+        description={`Hello, ${firstName}. Manage CSR funds sent, track approvals, and explore district projects for ${org.displayName ?? org.legalName}.`}
         actions={
-          <ButtonLink variant="primary" href="/corporate/projects">
-            Discover projects
-          </ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink variant="primary" href="/corporate/funds">
+              Manage CSR Funds Sent
+            </ButtonLink>
+            <ButtonLink variant="secondary" href="/corporate/projects">
+              Discover projects
+            </ButtonLink>
+          </div>
         }
       />
 
       <VerificationBanner org={org} profileHref="/corporate/profile" documentsHref="/corporate/documents" />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiTile label="Projects seeking partners" value={disc.total} definition="Listed and open to CSR partnership" />
-        <KpiTile label="Saved projects" value={saved.length} definition="Your shortlist" />
-        <KpiTile label="Open interests" value={open.length} definition="Conversations under way with the district" />
+      {fundData.kpis.returnedCount > 0 ? (
+        <AlertBanner
+          tone="warning"
+          title={`${fundData.kpis.returnedCount} CSR fund submission(s) returned by Nodal Officer`}
+          description="Open CSR Funds Sent to review the Nodal Officer’s remarks and resubmit your remittance details."
+          action={
+            <ButtonLink href="/corporate/funds" size="small" variant="primary">
+              Review Returned Entries
+            </ButtonLink>
+          }
+        />
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiTile
-          label="Active partnerships"
+          label="Approved Funds Sent"
+          value={formatINRCompact(fundData.kpis.approvedTotal)}
+          definition="Credited in District CSR Passbook"
+        />
+        <KpiTile
+          label="Pending Nodal Approval"
+          value={formatINRCompact(fundData.kpis.pendingTotal)}
+          definition={`${fundData.kpis.pendingCount} remittance(s) awaiting verification`}
+        />
+        <KpiTile label="Open CSR Interests" value={open.length} definition="Active conversations with district" />
+        <KpiTile
+          label="Active Partnerships"
           value={partnerships.filter((p) => p.partnership.status === 'ACTIVE').length}
-          definition="Recorded from signed agreements"
+          definition={`${saved.length} saved · ${disc.total} open projects`}
         />
       </div>
 

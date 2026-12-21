@@ -1,8 +1,8 @@
-import {RiExternalLinkLine, RiKey2Line, RiLockPasswordLine, RiShieldCheckLine} from '@remixicon/react';
+import {RiBuilding2Line, RiExternalLinkLine, RiKey2Line, RiLockPasswordLine, RiShieldCheckLine} from '@remixicon/react';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {SurfaceCard, ToneChip} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {LEGACY_HIDDEN_ROLES, PORTAL_ACCOUNTS, SHARED_ACCOUNT_PASSWORD} from './pitch-content';
+import {LEGACY_HIDDEN_ROLES, PARTNER_ACCOUNTS, PORTAL_ACCOUNTS, SHARED_ACCOUNT_PASSWORD} from './pitch-content';
 
 export function DemoLoginsTable() {
   return (
@@ -12,22 +12,18 @@ export function DemoLoginsTable() {
           <RiLockPasswordLine className="mt-0.5 size-5 shrink-0 text-accent-600" aria-hidden />
           <div className="space-y-1">
             <p className="text-body-medium text-text-primary">
-              Streamlined 3-Role Access Model + Public Portal
+              4-Role Active Access Model (District Officers + CSR Corporate Partners + Public Portal)
             </p>
             <p className="text-body-2-regular text-text-secondary">
               Sign in manually at{' '}
               <code className="border border-separator-border bg-background-secondary-default px-1.5 py-0.5 font-mono text-caption-1-semibold text-text-primary">
                 /login
               </code>{' '}
-              with the email below and seeded password{' '}
-              <code className="border border-separator-border bg-background-secondary-default px-1.5 py-0.5 font-mono text-caption-1-semibold text-text-primary">
+              with any email below and seeded password{' '}
+              <code className="border border-separator-border bg-background-secondary-default px-1.5 py-0.5 font-mono text-caption-1-semibold text-text-primary select-all">
                 {SHARED_ACCOUNT_PASSWORD}
               </code>
-              . First officer sign-in prompts authenticator 2FA setup on{' '}
-              <code className="border border-separator-border bg-background-secondary-default px-1.5 py-0.5 font-mono text-caption-1-semibold text-text-primary">
-                /mfa
-              </code>
-              .
+              . Two-factor authentication (<code className="font-mono">/mfa</code>) is optional and skippable anytime.
             </p>
           </div>
         </div>
@@ -76,7 +72,7 @@ export function DemoLoginsTable() {
             <SimpleCell align="end" className="whitespace-nowrap">
               <ButtonLink
                 href={acc.id === 'public' ? acc.workspaceRoute : '/login'}
-                variant={acc.id === 'dc' ? 'primary' : 'secondary'}
+                variant={acc.id === 'dc' || acc.id === 'corporate' ? 'primary' : 'secondary'}
                 size="small"
                 trailingIcon={RiExternalLinkLine}
               >
@@ -87,6 +83,43 @@ export function DemoLoginsTable() {
         ))}
       </SimpleTable>
 
+      {/* Dedicated CSR Corporate Partner Logins Table */}
+      <SurfaceCard
+        title="CSR Corporate Partner Accounts (Official Companies)"
+        subtitle="Each CSR company logs into its isolated /corporate workspace to declare funds sent, attach bank advice proofs, track Nodal Officer approval status, and monitor partnered works."
+        action={
+          <ButtonLink href="/login" variant="primary" size="small" trailingIcon={RiBuilding2Line}>
+            Partner Sign In
+          </ButtonLink>
+        }
+      >
+        <SimpleTable
+          ariaLabel="CSR partner company logins"
+          headers={['CSR Company', 'Login Email & Password', 'Verified Register Scope', 'Workspace']}
+        >
+          {PARTNER_ACCOUNTS.map((partner) => (
+            <SimpleRow key={partner.id}>
+              <SimpleCell className="min-w-44">
+                <div className="font-medium text-text-primary">{partner.companyName}</div>
+                <ToneChip tone="warning" label={partner.shortName} />
+              </SimpleCell>
+              <SimpleCell className="min-w-48">
+                <div className="font-mono text-caption-1-semibold text-text-primary select-all">{partner.email}</div>
+                <div className="font-mono text-caption-2-regular text-text-tertiary">Password: {SHARED_ACCOUNT_PASSWORD}</div>
+              </SimpleCell>
+              <SimpleCell className="min-w-64">
+                <p className="text-caption-1-regular text-text-secondary">{partner.portfolioSummary}</p>
+              </SimpleCell>
+              <SimpleCell align="end" className="whitespace-nowrap">
+                <ButtonLink href="/login" variant="secondary" size="small" trailingIcon={RiExternalLinkLine}>
+                  Sign In ({partner.workspaceRoute})
+                </ButtonLink>
+              </SimpleCell>
+            </SimpleRow>
+          ))}
+        </SimpleTable>
+      </SurfaceCard>
+
       <SurfaceCard
         className="rounded-none border border-separator-border bg-background-secondary-default p-4 shadow-none"
       >
@@ -94,12 +127,12 @@ export function DemoLoginsTable() {
           <RiShieldCheckLine className="mt-0.5 size-5 shrink-0 text-text-secondary" aria-hidden />
           <div className="min-w-0 flex-1 space-y-2">
             <p className="text-body-2-medium text-text-primary">
-              Hidden / Deactivated Legacy Roles (Consolidated for Simplicity)
+              Consolidated / Deactivated Internal Roles
             </p>
             <p className="text-caption-1-regular text-text-secondary">
-              Legacy role routes remain preserved in code but their accounts are deactivated in the database and public self-registration (<code className="font-mono">/register</code>) redirects to <code className="font-mono">/login</code> so daily district operations run through DC Sir, the Nodal Officer, and the IT Administrator:
+              Legacy internal workflow roles remain in the schema, while CSR Corporate Partners are onboarded and managed by IT Admin / Nodal Officer under <code className="font-mono">/admin/users</code> (public <code className="font-mono">/register</code> redirects to <code className="font-mono">/login</code>):
             </p>
-            <div className="grid gap-2 pt-1 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-2 pt-1 sm:grid-cols-2 lg:grid-cols-4">
               {LEGACY_HIDDEN_ROLES.map((item) => (
                 <div
                   key={item.code}

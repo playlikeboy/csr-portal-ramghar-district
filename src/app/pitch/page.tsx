@@ -18,7 +18,7 @@ import {DEMO_SCRIPT, FEATURES, FILES, HOW_TO, SCREENS, WHO} from './pitch-conten
 export const metadata: Metadata = {
   title: 'Handover Guide & Portal Logins — Ramgarh CSR Connect',
   description:
-    'Updated District Handover Guide, 3-role login credentials (DC Sir, District CSR Nodal Officer, IT Administrator), role-by-role how-to walkthroughs, media, and downloadable briefs.',
+    'Updated District Handover Guide covering DC Sir, District CSR Nodal Officer, IT Administrator, and CSR Corporate Partner logins (PVUNL, CCL, Dayal Steels), remittance approval flows, and official data.',
   robots: {index: false, follow: false, nocache: true},
 };
 
@@ -53,7 +53,7 @@ export default function PitchPage() {
           </nav>
           <div className="flex items-center gap-2">
             <ButtonLink href="/login" variant="primary" size="small" trailingIcon={RiArrowRightUpLine}>
-              Officer Login
+              Portal Login
             </ButtonLink>
             <ButtonLink href="/" variant="secondary" size="small" trailingIcon={RiArrowRightUpLine}>
               Public Portal
@@ -70,23 +70,24 @@ export default function PitchPage() {
               Ramgarh District CSR Coordination Portal · Handover Brief
             </p>
             <h1 className="text-title-1-medium text-text-primary">
-              Streamlined 3-role CSR governance, live fund visibility, and Excel-style executive analytics.
+              Streamlined 4-role CSR governance, partner fund remittance tracking, and official Ramgarh district analytics.
             </h1>
             <p className="text-body-regular text-text-secondary">
-              Updated operational kit for the Ramgarh district CSR platform: direct public transparency across all 6 blocks plus three focused officer logins —{' '}
+              Up-to-date operational kit matching the live codebase: transparent official CSR portfolio (15 Sheet2 works), plus active logins for{' '}
               <strong className="font-medium text-text-primary">DC Sir</strong>,{' '}
-              <strong className="font-medium text-text-primary">District CSR Nodal Officer (all powers)</strong>, and{' '}
-              <strong className="font-medium text-text-primary">IT Administrator</strong>.
+              <strong className="font-medium text-text-primary">District CSR Nodal Officer</strong>,{' '}
+              <strong className="font-medium text-text-primary">IT Administrator</strong>, and{' '}
+              <strong className="font-medium text-text-primary">CSR Corporate Partners (PVUNL, CCL, Dayal Steels)</strong>.
             </p>
             <div className="flex flex-wrap gap-2.5 pt-1">
               <ButtonLink href="#logins" variant="primary" trailingIcon={RiUserSettingsLine}>
-                View 3 Active Logins
+                View All Active Logins
               </ButtonLink>
               <ButtonLink href="/login" variant="secondary" trailingIcon={RiArrowRightUpLine}>
                 Sign In at /login
               </ButtonLink>
-              <ButtonLink href="/dc" variant="secondary" trailingIcon={RiArrowRightUpLine}>
-                DC Workbench (/dc)
+              <ButtonLink href="/corporate/funds" variant="secondary" trailingIcon={RiArrowRightUpLine}>
+                Partner Funds (/corporate/funds)
               </ButtonLink>
               <ButtonLink
                 href={FILES.conceptNote}
@@ -95,7 +96,7 @@ export default function PitchPage() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Concept Note PDF
+                Concept Note (.docx)
               </ButtonLink>
             </div>
           </div>
@@ -132,9 +133,9 @@ export default function PitchPage() {
         {/* Summary & Architecture */}
         <section id="summary" className="scroll-mt-20 space-y-6">
           <div className="space-y-1.5">
-            <h2 className="text-title-2-medium text-text-primary">Streamlined Access & Portal Architecture</h2>
+            <h2 className="text-title-2-medium text-text-primary">Current Platform Capabilities &amp; Architecture</h2>
             <p className="text-body-2-regular text-text-secondary">
-              Department, Corporate, Implementing Agency, and Auditor workflows are consolidated so the Nodal Officer manages everything while DC Sir views clean, filterable CSR fund charts.
+              CSR companies log remittances with UTR &amp; bank receipts on /corporate/funds while the Nodal Officer approves/credits the District Passbook, DC Sir inspects live Recharts analytics, and IT Admin curates Gallery, Success Stories &amp; News PDFs.
             </p>
           </div>
 
@@ -180,7 +181,7 @@ export default function PitchPage() {
               Active Login Roles & Credentials
             </h2>
             <p className="text-body-2-regular text-text-secondary">
-              Three active officer roles handle the entire portal, alongside the unauthenticated public window at{' '}
+              Four active login roles (DC Sir, District CSR Nodal Officer, IT Administrator, and CSR Corporate Partners) alongside the unauthenticated public window at{' '}
               <code className="font-mono text-text-primary">/</code>.
             </p>
           </div>
@@ -193,7 +194,7 @@ export default function PitchPage() {
             <div className="space-y-1">
               <h2 className="text-title-2-medium text-text-primary">How to Use — Step-by-Step by Role</h2>
               <p className="text-body-2-regular text-text-secondary">
-                Practical workflow steps for DC Sir, District CSR Nodal Officer, IT Administrator, and public visitors.
+                Practical workflow steps for CSR Partners, DC Sir, District CSR Nodal Officer, IT Administrator, and public visitors.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -214,7 +215,7 @@ export default function PitchPage() {
           </div>
 
           <div className="border border-border-button-default bg-background-primary-default px-4">
-            <Accordion variant="divided" indicator="chevron" defaultExpandedKeys={['dc-guide', 'nodal-guide']}>
+            <Accordion variant="divided" indicator="chevron" defaultExpandedKeys={['corporate-guide', 'dc-guide', 'nodal-guide']}>
               {HOW_TO.map((guide) => (
                 <AccordionItem
                   key={guide.id}

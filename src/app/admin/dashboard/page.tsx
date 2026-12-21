@@ -200,7 +200,7 @@ export default async function CommandCentre({
           {[
             {href: '/admin/projects', label: 'All Projects', icon: RiFolderAddLine},
             {href: '/admin/projects/review', label: 'Approve / Review', icon: RiShieldUserLine},
-            {href: '/dc/funds', label: 'Funds & Sanctions', icon: RiBankLine},
+            {href: '/dc/funds', label: dcData.fundDashboard.pendingPartnerSubmissionsCount > 0 ? `Funds (${dcData.fundDashboard.pendingPartnerSubmissionsCount} Pending)` : 'Funds & Sanctions', icon: RiBankLine},
             {href: '/admin/corporates', label: 'CSR Companies', icon: RiBuilding2Line},
             {href: '/admin/monitoring', label: 'Progress', icon: RiLineChartLine},
             {href: '/admin/gallery', label: 'Gallery Slides', icon: RiGalleryLine},
@@ -251,12 +251,20 @@ export default async function CommandCentre({
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <SurfaceCard
           title="Action Queue"
-          action={<ToneChip tone={attentionCount > 0 ? 'warning' : 'success'} label={String(attentionCount + d.attention.pendingFinancials)} />}
+          action={<ToneChip tone={attentionCount + d.attention.pendingFinancials + dcData.fundDashboard.pendingPartnerSubmissionsCount > 0 ? 'warning' : 'success'} label={String(attentionCount + d.attention.pendingFinancials + dcData.fundDashboard.pendingPartnerSubmissionsCount)} />}
         >
-          {attentionCount === 0 && d.attention.pendingFinancials === 0 ? (
+          {attentionCount === 0 && d.attention.pendingFinancials === 0 && dcData.fundDashboard.pendingPartnerSubmissionsCount === 0 ? (
             <EmptyStateCard title="No pending alerts" />
           ) : (
             <div className="flex flex-col divide-y divide-separator-border">
+              {dcData.fundDashboard.pendingPartnerSubmissionsCount > 0 ? (
+                <Link href="/dc/funds?tab=submissions" className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 hover:opacity-90">
+                  <span className="truncate text-body-2-medium text-text-primary">
+                    {dcData.fundDashboard.pendingPartnerSubmissionsCount} CSR partner fund remittance(s) awaiting Nodal approval
+                  </span>
+                  <ToneChip tone="warning" label="Approve Funds" />
+                </Link>
+              ) : null}
               {d.attention.awaitingDecision.map((p) => (
                 <Link key={`dec-${p.id}`} href={`/admin/projects/${p.id}`} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 hover:opacity-90">
                   <span className="truncate text-body-2-medium text-text-primary">{p.ref} · {p.title}</span>

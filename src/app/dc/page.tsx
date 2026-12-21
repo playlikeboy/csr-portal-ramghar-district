@@ -68,6 +68,19 @@ export default async function DcOverviewPage() {
         />
       ) : null}
 
+      {data.fundDashboard.pendingPartnerSubmissionsCount > 0 && canManageFunds ? (
+        <AlertBanner
+          tone="warning"
+          title={`${data.fundDashboard.pendingPartnerSubmissionsCount} CSR partner fund remittance(s) awaiting verification`}
+          description="Review CSR partner bank transfer proofs and approve them to credit into the District CSR Bank Ledger."
+          action={
+            <ButtonLink href="/dc/funds?tab=submissions" size="small" variant="primary" leadingIcon={RiFundsLine}>
+              Review Partner Funds
+            </ButtonLink>
+          }
+        />
+      ) : null}
+
       <ExecutiveCsrWorkbench data={data} />
 
       {/* Concise DC Sanction Queue */}

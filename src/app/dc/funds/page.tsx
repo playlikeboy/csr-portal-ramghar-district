@@ -13,7 +13,13 @@ export default async function DcFundsPage({searchParams}: {searchParams: Promise
   const sp = await searchParams;
   const data = await getFundDashboard(sp.account);
   const initialTab =
-    sp.tab === 'sanctions' ? 'sanctions' : sp.tab === 'reconcile' ? 'reconcile' : 'receipts';
+    sp.tab === 'submissions'
+      ? 'submissions'
+      : sp.tab === 'sanctions'
+        ? 'sanctions'
+        : sp.tab === 'reconcile'
+          ? 'reconcile'
+          : 'receipts';
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6">

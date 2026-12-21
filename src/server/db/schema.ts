@@ -833,6 +833,45 @@ export const csrFundReconciliation = pgTable(
   (t) => [index('csr_fund_reconciliation_account_date_idx').on(t.accountId, t.statementDate)],
 );
 
+export const FUND_SUBMISSION_STATUSES = ['PENDING', 'APPROVED', 'RETURNED', 'WITHDRAWN'] as const;
+export type FundSubmissionStatus = (typeof FUND_SUBMISSION_STATUSES)[number];
+
+export const PAYMENT_MODES = ['RTGS_NEFT', 'IMPS', 'CHEQUE', 'DD', 'DIRECT_ESCROW'] as const;
+export type PaymentMode = (typeof PAYMENT_MODES)[number];
+
+export const csrFundSubmission = pgTable(
+  'csr_fund_submission',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organization.id),
+    projectId: uuid('project_id').references(() => project.id),
+    accountId: uuid('account_id').references(() => csrFundAccount.id),
+    amount: money('amount').notNull(),
+    transactionDate: date('transaction_date').notNull(),
+    financialYear: varchar('financial_year', {length: 16}),
+    paymentMode: varchar('payment_mode', {length: 32}).notNull().default('RTGS_NEFT'),
+    bankReference: varchar('bank_reference', {length: 120}).notNull(),
+    remitterBank: text('remitter_bank'),
+    narration: text('narration').notNull(),
+    sourceDocumentId: uuid('source_document_id').references(() => document.id),
+    status: varchar('status', {length: 24}).notNull().default('PENDING'), // PENDING | APPROVED | RETURNED | WITHDRAWN
+    submittedBy: text('submitted_by')
+      .notNull()
+      .references(() => user.id),
+    reviewedBy: text('reviewed_by').references(() => user.id),
+    reviewedAt: ts('reviewed_at'),
+    reviewComment: text('review_comment'),
+    ledgerEntryId: uuid('ledger_entry_id').references(() => csrFundEntry.id),
+    ...timestamps,
+  },
+  (t) => [
+    index('csr_fund_submission_org_idx').on(t.organizationId, t.status, t.transactionDate),
+    index('csr_fund_submission_status_idx').on(t.status, t.createdAt),
+  ],
+);
+
 /* ───────────────────────── Platform ───────────────────────── */
 
 export const notification = pgTable(
