@@ -187,8 +187,8 @@ export const hi: Dict = {
   },
 
   orgTypes: {
-    CORPORATE: 'कंपनी',
-    PSU: 'सार्वजनिक क्षेत्र का उपक्रम',
+    CORPORATE: 'निजी कंपनी (Non-PSU)',
+    PSU: 'सार्वजनिक क्षेत्र उपक्रम (PSU)',
     FOUNDATION: 'कॉर्पोरेट फ़ाउंडेशन',
     NGO: 'स्वयंसेवी संस्था (NGO)',
     TRUST: 'ट्रस्ट',

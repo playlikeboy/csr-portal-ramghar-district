@@ -73,7 +73,7 @@ export default function PitchPage() {
               Streamlined 4-role CSR governance, partner fund remittance tracking, and official Ramgarh district analytics.
             </h1>
             <p className="text-body-regular text-text-secondary">
-              Up-to-date operational kit matching the live codebase: transparent official CSR portfolio (15 Sheet2 works), plus active logins for{' '}
+              Up-to-date operational kit matching the live codebase: transparent official CSR portfolio (19 Sheet2 works &amp; PSU vs Non-PSU receipts), plus active logins for{' '}
               <strong className="font-medium text-text-primary">DC Sir</strong>,{' '}
               <strong className="font-medium text-text-primary">District CSR Nodal Officer</strong>,{' '}
               <strong className="font-medium text-text-primary">IT Administrator</strong>, and{' '}

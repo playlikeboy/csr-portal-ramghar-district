@@ -1,6 +1,6 @@
 export const FILES = {
   conceptNote: '/documents/District_CSR_Management_Portal_Concept_Note.docx',
-  statusSheet: '/documents/CSR-status.xlsx',
+  statusSheet: '/documents/PsuNonPSUWiseReport_filled.xlsx',
   deck: '/pitch/ramgarh-csr-connect-pitch.pptx',
   pitchVideo: '/pitch/ramgarh_csr_connect_pitch.mp4',
   pitchCaptions: '/pitch/ramgarh_csr_connect_pitch.vtt',
@@ -45,7 +45,7 @@ export const PORTAL_ACCOUNTS: readonly PortalAccount[] = [
       'Executive oversight across the official Ramgarh CSR register: slicer filters, Recharts graphs, remaining CSR fund balance, company deposits, and sanctions.',
     capabilities: [
       'Filter live CSR figures across Financial Year, Block, Sector, CSR Company, and Project Stage',
-      'Track District Passbook Balance, Direct Company Receipts (PVUNL, CCL, Dayal Steels), Accrued Bank Interest (₹1.00 Cr), and Project Sanctions (₹5.72 Cr)',
+      'Track District Passbook Balance, Direct Company Receipts (PVUNL PSU, CCL PSU, Dayal Steels Non-PSU), Interest Pool (₹78.84 L), and Project Sanctions (₹9.37 Cr)',
       'Inspect interactive Recharts company/block/sector visuals and export filtered CSV registers',
       'Review Pre-Sanction, Post-Sanction Monitoring (/dc/monitoring), District Fund Passbook & Partner Approvals (/dc/funds), and Master Register (/dc/register)',
     ],
@@ -110,11 +110,11 @@ export const PORTAL_ACCOUNTS: readonly PortalAccount[] = [
     workspaceLabel: 'Public Ramgarh CSR Portal (/)',
     tone: 'neutral',
     summary:
-      'Public district window serving all 15 official Ramgarh CSR projects (₹10.24 Cr estimate), interactive sector/block views, Concept Note (/about), Success Stories, Gallery, News & Reports.',
+      'Public district window serving all 19 official Ramgarh CSR projects (₹9.37 Cr sanctioned), interactive sector/block views, Concept Note (/about), Success Stories, Gallery, News & Reports.',
     capabilities: [
       'Explore FY-wise CSR Summary KPIs, interactive sector buttons, charts, 6-block Ramgarh map, and Success Stories on /',
       'Browse all verified CSR works with cover photos on /projects and detailed project pages (/projects/[slug])',
-      'Inspect Stakeholders & CSR Flow Models on /about with direct downloads for CSR-status.xlsx and Concept Note DOCX',
+      'Inspect Stakeholders & CSR Flow Models on /about with direct downloads for PsuNonPSUWiseReport_filled.xlsx and Concept Note DOCX',
       'Explore multi-slide photos (/gallery), detailed bulletins with inline PDFs (/news), /awards, /partners, /impact, /reports, and Tokrie Ramgarh (tokrie.in)',
     ],
   },
@@ -126,7 +126,7 @@ export const PARTNER_ACCOUNTS: readonly PartnerLoginAccount[] = [
     companyName: 'Patratu Vidyut Utpadan Nigam Ltd. (PVUNL)',
     shortName: 'PVUNL',
     email: 'pvunl@demo.ramgarh-csr.in',
-    portfolioSummary: '₹2.00 Cr passbook credits · Driving Testing Track, Rajrappa 254 Shops, Disum Guru Atithishala, Civil Court Audio & Collectorate Pathway',
+    portfolioSummary: '₹2.00 Cr PSU passbook credits · 4 School Science Labs, Rajrappa 254 Shops, Disum Guru Atithishala, Civil Court Audio, Toilets, Hunar & ALIMCO',
     workspaceRoute: '/corporate/funds',
   },
   {
@@ -134,7 +134,7 @@ export const PARTNER_ACCOUNTS: readonly PartnerLoginAccount[] = [
     companyName: 'Central Coalfields Limited (CCL)',
     shortName: 'CCL',
     email: 'ccl@demo.ramgarh-csr.in',
-    portfolioSummary: '₹3.67 Cr passbook credits · 157 Model Anganwadis, Mobile Tower Barlanga/Nemra, Bijulia Pond Renovation & Mushroom Cultivation',
+    portfolioSummary: '₹3.67 Cr PSU passbook credits · 157 Anganwadi Centres, Bijulia Pond Renovation (88%), Sadar Hospital Equipment & Mushroom Cultivation',
     workspaceRoute: '/corporate/funds',
   },
   {
@@ -142,7 +142,7 @@ export const PARTNER_ACCOUNTS: readonly PartnerLoginAccount[] = [
     companyName: 'Dayal Steels',
     shortName: 'Dayal Steels',
     email: 'dayal@demo.ramgarh-csr.in',
-    portfolioSummary: '₹2.21 L passbook credits · Nagar Parishad Ramgarh sanitation staff daily wages support',
+    portfolioSummary: '₹4.42 L Non-PSU passbook credits · Nagar Parishad Ramgarh sanitation staff daily wages (₹26.52 L annual sanction)',
     workspaceRoute: '/corporate/funds',
   },
 ] as const;
@@ -181,7 +181,7 @@ export const FEATURES = [
   },
   {
     title: 'DC Executive & Nodal Workbench',
-    line: 'Excel-style slicer filters tracking 15 official works (₹10.24 Cr outlay), Company Credits, Accrued Interest Pool (₹1.00 Cr) & CSV exports.',
+    line: 'Excel-style slicer filters tracking 19 official works (₹9.37 Cr sanctioned), PSU vs Non-PSU Credits, Interest Pool (₹78.84 L) & CSV exports.',
     href: '/dc',
   },
   {
@@ -234,7 +234,7 @@ export const HOW_TO: readonly {
     steps: [
       'Sign in at /login using authority@demo.ramgarh-csr.in (2FA on /mfa is optional and skippable anytime). You land automatically on /dc.',
       'Use the Excel-style Slicer Bar at the top of /dc to filter by Financial Year, Block (Mandu, Patratu, Ramgarh, Chitarpur, Gola, Dulmi), Sector, Company, or Stage.',
-      'Inspect Total Funds Received (₹6.69 Cr cumulative including PVUNL ₹2.00 Cr, CCL ₹3.67 Cr, Dayal Steels ₹2.21 L & Accrued Interest ₹1.00 Cr), Sanctioned Outlay (₹5.72 Cr), Verified Spend (₹3.61 Cr), and Remaining Pool.',
+      'Inspect Total Funds Received (₹6.50 Cr cumulative including PVUNL ₹2.00 Cr PSU, CCL ₹3.67 Cr PSU, Dayal Steels ₹4.42 L Non-PSU & Interest Pool ₹78.84 L), Sanctioned Outlay (₹9.37 Cr), Verified Spend (₹4.18 Cr), and Remaining Pool.',
       'Switch between Recharts company/block/sector visuals and CSV-exportable Company, Project, and Passbook sheets.',
       'Open /dc/funds for direct deposits, Partner Fund Approvals, sanctions & reconciliation; /dc/monitoring for pre/post-sanction status; and /dc/register for Master Register & Section 135 net-profit view.',
     ],
@@ -272,8 +272,8 @@ export const HOW_TO: readonly {
     summary: 'Transparent access to verified Ramgarh CSR works, partner contributions, success stories & reports.',
     steps: [
       'Visit / to inspect the Ramgarh hero slideshow, FY charts, colorful sector buttons, 6-block map, Success Stories, News & Gallery, and Tokrie Ramgarh showcase (tokrie.in).',
-      'Open /projects to filter all 15 official works by Block, Sector, FY, Company, and Stage, displaying uploaded project cover photos cleanly.',
-      'Open /about to inspect Stakeholders, CSR Flow Models, Core Portal Modules, and download CSR-status.xlsx or District_CSR_Management_Portal_Concept_Note.docx.',
+      'Open /projects to filter all 19 official works by Block, Sector, FY, Company, and Stage, displaying uploaded project cover photos cleanly.',
+      'Open /about to inspect Stakeholders, CSR Flow Models, Core Portal Modules, and download PsuNonPSUWiseReport_filled.xlsx or District_CSR_Management_Portal_Concept_Note.docx.',
       'Explore /news/[id] inline PDF previews, /gallery carousels & lightbox, /awards, /impact, /partners, and /reports.',
     ],
   },
@@ -310,7 +310,7 @@ export const DEMO_SCRIPT = [
   {
     time: '0:00',
     move: 'Public Overview & Official Data',
-    say: 'Start on /: inspect live official Ramgarh CSR totals (15 works, ₹10.24 Cr estimate), interactive sector buttons, Success Stories, Gallery, and /about Concept Note + Excel/DOCX downloads.',
+    say: 'Start on /: inspect live official Ramgarh CSR totals (19 works, ₹9.37 Cr sanctioned), interactive sector buttons, Success Stories, Gallery, and /about Concept Note + Excel/DOCX downloads.',
   },
   {
     time: '1:00',

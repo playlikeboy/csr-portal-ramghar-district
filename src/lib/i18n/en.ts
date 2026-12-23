@@ -197,8 +197,8 @@ export const en = {
   },
 
   orgTypes: {
-    CORPORATE: 'Company',
-    PSU: 'Public sector undertaking',
+    CORPORATE: 'Corporate (Non-PSU)',
+    PSU: 'PSU (Public Sector Undertaking)',
     FOUNDATION: 'Corporate foundation',
     NGO: 'NGO',
     TRUST: 'Trust',

@@ -87,7 +87,7 @@ const en = {
       {title: 'Project / Scheme', text: 'Developmental intervention or public infrastructure activity proposed for CSR support across Ramgarh blocks.'},
       {title: 'Funding Agency', text: 'Corporate or PSU entity providing CSR financial support (e.g., PVUNL, Central Coalfields Limited, Dayal Steels).'},
       {title: 'Receiving Agency', text: 'Designated entity or District CSR Nodal Account receiving the CSR funds and accrued bank interest.'},
-      {title: 'Implementing Agency (PIA)', text: 'Executing agency — internal government office (Zila Parishad, DSWO, PD ATMA, BCD, NDC, Nagar Parishad) or external agency (e.g., Rajnish Electrical).'},
+      {title: 'Implementing Agency (PIA)', text: 'Executing agency — district body or department (Zila Parishad, PD ATMA, Building Construction Division, District Horticulture, DPO, NDC, District Sports Officer, Nagar Parishad, Civil Surgeon) or CSR agency direct implementation.'},
       {title: 'District Administration', text: 'Coordinating authority overseeing need identification, approvals, fund-flow ledger reconciliation, and monitoring.'},
     ],
   },

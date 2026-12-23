@@ -295,11 +295,11 @@ export function SuccessStoriesBoard({
                 </button>
               ) : null}
               <a
-                href="/documents/CSR-status.xlsx"
+                href="/documents/PsuNonPSUWiseReport_filled.xlsx"
                 download
                 className="inline-flex items-center gap-1.5 border border-white/35 bg-white/10 px-3.5 py-2 text-body-2-semibold text-white transition-colors hover:bg-white/20"
               >
-                <span>{isHi ? 'CSR स्थिति (.xlsx)' : 'CSR Status (.xlsx)'}</span>
+                <span>{isHi ? 'CSR रिपोर्ट (.xlsx)' : 'CSR Report (.xlsx)'}</span>
               </a>
               <a
                 href="/documents/District_CSR_Management_Portal_Concept_Note.docx"

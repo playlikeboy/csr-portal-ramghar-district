@@ -32,8 +32,8 @@ export default function AboutPage() {
             <ButtonLink href="/documents/District_CSR_Management_Portal_Concept_Note.docx" variant="primary" size="small">
               Concept Note (DOCX)
             </ButtonLink>
-            <ButtonLink href="/documents/CSR-status.xlsx" variant="secondary" size="small">
-              CSR Status Sheet (XLSX)
+            <ButtonLink href="/documents/PsuNonPSUWiseReport_filled.xlsx" variant="secondary" size="small">
+              PSU / Non-PSU CSR Report (XLSX)
             </ButtonLink>
           </div>
         }
