@@ -46,7 +46,7 @@ export function I18nProvider({locale: initialLocale, children}: {locale: Locale;
   );
 
   useEffect(() => {
-    document.documentElement.lang = locale;
+    document.documentElement.lang = locale === 'hi' ? 'hi-IN' : 'en-IN';
   }, [locale]);
 
   return <LocaleContext.Provider value={{locale, setLocale: notifyLocaleChange}}>{children}</LocaleContext.Provider>;

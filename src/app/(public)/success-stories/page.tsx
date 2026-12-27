@@ -7,21 +7,17 @@ import {JsonLd} from '@/components/seo/json-ld';
 import {Skeleton} from '@/components/base/skeleton/skeleton';
 import {PageHeader} from '@/components/ui/common';
 import {DEFAULT_LOCALE} from '@/lib/i18n/config';
-import {getStaticT} from '@/lib/i18n/server';
-import {breadcrumbJsonLd, buildPageMetadata} from '@/lib/seo';
+import {getLocale, getT} from '@/lib/i18n/server';
+import {breadcrumbJsonLd, collectionPageJsonLd} from '@/lib/seo';
+import {publicPageMetadata} from '@/lib/seo-server';
 import type {Sector} from '@/server/db/schema';
 import {getPublicAwards, getPublicGallery, getPublicNews, getPublicSuccessStories} from '@/server/services/portal-content';
 import {getPublicIndicators, getPublicProjectRows, getVerifiedPartnerOrgs} from '@/server/services/public';
 
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata(): Metadata {
-  return buildPageMetadata({
-    path: '/success-stories',
-    title: 'Success Stories',
-    description: 'District CSR success stories.',
-    locale: DEFAULT_LOCALE,
-  });
+export async function generateMetadata(): Promise<Metadata> {
+  return publicPageMetadata('successStories', '/success-stories');
 }
 
 const SECTOR_FALLBACK_IMAGE: Record<Sector, string> = {
@@ -54,7 +50,8 @@ export default async function SuccessStoriesPage() {
     getPublicNews(),
   ]);
 
-  const t = getStaticT(DEFAULT_LOCALE);
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const title = locale === 'hi' ? 'सफलता की कहानियाँ' : 'Success Stories';
   const orgNameMap = new Map(orgs.map((o) => [o.id, o.name]));
   const indicatorsByProject = new Map<string, typeof indicators>();
   for (const ind of indicators) {
@@ -78,7 +75,7 @@ export default async function SuccessStoriesPage() {
     const fallbackSrc =
       blockMatch?.src ??
       SECTOR_FALLBACK_IMAGE[p.sector] ??
-      '/illustrations/nature/growth-scene.svg';
+      '/illustrations/scenes/stories-people.svg';
     const projInds = (indicatorsByProject.get(p.id) ?? []).map((i) => ({
       id: i.id,
       name: i.name,
@@ -125,18 +122,28 @@ export default async function SuccessStoriesPage() {
 
   return (
     <Band>
-      <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: 'Success Stories'}])} />
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: title}]),
+          collectionPageJsonLd({
+            path: '/success-stories',
+            name: t.seo.successStories.title,
+            description: t.seo.successStories.description,
+            inLanguage: locale === 'hi' ? 'hi-IN' : 'en-IN',
+          }),
+        ]}
+      />
       <div className="relative overflow-hidden">
         <PageDecor corners={false} className="opacity-80" />
         <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <PageHeader
-            title="Success Stories"
-            description="Completed and ongoing district work."
-            breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'Success Stories'}]}
+            title={title}
+            description={t.seo.successStories.description}
+            breadcrumbs={[{label: t.common.home, href: '/'}, {label: title}]}
             className="min-w-0 flex-1"
           />
           <Illustration
-            src="/illustrations/nature/growth-scene.svg"
+            src="/illustrations/scenes/stories-people.svg"
             alt=""
             aria-hidden
             width={240}
@@ -153,7 +160,7 @@ export default async function SuccessStoriesPage() {
           fieldGallery={fieldGallery.length > 0 ? fieldGallery : gallery}
           newsItems={newsItems}
           blocks={blocks}
-          locale={DEFAULT_LOCALE}
+          locale={locale}
         />
       </Suspense>
     </Band>

@@ -45,7 +45,31 @@ export const enSeo = {
   },
   contact: {
     title: 'Contact District CSR Cell, Ramgarh',
-    description: 'Contact the District CSR Cell, Ramgarh regarding CSR projects, partnerships, or portal inquiries.',
+    description: 'Write to the District CSR Cell, Ramgarh about projects, partnerships, wrong figures, accessibility, or a grievance.',
+  },
+  gallery: {
+    title: 'Photo gallery of Ramgarh district CSR work',
+    description: 'Browse photographs of Ramgarh district landmarks, CSR project sites, events, and community initiatives.',
+  },
+  news: {
+    title: 'Ramgarh district CSR news and notices',
+    description: 'Circulars, public notices, events, and updates from the Ramgarh District CSR Cell.',
+  },
+  awards: {
+    title: 'Ramgarh District CSR Awards',
+    description: 'Citations for CSR contributions and community outcomes in Ramgarh district.',
+  },
+  successStories: {
+    title: 'CSR success stories from Ramgarh district',
+    description: 'Completed and ongoing CSR work, awards, field photos, and district updates from Ramgarh.',
+  },
+  schemes: {
+    title: 'CSR schemes in Ramgarh district',
+    description: 'Published CSR schemes in Ramgarh district, with sector, block, stage, cost, and people reached.',
+  },
+  sitemap: {
+    title: 'Site map of Ramgarh CSR Connect',
+    description: 'Directory of public Ramgarh CSR Connect pages, including projects, blocks, and sectors.',
   },
   accessibility: {
     title: 'Accessibility statement',
@@ -62,10 +86,6 @@ export const enSeo = {
   disclaimer: {
     title: 'Terms & notices',
     description: 'Portal usage terms for Ramgarh CSR Connect.',
-  },
-  guide: {
-    title: 'How to use Ramgarh CSR Connect',
-    description: 'Step-by-step guide for visitors, CSR partners, implementing agencies, departments, and district officials.',
   },
   project: {
     description: '{title}: a {sector} CSR project in {place}, Ramgarh district, Jharkhand. Estimated cost {cost}. Stage: {stage}.',

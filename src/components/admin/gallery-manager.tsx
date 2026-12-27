@@ -489,7 +489,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                     label="Or Image Path / HTTPS URL"
                     value={imageUrl}
                     onChange={setImageUrl}
-                    placeholder="/illustrations/nature/growth-scene.svg"
+                    placeholder="/illustrations/scenes/cover-gallery.svg"
                     hint="Used when no file above is selected."
                   />
                 </div>

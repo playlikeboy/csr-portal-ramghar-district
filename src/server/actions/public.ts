@@ -10,7 +10,7 @@ import {notifyRoles} from '@/server/notifications';
 import {SECTORS} from '@/server/db/schema';
 import {log} from '@/server/log';
 
-const CONTACT_SUBJECTS = ['GENERAL', 'PARTNERSHIP', 'DATA_CORRECTION', 'ACCESSIBILITY'] as const;
+const CONTACT_SUBJECTS = ['GENERAL', 'PARTNERSHIP', 'DATA_CORRECTION', 'ACCESSIBILITY', 'GRIEVANCE'] as const;
 
 const contactSchema = z.object({
   name: zRequired('Name', 120),

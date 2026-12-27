@@ -11,7 +11,7 @@ src/
 │   ├── corporate/         # Corporate CSR partner workspace (/corporate/*)
 │   ├── agency/            # Implementing agency workspace (/agency/*)
 │   ├── api/               # REST / binary endpoints (auth, documents, reports)
-│   └── ...                # Auth & shared pages (/login, /register, /account, /notifications, /guide, /pitch)
+│   └── ...                # Auth & shared pages (/login, /register, /account, /notifications, /pitch)
 ├── components/
 │   ├── base/              # BoardUI primitive components (buttons, input, select, table, modal, etc.)
 │   ├── application/       # BoardUI composite modules (app-shell, dashboard, auth, data-table, etc.)

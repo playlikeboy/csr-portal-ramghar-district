@@ -3,6 +3,7 @@ import type {Dict} from '@/lib/i18n/dictionaries';
 import type {PublicNewsRow} from '@/components/public/news-board';
 import type {PublicGalleryRecord, PublicSuccessStoryRecord} from '@/server/services/portal-content';
 import type {PublicProjectRow, getPublicStats} from '@/server/services/public';
+import type {PartnerPortalItem, TokrieShowcaseContent} from '@/lib/home-showcase';
 import {DistrictSnapshotInfographic, type DistrictSnapshotStats} from '@/components/public/infographics';
 import {Illustration, SectorBadge as IllustrationSectorBadge} from '@/components/illustrations';
 import {CsrPortalDashboard} from './csr-portal-dashboard';
@@ -32,13 +33,13 @@ function HomeVisualStrip({locale}: {locale: Locale}) {
       <div className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-6">
         <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-2">
           <Illustration
-            src="/illustrations/nature/growth-scene.svg"
+            src="/illustrations/scenes/home-fields.svg"
             alt=""
             aria-hidden
             className="mx-auto h-auto w-full max-h-48 object-contain"
           />
           <Illustration
-            src="/illustrations/city/cityscape.svg"
+            src="/illustrations/scenes/home-town.svg"
             alt=""
             aria-hidden
             className="mx-auto h-auto w-full max-h-48 object-contain"
@@ -70,13 +71,15 @@ type HomeStats = Awaited<ReturnType<typeof getPublicStats>> & DistrictSnapshotSt
  * 2) FY-wise Tabs + 5-Column Green KPIs + District Block Map + Sector Buttons + Top Charts
  * 3) Editable Success Stories Highlight Section (toggled by IT Admin)
  * 4) News & Updates Bulletin + Interactive Photo Gallery Showcase
- * 5) Marquee of CSR Partner Logos
- * 6) Immutable Tokrie Ramgarh Local Products Banner & Showcase (locked against admin edits)
+ * 5) Marquee of CSR Partner Logos (editable by IT Admin)
+ * 6) Tokrie Ramgarh Local Products Banner & Showcase (editable by IT Admin)
  */
 export function HomeLanding({
   rows,
   stats,
   partners,
+  partnerPortals,
+  tokrie,
   heroSlides,
   galleryItems,
   newsItems,
@@ -87,6 +90,8 @@ export function HomeLanding({
   rows: PublicProjectRow[];
   stats: HomeStats;
   partners: VerifiedPartnerOrg[];
+  partnerPortals: PartnerPortalItem[];
+  tokrie: TokrieShowcaseContent;
   heroSlides: PublicGalleryRecord[];
   galleryItems: PublicGalleryRecord[];
   newsItems: PublicNewsRow[];
@@ -96,14 +101,15 @@ export function HomeLanding({
 }) {
   return (
     <div className="flex flex-col">
+      <h1 className="sr-only">{locale === 'hi' ? 'रामगढ़ CSR कनेक्ट' : 'Ramgarh CSR Connect'}</h1>
       <HeroSlider slides={heroSlides} locale={locale} />
       <CsrPortalDashboard rows={rows} stats={stats} partners={partners} t={t} locale={locale} />
       <HomeVisualStrip locale={locale} />
       <DistrictSnapshotInfographic locale={locale} stats={stats} />
       {successStories.length > 0 ? <SuccessStoriesSection stories={successStories} locale={locale} /> : null}
       <GalleryNewsSection galleryItems={galleryItems} newsItems={newsItems} locale={locale} />
-      <PartnerLogosMarquee partners={partners} t={t} locale={locale} />
-      <TokrieShowcase locale={locale} />
+      <TokrieShowcase locale={locale} content={tokrie} />
+      <PartnerLogosMarquee partners={partners} partnerPortals={partnerPortals} t={t} locale={locale} />
     </div>
   );
 }

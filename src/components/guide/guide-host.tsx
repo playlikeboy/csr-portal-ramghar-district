@@ -3,7 +3,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {usePathname, useRouter} from 'next/navigation';
-import Link from 'next/link';
 import {RiArrowLeftLine, RiArrowRightLine} from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
 import {Checkbox} from '@/components/base/checkbox/checkbox';
@@ -85,10 +84,7 @@ function TourCard({
       <p className="flex flex-wrap items-center gap-1.5 text-caption-1-regular text-text-tertiary">
         <span>Press</span>
         <Kbd>?</Kbd>
-        <span>to reopen ·</span>
-        <Link href="/guide" className="text-accent-600 underline underline-offset-2">
-          full guide
-        </Link>
+        <span>to reopen</span>
       </p>
       <PopoverFooter className="justify-between">
         <Button variant="ghost" size="small" onClick={onSkip}>

@@ -14,6 +14,7 @@ const SUBJECTS: Record<string, string> = {
   PARTNERSHIP: 'Partnership',
   DATA_CORRECTION: 'Data correction',
   ACCESSIBILITY: 'Accessibility',
+  GRIEVANCE: 'Grievance',
 };
 const STATUSES: Record<string, string> = {NEW: 'New', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', SPAM: 'Spam'};
 const PAGE_SIZE = 20;
@@ -87,7 +88,7 @@ export default async function InboxPage({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="break-words text-body-medium text-text-primary">{m.name}</span>
                       <ToneChip
-                        tone={m.subject === 'DATA_CORRECTION' ? 'orange' : m.subject === 'PARTNERSHIP' ? 'blue' : 'neutral'}
+                        tone={m.subject === 'GRIEVANCE' || m.subject === 'DATA_CORRECTION' ? 'orange' : m.subject === 'PARTNERSHIP' ? 'blue' : 'neutral'}
                         label={SUBJECTS[m.subject] ?? m.subject}
                       />
                       {m.status === 'NEW' ? <ToneChip tone="cyan" label="New" /> : null}

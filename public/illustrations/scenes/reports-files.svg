@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none" aria-hidden="true">
+  <rect width="640" height="400" fill="#F6F0E4"/>
+
+  <ellipse cx="320" cy="368" rx="292" ry="22" fill="#E8D9BF"/>
+  <g transform="translate(54 30) scale(1.0)" fill="#D7E8D2">
+    <ellipse cx="28" cy="18" rx="22" ry="12"/>
+    <ellipse cx="48" cy="16" rx="18" ry="14"/>
+    <ellipse cx="18" cy="22" rx="14" ry="10"/>
+    <ellipse cx="40" cy="24" rx="24" ry="10"/>
+  </g>
+  <g transform="translate(508 38) scale(1.05)" fill="#E4EEDC">
+    <ellipse cx="28" cy="18" rx="22" ry="12"/>
+    <ellipse cx="48" cy="16" rx="18" ry="14"/>
+    <ellipse cx="18" cy="22" rx="14" ry="10"/>
+    <ellipse cx="40" cy="24" rx="24" ry="10"/>
+  </g>
+  <rect x="86" y="118" width="210" height="214" rx="8" fill="#E8D9BF" stroke="#1B5E3B" stroke-width="7"/>
+  <rect x="118" y="86" width="210" height="230" rx="8" fill="#F3EAD9" stroke="#1B5E3B" stroke-width="7"/>
+  <rect x="154" y="62" width="220" height="246" rx="8" fill="#FFFDF8" stroke="#1B5E3B" stroke-width="8"/>
+  <rect x="182" y="96" width="164" height="14" rx="3" fill="#2F8F4E"/>
+  <rect x="182" y="126" width="132" height="12" rx="3" fill="#7FB890"/>
+  <rect x="182" y="152" width="148" height="12" rx="3" fill="#7FB890"/>
+  <rect x="182" y="178" width="108" height="12" rx="3" fill="#C8E0C4"/>
+  <rect x="182" y="214" width="36" height="58" rx="3" fill="#7FB890"/>
+  <rect x="228" y="190" width="36" height="82" rx="3" fill="#2F8F4E"/>
+  <rect x="274" y="166" width="36" height="106" rx="3" fill="#1B5E3B"/>
+  <rect x="408" y="128" width="168" height="196" rx="8" fill="#FFFDF8" stroke="#1B5E3B" stroke-width="8"/>
+  <path d="M408 128 H520 L576 184 V324 H408 Z" fill="#FFFDF8" stroke="#1B5E3B" stroke-width="8"/>
+  <path d="M520 128 V184 H576" fill="#C8E0C4" stroke="#1B5E3B" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="492" cy="236" r="36" fill="#7FB890"/>
+  <path d="M492 200 A36 36 0 0 1 528 236 L492 236 Z" fill="#1B5E3B"/>
+  <path d="M492 236 L528 236 A36 36 0 0 1 468 262 Z" fill="#2F8F4E"/>
+  <rect x="436" y="286" width="112" height="10" rx="3" fill="#7FB890"/>
+
+</svg>

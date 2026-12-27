@@ -3,36 +3,45 @@ import type {Metadata} from 'next';
 import {Band} from '@/components/public/blocks';
 import {Illustration, PageDecor} from '@/components/illustrations';
 import {AwardsBoard} from '@/components/public/awards-board';
+import {JsonLd} from '@/components/seo/json-ld';
 import {PageHeader} from '@/components/ui/common';
 import {Skeleton} from '@/components/base/skeleton/skeleton';
-import {DEFAULT_LOCALE} from '@/lib/i18n/config';
-import {getStaticT} from '@/lib/i18n/server';
-import {buildPageMetadata} from '@/lib/seo';
+import {getLocale, getT} from '@/lib/i18n/server';
+import {breadcrumbJsonLd, collectionPageJsonLd} from '@/lib/seo';
+import {publicPageMetadata} from '@/lib/seo-server';
 import {getPublicAwards} from '@/server/services/portal-content';
 
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata(): Metadata {
-  return buildPageMetadata({
-    path: '/awards',
-    title: 'District CSR Awards',
-    description: 'Recognition for exemplary CSR contributions and measurable community outcomes in Ramgarh.',
-    locale: DEFAULT_LOCALE,
-  });
+export async function generateMetadata(): Promise<Metadata> {
+  return publicPageMetadata('awards', '/awards');
 }
 
 export default async function AwardsPage() {
-  const [awards, t] = await Promise.all([getPublicAwards(), Promise.resolve(getStaticT())]);
+  const [awards, t, locale] = await Promise.all([getPublicAwards(), getT(), getLocale()]);
+  const seo = t.seo.awards;
+  const title = locale === 'hi' ? 'ज़िला CSR पुरस्कार' : 'District CSR Awards';
 
   return (
     <Band>
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: title}]),
+          collectionPageJsonLd({
+            path: '/awards',
+            name: seo.title,
+            description: seo.description,
+            inLanguage: locale === 'hi' ? 'hi-IN' : 'en-IN',
+          }),
+        ]}
+      />
       <div className="relative overflow-hidden">
         <PageDecor corners={false} className="opacity-80" />
         <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <PageHeader
-            title="District CSR Awards"
-            description="District CSR awards."
-            breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'District CSR Awards'}]}
+            title={title}
+            description={seo.description}
+            breadcrumbs={[{label: t.common.home, href: '/'}, {label: title}]}
             className="min-w-0 flex-1"
           />
           <span className="flex items-center gap-2" aria-hidden="true">

@@ -24,7 +24,7 @@ import {Button, ButtonLink} from '@/components/base/buttons/button';
 import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
 import {SearchField} from '@/components/base/search-field/search-field';
 import {Select, SelectItem} from '@/components/base/select/select';
-import {EmptyStateCard, PortalPanel, ProjectStatusBadge, ToneChip} from '@/components/ui/common';
+import {PortalPanel, ProjectStatusBadge, ToneChip} from '@/components/ui/common';
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {ProgressBar} from '@/components/ui/progress';
 import {formatDate, formatINRCompact, formatNumber} from '@/lib/format';
@@ -248,6 +248,47 @@ export function SuccessStoriesBoard({
   const showCommunity = tab === 'ALL' || tab === 'COMMUNITY';
   const showBulletins = tab === 'ALL' || tab === 'BULLETINS';
 
+  const sourceCounts: Record<StoryTab, number> = {
+    ALL: curatedStories.length + projectStories.length + awards.length + fieldGallery.length + newsItems.length,
+    PROJECTS: curatedStories.length + projectStories.length,
+    AWARDS: awards.length,
+    COMMUNITY: fieldGallery.length,
+    BULLETINS: newsItems.length,
+  };
+  const visibleTabs = TAB_DEFS.filter((td) => sourceCounts[td.id] > 0);
+  const hasAnyStories = sourceCounts.ALL > 0;
+
+  const kpiCards = [
+    {
+      label: isHi ? 'प्रकाशित परिवर्तन कहानियाँ' : 'Stories of Change',
+      value: curatedStories.length + projectStories.length,
+      display: String(curatedStories.length + projectStories.length),
+      hint: isHi ? `${curatedStories.length} प्रमुख · ${projectStories.length} परियोजना` : `${curatedStories.length} curated · ${projectStories.length} project records`,
+      icon: RiStarLine,
+    },
+    {
+      label: isHi ? 'लाभान्वित नागरिक' : 'Citizens Reached',
+      value: totalBeneficiaries,
+      display: formatNumber(totalBeneficiaries),
+      hint: isHi ? 'सभी प्रमुख परियोजनाओं में' : 'Across Ramgarh blocks',
+      icon: RiGroupLine,
+    },
+    {
+      label: isHi ? 'पुरस्कार एवं सम्मान' : 'Awards & Citations',
+      value: awards.length,
+      display: String(awards.length),
+      hint: isHi ? 'ज़िला CSR पुरस्कार प्रविष्टियाँ' : 'Recognised partners & works',
+      icon: RiAwardLine,
+    },
+    {
+      label: isHi ? 'क्षेत्रीय फ़ोटो एवं अपडेट' : 'Field Archive & Bulletins',
+      value: fieldGallery.length + newsItems.length,
+      display: String(fieldGallery.length + newsItems.length),
+      hint: isHi ? `${fieldGallery.length} फ़ोटो · ${newsItems.length} समाचार` : `${fieldGallery.length} photos · ${newsItems.length} updates`,
+      icon: RiImageLine,
+    },
+  ].filter((kpi) => kpi.value > 0);
+
   const heroStory = curatedStories[0] ?? null;
 
   return (
@@ -286,8 +327,8 @@ export function SuccessStoriesBoard({
                 ? 'मॉडल आंगनबाड़ी केंद्रों, रजरप्पा आजीविका परिसर, स्वच्छ पेयजल, विद्यालय विज्ञान प्रयोगशालाओं और समुदाय-आधारित हरित अभियानों की प्रमाणिक झलकियाँ।'
                 : 'Documenting how communities, district administration, PSUs, and corporate partners work together across Ramgarh’s six blocks — from Anganwadi centres and drinking water to livelihoods, courts, and green corridors.'}
             </p>
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              {heroStory ? (
+            {heroStory ? (
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -299,22 +340,8 @@ export function SuccessStoriesBoard({
                   <span>{isHi ? 'प्रमुख कहानी पढ़ें' : 'Read Featured Story'}</span>
                   <RiArrowRightUpLine className="size-4" aria-hidden="true" />
                 </button>
-              ) : null}
-              <a
-                href="/documents/PsuNonPSUWiseReport_filled.xlsx"
-                download
-                className="inline-flex items-center gap-1.5 border border-white/35 bg-white/10 px-3.5 py-2 text-body-2-semibold text-white transition-colors hover:bg-white/20"
-              >
-                <span>{isHi ? 'CSR रिपोर्ट (.xlsx)' : 'CSR Report (.xlsx)'}</span>
-              </a>
-              <a
-                href="/documents/District_CSR_Management_Portal_Concept_Note.docx"
-                download
-                className="inline-flex items-center gap-1.5 border border-white/35 bg-white/10 px-3.5 py-2 text-body-2-semibold text-white transition-colors hover:bg-white/20"
-              >
-                <span>{isHi ? 'अवधारणा नोट (.docx)' : 'Concept Note (.docx)'}</span>
-              </a>
-            </div>
+              </div>
+            ) : null}
           </div>
 
           {heroStory ? (
@@ -336,33 +363,9 @@ export function SuccessStoriesBoard({
       </section>
 
       {/* Impact By The Numbers Strip (PRADAN style) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            label: isHi ? 'प्रकाशित परिवर्तन कहानियाँ' : 'Stories of Change',
-            value: String(curatedStories.length + projectStories.length),
-            hint: isHi ? `${curatedStories.length} प्रमुख · ${projectStories.length} परियोजना` : `${curatedStories.length} curated · ${projectStories.length} project records`,
-            icon: RiStarLine,
-          },
-          {
-            label: isHi ? 'लाभान्वित नागरिक' : 'Citizens Reached',
-            value: formatNumber(totalBeneficiaries),
-            hint: isHi ? 'सभी प्रमुख परियोजनाओं में' : 'Across Ramgarh blocks',
-            icon: RiGroupLine,
-          },
-          {
-            label: isHi ? 'पुरस्कार एवं सम्मान' : 'Awards & Citations',
-            value: String(awards.length),
-            hint: isHi ? 'ज़िला CSR पुरस्कार प्रविष्टियाँ' : 'Recognised partners & works',
-            icon: RiAwardLine,
-          },
-          {
-            label: isHi ? 'क्षेत्रीय फ़ोटो एवं अपडेट' : 'Field Archive & Bulletins',
-            value: String(fieldGallery.length + newsItems.length),
-            hint: isHi ? `${fieldGallery.length} फ़ोटो · ${newsItems.length} समाचार` : `${fieldGallery.length} photos · ${newsItems.length} updates`,
-            icon: RiImageLine,
-          },
-        ].map((kpi) => {
+      {kpiCards.length > 0 ? (
+      <div className={cx('grid grid-cols-1 gap-3', kpiCards.length > 1 && 'sm:grid-cols-2', kpiCards.length > 2 && 'lg:grid-cols-4')}>
+        {kpiCards.map((kpi) => {
           const Icon = kpi.icon;
           return (
             <div
@@ -374,15 +377,17 @@ export function SuccessStoriesBoard({
                 <Icon className="size-4 shrink-0 text-portal-active" aria-hidden="true" />
               </div>
               <span className="whitespace-nowrap font-mono text-title-1-semibold text-portal-kpi-accent tabular-nums">
-                {kpi.value}
+                {kpi.display}
               </span>
               <span className="truncate text-caption-1-regular text-text-secondary">{kpi.hint}</span>
             </div>
           );
         })}
       </div>
+      ) : null}
 
       {/* Category Tabs + Search/Block/Sector Filter Toolbar */}
+      {hasAnyStories ? (
       <PortalPanel
         title={
           <span className="inline-flex items-center gap-2">
@@ -444,7 +449,7 @@ export function SuccessStoriesBoard({
             aria-label={isHi ? 'कहानी श्रेणी टैब' : 'Success story category tabs'}
             className="flex flex-wrap gap-2 border-t border-separator-border pt-3"
           >
-            {TAB_DEFS.map((td) => {
+            {visibleTabs.map((td) => {
               const active = tab === td.id;
               return (
                 <button
@@ -467,6 +472,7 @@ export function SuccessStoriesBoard({
           </div>
         </div>
       </PortalPanel>
+      ) : null}
 
       {/* Spotlight Featured Story (only when viewing ALL and there is a matching project) */}
       {tab === 'ALL' && featured ? (
@@ -673,7 +679,7 @@ export function SuccessStoriesBoard({
       ) : null}
 
       {/* Project Stories Grid */}
-      {showProjects ? (
+      {showProjects && remainingProjects.length > 0 ? (
         <PortalPanel
           tinted
           title={
@@ -689,35 +695,6 @@ export function SuccessStoriesBoard({
             </Link>
           }
         >
-          {remainingProjects.length === 0 ? (
-            <EmptyStateCard
-              title={
-                tab === 'ALL' && featured
-                  ? isHi
-                    ? 'अतिरिक्त परियोजना कहानियाँ उपलब्ध नहीं हैं'
-                    : 'Featured project shown in spotlight above'
-                  : isHi
-                    ? 'चयनित फ़िल्टर से कोई परियोजना कहानी नहीं मिली'
-                    : 'No project stories match the selected filters'
-              }
-              description={
-                tab === 'ALL' && featured
-                  ? isHi
-                    ? 'अन्य फ़िल्टर बदलें या पूरा परियोजना रजिस्टर देखें।'
-                    : 'Reset filters or browse the full public project register.'
-                  : isHi
-                    ? 'सभी कहानियाँ देखने के लिए फ़िल्टर रीसेट करें।'
-                    : 'Reset filters to see all completed and active CSR stories.'
-              }
-              action={
-                hasFilters ? (
-                  <Button variant="primary" size="small" onClick={resetFilters}>
-                    {isHi ? 'फ़िल्टर रीसेट करें' : 'Reset filters'}
-                  </Button>
-                ) : null
-              }
-            />
-          ) : (
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {pagedProjects.items.map((story) => (
                 <li key={story.id}>
@@ -807,22 +784,19 @@ export function SuccessStoriesBoard({
                 </li>
               ))}
             </ul>
-          )}
-          {remainingProjects.length > 0 ? (
-            <ListPagination
-              page={pagedProjects.page}
-              totalPages={pagedProjects.totalPages}
-              total={pagedProjects.total}
-              pageSize={pagedProjects.pageSize}
-              onChange={pagedProjects.setPage}
-              isHi={isHi}
-            />
-          ) : null}
+          <ListPagination
+            page={pagedProjects.page}
+            totalPages={pagedProjects.totalPages}
+            total={pagedProjects.total}
+            pageSize={pagedProjects.pageSize}
+            onChange={pagedProjects.setPage}
+            isHi={isHi}
+          />
         </PortalPanel>
       ) : null}
 
       {/* Awards & Recognized Partners */}
-      {showAwards ? (
+      {showAwards && filteredAwards.length > 0 ? (
         <PortalPanel
           title={
             <span className="inline-flex items-center gap-2">
@@ -837,12 +811,6 @@ export function SuccessStoriesBoard({
             </Link>
           }
         >
-          {filteredAwards.length === 0 ? (
-            <EmptyStateCard
-              title={isHi ? 'कोई पुरस्कार प्रविष्टि मेल नहीं खाती' : 'No award stories match current filters'}
-              description={isHi ? 'अन्य श्रेणी या प्रखंड चुनें।' : 'Try clearing filters to view all published citations.'}
-            />
-          ) : (
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {pagedAwards.items.map((a) => {
                 const title = isHi && a.titleHi ? a.titleHi : a.title;
@@ -874,22 +842,19 @@ export function SuccessStoriesBoard({
                 );
               })}
             </ul>
-          )}
-          {filteredAwards.length > 0 ? (
-            <ListPagination
-              page={pagedAwards.page}
-              totalPages={pagedAwards.totalPages}
-              total={pagedAwards.total}
-              pageSize={pagedAwards.pageSize}
-              onChange={pagedAwards.setPage}
-              isHi={isHi}
-            />
-          ) : null}
+          <ListPagination
+            page={pagedAwards.page}
+            totalPages={pagedAwards.totalPages}
+            total={pagedAwards.total}
+            pageSize={pagedAwards.pageSize}
+            onChange={pagedAwards.setPage}
+            isHi={isHi}
+          />
         </PortalPanel>
       ) : null}
 
       {/* Field & Community Initiatives (Gallery Stories) */}
-      {showCommunity ? (
+      {showCommunity && filteredGallery.length > 0 ? (
         <PortalPanel
           tinted
           title={
@@ -905,12 +870,6 @@ export function SuccessStoriesBoard({
             </Link>
           }
         >
-          {filteredGallery.length === 0 ? (
-            <EmptyStateCard
-              title={isHi ? 'कोई क्षेत्रीय झलक उपलब्ध नहीं' : 'No field highlights match current filters'}
-              description={isHi ? 'अन्य प्रखंड या खोज शब्द आज़माएँ।' : 'Try clearing filters to explore district photo highlights.'}
-            />
-          ) : (
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {pagedGallery.items.map((item) => {
                 const idx = filteredGallery.findIndex((x) => x.id === item.id);
@@ -958,22 +917,19 @@ export function SuccessStoriesBoard({
                 );
               })}
             </ul>
-          )}
-          {filteredGallery.length > 0 ? (
-            <ListPagination
-              page={pagedGallery.page}
-              totalPages={pagedGallery.totalPages}
-              total={pagedGallery.total}
-              pageSize={pagedGallery.pageSize}
-              onChange={pagedGallery.setPage}
-              isHi={isHi}
-            />
-          ) : null}
+          <ListPagination
+            page={pagedGallery.page}
+            totalPages={pagedGallery.totalPages}
+            total={pagedGallery.total}
+            pageSize={pagedGallery.pageSize}
+            onChange={pagedGallery.setPage}
+            isHi={isHi}
+          />
         </PortalPanel>
       ) : null}
 
       {/* Milestones & District Bulletin Stories */}
-      {showBulletins ? (
+      {showBulletins && filteredNews.length > 0 ? (
         <PortalPanel
           title={
             <span className="inline-flex items-center gap-2">
@@ -988,12 +944,6 @@ export function SuccessStoriesBoard({
             </Link>
           }
         >
-          {filteredNews.length === 0 ? (
-            <EmptyStateCard
-              title={isHi ? 'कोई समाचार या उपलब्धि मेल नहीं खाती' : 'No bulletins match your search'}
-              description={isHi ? 'सभी अद्यतन देखने के लिए खोज शब्द हटाएँ।' : 'Clear the search query to see published bulletins.'}
-            />
-          ) : (
             <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {pagedNews.items.map((item) => {
                 const title = isHi && item.titleHi ? item.titleHi : item.title;
@@ -1033,17 +983,14 @@ export function SuccessStoriesBoard({
                 );
               })}
             </ul>
-          )}
-          {filteredNews.length > 0 ? (
-            <ListPagination
-              page={pagedNews.page}
-              totalPages={pagedNews.totalPages}
-              total={pagedNews.total}
-              pageSize={pagedNews.pageSize}
-              onChange={pagedNews.setPage}
-              isHi={isHi}
-            />
-          ) : null}
+          <ListPagination
+            page={pagedNews.page}
+            totalPages={pagedNews.totalPages}
+            total={pagedNews.total}
+            pageSize={pagedNews.pageSize}
+            onChange={pagedNews.setPage}
+            isHi={isHi}
+          />
         </PortalPanel>
       ) : null}
 

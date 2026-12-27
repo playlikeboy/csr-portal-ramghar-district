@@ -56,7 +56,7 @@ export type AccentHue = keyof typeof TAILWIND_RAMPS;
 export const ACCENT_HUES = Object.keys(TAILWIND_RAMPS) as AccentHue[];
 
 /** The hue the system ships with — selecting it means "no override". */
-export const DEFAULT_ACCENT_HUE: AccentHue = "blue";
+export const DEFAULT_ACCENT_HUE: AccentHue = "green";
 
 export type AccentSelection =
   | { kind: "preset"; hue: AccentHue }

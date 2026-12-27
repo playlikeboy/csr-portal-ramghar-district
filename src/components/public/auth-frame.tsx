@@ -17,7 +17,7 @@ export function AuthFrame({children, className}: {children: ReactNode; maxWidth?
       <div className="relative grid w-full max-w-5xl grid-cols-1 items-center gap-8 lg:grid-cols-2">
         <div className="hidden min-w-0 items-center justify-center lg:flex" aria-hidden="true">
           <Illustration
-            src="/illustrations/city/cityscape.svg"
+            src="/illustrations/scenes/auth-portal.svg"
             alt=""
             aria-hidden
             width={420}

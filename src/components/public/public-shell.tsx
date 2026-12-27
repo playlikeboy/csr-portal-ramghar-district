@@ -47,7 +47,6 @@ const MAIN_NAV: NavEntry[] = [
   {href: '/awards', labelEn: 'CSR Awards', labelHi: 'CSR पुरस्कार'},
   {href: '/news', labelEn: 'News & Updates', labelHi: 'समाचार एवं अपडेट'},
   {href: '/gallery', labelEn: 'Gallery', labelHi: 'गैलरी'},
-  {href: '/guide', labelEn: 'Help & FAQs', labelHi: 'सहायता और प्रश्न'},
   {href: '/contact', labelEn: 'Contact Us', labelHi: 'संपर्क करें'},
 ];
 
@@ -103,6 +102,18 @@ export function PublicShell({
             >
               {isHi ? 'मुख्य सामग्री पर जाएँ' : 'Skip to main content'}
             </a>
+            <a
+              href="#primary-nav"
+              className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:z-50 focus:bg-portal-navy focus:px-3 focus:py-1.5 focus:text-portal-navy-foreground"
+            >
+              {isHi ? 'मुख्य मेनू पर जाएँ' : 'Skip to main menu'}
+            </a>
+            <a
+              href="#site-footer"
+              className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-10 focus:z-50 focus:bg-portal-navy focus:px-3 focus:py-1.5 focus:text-portal-navy-foreground"
+            >
+              {isHi ? 'पाद लेख पर जाएँ' : 'Skip to footer'}
+            </a>
             <span className="text-white/30" aria-hidden="true">|</span>
             <Link
               href="/sitemap"
@@ -118,6 +129,7 @@ export function PublicShell({
               <button
                 type="button"
                 aria-label={isHi ? 'फ़ॉन्ट बड़ा करें' : 'Increase font size'}
+                aria-pressed={fontStep === 1}
                 onClick={() => setFontStep(1)}
                 className={cx(
                   'cursor-pointer px-1.5 py-0.5 text-caption-1-semibold transition-colors',
@@ -129,6 +141,7 @@ export function PublicShell({
               <button
                 type="button"
                 aria-label={isHi ? 'सामान्य फ़ॉन्ट' : 'Reset font size'}
+                aria-pressed={fontStep === 0}
                 onClick={() => setFontStep(0)}
                 className={cx(
                   'cursor-pointer px-1.5 py-0.5 text-caption-1-semibold transition-colors',
@@ -140,6 +153,7 @@ export function PublicShell({
               <button
                 type="button"
                 aria-label={isHi ? 'फ़ॉन्ट छोटा करें' : 'Decrease font size'}
+                aria-pressed={fontStep === -1}
                 onClick={() => setFontStep(-1)}
                 className={cx(
                   'cursor-pointer px-1.5 py-0.5 text-caption-1-semibold transition-colors',
@@ -166,7 +180,7 @@ export function PublicShell({
             href="/"
             className="flex items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
-            <BrandMark size={38} />
+            <BrandMark size={38} decorative />
             <div className="flex flex-col">
               <span className="font-display text-headline-medium font-semibold text-text-primary">{t.common.brand}</span>
               <span className="text-caption-1-medium text-text-secondary">
@@ -184,7 +198,9 @@ export function PublicShell({
               size="small"
               iconOnly
               leadingIcon={menuOpen ? RiCloseLine : RiMenuLine}
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-label={menuOpen ? (isHi ? 'मेनू बंद करें' : 'Close menu') : isHi ? 'मेनू खोलें' : 'Open menu'}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav"
               onClick={() => setMenuOpen((o) => !o)}
               className="lg:hidden"
               data-tour="public-menu"
@@ -194,7 +210,7 @@ export function PublicShell({
 
         {/* Row 3: Full-Width Navy Navigation Bar (csr.gov.in style) */}
         <div className="hidden bg-portal-navy text-portal-navy-foreground lg:block">
-          <nav aria-label={t.header.mainNavLabel} data-tour="public-nav" className="mx-auto flex w-full max-w-[1280px] items-stretch px-4 sm:px-6">
+          <nav id="primary-nav" aria-label={t.header.mainNavLabel} data-tour="public-nav" className="mx-auto flex w-full max-w-[1280px] items-stretch px-4 sm:px-6">
             {MAIN_NAV.map((item) => {
               const active = isSelected(item);
               if (item.children) {
@@ -204,10 +220,15 @@ export function PublicShell({
                     className="relative flex items-stretch"
                     onMouseEnter={() => setDataMenuOpen(true)}
                     onMouseLeave={() => setDataMenuOpen(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setDataMenuOpen(false);
+                    }}
                   >
                     <button
                       type="button"
                       aria-expanded={dataMenuOpen}
+                      aria-haspopup="true"
+                      aria-controls="explore-data-menu"
                       onClick={() => setDataMenuOpen((v) => !v)}
                       className={cx(
                         'inline-flex cursor-pointer items-center gap-1 px-2.5 py-3 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring xl:px-3.5 xl:text-body-2-medium',
@@ -220,11 +241,12 @@ export function PublicShell({
                       <RiArrowDownSLine className="size-4 shrink-0" aria-hidden="true" />
                     </button>
                     {dataMenuOpen ? (
-                      <div className="absolute start-0 top-full z-50 min-w-[230px] border border-border-button-default bg-background-primary-default py-1.5 shadow-lg">
+                      <div id="explore-data-menu" className="absolute start-0 top-full z-50 min-w-[230px] border border-border-button-default bg-background-primary-default py-1.5 shadow-lg">
                         {item.children.map((sub) => (
                           <Link
                             key={sub.href}
                             href={sub.href}
+                            aria-current={pathname === sub.href ? 'page' : undefined}
                             onClick={() => setDataMenuOpen(false)}
                             className={cx(
                               'block px-4 py-2 text-body-2-medium transition-colors',
@@ -245,6 +267,7 @@ export function PublicShell({
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? 'page' : undefined}
                   className={cx(
                     'inline-flex items-center px-2.5 py-3 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring xl:px-3.5 xl:text-body-2-medium',
                     active
@@ -261,12 +284,13 @@ export function PublicShell({
 
         {/* Mobile Menu Drawer */}
         {menuOpen ? (
-          <div className="border-t border-separator-border bg-background-primary-default px-4 py-4 lg:hidden">
+          <div id="mobile-nav" className="border-t border-separator-border bg-background-primary-default px-4 py-4 lg:hidden">
             <nav aria-label={t.header.mainNavLabel} className="flex flex-col gap-1">
               {MAIN_NAV.map((item) => (
                 <div key={item.href} className="flex flex-col gap-1">
                   <Link
                     href={item.href}
+                    aria-current={isSelected(item) && !item.children ? 'page' : undefined}
                     onClick={() => setMenuOpen(false)}
                     className={cx(
                       'px-3 py-2 text-body-medium',
@@ -312,10 +336,10 @@ export function PublicShell({
         ) : null}
       </header>
 
-      <main id="main-content" className="relative z-10 flex-1">
+      <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 outline-none">
         {children}
       </main>
-      <div className="relative z-10">{footer}</div>
+      <div id="site-footer" className="relative z-10">{footer}</div>
       <InstallBanner />
     </div>
   );

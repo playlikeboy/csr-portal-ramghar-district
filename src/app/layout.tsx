@@ -41,12 +41,12 @@ export function generateMetadata(): Metadata {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#08264b',
+  themeColor: '#1b5e3b',
 };
 
 export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
-    <html lang={DEFAULT_LOCALE} dir="ltr" className={cx(inter.variable, jakarta.variable, devanagari.variable, mono.variable)}>
+    <html lang="en-IN" dir="ltr" className={cx(inter.variable, jakarta.variable, devanagari.variable, mono.variable)}>
       <body className="min-h-dvh bg-background-full font-sans text-body-regular text-text-primary antialiased">
         <Providers locale={DEFAULT_LOCALE}>{children}</Providers>
         <ServiceWorkerRegister />

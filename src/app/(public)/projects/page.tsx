@@ -70,7 +70,7 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
             }
           />
           <Illustration
-            src="/illustrations/nature/growth-scene.svg"
+            src="/illustrations/scenes/projects-sites.svg"
             alt=""
             aria-hidden
             width={240}

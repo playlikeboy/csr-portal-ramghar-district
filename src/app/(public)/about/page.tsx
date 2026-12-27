@@ -31,22 +31,12 @@ export default function AboutPage() {
         title={p.title}
         description="District CSR portal for Ramgarh."
         breadcrumbs={[{label: t.common.home, href: '/'}, {label: p.crumb}]}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink href="/documents/District_CSR_Management_Portal_Concept_Note.docx" variant="primary" size="small">
-              Concept Note (DOCX)
-            </ButtonLink>
-            <ButtonLink href="/documents/PsuNonPSUWiseReport_filled.xlsx" variant="secondary" size="small">
-              PSU / Non-PSU CSR Report (XLSX)
-            </ButtonLink>
-          </div>
-        }
       />
 
       <PortalPanel title={p.crumb} tinted>
         <div className="mb-4 flex justify-center">
           <Illustration
-            src="/illustrations/nature/growth-scene.svg"
+            src="/illustrations/scenes/about-growth.svg"
             alt=""
             aria-hidden
             className="h-auto w-full max-w-xl max-h-40 object-contain"
@@ -58,7 +48,7 @@ export default function AboutPage() {
       <PortalPanel title={locale === 'hi' ? 'परियोजना के आसपास कौन है' : 'Who sits around a project'} tinted>
         <div className="mb-4 flex justify-center">
           <Illustration
-            src="/illustrations/city/cityscape.svg"
+            src="/illustrations/scenes/about-office.svg"
             alt=""
             aria-hidden
             className="h-auto w-full max-w-xl max-h-40 object-contain"

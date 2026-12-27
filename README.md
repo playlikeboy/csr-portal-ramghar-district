@@ -16,13 +16,13 @@ Ramgarh CSR Connect is a district-level platform proposed for the Office of the 
 
 | Interface | Users | Capabilities |
 |---|---|---|
-| Public portal | Residents, civil society, visitors | Project directory with filters, project pages, district map, impact and reports, contact, organization registration, how-to-use guide |
+| Public portal | Residents, civil society, visitors | Project directory with filters, project pages, district map, impact and reports, contact, organization registration |
 | Corporate workspace | Company CSR teams | Discover and save projects, express interest, track enquiries and partnerships, follow verified progress, documents, company profile |
 | Implementing agency workspace | NGOs and agencies | Assigned projects, progress updates with evidence, impact observations, financial reports, organization profile and documents |
 | Department workspace | Department submitters and reviewers | Draft and submit proposals with DPRs, respond to returns, department verification, milestones, reports |
 | District administration | Nodal officer, competent authority, system admin, auditor | Command centre with drill-down analytics, review queue, decisions with formal references, publication, partner coordination, monitoring, financial verification, impact, reports (PDF / CSV / XLSX), users, master data, audit trail |
 
-Every signed-in user gets an **interactive guide** for their role on first sign-in. It can be reopened from **Guide & help** or with the **?** key. The full help centre is at **/guide**.
+Every signed-in user gets an **interactive guide** for their role on first sign-in. It can be reopened from **Guide & help** or with the **?** key.
 
 ### Project lifecycle
 

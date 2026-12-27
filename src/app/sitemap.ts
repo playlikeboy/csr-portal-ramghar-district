@@ -1,5 +1,6 @@
 import type {MetadataRoute} from 'next';
 import {absoluteUrl, isIndexingEnabled, localizedPath} from '@/lib/seo';
+import {getPublicNews} from '@/server/services/portal-content';
 import {getPublicProjectIndex} from '@/server/services/seo';
 
 /** Public, indexable pages. Workspaces, sign-in pages and the hidden handover path are never listed. */
@@ -16,7 +17,6 @@ const STATIC_PAGES: Array<{path: string; priority: number; changeFrequency: Meta
   {path: '/news', priority: 0.7, changeFrequency: 'daily'},
   {path: '/gallery', priority: 0.7, changeFrequency: 'weekly'},
   {path: '/about', priority: 0.7, changeFrequency: 'monthly'},
-  {path: '/guide', priority: 0.5, changeFrequency: 'monthly'},
   {path: '/contact', priority: 0.4, changeFrequency: 'yearly'},
   {path: '/sitemap', priority: 0.4, changeFrequency: 'monthly'},
   {path: '/accessibility', priority: 0.3, changeFrequency: 'yearly'},
@@ -37,11 +37,12 @@ function entry(path: string, extra: Partial<MetadataRoute.Sitemap[number]>): Met
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!isIndexingEnabled()) return [];
-  const projects = await getPublicProjectIndex().catch(() => []);
+  const [projects, news] = await Promise.all([getPublicProjectIndex().catch(() => []), getPublicNews().catch(() => [])]);
   const newest = projects[0]?.updatedAt;
   const dataPages = new Set(['/', '/projects', '/map', '/impact', '/partners', '/reports']);
   return [
     ...STATIC_PAGES.map((p) => entry(p.path, {priority: p.priority, changeFrequency: p.changeFrequency, ...(newest && dataPages.has(p.path) ? {lastModified: newest} : {})})),
     ...projects.map((p) => entry(`/projects/${p.slug}`, {lastModified: p.updatedAt, changeFrequency: 'weekly', priority: 0.8})),
+    ...news.map((item) => entry(`/news/${item.id}`, {lastModified: item.publishedDate, changeFrequency: 'weekly', priority: 0.6})),
   ];
 }

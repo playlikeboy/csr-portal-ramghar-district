@@ -12,11 +12,14 @@ Available in English and Hindi (`?lang=hi`).
 - [Impact](https://ramgarh-csr-connect.campusloop.workers.dev/impact): CSR commitments, releases, reported spending, verified spending, and outcome indicators.
 - [Partners](https://ramgarh-csr-connect.campusloop.workers.dev/partners): Verified corporate CSR partners and implementing agencies.
 - [Reports](https://ramgarh-csr-connect.campusloop.workers.dev/reports): Exportable district summaries in PDF, Excel, and CSV.
+- [Schemes](https://ramgarh-csr-connect.campusloop.workers.dev/schemes): Published CSR schemes in Ramgarh district.
+- [Success Stories](https://ramgarh-csr-connect.campusloop.workers.dev/success-stories): Completed and ongoing district CSR work.
 - [Awards](https://ramgarh-csr-connect.campusloop.workers.dev/awards): Annual Ramgarh District CSR Awards and citations.
 - [News & Updates](https://ramgarh-csr-connect.campusloop.workers.dev/news): Circulars, public notices, and CSR updates.
 - [Gallery](https://ramgarh-csr-connect.campusloop.workers.dev/gallery): Photo archive of Ramgarh blocks and CSR initiatives.
 - [About](https://ramgarh-csr-connect.campusloop.workers.dev/about): CSR framework under Section 135 and Schedule VII of the Companies Act, 2013.
-- [Guide](https://ramgarh-csr-connect.campusloop.workers.dev/guide): Role-based portal user guide and FAQs.
+- [Contact](https://ramgarh-csr-connect.campusloop.workers.dev/contact): Write to the District CSR Cell, including grievance reporting.
+- [Accessibility](https://ramgarh-csr-connect.campusloop.workers.dev/accessibility): Accessibility statement and support contact.
 - [Site Map](https://ramgarh-csr-connect.campusloop.workers.dev/sitemap): Complete portal directory.
 
 ## Crawling Scope

@@ -1,6 +1,4 @@
 export const FILES = {
-  conceptNote: '/documents/District_CSR_Management_Portal_Concept_Note.docx',
-  statusSheet: '/documents/PsuNonPSUWiseReport_filled.xlsx',
   deck: '/refdjksvbhdvhvdbbfdvsb/ramgarh-csr-connect-pitch.pptx',
   pitchVideo: '/refdjksvbhdvhvdbbfdvsb/ramgarh_csr_connect_pitch.mp4',
   pitchCaptions: '/refdjksvbhdvhvdbbfdvsb/ramgarh_csr_connect_pitch.vtt',
@@ -114,7 +112,7 @@ export const PORTAL_ACCOUNTS: readonly PortalAccount[] = [
     capabilities: [
       'Explore FY-wise CSR Summary KPIs, interactive sector buttons, charts, 6-block Ramgarh map, and Success Stories on /',
       'Browse all verified CSR works with cover photos on /projects and detailed project pages (/projects/[slug])',
-      'Inspect Stakeholders & CSR Flow Models on /about with direct downloads for PsuNonPSUWiseReport_filled.xlsx and Concept Note DOCX',
+      'Inspect Stakeholders and CSR Flow Models on /about',
       'Explore multi-slide photos (/gallery), detailed bulletins with inline PDFs (/news), /awards, /partners, /impact, /reports, and Tokrie Ramgarh (tokrie.in)',
     ],
   },
@@ -169,7 +167,7 @@ export const WHO = [
   },
   {
     title: 'IT Admin & Public Window',
-    line: 'IT Admin manages Gallery, Success Stories, News PDFs, Awards & logins; Citizens explore transparent /projects, /about Concept Note & /reports.',
+    line: 'IT Admin manages Gallery, Success Stories, News PDFs, Awards & logins; Citizens explore transparent /projects, /about and /reports.',
   },
 ] as const;
 
@@ -190,8 +188,8 @@ export const FEATURES = [
     href: '/projects',
   },
   {
-    title: 'Concept Note, Stakeholders & Official Data',
-    line: 'All official Sheet1/Sheet2 works loaded cleanly alongside District Stakeholders, CSR Flow Models & DOCX/XLSX downloads on /about.',
+    title: 'Stakeholders and Official Data',
+    line: 'Official district works loaded alongside District Stakeholders and CSR Flow Models on /about.',
     href: '/about',
   },
   {
@@ -273,7 +271,7 @@ export const HOW_TO: readonly {
     steps: [
       'Visit / to inspect the Ramgarh hero slideshow, FY charts, colorful sector buttons, 6-block map, Success Stories, News & Gallery, and Tokrie Ramgarh showcase (tokrie.in).',
       'Open /projects to filter all 19 official works by Block, Sector, FY, Company, and Stage, displaying uploaded project cover photos cleanly.',
-      'Open /about to inspect Stakeholders, CSR Flow Models, Core Portal Modules, and download PsuNonPSUWiseReport_filled.xlsx or District_CSR_Management_Portal_Concept_Note.docx.',
+      'Open /about to inspect Stakeholders, CSR Flow Models and Core Portal Modules.',
       'Explore /news/[id] inline PDF previews, /gallery carousels & lightbox, /awards, /impact, /partners, and /reports.',
     ],
   },
@@ -310,7 +308,7 @@ export const DEMO_SCRIPT = [
   {
     time: '0:00',
     move: 'Public Overview & Official Data',
-    say: 'Start on /: inspect live official Ramgarh CSR totals (19 works, ₹9.37 Cr sanctioned), interactive sector buttons, Success Stories, Gallery, and /about Concept Note + Excel/DOCX downloads.',
+    say: 'Start on /: inspect live official Ramgarh CSR totals (19 works, ₹9.37 Cr sanctioned), interactive sector buttons, Success Stories, Gallery, and /about.',
   },
   {
     time: '1:00',

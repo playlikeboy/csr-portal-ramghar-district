@@ -6,7 +6,8 @@ import {RiArrowLeftSLine, RiArrowRightSLine, RiExternalLinkLine} from '@remixico
 import type {Locale} from '@/lib/i18n/config';
 import type {Dict} from '@/lib/i18n/dictionaries';
 import {useLocale, useT} from '@/lib/i18n/client';
-import {isDisplayablePartnerName, resolvePartnerLogo, SCRAPED_PARTNER_LOGOS} from '@/lib/partner-logos';
+import {isExternalHref, type PartnerPortalItem} from '@/lib/home-showcase';
+import {isDisplayablePartnerName, resolvePartnerLogo} from '@/lib/partner-logos';
 import type {getVerifiedPartnerOrgs} from '@/server/services/public';
 
 export type VerifiedPartnerOrg = Awaited<ReturnType<typeof getVerifiedPartnerOrgs>>[number];
@@ -61,10 +62,12 @@ function MarqueeTile({item}: {item: MarqueeEntry}) {
  */
 export function PartnerLogosMarquee({
   partners,
+  partnerPortals,
   t: propT,
   locale: propLocale,
 }: {
   partners: VerifiedPartnerOrg[];
+  partnerPortals: PartnerPortalItem[];
   t: Dict;
   locale: Locale;
 }) {
@@ -85,13 +88,13 @@ export function PartnerLogosMarquee({
       href: `/projects?org=${encodeURIComponent(org.id)}`,
     }));
 
-  const officialEntries: MarqueeEntry[] = SCRAPED_PARTNER_LOGOS.map((item) => ({
-    key: `scraped-${item.id}`,
+  const officialEntries: MarqueeEntry[] = partnerPortals.map((item) => ({
+    key: `portal-${item.id}`,
     name: item.name,
     logoSrc: item.logoSrc,
     subtitle: isHi ? item.subtitleHi : item.subtitleEn,
     href: item.href,
-    external: item.external,
+    external: item.external || isExternalHref(item.href),
   }));
 
   const items = [...officialEntries, ...dbEntries];

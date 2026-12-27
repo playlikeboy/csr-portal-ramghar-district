@@ -39,7 +39,7 @@ export default function ReportsPage() {
             className="min-w-0 flex-1"
           />
           <Illustration
-            src="/illustrations/city/cityscape.svg"
+            src="/illustrations/scenes/reports-files.svg"
             alt=""
             aria-hidden
             width={240}
@@ -68,41 +68,6 @@ export default function ReportsPage() {
           </PortalPanel>
         ))}
       </div>
-      <PortalPanel
-        title="Official District Reference Documents"
-        subtitle="Status sheets and concept notes published by the Ramgarh District CSR Cell."
-      >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="flex flex-col justify-between gap-3 border border-border-button-default bg-background-secondary-default p-4">
-            <div className="flex flex-col gap-1">
-              <strong className="text-body-semibold text-text-primary">PSU / Non-PSU CSR Report — Ramgarh District</strong>
-              <p className="text-body-2-regular text-text-secondary">
-                Official Excel register of PSU vs Non-PSU CSR transfers, 19 sanctioned works, district receipts, utilisation, and unmapped schemes (PVUNL, CCL, Dayal Steels &amp; CSR Interest Pool).
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <ReportDownloadButton href="/documents/PsuNonPSUWiseReport_filled.xlsx" variant="primary" label="Download Excel (.xlsx)" />
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-between gap-3 border border-border-button-default bg-background-secondary-default p-4">
-            <div className="flex flex-col gap-1">
-              <strong className="text-body-semibold text-text-primary">District CSR Management Portal — Concept Note</strong>
-              <p className="text-body-2-regular text-text-secondary">
-                Institutional concept note detailing the district CSR ecosystem, four project flow models, financial tracking architecture, and expected governance outcomes.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <ReportDownloadButton
-                href="/documents/District_CSR_Management_Portal_Concept_Note.docx"
-                variant="primary"
-                label="Download Document (.docx)"
-              />
-            </div>
-          </div>
-        </div>
-      </PortalPanel>
-
       <PortalPanel tinted title={c.includedTitle}>
         <div className="flex flex-col gap-3">
           <ul className="flex flex-col gap-2 border-s-2 border-separator-border ps-4">

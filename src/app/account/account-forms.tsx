@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {Button, ButtonLink} from '@/components/base/buttons/button';
+import {Button} from '@/components/base/buttons/button';
 import {Chip} from '@/components/base/badges/chip';
 import {Input} from '@/components/base/input/input';
 import {Spinner} from '@/components/base/spinner/spinner';
@@ -225,9 +225,6 @@ export function GuideCard() {
           >
             Show the guide at next sign-in
           </Button>
-          <ButtonLink href="/guide" variant="ghost" size="small">
-            Read the full portal guide
-          </ButtonLink>
         </div>
       </div>
     </SurfaceCard>

@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import {HomeLanding} from '@/components/public/home/home-landing';
 import {JsonLd} from '@/components/seo/json-ld';
 import {getLocale, getT} from '@/lib/i18n/server';
-import {organizationJsonLd, websiteJsonLd} from '@/lib/seo';
+import {faqJsonLd, organizationJsonLd, websiteJsonLd} from '@/lib/seo';
 import {staticPublicPageMetadata} from '@/lib/seo-server';
 import {
   getHomeSuccessStoriesEnabled,
@@ -10,6 +10,7 @@ import {
   getPublicNews,
   getPublicSuccessStories,
 } from '@/server/services/portal-content';
+import {getPublicPartnerPortals, getPublicTokrieShowcase} from '@/server/services/home-showcase';
 import {getPublicProjectRows, getPublicStats, getVerifiedPartnerOrgs} from '@/server/services/public';
 
 export const dynamic = 'force-dynamic';
@@ -19,10 +20,12 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function HomePage() {
-  const [stats, rows, partners, allGallery, newsItems, homeStories, showStories] = await Promise.all([
+  const [stats, rows, partners, partnerPortals, tokrie, allGallery, newsItems, homeStories, showStories] = await Promise.all([
     getPublicStats(),
     getPublicProjectRows(),
     getVerifiedPartnerOrgs(),
+    getPublicPartnerPortals(),
+    getPublicTokrieShowcase(),
     getPublicGallery(),
     getPublicNews(),
     getPublicSuccessStories({homeOnly: true}),
@@ -35,11 +38,13 @@ export default async function HomePage() {
 
   return (
     <>
-      <JsonLd data={[organizationJsonLd(t.seo.definition), websiteJsonLd(t.seo.home.description)]} />
+      <JsonLd data={[organizationJsonLd(t.seo.definition), websiteJsonLd(t.seo.home.description), faqJsonLd(t.seo.qa)]} />
       <HomeLanding
         rows={rows}
         stats={stats}
         partners={partners}
+        partnerPortals={partnerPortals}
+        tokrie={tokrie}
         heroSlides={dbHeroSlides}
         galleryItems={allGallery}
         newsItems={newsItems}

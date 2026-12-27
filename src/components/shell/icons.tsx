@@ -23,6 +23,8 @@ import {
   RiMapPin2Line,
   RiNewspaperLine,
   RiNotification3Line,
+  RiShoppingBag3Line,
+  RiStore2Line,
   RiQuestionLine,
   RiSettings4Line,
   RiShakeHandsLine,
@@ -61,4 +63,6 @@ export const NAV_ICONS: Record<NavIconKey, RemixIcon> = {
   gallery: RiImageLine,
   awards: RiAwardLine,
   news: RiNewspaperLine,
+  partners: RiStore2Line,
+  marketplace: RiShoppingBag3Line,
 };

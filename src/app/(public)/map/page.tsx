@@ -57,7 +57,7 @@ export default async function MapPage({searchParams}: {searchParams: Promise<Rec
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 <span className="flex items-center gap-1.5" aria-hidden="true">
-                  <Illustration src="/illustrations/city/cityscape.svg" alt="" aria-hidden width={72} height={48} className="h-10 w-auto object-contain" />
+                  <Illustration src="/illustrations/scenes/map-district.svg" alt="" aria-hidden width={72} height={48} className="h-10 w-auto object-contain" />
                   <Illustration src="/illustrations/nature/trees.svg" alt="" aria-hidden width={40} height={40} className="h-10 w-10 object-contain" />
                   <Illustration src="/illustrations/nature/houses.svg" alt="" aria-hidden width={40} height={40} className="h-10 w-10 object-contain" />
                 </span>

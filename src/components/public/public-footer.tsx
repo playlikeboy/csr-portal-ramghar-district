@@ -34,7 +34,6 @@ function buildFooterGroups(t: Dict, isHi: boolean): FooterGroup[] {
         {label: isHi ? 'समाचार एवं अपडेट' : 'News & Updates', href: '/news'},
         {label: isHi ? 'फ़ोटो गैलरी' : 'Photo Gallery', href: '/gallery'},
         {label: f.explore.partners, href: '/partners'},
-        {label: f.initiative.guide, href: '/guide'},
         {label: f.initiative.contact, href: '/contact'},
       ],
     },
@@ -75,7 +74,7 @@ export function PublicFooter({t: propT}: {t?: Dict}) {
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-10 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-6">
           <div className="flex items-center gap-3">
-            <BrandMark size={32} />
+            <BrandMark size={32} decorative />
             <div className="flex flex-col">
               <span className="font-display text-body-medium font-semibold text-portal-navy-foreground">{t.common.brand}</span>
               <span className="text-caption-1-regular text-portal-navy-foreground/75">

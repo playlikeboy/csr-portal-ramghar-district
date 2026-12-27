@@ -1,7 +1,8 @@
 import type {Metadata} from 'next';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {getVerifiedPartnerOrgs, getPublicProjectRows} from '@/server/services/public';
-import {isDisplayablePartnerName, resolvePartnerLogo, SCRAPED_PARTNER_LOGOS} from '@/lib/partner-logos';
+import {isDisplayablePartnerName, resolvePartnerLogo} from '@/lib/partner-logos';
+import {getPublicPartnerPortals} from '@/server/services/home-showcase';
 import {Band} from '@/components/public/blocks';
 import {Illustration, PageDecor} from '@/components/illustrations';
 import {PartnersDirectory} from '@/components/public/partners-directory';
@@ -19,7 +20,22 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function PartnersPage() {
-  const [orgs, rows, locale, t] = await Promise.all([getVerifiedPartnerOrgs(), getPublicProjectRows(), getLocale(), getT()]);
+  const [orgs, rows, partnerPortals, locale, t] = await Promise.all([
+    getVerifiedPartnerOrgs(),
+    getPublicProjectRows(),
+    getPublicPartnerPortals(),
+    getLocale(),
+    getT(),
+  ]);
+  const logos = partnerPortals.map((item) => ({
+    id: item.id,
+    name: item.name,
+    logoSrc: item.logoSrc,
+    subtitleEn: item.subtitleEn,
+    subtitleHi: item.subtitleHi,
+    href: item.href,
+    external: item.external,
+  }));
   const c = t.pages.partners;
   const typeLabel = t.orgTypes as Record<string, string>;
   const projectsOf = (id: string) => rows.filter((r) => r.partnerOrgIds.includes(id));
@@ -73,7 +89,7 @@ export default async function PartnersPage() {
       <PartnershipPathInfographic locale={locale} />
       <PartnersDirectory
         groups={groups}
-        logos={SCRAPED_PARTNER_LOGOS}
+        logos={logos}
         typeLabel={typeLabel}
         emptyTitle={c.emptyTitle}
         emptyText={c.emptyText}
@@ -84,7 +100,7 @@ export default async function PartnersPage() {
           noPartnerships: c.noPartnerships,
           website: c.website,
           logosTitle: 'Major Regional CSR Corporates & Institutional Portals',
-          logosSubtitle: `${SCRAPED_PARTNER_LOGOS.length} references`,
+          logosSubtitle: `${logos.length} references`,
         }}
       />
     </Band>

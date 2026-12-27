@@ -70,7 +70,7 @@ export function HeroSlider({
       >
         <div className="mx-auto flex min-h-[220px] w-full max-w-[1280px] flex-col items-start justify-center gap-3 px-4 py-10 text-white sm:min-h-[280px] sm:px-6">
           <BrandMark size={56} />
-          <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-4xl">Ramgarh CSR Connect</h1>
+          <p className="font-display text-2xl font-semibold tracking-tight sm:text-4xl">Ramgarh CSR Connect</p>
           <p className="max-w-xl text-body-regular text-white/90">{isHi ? 'ज़िला CSR पोर्टल' : 'District CSR portal'}</p>
         </div>
       </section>
@@ -155,11 +155,7 @@ export function HeroSlider({
                       <span>{sl.blockName}</span>
                     </span>
                   ) : null}
-                  {i === 0 ? (
-                    <h1 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-4xl">{title}</h1>
-                  ) : (
-                    <h2 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-4xl">{title}</h2>
-                  )}
+                  <h2 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-4xl">{title}</h2>
                   {caption ? <p className="text-body-2-regular text-white/90 sm:text-body-regular">{caption}</p> : null}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">

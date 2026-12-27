@@ -1,5 +1,5 @@
 /**
- * Guide content shared by the onboarding tour (GuideHost) and the public /guide page.
+ * Guide content for the onboarding tour (GuideHost).
  * Plain data — safe for server and client components.
  */
 import type {Role} from '@/server/db/schema';
@@ -352,7 +352,7 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
   SYSTEM_ADMIN: {
     role: 'SYSTEM_ADMIN',
     title: 'IT Administrator',
-    summary: 'Manage public Gallery slides, Awards, News, user logins, master data & settings.',
+    summary: 'Manage public Gallery slides, Awards, News, partner portals, the Tokrie landing section, user logins, master data & settings.',
     steps: [
       {
         title: 'Website and access',
@@ -363,7 +363,7 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
       },
       {
         title: 'Public website',
-        body: 'Open Gallery, Success stories, Awards, or News. Each page starts with the current list.',
+        body: 'Open Gallery, Success stories, Awards, News, Partner portals, or Tokrie showcase. Each page starts with the current content.',
         target: 'dash-website',
         fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
         placement: 'bottom',

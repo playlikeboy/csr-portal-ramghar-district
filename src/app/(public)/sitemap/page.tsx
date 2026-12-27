@@ -3,26 +3,22 @@ import Link from 'next/link';
 import {RiArrowRightLine, RiExternalLinkLine} from '@remixicon/react';
 import {Band} from '@/components/public/blocks';
 import {PageHeader, PortalPanel} from '@/components/ui/common';
-import {DEFAULT_LOCALE} from '@/lib/i18n/config';
-import {getStaticT} from '@/lib/i18n/server';
-import {buildPageMetadata} from '@/lib/seo';
+import {getLocale, getT} from '@/lib/i18n/server';
+import {breadcrumbJsonLd, collectionPageJsonLd} from '@/lib/seo';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {JsonLd} from '@/components/seo/json-ld';
 import {SECTORS} from '@/server/db/schema';
 import {getBlocks} from '@/server/services/public';
 
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata(): Metadata {
-  return buildPageMetadata({
-    path: '/sitemap',
-    title: 'Site Map',
-    description: 'Portal pages, blocks, and sectors.',
-    locale: DEFAULT_LOCALE,
-  });
+export async function generateMetadata(): Promise<Metadata> {
+  return publicPageMetadata('sitemap', '/sitemap');
 }
 
 export default async function SiteMapPage() {
   const blocks = await getBlocks();
-  const t = getStaticT();
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
 
   const sections = [
     {
@@ -35,7 +31,6 @@ export default async function SiteMapPage() {
         {href: '/awards', label: 'District CSR Awards'},
         {href: '/news', label: 'News & Updates'},
         {href: '/gallery', label: 'Photo Gallery'},
-        {href: '/guide', label: 'Help & FAQs'},
         {href: '/contact', label: 'Contact Us'},
       ],
     },
@@ -82,12 +77,24 @@ export default async function SiteMapPage() {
     {href: 'https://www.jharkhand.gov.in', label: t.footer.official.jharkhand},
   ];
 
+  const title = locale === 'hi' ? 'साइट मैप' : 'Site Map';
   return (
     <Band>
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: title}]),
+          collectionPageJsonLd({
+            path: '/sitemap',
+            name: t.seo.sitemap.title,
+            description: t.seo.sitemap.description,
+            inLanguage: locale === 'hi' ? 'hi-IN' : 'en-IN',
+          }),
+        ]}
+      />
       <PageHeader
-        title="Site Map"
-        description="Clean directory of all portal pages, blocks, and CSR sectors."
-        breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'Site Map'}]}
+        title={title}
+        description={t.seo.sitemap.description}
+        breadcrumbs={[{label: t.common.home, href: '/'}, {label: title}]}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

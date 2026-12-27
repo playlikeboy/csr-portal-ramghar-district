@@ -123,7 +123,7 @@ describe('documents API', () => {
 });
 
 describe('public pages', () => {
-  for (const path of ['/', '/projects', '/guide', '/login']) {
+  for (const path of ['/', '/projects', '/login']) {
     it(`${path} is reachable`, async () => {
       const r = await get(path);
       expect(r.status).toBe(200);

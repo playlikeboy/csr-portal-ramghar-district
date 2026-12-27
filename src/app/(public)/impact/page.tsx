@@ -87,7 +87,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
             }
           />
           <Illustration
-            src="/illustrations/city/cityscape.svg"
+            src="/illustrations/scenes/impact-outcomes.svg"
             alt=""
             aria-hidden
             width={240}

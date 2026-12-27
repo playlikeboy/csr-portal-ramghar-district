@@ -3,36 +3,45 @@ import type {Metadata} from 'next';
 import {Band} from '@/components/public/blocks';
 import {Illustration, PageDecor} from '@/components/illustrations';
 import {NewsBoard} from '@/components/public/news-board';
+import {JsonLd} from '@/components/seo/json-ld';
 import {PageHeader} from '@/components/ui/common';
 import {Skeleton} from '@/components/base/skeleton/skeleton';
-import {DEFAULT_LOCALE} from '@/lib/i18n/config';
-import {getStaticT} from '@/lib/i18n/server';
-import {buildPageMetadata} from '@/lib/seo';
+import {getLocale, getT} from '@/lib/i18n/server';
+import {breadcrumbJsonLd, collectionPageJsonLd} from '@/lib/seo';
+import {publicPageMetadata} from '@/lib/seo-server';
 import {getPublicNews} from '@/server/services/portal-content';
 
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata(): Metadata {
-  return buildPageMetadata({
-    path: '/news',
-    title: 'News & Updates',
-    description: 'Circulars, public notices, events, and portal updates from the Ramgarh District CSR Cell.',
-    locale: DEFAULT_LOCALE,
-  });
+export async function generateMetadata(): Promise<Metadata> {
+  return publicPageMetadata('news', '/news');
 }
 
 export default async function NewsPage() {
-  const [items, t] = await Promise.all([getPublicNews(), Promise.resolve(getStaticT())]);
+  const [items, t, locale] = await Promise.all([getPublicNews(), getT(), getLocale()]);
+  const seo = t.seo.news;
+  const title = locale === 'hi' ? 'समाचार एवं अपडेट' : 'News & Updates';
 
   return (
     <Band>
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: title}]),
+          collectionPageJsonLd({
+            path: '/news',
+            name: seo.title,
+            description: seo.description,
+            inLanguage: locale === 'hi' ? 'hi-IN' : 'en-IN',
+          }),
+        ]}
+      />
       <div className="relative overflow-hidden">
         <PageDecor corners={false} className="opacity-80" />
         <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <PageHeader
-            title="News & Updates"
-            description="District CSR notices and updates."
-            breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'News & Updates'}]}
+            title={title}
+            description={seo.description}
+            breadcrumbs={[{label: t.common.home, href: '/'}, {label: title}]}
             className="min-w-0 flex-1"
           />
           <Illustration

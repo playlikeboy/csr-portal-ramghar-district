@@ -457,7 +457,7 @@ export function SuccessStoriesManager({
                 value={extraPhotoUrls}
                 onChange={setExtraPhotoUrls}
                 rows={2}
-                placeholder="/illustrations/nature/growth-scene.svg"
+                placeholder="/illustrations/scenes/stories-people.svg"
               />
               {existingPhotos.length > 0 ? (
                 <div className="flex flex-wrap gap-2">

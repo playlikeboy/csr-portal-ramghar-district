@@ -2,8 +2,8 @@ import {cx} from '@/utils/cx';
 import {Illustration} from '@/components/illustrations/illustration';
 
 export const EMPTY_SCENE_SRC = {
-  cityscape: '/illustrations/city/cityscape.svg',
-  growth: '/illustrations/nature/growth-scene.svg',
+  cityscape: '/illustrations/scenes/empty-board.svg',
+  growth: '/illustrations/scenes/empty-sprout.svg',
 } as const;
 
 export type EmptyIllustrationScene = keyof typeof EMPTY_SCENE_SRC;
@@ -17,7 +17,7 @@ export type EmptyIllustrationProps = {
   height?: number;
 };
 
-/** Empty-state artwork. Defaults to the district cityscape; pass `scene="growth"` for the stepped landscape. */
+/** Empty-state artwork. Defaults to the empty board; pass `scene="growth"` for the sprout scene. */
 export function EmptyIllustration({
   scene = 'cityscape',
   src,

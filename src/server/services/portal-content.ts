@@ -27,7 +27,7 @@ export interface PublicGalleryRecord {
 
 function resolveImageSrc(row: typeof schema.galleryItem.$inferSelect): string {
   if (row.storageKey) return `/api/gallery/${row.id}`;
-  return row.imageUrl || '/illustrations/nature/growth-scene.svg';
+  return row.imageUrl || '/illustrations/scenes/cover-gallery.svg';
 }
 
 export async function getPublicGallery(opts: {heroOnly?: boolean} = {}): Promise<PublicGalleryRecord[]> {
@@ -127,7 +127,15 @@ function resolveNewsAttachmentSrc(row: typeof schema.newsItem.$inferSelect): str
   return row.attachmentUrl || null;
 }
 
+const HIDDEN_PUBLIC_FILES = ['PsuNonPSUWiseReport_filled.xlsx', 'District_CSR_Management_Portal_Concept_Note.docx'];
+
+function isHiddenPublicFile(url: string | null | undefined): boolean {
+  return Boolean(url && HIDDEN_PUBLIC_FILES.some((name) => url.includes(name)));
+}
+
 function mapPublicNewsRow(row: typeof schema.newsItem.$inferSelect): PublicNewsRecord {
+  const attachmentSrc = resolveNewsAttachmentSrc(row);
+  const hideAttachment = isHiddenPublicFile(attachmentSrc) || isHiddenPublicFile(row.attachmentFileName);
   return {
     id: row.id,
     title: row.title,
@@ -139,12 +147,12 @@ function mapPublicNewsRow(row: typeof schema.newsItem.$inferSelect): PublicNewsR
     bodyHi: row.bodyHi,
     publishedDate: row.publishedDate,
     referenceCode: row.referenceCode,
-    linkUrl: row.linkUrl,
+    linkUrl: isHiddenPublicFile(row.linkUrl) ? null : row.linkUrl,
     photoSrc: resolveNewsPhotoSrc(row),
-    attachmentSrc: resolveNewsAttachmentSrc(row),
-    attachmentFileName: row.attachmentFileName,
-    attachmentMimeType: row.attachmentMimeType,
-    attachmentSizeBytes: row.attachmentSizeBytes,
+    attachmentSrc: hideAttachment ? null : attachmentSrc,
+    attachmentFileName: hideAttachment ? null : row.attachmentFileName,
+    attachmentMimeType: hideAttachment ? null : row.attachmentMimeType,
+    attachmentSizeBytes: hideAttachment ? null : row.attachmentSizeBytes,
     isPinned: row.isPinned,
     isDemo: row.isDemo,
   };

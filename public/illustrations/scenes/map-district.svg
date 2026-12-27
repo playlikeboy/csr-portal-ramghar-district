@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none" aria-hidden="true">
+  <rect width="640" height="400" fill="#F6F0E4"/>
+
+  <ellipse cx="320" cy="368" rx="292" ry="22" fill="#E8D9BF"/>
+  <g transform="translate(42 26) scale(0.85)" fill="#D7E8D2">
+    <ellipse cx="28" cy="18" rx="22" ry="12"/>
+    <ellipse cx="48" cy="16" rx="18" ry="14"/>
+    <ellipse cx="18" cy="22" rx="14" ry="10"/>
+    <ellipse cx="40" cy="24" rx="24" ry="10"/>
+  </g>
+  <g transform="translate(530 30) scale(0.9)" fill="#E4EEDC">
+    <ellipse cx="28" cy="18" rx="22" ry="12"/>
+    <ellipse cx="48" cy="16" rx="18" ry="14"/>
+    <ellipse cx="18" cy="22" rx="14" ry="10"/>
+    <ellipse cx="40" cy="24" rx="24" ry="10"/>
+  </g>
+  <path d="M168 78 C210 52 286 48 332 70 C360 48 418 62 438 96 C478 88 522 118 528 156 C560 176 574 222 552 258 C566 292 538 328 492 334 C456 356 392 350 352 332 C310 352 250 344 214 322 C168 328 124 300 118 258 C86 236 78 188 108 158 C104 118 132 90 168 78 Z" fill="#EAF3E4" stroke="#1B5E3B" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M214 86 C250 70 300 78 318 108 L292 168 L230 156 Z" fill="#F4B6C2" stroke="#1B5E3B" stroke-width="3"/>
+  <path d="M118 168 C150 150 196 158 230 156 L292 168 L268 230 L168 246 L118 210 Z" fill="#9EC5E8" stroke="#1B5E3B" stroke-width="3"/>
+  <path d="M230 156 L292 168 L318 108 L360 128 L348 176 L292 196 Z" fill="#B7DDB0" stroke="#1B5E3B" stroke-width="3"/>
+  <path d="M292 196 L348 176 L392 214 L360 258 L292 248 Z" fill="#F3C6E4" stroke="#1B5E3B" stroke-width="3"/>
+  <path d="M292 248 L360 258 L352 312 L292 322 L250 292 Z" fill="#F3E3A1" stroke="#1B5E3B" stroke-width="3"/>
+  <path d="M360 214 L438 196 L528 230 L492 300 L392 292 L360 258 Z" fill="#F0D7A8" stroke="#1B5E3B" stroke-width="3"/>
+  <circle cx="268" cy="118" r="6" fill="#1B5E3B"/>
+  <circle cx="196" cy="198" r="6" fill="#1B5E3B"/>
+  <circle cx="318" cy="156" r="6" fill="#1B5E3B"/>
+  <circle cx="336" cy="220" r="6" fill="#1B5E3B"/>
+  <circle cx="318" cy="286" r="6" fill="#1B5E3B"/>
+  <circle cx="446" cy="250" r="6" fill="#1B5E3B"/>
+  <g font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#143D24">
+    <text x="248" y="112">Mandu</text>
+    <text x="154" y="198">Patratu</text>
+    <text x="300" y="150">Ramgarh</text>
+    <text x="318" y="214">Chitarpur</text>
+    <text x="286" y="286">Dulmi</text>
+    <text x="430" y="246">Gola</text>
+  </g>
+
+</svg>

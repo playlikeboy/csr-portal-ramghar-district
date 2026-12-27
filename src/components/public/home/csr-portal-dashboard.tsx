@@ -47,7 +47,7 @@ import {cx} from '@/utils/cx';
 type HomeStats = Awaited<ReturnType<typeof getPublicStats>>;
 type MapMetricMode = 'spend' | 'projects' | 'beneficiaries';
 
-const CHART_PALETTE = ['#1484a6', '#9ab858', '#ea7929', '#d8b74b', '#0d75f5', '#08b2f0'];
+const CHART_PALETTE = ['#2f8f4e', '#9ab858', '#ea7929', '#d8b74b', '#1b5e3b', '#4caf70'];
 
 /** Geographic relative polygons for Ramgarh district's 6 blocks (SVG viewBox 0 0 420 290). */
 const BLOCK_SHAPES: Array<{
@@ -71,7 +71,7 @@ const SECTOR_SHORT: Record<
   EDUCATION: {
     en: 'Education',
     hi: 'शिक्षा',
-    btnClass: 'bg-[#1d4ed8] border-[#1e40af] text-white hover:bg-[#1e40af]',
+    btnClass: 'bg-[#1b5e3b] border-[#164e32] text-white hover:bg-[#164e32]',
     badgeClass: 'bg-white/20 text-white',
   },
   HEALTHCARE: {
@@ -766,39 +766,7 @@ export function CsrPortalDashboard({
       {/* Interactive 6-Column KPI Strip with Rich Hover Breakdown */}
       <div className="border-b border-separator-border bg-background-primary-default">
         <div className="mx-auto grid w-full max-w-[1280px] grid-cols-2 divide-y divide-separator-border px-4 py-3 sm:grid-cols-3 sm:divide-y-0 sm:px-6 lg:grid-cols-6 lg:divide-x">
-          {/* KPI 1: Partners */}
-          <Link
-            href="/partners"
-            className="group relative flex min-w-0 flex-col items-center justify-center gap-1 px-2.5 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
-          >
-            <span className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-portal-active transition-transform duration-200 group-hover:scale-x-100" />
-            <span className="inline-flex items-center gap-1 text-caption-1-semibold uppercase tracking-wide text-text-tertiary group-hover:text-portal-active">
-              <RiBuilding2Line className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{isHi ? 'साझेदार' : 'Partners'}</span>
-            </span>
-            <strong key={`p-${animKey}`} className="animate-number-fade whitespace-nowrap font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums">
-              {formatNumber(kpis.partners)}
-            </strong>
-            <span className="text-caption-1-medium text-text-secondary">
-              {isHi ? 'CSR साझेदार संस्थाएँ' : 'CSR Partners & Agencies'}
-            </span>
-            <div className="pointer-events-none absolute top-full left-1/2 z-30 mt-1 hidden w-56 -translate-x-1/2 border border-border-button-default bg-background-primary-default p-2.5 text-start shadow-lg group-hover:block group-focus-visible:block">
-              <div className="text-caption-1-semibold text-text-primary">{isHi ? 'पंजीकृत संस्थाएँ' : 'Verified Organization Mix'}</div>
-              <div className="mt-1 flex justify-between text-caption-1-regular text-text-secondary">
-                <span>Corporates</span>
-                <span className="font-mono font-semibold text-text-primary">{kpis.corporateCount}</span>
-              </div>
-              <div className="flex justify-between text-caption-1-regular text-text-secondary">
-                <span>Implementing Agencies</span>
-                <span className="font-mono font-semibold text-text-primary">{kpis.agencyCount}</span>
-              </div>
-              <div className="mt-1.5 border-t border-separator-border pt-1 text-[11px] font-medium text-portal-active">
-                {isHi ? 'साझेदार सूची खोलें →' : 'Open verified partners →'}
-              </div>
-            </div>
-          </Link>
-
-          {/* KPI 2: Total CSR Amount */}
+          {/* KPI 1: Total CSR Amount */}
           <Link
             href="/impact"
             className="group relative flex min-w-0 flex-col items-center justify-center gap-1 px-2.5 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
@@ -834,7 +802,7 @@ export function CsrPortalDashboard({
             </div>
           </Link>
 
-          {/* KPI 3: CSR Spent (renamed from CSR Capital) */}
+          {/* KPI 2: CSR Spent (renamed from CSR Capital) */}
           <Link
             href="/impact"
             className="group relative flex min-w-0 flex-col items-center justify-center gap-1 px-2.5 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
@@ -856,7 +824,7 @@ export function CsrPortalDashboard({
             </span>
           </Link>
 
-          {/* KPI 4: Total Beneficiaries */}
+          {/* KPI 3: Total Beneficiaries */}
           <Link
             href="/success-stories"
             className="group relative flex min-w-0 flex-col items-center justify-center gap-1 px-2.5 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
@@ -874,7 +842,7 @@ export function CsrPortalDashboard({
             </span>
           </Link>
 
-          {/* KPI 5: Total Projects & Blocks */}
+          {/* KPI 4: Total Projects & Blocks */}
           <Link
             href={projectsHref}
             className="group relative flex min-w-0 flex-col items-center justify-center gap-1 px-2.5 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
@@ -910,7 +878,7 @@ export function CsrPortalDashboard({
             </div>
           </Link>
 
-          {/* KPI 6: Sectors (renamed from Schedule VII) */}
+          {/* KPI 5: Sectors (renamed from Schedule VII) */}
           <a
             href="#ramgarh-sector-mosaic"
             className="group relative flex min-w-0 flex-col items-center justify-center gap-1 px-2.5 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
@@ -926,7 +894,7 @@ export function CsrPortalDashboard({
             <span className="text-caption-1-medium text-text-secondary">
               {isHi ? 'विकास क्षेत्र' : 'Development Sectors'}
             </span>
-            <div className="pointer-events-none absolute top-full right-0 z-30 mt-1 hidden w-60 border border-border-button-default bg-background-primary-default p-2.5 text-start shadow-lg group-hover:block group-focus-visible:block lg:right-0 lg:left-auto">
+            <div className="pointer-events-none absolute top-full left-1/2 z-30 mt-1 hidden w-60 -translate-x-1/2 border border-border-button-default bg-background-primary-default p-2.5 text-start shadow-lg group-hover:block group-focus-visible:block">
               <div className="text-caption-1-semibold text-text-primary">{isHi ? 'प्रमुख विकास क्षेत्र' : 'Top Active Sectors'}</div>
               {[...sectorMetrics]
                 .sort((a, b) => b.projects - a.projects)
@@ -942,6 +910,38 @@ export function CsrPortalDashboard({
               </div>
             </div>
           </a>
+
+          {/* KPI 6: Partners */}
+          <Link
+            href="/partners"
+            className="group relative flex min-w-0 flex-col items-center justify-center gap-1 px-2.5 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            <span className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-portal-active transition-transform duration-200 group-hover:scale-x-100" />
+            <span className="inline-flex items-center gap-1 text-caption-1-semibold uppercase tracking-wide text-text-tertiary group-hover:text-portal-active">
+              <RiBuilding2Line className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{isHi ? 'साझेदार' : 'Partners'}</span>
+            </span>
+            <strong key={`p-${animKey}`} className="animate-number-fade whitespace-nowrap font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums">
+              {formatNumber(kpis.partners)}
+            </strong>
+            <span className="text-caption-1-medium text-text-secondary">
+              {isHi ? 'CSR साझेदार संस्थाएँ' : 'CSR Partners & Agencies'}
+            </span>
+            <div className="pointer-events-none absolute top-full right-0 z-30 mt-1 hidden w-56 border border-border-button-default bg-background-primary-default p-2.5 text-start shadow-lg group-hover:block group-focus-visible:block lg:right-0 lg:left-auto">
+              <div className="text-caption-1-semibold text-text-primary">{isHi ? 'पंजीकृत संस्थाएँ' : 'Verified Organization Mix'}</div>
+              <div className="mt-1 flex justify-between text-caption-1-regular text-text-secondary">
+                <span>Corporates</span>
+                <span className="font-mono font-semibold text-text-primary">{kpis.corporateCount}</span>
+              </div>
+              <div className="flex justify-between text-caption-1-regular text-text-secondary">
+                <span>Implementing Agencies</span>
+                <span className="font-mono font-semibold text-text-primary">{kpis.agencyCount}</span>
+              </div>
+              <div className="mt-1.5 border-t border-separator-border pt-1 text-[11px] font-medium text-portal-active">
+                {isHi ? 'साझेदार सूची खोलें →' : 'Open verified partners →'}
+              </div>
+            </div>
+          </Link>
         </div>
       </div>
 
@@ -1268,7 +1268,7 @@ export function CsrPortalDashboard({
                   <svg viewBox="0 0 420 290" className="w-full" role="img" aria-label="Ramgarh district 6-block interactive map">
                     <defs>
                       <filter id="ramgarh-block-shadow" x="-12%" y="-12%" width="124%" height="124%">
-                        <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#08264b" floodOpacity="0.28" />
+                        <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#1b5e3b" floodOpacity="0.28" />
                       </filter>
                     </defs>
                     {BLOCK_SHAPES.map((shape) => {

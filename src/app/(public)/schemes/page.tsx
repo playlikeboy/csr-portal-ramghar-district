@@ -7,19 +7,15 @@ import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {UrlPagination} from '@/components/public/url-pagination';
 import {formatINRCompact, formatNumber} from '@/lib/format';
 import {getLocale, getT} from '@/lib/i18n/server';
-import {buildPageMetadata} from '@/lib/seo';
+import {breadcrumbJsonLd, collectionPageJsonLd} from '@/lib/seo';
+import {publicPageMetadata} from '@/lib/seo-server';
+import {JsonLd} from '@/components/seo/json-ld';
 import {parsePublicFilters, searchPublicProjects, PAGE_SIZE} from '@/server/services/public';
 
 export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
-  return buildPageMetadata({
-    path: '/schemes',
-    title: locale === 'hi' ? 'CSR योजनाएँ' : 'CSR schemes',
-    description: locale === 'hi' ? 'रामगढ़ ज़िले की प्रकाशित CSR योजनाएँ।' : 'Published CSR schemes in Ramgarh district.',
-    locale,
-  });
+  return publicPageMetadata('schemes', '/schemes');
 }
 
 export default async function SchemesPage({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
@@ -30,6 +26,17 @@ export default async function SchemesPage({searchParams}: {searchParams: Promise
 
   return (
     <Band>
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: isHi ? 'योजनाएँ' : 'Schemes'}]),
+          collectionPageJsonLd({
+            path: '/schemes',
+            name: t.seo.schemes.title,
+            description: t.seo.schemes.description,
+            inLanguage: locale === 'hi' ? 'hi-IN' : 'en-IN',
+          }),
+        ]}
+      />
       <div className="relative overflow-hidden">
         <PageDecor corners={false} className="opacity-80" />
         <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -40,7 +47,7 @@ export default async function SchemesPage({searchParams}: {searchParams: Promise
             className="min-w-0 flex-1"
           />
           <Illustration
-            src="/illustrations/nature/growth-scene.svg"
+            src="/illustrations/scenes/schemes-support.svg"
             alt=""
             aria-hidden
             width={240}

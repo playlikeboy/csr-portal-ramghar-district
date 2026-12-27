@@ -314,7 +314,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="relative flex h-dvh w-full min-w-0 max-w-full flex-col overflow-hidden bg-background-full p-0 lg:flex-row lg:gap-5 lg:p-3 lg:pe-5">
+    <div className="relative flex h-dvh w-full min-w-0 max-w-full flex-col overflow-hidden bg-background-full p-0 lg:flex-row lg:gap-4 xl:gap-5 lg:p-3 lg:pe-4 xl:pe-5">
       <div className="hidden h-full lg:block">
         <SidebarContent {...props} collapsed={collapsed} mobile={false} onToggleCollapse={() => setCollapsed((c) => !c)} />
       </div>
@@ -363,7 +363,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
                 href="/"
                 title="Public portal"
                 aria-label="Public portal"
-                className="inline-flex size-8 shrink-0 items-center justify-center border border-border-button-default bg-background-secondary-default text-text-secondary transition-colors hover:text-text-primary"
+                className="inline-flex size-10 shrink-0 items-center justify-center border border-border-button-default bg-background-secondary-default text-text-secondary transition-colors hover:text-text-primary sm:size-8"
               >
                 <RiGlobeLine className="size-4" aria-hidden />
               </Link>
@@ -371,14 +371,14 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
               <Link
                 href="/notifications"
                 aria-label="Notifications"
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 border border-border-button-default bg-background-secondary-default px-2 text-body-2-medium text-text-secondary transition-colors hover:text-text-primary"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 border border-border-button-default bg-background-secondary-default px-2 text-body-2-medium text-text-secondary transition-colors hover:text-text-primary sm:h-8"
               >
                 <RiNotification3Line className="size-4" aria-hidden />
                 {props.unreadCount > 0 ? <Counter color="primary">{props.unreadCount}</Counter> : null}
               </Link>
             </div>
           </div>
-          <div className="mx-auto flex w-full min-w-0 max-w-[1300px] flex-col gap-4 px-3 py-2 sm:px-3 sm:py-2 lg:gap-5 lg:px-4 lg:py-4">
+          <div className="mx-auto flex w-full min-w-0 max-w-[1300px] flex-col gap-4 px-3 py-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-4 lg:gap-5 lg:px-4 lg:py-4">
             {props.children}
           </div>
         </div>

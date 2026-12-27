@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none" aria-hidden="true">
+  <rect width="640" height="400" fill="#F6F0E4"/>
+
+  <ellipse cx="320" cy="368" rx="292" ry="22" fill="#E8D9BF"/>
+  <g transform="translate(54 32) scale(1.0)" fill="#D7E8D2">
+    <ellipse cx="28" cy="18" rx="22" ry="12"/>
+    <ellipse cx="48" cy="16" rx="18" ry="14"/>
+    <ellipse cx="18" cy="22" rx="14" ry="10"/>
+    <ellipse cx="40" cy="24" rx="24" ry="10"/>
+  </g>
+  <g transform="translate(500 36) scale(1.1)" fill="#E4EEDC">
+    <ellipse cx="28" cy="18" rx="22" ry="12"/>
+    <ellipse cx="48" cy="16" rx="18" ry="14"/>
+    <ellipse cx="18" cy="22" rx="14" ry="10"/>
+    <ellipse cx="40" cy="24" rx="24" ry="10"/>
+  </g>
+  <rect x="86" y="168" width="150" height="150" rx="4" fill="#2F8F4E"/>
+  <path d="M74 170 H248 L236 146 H86 Z" fill="#1B5E3B"/>
+  <rect x="108" y="190" width="22" height="22" rx="2" fill="#F6F0E4"/>
+  <rect x="142" y="190" width="22" height="22" rx="2" fill="#F6F0E4"/>
+  <rect x="176" y="190" width="22" height="22" rx="2" fill="#F6F0E4"/>
+  <rect x="108" y="226" width="22" height="22" rx="2" fill="#F6F0E4"/>
+  <rect x="176" y="226" width="22" height="22" rx="2" fill="#F6F0E4"/>
+  <rect x="142" y="266" width="32" height="52" rx="2" fill="#143D24"/>
+  <rect x="248" y="92" width="250" height="236" rx="14" fill="#FFFDF8" stroke="#1B5E3B" stroke-width="8"/>
+  <circle cx="373" cy="168" r="34" fill="#7FB890"/>
+  <circle cx="373" cy="156" r="16" fill="#D4925A"/>
+  <path d="M345 196 C345 176 401 176 401 196 Z" fill="#1B5E3B"/>
+  <rect x="286" y="222" width="174" height="22" rx="6" fill="#E8D9BF"/>
+  <rect x="286" y="256" width="174" height="22" rx="6" fill="#E8D9BF"/>
+  <rect x="318" y="292" width="110" height="22" rx="6" fill="#2F8F4E"/>
+  <g transform="translate(548 300) scale(1.05)">
+    <rect x="-4" y="-8" width="8" height="36" rx="2" fill="#6B4423"/>
+    <circle cx="0" cy="-28" r="22" fill="#2F8F4E"/>
+    <circle cx="-14" cy="-16" r="14" fill="#1B5E3B"/>
+    <circle cx="14" cy="-16" r="14" fill="#7FB890"/>
+  </g>
+  <g transform="translate(54 304) scale(0.9)">
+    <rect x="-4" y="-8" width="8" height="36" rx="2" fill="#6B4423"/>
+    <circle cx="0" cy="-28" r="22" fill="#2F8F4E"/>
+    <circle cx="-14" cy="-16" r="14" fill="#1B5E3B"/>
+    <circle cx="14" cy="-16" r="14" fill="#7FB890"/>
+  </g>
+
+</svg>

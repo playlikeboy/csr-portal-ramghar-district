@@ -2,7 +2,6 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {
   RiArrowRightUpLine,
-  RiDownloadLine,
   RiFileTextLine,
   RiPresentationLine,
   RiUserSettingsLine,
@@ -88,15 +87,6 @@ export default function PitchPage() {
               </ButtonLink>
               <ButtonLink href="/corporate/funds" variant="secondary" trailingIcon={RiArrowRightUpLine}>
                 Partner Funds (/corporate/funds)
-              </ButtonLink>
-              <ButtonLink
-                href={FILES.conceptNote}
-                variant="ghost"
-                trailingIcon={RiDownloadLine}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Concept Note (.docx)
               </ButtonLink>
             </div>
           </div>
@@ -198,9 +188,6 @@ export default function PitchPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <ButtonLink href="/guide" variant="ghost" size="small" trailingIcon={RiArrowRightUpLine}>
-                Full Help & FAQs (/guide)
-              </ButtonLink>
               <ButtonLink
                 href={FILES.blueprint}
                 variant="secondary"

@@ -34,7 +34,9 @@ export type NavIconKey =
   | 'bell'
   | 'gallery'
   | 'awards'
-  | 'news';
+  | 'news'
+  | 'partners'
+  | 'marketplace';
 
 export interface NavItem {
   label: string;
@@ -92,6 +94,8 @@ export const ADMIN_NAV: NavSection[] = [
       {label: 'Success stories', href: '/admin/success-stories', icon: 'awards', permission: 'content.manage'},
       {label: 'District awards', href: '/admin/awards', icon: 'awards', permission: 'content.manage'},
       {label: 'News & updates', href: '/admin/news', icon: 'news', permission: 'content.manage'},
+      {label: 'Partner portals', href: '/admin/partner-portals', icon: 'partners', permission: 'content.manage'},
+      {label: 'Tokrie showcase', href: '/admin/tokrie', icon: 'marketplace', permission: 'content.manage'},
     ],
   },
   {

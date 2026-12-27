@@ -19,7 +19,7 @@ import {PageHeader, PortalPanel, ToneChip} from '@/components/ui/common';
 import {formatDate} from '@/lib/format';
 import {DEFAULT_LOCALE} from '@/lib/i18n/config';
 import {getStaticT} from '@/lib/i18n/server';
-import {breadcrumbJsonLd, buildPageMetadata} from '@/lib/seo';
+import {breadcrumbJsonLd, buildPageMetadata, newsArticleJsonLd} from '@/lib/seo';
 import {getPublicNews, getPublicNewsById} from '@/server/services/portal-content';
 
 export const revalidate = 300;
@@ -69,11 +69,20 @@ export default async function NewsDetailPage({params}: {params: Promise<{id: str
   return (
     <Band>
       <JsonLd
-        data={breadcrumbJsonLd([
-          {name: t.common.home, path: '/'},
-          {name: 'News & Updates', path: '/news'},
-          {name: item.title},
-        ])}
+        data={[
+          breadcrumbJsonLd([
+            {name: t.common.home, path: '/'},
+            {name: 'News & Updates', path: '/news'},
+            {name: item.title},
+          ]),
+          newsArticleJsonLd({
+            id: item.id,
+            title: item.title,
+            description: item.summary,
+            datePublished: item.publishedDate,
+            inLanguage: 'en-IN',
+          }),
+        ]}
       />
 
       <PageHeader

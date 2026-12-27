@@ -17,7 +17,7 @@ interface ProjectCoverEditorProps {
 }
 
 const PRESET_COVERS = [
-  {label: 'Growth', url: '/illustrations/nature/growth-scene.svg'},
+  {label: 'Sites', url: '/illustrations/scenes/projects-sites.svg'},
   {label: 'School', url: '/illustrations/city/school.svg'},
   {label: 'Hospital', url: '/illustrations/city/hospital.svg'},
   {label: 'Water', url: '/illustrations/badges/water.svg'},
@@ -177,7 +177,7 @@ export function ProjectCoverEditor({
                     label="Or Photo URL (/illustrations/... or https://...)"
                     value={currentUrl}
                     onChange={setUrl}
-                    placeholder="/illustrations/nature/growth-scene.svg"
+                    placeholder="/illustrations/scenes/projects-sites.svg"
                     hint="Displayed on /projects and project detail pages when set."
                   />
                 </div>

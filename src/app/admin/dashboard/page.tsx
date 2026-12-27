@@ -13,6 +13,8 @@ import {
   RiMapPinLine,
   RiNewspaperLine,
   RiPercentLine,
+  RiShoppingBag3Line,
+  RiStore2Line,
   RiSettings3Line,
   RiShieldUserLine,
   RiUserSettingsLine,
@@ -60,6 +62,8 @@ export default async function CommandCentre({
               {href: '/admin/success-stories', title: 'Success stories', body: 'Find a story, edit it, or add photos.', icon: RiAwardLine},
               {href: '/admin/awards', title: 'District CSR awards', body: 'Keep the annual award list up to date.', icon: RiAwardLine},
               {href: '/admin/news', title: 'News and updates', body: 'Publish notices, circulars and PDFs.', icon: RiNewspaperLine},
+              {href: '/admin/partner-portals', title: 'CSR Partners, PSUs & Institutional Portals', body: 'Add, edit or reorder landing-page partner logos.', icon: RiStore2Line},
+              {href: '/admin/tokrie', title: 'Tokrie Ramgarh landing section', body: 'Edit the District Marketplace heading, copy, links and images.', icon: RiShoppingBag3Line},
             ].map((item) => {
               const Icon = item.icon;
               return (

@@ -96,13 +96,18 @@ export function organizationJsonLd(description: string): JsonLd {
   const url = siteUrl();
   return {
     '@context': 'https://schema.org',
-    '@type': 'Organization',
+    '@type': 'GovernmentOrganization',
     '@id': `${url}/#organization`,
     name: SITE_NAME,
     url: `${url}/`,
     logo: absoluteUrl(LOGO_PATH),
     description,
     areaServed: {'@type': 'AdministrativeArea', name: 'Ramgarh district, Jharkhand, India'},
+    parentOrganization: {
+      '@type': 'GovernmentOrganization',
+      name: 'Office of the Deputy Commissioner, Ramgarh',
+      url: 'https://ramgarh.nic.in/',
+    },
   };
 }
 
@@ -194,6 +199,70 @@ export function projectPageJsonLd(p: ProjectPageLd): JsonLd {
       containedInPlace: {'@type': 'AdministrativeArea', name: 'Ramgarh district, Jharkhand'},
       ...(lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng) ? {geo: {'@type': 'GeoCoordinates', latitude: lat, longitude: lng}} : {}),
     },
+  };
+}
+
+export function faqJsonLd(items: Array<{q: string; a: string[]}>): JsonLd {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {'@type': 'Answer', text: item.a.join(' ')},
+    })),
+  };
+}
+
+export function collectionPageJsonLd({
+  path,
+  name,
+  description,
+  inLanguage,
+}: {
+  path: string;
+  name: string;
+  description: string;
+  inLanguage: string;
+}): JsonLd {
+  const url = absoluteUrl(path);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': url,
+    url,
+    name,
+    description,
+    inLanguage,
+    isPartOf: {'@id': `${siteUrl()}/#website`},
+  };
+}
+
+export function newsArticleJsonLd({
+  id,
+  title,
+  description,
+  datePublished,
+  inLanguage,
+}: {
+  id: string;
+  title: string;
+  description: string;
+  datePublished?: string | null;
+  inLanguage: string;
+}): JsonLd {
+  const url = absoluteUrl(`/news/${id}`);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    '@id': url,
+    url,
+    headline: title,
+    description,
+    inLanguage,
+    ...(datePublished ? {datePublished} : {}),
+    publisher: {'@id': `${siteUrl()}/#organization`},
+    isPartOf: {'@id': `${siteUrl()}/#website`},
   };
 }
 

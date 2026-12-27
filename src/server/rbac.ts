@@ -56,7 +56,7 @@ export const PERMISSIONS = {
   'user.manage': 'Create, activate and deactivate users',
   'master.manage': 'Manage departments, blocks and reference data',
   'settings.manage': 'Manage system settings',
-  'content.manage': 'Manage public gallery, CSR awards and news updates',
+  'content.manage': 'Manage public gallery, CSR awards, news, partner portals and landing showcase',
   'contact.view': 'View public contact messages',
 } as const;
 
