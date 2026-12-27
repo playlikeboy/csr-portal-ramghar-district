@@ -2,9 +2,10 @@ import type {MetadataRoute} from 'next';
 import {absoluteUrl, isIndexingEnabled, localizedPath} from '@/lib/seo';
 import {getPublicProjectIndex} from '@/server/services/seo';
 
-/** Public, indexable pages. Workspaces, sign-in pages and /pitch are never listed. */
+/** Public, indexable pages. Workspaces, sign-in pages and the hidden handover path are never listed. */
 const STATIC_PAGES: Array<{path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency']}> = [
   {path: '/', priority: 1, changeFrequency: 'daily'},
+  {path: '/schemes', priority: 0.9, changeFrequency: 'daily'},
   {path: '/projects', priority: 0.9, changeFrequency: 'daily'},
   {path: '/map', priority: 0.7, changeFrequency: 'weekly'},
   {path: '/impact', priority: 0.7, changeFrequency: 'weekly'},

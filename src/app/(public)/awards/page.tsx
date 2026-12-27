@@ -31,7 +31,7 @@ export default async function AwardsPage() {
         <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <PageHeader
             title="District CSR Awards"
-            description="Honouring exemplary CSR partners, implementing agencies, and high-impact initiatives in Ramgarh."
+            description="District CSR awards."
             breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'District CSR Awards'}]}
             className="min-w-0 flex-1"
           />

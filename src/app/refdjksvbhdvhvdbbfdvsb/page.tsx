@@ -105,7 +105,7 @@ export default function PitchPage() {
             <div className="border border-border-button-default bg-background-secondary-default">
               <video
                 src={FILES.pitchVideo}
-                poster="/pitch/pitch-poster.jpg"
+                poster="/refdjksvbhdvhvdbbfdvsb/pitch-poster.jpg"
                 controls
                 preload="metadata"
                 playsInline
@@ -249,7 +249,7 @@ export default function PitchPage() {
             <div className="border border-border-button-default bg-background-primary-default">
               <video
                 src={FILES.howToVideo}
-                poster="/pitch/howto-poster.jpg"
+                poster="/refdjksvbhdvhvdbbfdvsb/howto-poster.jpg"
                 controls
                 preload="metadata"
                 playsInline
@@ -264,7 +264,7 @@ export default function PitchPage() {
             <div className="border border-border-button-default bg-background-primary-default">
               <video
                 src={FILES.explainerVideo}
-                poster="/pitch/explainer-poster.jpg"
+                poster="/refdjksvbhdvhvdbbfdvsb/explainer-poster.jpg"
                 controls
                 preload="metadata"
                 playsInline

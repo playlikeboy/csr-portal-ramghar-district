@@ -1,6 +1,5 @@
 import type {Metadata} from 'next';
 import {HomeLanding} from '@/components/public/home/home-landing';
-import {GALLERY_SLIDES} from '@/components/public/home/gallery-slides';
 import {JsonLd} from '@/components/seo/json-ld';
 import {getLocale, getT} from '@/lib/i18n/server';
 import {organizationJsonLd, websiteJsonLd} from '@/lib/seo';
@@ -10,7 +9,6 @@ import {
   getPublicGallery,
   getPublicNews,
   getPublicSuccessStories,
-  type PublicGalleryRecord,
 } from '@/server/services/portal-content';
 import {getPublicProjectRows, getPublicStats, getVerifiedPartnerOrgs} from '@/server/services/public';
 
@@ -33,22 +31,6 @@ export default async function HomePage() {
 
   const [locale, t] = await Promise.all([getLocale(), getT()]);
 
-  const fallbackSlides: PublicGalleryRecord[] = GALLERY_SLIDES.map((s, idx) => ({
-    id: `fallback-${idx}`,
-    src: s.src,
-    title: s.place,
-    titleHi: null,
-    caption: s.message,
-    captionHi: null,
-    category: 'HERO',
-    blockName: null,
-    sourceCredit: `${s.author} · ${s.license}`,
-    ctaHref: s.cta.href,
-    showInHero: true,
-    sortOrder: idx,
-    isDemo: true,
-  }));
-
   const dbHeroSlides = allGallery.filter((g) => g.showInHero);
 
   return (
@@ -58,8 +40,8 @@ export default async function HomePage() {
         rows={rows}
         stats={stats}
         partners={partners}
-        heroSlides={dbHeroSlides.length > 0 ? dbHeroSlides : fallbackSlides}
-        galleryItems={allGallery.length > 0 ? allGallery : fallbackSlides}
+        heroSlides={dbHeroSlides}
+        galleryItems={allGallery}
         newsItems={newsItems}
         successStories={showStories ? homeStories : []}
         t={t}

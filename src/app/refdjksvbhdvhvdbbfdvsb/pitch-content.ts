@@ -1,12 +1,12 @@
 export const FILES = {
   conceptNote: '/documents/District_CSR_Management_Portal_Concept_Note.docx',
   statusSheet: '/documents/PsuNonPSUWiseReport_filled.xlsx',
-  deck: '/pitch/ramgarh-csr-connect-pitch.pptx',
-  pitchVideo: '/pitch/ramgarh_csr_connect_pitch.mp4',
-  pitchCaptions: '/pitch/ramgarh_csr_connect_pitch.vtt',
-  howToVideo: '/pitch/ramgarh_csr_connect_how_to_use.mp4',
-  explainerVideo: '/pitch/ramgarh_csr_connect_explainer.mp4',
-  blueprint: '/pitch/ramgarh-csr-connect-blueprint.pdf',
+  deck: '/refdjksvbhdvhvdbbfdvsb/ramgarh-csr-connect-pitch.pptx',
+  pitchVideo: '/refdjksvbhdvhvdbbfdvsb/ramgarh_csr_connect_pitch.mp4',
+  pitchCaptions: '/refdjksvbhdvhvdbbfdvsb/ramgarh_csr_connect_pitch.vtt',
+  howToVideo: '/refdjksvbhdvhvdbbfdvsb/ramgarh_csr_connect_how_to_use.mp4',
+  explainerVideo: '/refdjksvbhdvhvdbbfdvsb/ramgarh_csr_connect_explainer.mp4',
+  blueprint: '/refdjksvbhdvhvdbbfdvsb/ramgarh-csr-connect-blueprint.pdf',
 } as const;
 
 export const SHARED_ACCOUNT_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? 'Ramgarh@Demo2026';
@@ -281,27 +281,27 @@ export const HOW_TO: readonly {
 
 export const SCREENS = [
   {
-    src: '/pitch/screens/home.png',
+    src: '/refdjksvbhdvhvdbbfdvsb/screens/home.png',
     caption: 'Public landing layout with district CSR KPIs, block map & navigation.',
   },
   {
-    src: '/pitch/screens/projects-filters.png',
+    src: '/refdjksvbhdvhvdbbfdvsb/screens/projects-filters.png',
     caption: 'Multi-criteria public and operational project directory.',
   },
   {
-    src: '/pitch/screens/map.png',
+    src: '/refdjksvbhdvhvdbbfdvsb/screens/map.png',
     caption: 'Block-wise GIS view covering all 6 blocks of Ramgarh district.',
   },
   {
-    src: '/pitch/screens/admin-dashboard.png',
+    src: '/refdjksvbhdvhvdbbfdvsb/screens/admin-dashboard.png',
     caption: 'Executive & Nodal workbench with KPIs, filters & action queues.',
   },
   {
-    src: '/pitch/screens/admin-analytics.png',
+    src: '/refdjksvbhdvhvdbbfdvsb/screens/admin-analytics.png',
     caption: 'FY expenditure, company contribution & sector visualizations.',
   },
   {
-    src: '/pitch/screens/admin-reports.png',
+    src: '/refdjksvbhdvhvdbbfdvsb/screens/admin-reports.png',
     caption: 'Structured reporting, utilization statements & CSV exports.',
   },
 ] as const;

@@ -14,7 +14,7 @@ export function generateMetadata(): Metadata {
   return buildPageMetadata({
     path: '/gallery',
     title: 'Photo Gallery',
-    description: 'Photo archive showcasing blocks, public infrastructure, and CSR initiatives across Ramgarh district.',
+    description: 'District photos.',
     locale: DEFAULT_LOCALE,
   });
 }
@@ -30,7 +30,7 @@ export default async function GalleryPage() {
         <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <PageHeader
             title="Photo Gallery"
-            description="Visual highlights from Ramgarh blocks, community assets, and CSR portal initiatives."
+            description="District photos."
             breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'Photo Gallery'}]}
             className="min-w-0 flex-1"
           />

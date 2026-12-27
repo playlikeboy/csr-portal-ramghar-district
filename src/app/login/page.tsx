@@ -103,9 +103,6 @@ export default async function LoginPage({searchParams}: {searchParams: Promise<{
                 <Link href="/" className="text-body-2-medium text-accent-600 hover:underline">
                   {l.back}
                 </Link>
-                <Link href="/pitch#logins" className="text-body-2-medium text-text-secondary hover:text-text-primary hover:underline">
-                  Logins &amp; Walkthrough Guide
-                </Link>
                 <Link href="/guide" className="text-body-2-medium text-text-secondary hover:text-text-primary hover:underline">
                   Help &amp; FAQs
                 </Link>

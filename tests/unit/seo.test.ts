@@ -76,7 +76,7 @@ describe('page metadata', () => {
 });
 
 describe('robots.txt and sitemap', () => {
-  it('allows public pages and blocks API, workspaces, auth and /pitch for every crawler group', async () => {
+  it('allows public pages and blocks API, workspaces, auth and the hidden handover path for every crawler group', async () => {
     const robots = (await import('@/app/robots')).default();
     const rules = Array.isArray(robots.rules) ? robots.rules : [robots.rules];
     const agents = rules.flatMap((r) => (Array.isArray(r.userAgent) ? r.userAgent : [r.userAgent]));
@@ -85,7 +85,7 @@ describe('robots.txt and sitemap', () => {
     }
     for (const r of rules) {
       expect(r.allow).toBe('/');
-      expect(r.disallow).toEqual(expect.arrayContaining(['/api/', '/admin', '/department', '/corporate', '/agency', '/account', '/notifications', '/workspace', '/login', '/register', '/pitch']));
+      expect(r.disallow).toEqual(expect.arrayContaining(['/api/', '/admin', '/department', '/corporate', '/agency', '/account', '/notifications', '/workspace', '/login', '/register', '/refdjksvbhdvhvdbbfdvsb']));
     }
     expect(robots.sitemap).toMatch(/\/sitemap\.xml$/);
   });
@@ -93,8 +93,8 @@ describe('robots.txt and sitemap', () => {
   it('lists public pages and project pages, never private ones', async () => {
     const entries = await (await import('@/app/sitemap')).default();
     const urls = entries.map((e) => new URL(e.url).pathname);
-    expect(urls).toEqual(expect.arrayContaining(['/', '/projects', '/map', '/impact', '/about', '/projects/school-toilets-gola']));
-    expect(urls.some((u) => /^\/(pitch|login|register|admin|api|corporate|agency|department|account)/.test(u))).toBe(false);
+    expect(urls).toEqual(expect.arrayContaining(['/', '/schemes', '/projects', '/map', '/impact', '/about', '/projects/school-toilets-gola']));
+    expect(urls.some((u) => /^\/(pitch|refdjksvbhdvhvdbbfdvsb|login|register|admin|api|corporate|agency|department|account)/.test(u))).toBe(false);
     const project = entries.find((e) => e.url.endsWith('/projects/school-toilets-gola'));
     expect(project?.lastModified).toEqual(new Date('2026-11-30T10:00:00Z'));
     expect(project?.alternates?.languages?.['hi-IN']).toMatch(/\?lang=hi$/);

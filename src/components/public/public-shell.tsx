@@ -30,6 +30,7 @@ interface NavEntry {
 const MAIN_NAV: NavEntry[] = [
   {href: '/', labelEn: 'Home', labelHi: 'मुख्य पृष्ठ'},
   {href: '/about', labelEn: 'About CSR', labelHi: 'CSR परिचय'},
+  {href: '/schemes', labelEn: 'Schemes', labelHi: 'योजनाएँ'},
   {
     href: '/projects',
     labelEn: 'Explore CSR Data',

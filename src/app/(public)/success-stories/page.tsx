@@ -3,7 +3,6 @@ import type {Metadata} from 'next';
 import {Band} from '@/components/public/blocks';
 import {Illustration, PageDecor} from '@/components/illustrations';
 import {SuccessStoriesBoard, type ProjectStoryItem} from '@/components/public/success-stories-board';
-import {GALLERY_SLIDES} from '@/components/public/home/gallery-slides';
 import {JsonLd} from '@/components/seo/json-ld';
 import {Skeleton} from '@/components/base/skeleton/skeleton';
 import {PageHeader} from '@/components/ui/common';
@@ -20,22 +19,21 @@ export function generateMetadata(): Metadata {
   return buildPageMetadata({
     path: '/success-stories',
     title: 'Success Stories',
-    description:
-      'Completed and ongoing CSR project stories, award citations, community field initiatives, and impact milestones across Ramgarh district.',
+    description: 'District CSR success stories.',
     locale: DEFAULT_LOCALE,
   });
 }
 
 const SECTOR_FALLBACK_IMAGE: Record<Sector, string> = {
-  EDUCATION: '/gallery/ramgarh-hunar-gola.jpg',
-  HEALTHCARE: '/gallery/ramgarh-nikshay-mitra.jpg',
-  NUTRITION: '/gallery/ramgarh-nikshay-mitra.jpg',
-  WATER_SANITATION: '/gallery/damodar-rajrappa.webp',
-  ENVIRONMENT: '/gallery/ramgarh-damodar-plantation.jpg',
-  LIVELIHOODS: '/gallery/ramgarh-hunar-gola.jpg',
-  WOMEN_EMPOWERMENT: '/gallery/ramgarh-aamotsav-fair.jpg',
-  SPORTS: '/gallery/ramgarh-sports-day.jpg',
-  RURAL_DEVELOPMENT: '/gallery/ramgarh-block-office.jpg',
+  EDUCATION: '/illustrations/city/school.svg',
+  HEALTHCARE: '/illustrations/city/hospital.svg',
+  NUTRITION: '/illustrations/badges/health.svg',
+  WATER_SANITATION: '/illustrations/badges/water.svg',
+  ENVIRONMENT: '/illustrations/nature/trees.svg',
+  LIVELIHOODS: '/illustrations/nature/wheat.svg',
+  WOMEN_EMPOWERMENT: '/illustrations/badges/people.svg',
+  SPORTS: '/illustrations/badges/people.svg',
+  RURAL_DEVELOPMENT: '/illustrations/nature/houses.svg',
 };
 
 const STORY_STATUS_PRIORITY: Record<string, number> = {
@@ -75,13 +73,12 @@ export default async function SuccessStoriesPage() {
       return (b.targetBeneficiaries ?? 0) - (a.targetBeneficiaries ?? 0);
     });
 
-  const projectStories: ProjectStoryItem[] = curatedProjects.map((p, idx) => {
+  const projectStories: ProjectStoryItem[] = curatedProjects.map((p) => {
     const blockMatch = gallery.find((g) => g.blockName === p.blockName && g.category !== 'HERO');
     const fallbackSrc =
       blockMatch?.src ??
       SECTOR_FALLBACK_IMAGE[p.sector] ??
-      GALLERY_SLIDES[idx % GALLERY_SLIDES.length]?.src ??
-      '/gallery/patratu-valley.webp';
+      '/illustrations/nature/growth-scene.svg';
     const projInds = (indicatorsByProject.get(p.id) ?? []).map((i) => ({
       id: i.id,
       name: i.name,
@@ -134,7 +131,7 @@ export default async function SuccessStoriesPage() {
         <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <PageHeader
             title="Success Stories"
-            description="Measurable CSR project outcomes, award-winning partnerships, community initiatives, and milestones across Ramgarh district."
+            description="Completed and ongoing district work."
             breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'Success Stories'}]}
             className="min-w-0 flex-1"
           />

@@ -358,7 +358,7 @@ export function NewsManager({items}: {items: AdminNewsRow[]}) {
                   setImageUrl(v);
                   if (v.trim()) setRemovePhoto(false);
                 }}
-                placeholder="/gallery/ramgarh-aamotsav-fair.jpg"
+                placeholder="/illustrations/city/paper-plane.svg"
               />
               {shownPhoto ? (
                 <div className="flex min-w-0 flex-wrap items-center gap-3 border border-separator-border bg-background-primary-default p-2">

@@ -23,7 +23,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: '/((?!api/|_next/static|_next/image|gallery/|icons/|illustrations/|og/|pitch/|sw\\.js|favicon\\.ico|logo\\.png).*)',
+      source: '/((?!api/|_next/static|_next/image|gallery/|icons/|illustrations/|og/|refdjksvbhdvhvdbbfdvsb/|sw\\.js|favicon\\.ico|logo\\.png).*)',
       has: [{type: 'query', key: 'lang'}],
     },
   ],

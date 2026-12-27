@@ -27,7 +27,7 @@ export interface PublicGalleryRecord {
 
 function resolveImageSrc(row: typeof schema.galleryItem.$inferSelect): string {
   if (row.storageKey) return `/api/gallery/${row.id}`;
-  return row.imageUrl || '/gallery/patratu-valley.webp';
+  return row.imageUrl || '/illustrations/nature/growth-scene.svg';
 }
 
 export async function getPublicGallery(opts: {heroOnly?: boolean} = {}): Promise<PublicGalleryRecord[]> {

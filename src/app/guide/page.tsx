@@ -9,8 +9,8 @@ import {Band} from '@/components/public/blocks';
 import {PublicShell} from '@/components/public/public-shell';
 import {PublicFooter} from '@/components/public/public-footer';
 import {GlossaryAccordion, RoleGuideTabs} from '@/components/public/role-guide-tabs';
-import {FAQ, GLOSSARY, LIFECYCLE, ROLE_GUIDES, SHORTCUTS} from '@/components/guide/guide-content';
-import {LifecycleInfographic, RoleStartInfographic} from '@/components/public/infographics';
+import {FAQ, GLOSSARY, ROLE_GUIDES, SHORTCUTS} from '@/components/guide/guide-content';
+import {RoleStartInfographic} from '@/components/public/infographics';
 import {Illustration, SectorBadge as IllustrationSectorBadge} from '@/components/illustrations';
 import type {Role} from '@/server/db/schema';
 import {buildPageMetadata} from '@/lib/seo';
@@ -77,14 +77,11 @@ export default function GuidePage() {
           </div>
           <PageHeader
             title="Help & FAQs — Portal User Guide"
-            description="Step-by-step instructions by role, CSR project lifecycle, glossary, and frequently asked questions."
+            description="Role steps, glossary, and FAQs."
             breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'Help & FAQs'}]}
             actions={
               <div className="flex flex-wrap gap-2">
                 <OpenGuideButton label="Take interactive tour" variant="primary" />
-                <ButtonLink href="#lifecycle" variant="secondary" size="small">
-                  Project lifecycle
-                </ButtonLink>
                 <ButtonLink href="#faq" variant="ghost" size="small">
                   FAQs
                 </ButtonLink>
@@ -130,25 +127,6 @@ export default function GuidePage() {
               };
             })}
           />
-        </PortalPanel>
-
-        <PortalPanel
-          id="lifecycle"
-          tinted
-          title="The project lifecycle"
-          subtitle="Every CSR proposal follows a recorded, auditable workflow from proposal to impact reporting."
-        >
-          <LifecycleInfographic locale="en" />
-          <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {LIFECYCLE.map((l) => (
-              <li key={l.stage} className="min-w-0 border border-border-button-default bg-background-primary-default p-3.5">
-                <div className="break-words text-body-medium font-semibold text-text-primary">
-                  {l.stage} · {l.who}
-                </div>
-                <p className="mt-1 break-words text-caption-1-regular text-text-secondary">{l.what}</p>
-              </li>
-            ))}
-          </ol>
         </PortalPanel>
 
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">

@@ -149,11 +149,7 @@ export function GalleryGrid({items, locale: propLocale}: {items: PublicGalleryRe
     return (
       <EmptyStateCard
         title={isHi ? 'गैलरी में कोई फ़ोटो उपलब्ध नहीं है' : 'No gallery photos published yet'}
-        description={
-          isHi
-            ? 'प्रशासन द्वारा अपलोड की गई फ़ोटो यहाँ दिखाई देंगी।'
-            : 'Photos published by the portal administrator will appear here.'
-        }
+        description={isHi ? 'जल्द यहाँ फ़ोटो दिखेंगी।' : 'Photos will appear here.'}
       />
     );
   }

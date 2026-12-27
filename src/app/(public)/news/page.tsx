@@ -31,7 +31,7 @@ export default async function NewsPage() {
         <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <PageHeader
             title="News & Updates"
-            description="District CSR Cell circulars, public notices, consultation events, and portal announcements."
+            description="District CSR notices and updates."
             breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'News & Updates'}]}
             className="min-w-0 flex-1"
           />

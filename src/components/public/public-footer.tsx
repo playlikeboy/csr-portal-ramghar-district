@@ -18,6 +18,7 @@ function buildFooterGroups(t: Dict, isHi: boolean): FooterGroup[] {
       links: [
         {label: t.common.home, href: '/'},
         {label: f.initiative.about, href: '/about'},
+        {label: isHi ? 'योजनाएँ' : 'Schemes', href: '/schemes'},
         {label: f.explore.projects, href: '/projects'},
         {label: f.explore.impact, href: '/impact'},
         {label: f.explore.map, href: '/map'},

@@ -50,7 +50,7 @@ const COPY = {
     howTitle: 'How a CSR project moves in Ramgarh',
     howLead: 'Every listed work follows the same recorded path, from a local need to a result the public can check.',
     snapshotTitle: 'District CSR at a glance',
-    snapshotLead: 'Live counts from published projects. Figures stay separate and are never added into one total.',
+    snapshotLead: 'Published project counts.',
     people: 'People expected to benefit',
     works: 'Published works',
     open: 'Open for partnership',
@@ -63,7 +63,7 @@ const COPY = {
     reported: 'Expenditure reported',
     verified: 'Expenditure verified',
     moneyTitle: 'Money is tracked in separate stages',
-    moneyLead: 'Estimated, committed, released, reported and verified amounts stay in their own columns.',
+    moneyLead: 'Each money stage is shown separately.',
     whoTitle: 'Who sits around a project',
     whoLead: 'The District CSR Cell coordinates the record. Each office keeps its own decision.',
     pathTitle: 'How a company joins a project',
@@ -110,7 +110,7 @@ const COPY = {
     howTitle: 'रामगढ़ में CSR परियोजना कैसे आगे बढ़ती है',
     howLead: 'हर सूचीबद्ध कार्य एक ही दर्ज क्रम से चलता है — स्थानीय जरूरत से लेकर उस परिणाम तक जिसे जनता जाँच सके।',
     snapshotTitle: 'ज़िला CSR एक नज़र में',
-    snapshotLead: 'प्रकाशित परियोजनाओं की जीवंत गिनती। आँकड़े अलग रहते हैं और एक योग में नहीं जोड़े जाते।',
+    snapshotLead: 'प्रकाशित परियोजनाओं की गिनती।',
     people: 'लाभ पाने वाले अपेक्षित लोग',
     works: 'प्रकाशित कार्य',
     open: 'साझेदारी के लिए खुले',
@@ -123,7 +123,7 @@ const COPY = {
     reported: 'रिपोर्ट किया व्यय',
     verified: 'सत्यापित व्यय',
     moneyTitle: 'धनराशि अलग-अलग चरणों में दर्ज होती है',
-    moneyLead: 'अनुमानित, प्रतिबद्ध, जारी, रिपोर्ट और सत्यापित राशि अपनी-अपनी कतार में रहती है।',
+    moneyLead: 'हर धन चरण अलग दिखाया गया है।',
     whoTitle: 'परियोजना के आसपास कौन है',
     whoLead: 'ज़िला CSR प्रकोष्ठ अभिलेख रखता है। प्रत्येक कार्यालय अपना निर्णय स्वयं दर्ज करता है।',
     pathTitle: 'कंपनी परियोजना से कैसे जुड़ती है',
@@ -440,7 +440,6 @@ export function DistrictSnapshotInfographic({
           </li>
         </ul>
         <FinanceTrailInfographic locale={locale} finance={stats.finance} />
-        <LifecycleInfographic locale={locale} />
       </div>
     </section>
   );

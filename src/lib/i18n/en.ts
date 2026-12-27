@@ -522,7 +522,7 @@ export const en = {
       metaTitle: 'Partners',
       title: 'Partners',
       crumb: 'Partners',
-      description: 'Organizations checked by the District CSR Cell. Checking confirms their identity and registration papers only. It is not an endorsement or a rating.',
+      description: 'Organizations checked by the District CSR Cell.',
       register: 'Register your organization',
       csrPartners: 'CSR partners',
       agencies: 'Implementing agencies',
@@ -539,7 +539,7 @@ export const en = {
       metaTitle: 'Reports & open data',
       title: 'Reports & open data',
       crumb: 'Reports',
-      description: 'Download public summaries. Use PDF to read, or Excel and CSV to do your own analysis. Files are made fresh from the public project list each time.',
+      description: 'Public project summaries.',
       demoBanner: '',
       list: [
         {key: 'portfolio', title: 'Public project list', description: 'Every published project, with sector, block, stage, readiness, estimated cost and number of people it aims to help.'},

@@ -15,7 +15,7 @@ export function generateMetadata(): Metadata {
   return buildPageMetadata({
     path: '/sitemap',
     title: 'Site Map',
-    description: 'Directory of all Ramgarh CSR Connect sections, blocks, sectors, and official links.',
+    description: 'Portal pages, blocks, and sectors.',
     locale: DEFAULT_LOCALE,
   });
 }
@@ -30,6 +30,7 @@ export default async function SiteMapPage() {
       links: [
         {href: '/', label: t.common.home},
         {href: '/about', label: 'About CSR'},
+        {href: '/schemes', label: 'Schemes'},
         {href: '/success-stories', label: 'Success Stories'},
         {href: '/awards', label: 'District CSR Awards'},
         {href: '/news', label: 'News & Updates'},

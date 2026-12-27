@@ -393,7 +393,7 @@ export const enExplore = {
     metaTitle: 'Project list',
     title: 'Explore projects',
     crumb: 'Projects',
-    description: 'Browse district project records by block, sector, estimated cost and stage. Use filters to narrow the register and share a selection.',
+    description: 'Browse district projects by block, sector and stage.',
     download: 'Download this list (CSV)',
     demoLabel: '',
     demoBanner: '',
@@ -479,8 +479,7 @@ export const enExplore = {
     metaTitle: 'District map',
     title: 'District project map',
     crumb: 'Map',
-    description:
-      'See where projects are in Ramgarh. Filter by sector, block, village, funding or progress. Click a marker for details. Pick a block card below to see its projects.',
+    description: 'Projects across Ramgarh blocks.',
     bannerTitle: 'District coverage',
     bannerText:
       'Projects are mapped across Ramgarh’s six blocks. Sensitive locations such as schools and health facilities are shown at block level.',
@@ -495,8 +494,7 @@ export const enExplore = {
     titleBlock: '{name} block — impact',
     titlePanchayat: '{name} panchayat — impact',
     crumb: 'Impact',
-    description:
-      'Go from the whole district to a block, a panchayat and one project. Every number says what it counts. Money steps are shown separately and never added together.',
+    description: 'District, block and panchayat figures.',
     reports: 'Reports & downloads',
     demoBanner: '',
     sectionsLabel: 'Impact dashboard sections',

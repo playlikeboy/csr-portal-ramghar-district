@@ -28,7 +28,7 @@ const PRIVATE_PREFIXES = [
   '/forgot-password',
   '/reset-password',
   '/access-denied',
-  '/pitch',
+  '/refdjksvbhdvhvdbbfdvsb',
 ];
 const STATIC_PREFIXES = ['/_next/static/', '/gallery/', '/icons/', '/illustrations/', '/og/', '/logo.png'];
 

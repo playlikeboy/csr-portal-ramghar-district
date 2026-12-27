@@ -20,7 +20,7 @@ export async function generateStaticParams() {
 }
 import {READINESS_LABEL, MILESTONE_LABEL, formatINR, formatINRCompact, formatNumber, formatDate} from '@/lib/format';
 import {STATUS_META} from '@/server/workflow';
-import {Band, SectorBadge, stageIndex, LifecycleLine} from '@/components/public/blocks';
+import {Band, SectorBadge} from '@/components/public/blocks';
 import {PageHeader, PortalPanel, ProjectStatusBadge} from '@/components/ui/common';
 import {ProjectInterestHeaderButton, ProjectInterestPanel} from '@/components/public/project-interest-cta';
 import {ShareButton} from '@/components/public/share-button';
@@ -97,13 +97,7 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
   const tx = t.tax;
   const blockLabel = (name: string) => fmt(tx.blockSuffix, {name});
   const sectorName = tx.sectors[data.project.sector].label;
-  const {project: p, department, block, milestones, history, documents, partners, indicators, isApproxLocation} = data;
-  const stage = stageIndex(p.status);
-  const stageDates = new Map<string, Date | string>();
-  for (const h of history) {
-    const st = STATUS_META[h.toStatus].stage;
-    if (!stageDates.has(st)) stageDates.set(st, h.createdAt);
-  }
+  const {project: p, department, block, milestones, documents, partners, indicators, isApproxLocation} = data;
   const msDone = milestones.filter((m) => m.status === 'COMPLETED').length;
   const msAvg = milestones.length ? Math.round(milestones.reduce((s, m) => s + m.progressPercent, 0) / milestones.length) : 0;
   const openForInterest = p.status === 'PUBLISHED' || p.status === 'INTEREST_RECEIVED' || p.status === 'PARTNERSHIP_IN_PROGRESS';
@@ -157,10 +151,7 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
         }
       />
 
-      <div className="flex flex-col gap-2">
-        <LifecycleLine active={stage} dates={stageDates} t={t} ariaLabel={d.lifecycle} />
-        <p className="text-caption-1-regular text-text-tertiary">{fmt(t.seo.projectUpdated, {date: formatDate(p.updatedAt)})}</p>
-      </div>
+      <p className="text-caption-1-regular text-text-tertiary">{fmt(t.seo.projectUpdated, {date: formatDate(p.updatedAt)})}</p>
 
       {p.coverImageUrl ? (
         <div className="overflow-hidden border border-border-button-default bg-background-primary-default shadow-2xs">

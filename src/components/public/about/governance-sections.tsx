@@ -42,21 +42,7 @@ export function GovernanceSections({locale}: {locale: Locale}) {
         </ol>
       </PortalPanel>
 
-      <PortalPanel id="process" title={c.process.title} subtitle={c.process.description}>
-        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {c.process.steps.map((step, index) => (
-            <li key={step.title}>
-              <article className="flex h-full flex-col gap-2 border border-border-button-default bg-background-secondary-default p-4">
-                <span className="font-mono text-caption-1-semibold text-portal-active">0{index + 1}</span>
-                <h3 className="text-headline-medium text-text-primary">{step.title}</h3>
-                <p className="text-body-2-regular text-text-secondary">{step.text}</p>
-              </article>
-            </li>
-          ))}
-        </ol>
-      </PortalPanel>
-
-      <PortalPanel id="financial-transparency" tinted title={c.finance.title} subtitle={c.finance.description}>
+      <PortalPanel id="financial-transparency" tinted title={c.finance.title}>
         <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {c.finance.stages.map((stage, index) => (
             <li key={stage.title}>

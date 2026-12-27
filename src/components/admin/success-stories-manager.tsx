@@ -406,7 +406,7 @@ export function SuccessStoriesManager({
                   setImageUrl(v);
                   if (v.trim()) setRemoveCover(false);
                 }}
-                placeholder="/gallery/ramgarh-hunar-gola.jpg"
+                placeholder="/illustrations/city/school.svg"
               />
               {shownCover ? (
                 <div className="flex min-w-0 flex-wrap items-center gap-3 border border-separator-border bg-background-primary-default p-2">
@@ -457,7 +457,7 @@ export function SuccessStoriesManager({
                 value={extraPhotoUrls}
                 onChange={setExtraPhotoUrls}
                 rows={2}
-                placeholder="/gallery/patratu-valley.webp"
+                placeholder="/illustrations/nature/growth-scene.svg"
               />
               {existingPhotos.length > 0 ? (
                 <div className="flex flex-wrap gap-2">

@@ -17,12 +17,12 @@ interface ProjectCoverEditorProps {
 }
 
 const PRESET_COVERS = [
-  {label: 'Rajrappa', url: '/gallery/rajrappa-temple.webp'},
-  {label: 'Pond / Dam', url: '/gallery/patratu-dam.webp'},
-  {label: 'Block Campus', url: '/gallery/ramgarh-block-office.jpg'},
-  {label: 'Health / AWC', url: '/gallery/ramgarh-nikshay-mitra.jpg'},
-  {label: 'Sports Bank', url: '/gallery/ramgarh-sports-day.jpg'},
-  {label: 'Horticulture', url: '/gallery/ramgarh-aamotsav-fair.jpg'},
+  {label: 'Growth', url: '/illustrations/nature/growth-scene.svg'},
+  {label: 'School', url: '/illustrations/city/school.svg'},
+  {label: 'Hospital', url: '/illustrations/city/hospital.svg'},
+  {label: 'Water', url: '/illustrations/badges/water.svg'},
+  {label: 'Trees', url: '/illustrations/nature/trees.svg'},
+  {label: 'Houses', url: '/illustrations/nature/houses.svg'},
 ];
 
 export function ProjectCoverEditor({
@@ -174,10 +174,10 @@ export function ProjectCoverEditor({
               <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                 <div className="min-w-0 flex-1">
                   <Input
-                    label="Or Photo URL (/gallery/... or https://...)"
+                    label="Or Photo URL (/illustrations/... or https://...)"
                     value={currentUrl}
                     onChange={setUrl}
-                    placeholder="/gallery/rajrappa-temple.webp"
+                    placeholder="/illustrations/nature/growth-scene.svg"
                     hint="Displayed on /projects and project detail pages when set."
                   />
                 </div>

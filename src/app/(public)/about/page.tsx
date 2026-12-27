@@ -9,7 +9,7 @@ import {JsonLd} from '@/components/seo/json-ld';
 import {breadcrumbJsonLd} from '@/lib/seo';
 import {CsrAnswers, DefinitionBlock} from '@/components/public/geo-blocks';
 import {GovernanceSections} from '@/components/public/about/governance-sections';
-import {FinanceTrailInfographic, LifecycleInfographic, StakeholderInfographic} from '@/components/public/infographics';
+import {FinanceTrailInfographic, StakeholderInfographic} from '@/components/public/infographics';
 import {Illustration, SectorBadge as IllustrationSectorBadge} from '@/components/illustrations';
 
 const ABOUT_ROLE_BADGES = ['education', 'verified', 'value', 'partnership', 'livelihood', 'people'] as const;
@@ -29,7 +29,7 @@ export default function AboutPage() {
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: p.crumb}])} />
       <PageHeader
         title={p.title}
-        description={p.description}
+        description="District CSR portal for Ramgarh."
         breadcrumbs={[{label: t.common.home, href: '/'}, {label: p.crumb}]}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -55,7 +55,7 @@ export default function AboutPage() {
         <DefinitionBlock t={t} />
       </PortalPanel>
 
-      <PortalPanel title={locale === 'hi' ? 'परियोजना कैसे चलती है' : 'How a project moves'} tinted>
+      <PortalPanel title={locale === 'hi' ? 'परियोजना के आसपास कौन है' : 'Who sits around a project'} tinted>
         <div className="mb-4 flex justify-center">
           <Illustration
             src="/illustrations/city/cityscape.svg"
@@ -65,9 +65,6 @@ export default function AboutPage() {
           />
         </div>
         <StakeholderInfographic locale={locale} />
-      </PortalPanel>
-      <PortalPanel title={locale === 'hi' ? 'दर्ज जीवनचक्र' : 'Recorded lifecycle'}>
-        <LifecycleInfographic locale={locale} />
       </PortalPanel>
       <PortalPanel title={locale === 'hi' ? 'धन के अलग चरण' : 'Separate money stages'} tinted>
         <FinanceTrailInfographic locale={locale} />
