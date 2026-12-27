@@ -152,7 +152,7 @@ export function ContactForm({defaultSubject}: {defaultSubject?: string}) {
           onChange={set('email')}
           isRequired
           autoComplete="email"
-          spellCheck={false}
+          spellCheck="false"
           isInvalid={Boolean(errors.email)}
           errorMessage={errors.email}
         />
