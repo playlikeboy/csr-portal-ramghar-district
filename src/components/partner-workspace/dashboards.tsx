@@ -27,12 +27,13 @@ export async function CorporateDashboard({actor}: {actor: Actor}) {
   const firstName = actor.name.split(' ')[0];
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex min-w-0 max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
+        dataTour="dash-header"
         title={`Welcome, ${firstName}`}
         description={`Hello, ${firstName}. Manage CSR funds sent, track approvals, and explore district projects for ${org.displayName ?? org.legalName}.`}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex max-w-full flex-wrap gap-2">
             <ButtonLink variant="primary" href="/corporate/funds">
               Manage CSR Funds Sent
             </ButtonLink>
@@ -58,7 +59,7 @@ export async function CorporateDashboard({actor}: {actor: Actor}) {
         />
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div data-tour="dash-kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiTile
           label="Approved Funds Sent"
           value={formatINRCompact(fundData.kpis.approvedTotal)}
@@ -80,6 +81,7 @@ export async function CorporateDashboard({actor}: {actor: Actor}) {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <SurfaceCard
           title="Recommended for you"
+          dataTour="dash-main"
           action={
             <Link href="/corporate/projects" className="text-body-2-medium text-text-brand hover:underline">
               See all
@@ -194,12 +196,13 @@ export async function AgencyDashboard({actor}: {actor: Actor}) {
   const firstName = actor.name.split(' ')[0];
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex min-w-0 max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
+        dataTour="dash-header"
         title={`Welcome, ${firstName}`}
         description={`Hello, ${firstName}. Send updates for your assigned projects.`}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex max-w-full flex-wrap gap-2">
             <ButtonLink variant="secondary" href="/agency/impact">
               Report impact
             </ButtonLink>
@@ -225,7 +228,7 @@ export async function AgencyDashboard({actor}: {actor: Actor}) {
         />
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-tour="dash-kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiTile label="Assigned projects" value={ov.projects.length} definition="Projects where you are a recorded party" />
         <KpiTile label="Milestones due (21 days)" value={ov.milestonesDue.length - ov.overdue.length} definition="Not yet completed" />
         <KpiTile label="Overdue milestones" value={ov.overdue.length} definition="Past due date, not completed" />
@@ -233,7 +236,7 @@ export async function AgencyDashboard({actor}: {actor: Actor}) {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <SurfaceCard title="Milestones needing attention">
+        <SurfaceCard title="Milestones needing attention" dataTour="dash-main">
           {ov.milestonesDue.length === 0 ? (
             <p className="text-body-2-regular text-text-secondary">Nothing due in the next three weeks.</p>
           ) : (

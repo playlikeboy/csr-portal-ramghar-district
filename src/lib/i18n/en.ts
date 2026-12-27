@@ -130,6 +130,7 @@ export const en = {
       Partners: 'Partners',
       Monitoring: 'Monitoring',
       Administration: 'Administration',
+      'Public website': 'Public website',
       Department: 'Department',
       'Company workspace': 'Company workspace',
       'Agency workspace': 'Agency workspace',

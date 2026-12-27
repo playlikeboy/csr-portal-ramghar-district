@@ -21,6 +21,7 @@ import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/moda
 import {SearchField} from '@/components/base/search-field/search-field';
 import {Select, SelectItem} from '@/components/base/select/select';
 import {EmptyStateCard, PortalPanel, ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import type {Locale} from '@/lib/i18n/config';
 import {useLocale} from '@/lib/i18n/client';
 import type {PublicGalleryRecord} from '@/server/services/portal-content';
@@ -80,6 +81,7 @@ export function GalleryGrid({items, locale: propLocale}: {items: PublicGalleryRe
       return true;
     });
   }, [items, selectedCategory, selectedBlock, heroOnly, query]);
+  const paged = usePagedList(filtered, 12);
 
   const safeSlideIdx = filtered.length > 0 ? slideIdx % filtered.length : 0;
   const currentSlide = filtered[safeSlideIdx] ?? null;
@@ -448,7 +450,8 @@ export function GalleryGrid({items, locale: propLocale}: {items: PublicGalleryRe
           />
         ) : (
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((item, idx) => {
+            {paged.items.map((item) => {
+              const idx = filtered.findIndex((x) => x.id === item.id);
               const title = isHi && item.titleHi ? item.titleHi : item.title;
               const caption = isHi && item.captionHi ? item.captionHi : item.caption;
               const isCurrentSlide = idx === safeSlideIdx;
@@ -527,6 +530,16 @@ export function GalleryGrid({items, locale: propLocale}: {items: PublicGalleryRe
             })}
           </ul>
         )}
+        {filtered.length > 0 ? (
+          <ListPagination
+            page={paged.page}
+            totalPages={paged.totalPages}
+            total={paged.total}
+            pageSize={paged.pageSize}
+            onChange={paged.setPage}
+            isHi={isHi}
+          />
+        ) : null}
       </PortalPanel>
 
       {/* Lightbox Modal with Thumbnail Strip & Keyboard Arrows */}

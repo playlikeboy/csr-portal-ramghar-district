@@ -61,13 +61,13 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
   ].map((t) => ({...t, href: `${base}?view=${t.value}`}));
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Monitoring"
         description="Implementation health across all partnered projects: milestones, progress reports awaiting review, and projects that need attention."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Monitoring'}]}
       />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <KpiTile label="Projects monitored" value={health.length} definition="Partnership formalized, under implementation or delayed." />
         <KpiTile label="Critical" value={critical} definition="Flagged delayed, or more than one overdue milestone." />
         <KpiTile label="Overdue milestones" value={overdue} definition="Past due date and not completed." />
@@ -129,18 +129,18 @@ async function HealthView({rows: all, sp}: {rows: Awaited<ReturnType<typeof proj
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <FilterBar facets={facets} resultCount={rows.length} searchLabel="Search project" />
       {rows.length === 0 ? (
         <EmptyStateCard title="No projects under implementation match" description="Projects appear here once a partnership is formalized." />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {rows.map((r) => {
             const ev = evidence.filter((e) => e.projectId === r.projectId);
             return (
-              <SurfaceCard key={r.projectId}>
+              <SurfaceCard key={r.projectId} className="min-w-0">
                 <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-body-2-medium text-text-primary">
                       <StatusDot color={HEALTH[r.health].dot} halo={false} />
                       <span>{HEALTH[r.health].label}</span>
@@ -148,7 +148,7 @@ async function HealthView({rows: all, sp}: {rows: Awaited<ReturnType<typeof proj
                     <ProjectStatusBadge status={r.projectStatus} />
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <Link href={`/admin/projects/${r.projectId}`} className="text-body-medium text-text-brand hover:underline">
+                    <Link href={`/admin/projects/${r.projectId}`} className="break-words text-body-medium text-text-brand hover:underline">
                       {r.projectTitle}
                     </Link>
                     <span className="text-caption-1-regular text-text-secondary">
@@ -193,8 +193,10 @@ async function HealthView({rows: all, sp}: {rows: Awaited<ReturnType<typeof proj
           })}
         </div>
       )}
-      <SurfaceCard title="Projects needing attention, by block" subtitle="Watch or critical projects. Click a bar to filter.">
-        <RankedBars data={byBlock} />
+      <SurfaceCard title="Projects needing attention, by block" subtitle="Watch or critical projects. Click a bar to filter." className="min-w-0">
+        <div className="w-full min-w-0 overflow-x-auto">
+          <RankedBars data={byBlock} />
+        </div>
       </SurfaceCard>
     </div>
   );
@@ -247,6 +249,7 @@ function MilestonesView({
   ];
 
   const renderRows = (list: (typeof all)[number][]) => (
+    <div className="min-w-0 overflow-x-auto">
     <SimpleTable headers={['Milestone', 'Project', 'Due', 'Status', 'Progress']}>
       {list.map((m) => {
         const t = timing(m);
@@ -290,13 +293,14 @@ function MilestonesView({
         );
       })}
     </SimpleTable>
+    </div>
   );
 
   if (timeline) {
     const months = [...new Set(rows.map((m) => monthKey(m.dueDate)))].sort();
     const thisMonth = monthKey(today);
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         <FilterBar facets={facets} resultCount={rows.length} searchLabel="Search milestone, project or owner" />
         {months.length === 0 ? <EmptyStateCard title="No milestones match these filters" /> : null}
         {months.map((k) => {
@@ -305,6 +309,7 @@ function MilestonesView({
           return (
             <SurfaceCard
               key={k}
+              className="min-w-0 overflow-hidden"
               tone={k === thisMonth ? 'default' : 'muted'}
               title={
                 <span className="inline-flex flex-wrap items-center gap-2">
@@ -326,9 +331,9 @@ function MilestonesView({
 
   const {items, page, totalItems} = paginate(rows, getPage(sp));
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <FilterBar facets={facets} resultCount={rows.length} searchLabel="Search milestone, project or owner" />
-      <SurfaceCard padding="none">
+      <SurfaceCard padding="none" className="min-w-0 overflow-hidden">
         {items.length === 0 ? (
           <div className="p-4">
             <EmptyStateCard title="No milestones match these filters" />
@@ -378,7 +383,7 @@ function UpdatesView({
   const {items, page, totalItems} = paginate(rows, getPage(sp), 10);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <FilterBar
         resultCount={rows.length}
         searchLabel="Search project, narrative or organization"
@@ -402,11 +407,11 @@ function UpdatesView({
         <EmptyStateCard title="No progress reports match" description="Agencies submit progress against milestones from their workspace." />
       ) : null}
       {items.map((u) => (
-        <SurfaceCard key={u.id}>
+        <SurfaceCard key={u.id} className="min-w-0">
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="flex flex-col gap-0.5">
-                <Link href={`/admin/projects/${u.projectId}`} className="text-body-medium text-text-brand hover:underline">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <Link href={`/admin/projects/${u.projectId}`} className="break-words text-body-medium text-text-brand hover:underline">
                   {u.projectRef} · {u.projectTitle}
                 </Link>
                 <span className="text-caption-1-regular text-text-secondary">
@@ -414,12 +419,12 @@ function UpdatesView({
                   {formatDate(u.createdAt)} by {u.submitterName ?? '—'}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <ToneChip tone={UPDATE_TONE[u.status]} label={UPDATE_LABEL[u.status]} />
                 {u.isDemo ? <DemoTag compact /> : null}
               </div>
             </div>
-            <p className="text-body-2-regular text-text-primary">{u.narrative}</p>
+            <p className="break-words text-body-2-regular text-text-primary">{u.narrative}</p>
             <div className="flex flex-wrap gap-4 text-caption-1-regular text-text-secondary">
               {u.milestoneTitle ? <span>Milestone: {u.milestoneTitle}</span> : null}
               {u.milestoneProgressPercent !== null ? <span>Reported milestone progress: {u.milestoneProgressPercent}%</span> : null}

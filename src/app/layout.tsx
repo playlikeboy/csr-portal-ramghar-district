@@ -28,7 +28,7 @@ export function generateMetadata(): Metadata {
     icons: {
       icon: [
         {url: '/favicon.ico', sizes: 'any'},
-        {url: '/logo.png', type: 'image/png', sizes: '256x256'},
+        {url: '/logo.png', type: 'image/png', sizes: '512x512'},
         {url: '/icons/icon-192.png', type: 'image/png', sizes: '192x192'},
       ],
       apple: [{url: '/icons/apple-touch-icon.png', sizes: '180x180'}],

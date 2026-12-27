@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo, useState} from 'react';
+import {useState} from 'react';
 import Link from 'next/link';
 import {
   RiArrowLeftSLine,
@@ -16,6 +16,7 @@ import {
 import {Button, ButtonLink} from '@/components/base/buttons/button';
 import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
 import {ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {useLocale} from '@/lib/i18n/client';
 import type {Locale} from '@/lib/i18n/config';
 import type {PublicSuccessStoryRecord} from '@/server/services/portal-content';
@@ -44,11 +45,12 @@ export function SuccessStoriesSection({
   const [activeStory, setActiveStory] = useState<PublicSuccessStoryRecord | null>(null);
   const [photoIdx, setPhotoIdx] = useState(0);
 
-  const visible = useMemo(() => stories.slice(0, 4), [stories]);
+  const paged = usePagedList(stories, 4);
+  const visible = paged.items;
   const featured = visible[0] ?? null;
   const rest = visible.slice(1);
 
-  if (visible.length === 0 || !featured) return null;
+  if (stories.length === 0 || !featured) return null;
 
   const activePhotos = activeStory
     ? [
@@ -242,6 +244,14 @@ export function SuccessStoriesSection({
             })}
           </div>
         </div>
+        <ListPagination
+          page={paged.page}
+          totalPages={paged.totalPages}
+          total={paged.total}
+          pageSize={paged.pageSize}
+          onChange={paged.setPage}
+          isHi={isHi}
+        />
       </div>
 
       {/* Story Detail + Multi-Photo Lightbox Modal */}

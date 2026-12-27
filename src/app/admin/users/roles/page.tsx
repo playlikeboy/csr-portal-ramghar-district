@@ -14,13 +14,14 @@ export default async function RolesPage() {
   const legacyRoles = ROLES.filter((r) => r !== 'PUBLIC' && !CORE_PORTAL_ROLES.includes(r as (typeof CORE_PORTAL_ROLES)[number]));
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-5">
       <PageHeader
         title="Permission matrix"
         description="What each role may do. Permissions are enforced on the server for every page, action and download; hiding a button is never the only control. This matrix is generated from the code that enforces it."
         breadcrumbs={[{label: 'Users', href: '/admin/users'}, {label: 'Permission matrix'}]}
       />
-      <SurfaceCard padding="none">
+      <SurfaceCard padding="none" className="min-w-0">
+        <div className="w-full min-w-0 overflow-x-auto">
         <SimpleTable headers={['Permission', ...roles.map((r) => ROLE_LABELS[r].label)]}>
           {perms.map((p) => (
             <SimpleRow key={p}>
@@ -44,6 +45,7 @@ export default async function RolesPage() {
             </SimpleRow>
           ))}
         </SimpleTable>
+        </div>
       </SurfaceCard>
       <SurfaceCard tone="muted">
         <div className="flex flex-col gap-2 text-body-2-regular text-text-secondary">

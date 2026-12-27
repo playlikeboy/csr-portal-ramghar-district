@@ -13,9 +13,35 @@ export function deptIdOf(actor: Actor): string {
   return actor.departmentId;
 }
 
+/**
+ * Department query scope. Department submitters and reviewers must belong to a department.
+ * A district nodal officer with no linked department can work across every department.
+ */
+export function deptScopeOf(actor: Actor): string | null {
+  if (actor.departmentId) return actor.departmentId;
+  if (actor.role === 'DISTRICT_CSR_NODAL_OFFICER') return null;
+  throw new ForbiddenError('Your account is not linked to a department. Contact the District CSR Cell.');
+}
+
+function inDepartment(departmentId: string | null): SQL | undefined {
+  return departmentId ? eq(schema.project.departmentId, departmentId) : undefined;
+}
+
+function canAccessDepartment(scope: string | null, projectDepartmentId: string) {
+  return !scope || scope === projectDepartmentId;
+}
+
 export async function getDepartment(id: string) {
   const [d] = await getDb().select().from(schema.department).where(eq(schema.department.id, id));
   return d ?? null;
+}
+
+export async function listActiveDepartments() {
+  return getDb()
+    .select({id: schema.department.id, name: schema.department.name})
+    .from(schema.department)
+    .where(eq(schema.department.active, true))
+    .orderBy(asc(schema.department.name));
 }
 
 export async function listBlocks() {
@@ -76,9 +102,10 @@ export function parseDeptFilters(sp: Record<string, string | string[] | undefine
   };
 }
 
-function filterConds(departmentId: string, f: DeptProjectFilters, opts: {ignoreTab?: boolean} = {}): SQL[] {
+function filterConds(departmentId: string | null, f: DeptProjectFilters, opts: {ignoreTab?: boolean} = {}): SQL[] {
   const p = schema.project;
-  const conds: SQL[] = [eq(p.departmentId, departmentId), isNull(p.deletedAt)];
+  const conds: SQL[] = [isNull(p.deletedAt)];
+  if (departmentId) conds.unshift(eq(p.departmentId, departmentId));
   if (f.q) {
     const like = `%${f.q.replace(/[%_]/g, '')}%`;
     conds.push(or(ilike(p.title, like), ilike(p.referenceNumber, like), ilike(p.village, like), ilike(p.panchayat, like))!);
@@ -94,7 +121,7 @@ function filterConds(departmentId: string, f: DeptProjectFilters, opts: {ignoreT
 }
 
 export async function listDeptProjects(actor: Actor, f: DeptProjectFilters) {
-  const departmentId = deptIdOf(actor);
+  const departmentId = deptScopeOf(actor);
   const db = getDb();
   const p = schema.project;
   const where = and(...filterConds(departmentId, f));
@@ -143,34 +170,35 @@ export async function listDeptProjects(actor: Actor, f: DeptProjectFilters) {
 /* ───────────── Dashboard ───────────── */
 
 export async function deptDashboard(actor: Actor) {
-  const departmentId = deptIdOf(actor);
+  const departmentId = deptScopeOf(actor);
   const db = getDb();
   const p = schema.project;
   const today = new Date().toISOString().slice(0, 10);
+  const deptCond = inDepartment(departmentId);
   const [byStatus, budgetBySector, returned, reviewQueue, overdue, recent, [inImpl]] = await Promise.all([
-    db.select({status: p.status, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`}).from(p).where(and(eq(p.departmentId, departmentId), isNull(p.deletedAt))).groupBy(p.status),
+    db.select({status: p.status, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`}).from(p).where(and(deptCond, isNull(p.deletedAt))).groupBy(p.status),
     db
       .select({sector: p.sector, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`})
       .from(p)
-      .where(and(eq(p.departmentId, departmentId), isNull(p.deletedAt), ne(p.status, 'ARCHIVED')))
+      .where(and(deptCond, isNull(p.deletedAt), ne(p.status, 'ARCHIVED')))
       .groupBy(p.sector),
     db
       .select({id: p.id, title: p.title, referenceNumber: p.referenceNumber, updatedAt: p.updatedAt, isDemo: p.isDemo})
       .from(p)
-      .where(and(eq(p.departmentId, departmentId), eq(p.status, 'CHANGES_REQUESTED'), isNull(p.deletedAt)))
+      .where(and(deptCond, eq(p.status, 'CHANGES_REQUESTED'), isNull(p.deletedAt)))
       .orderBy(desc(p.updatedAt))
       .limit(8),
     db
       .select({id: p.id, title: p.title, referenceNumber: p.referenceNumber, status: p.status, reviewerUserId: p.reviewerUserId, updatedAt: p.updatedAt})
       .from(p)
-      .where(and(eq(p.departmentId, departmentId), inArray(p.status, ['SUBMITTED', 'UNDER_REVIEW']), isNull(p.deletedAt)))
+      .where(and(deptCond, inArray(p.status, ['SUBMITTED', 'UNDER_REVIEW']), isNull(p.deletedAt)))
       .orderBy(asc(p.updatedAt))
       .limit(8),
     db
       .select({id: schema.milestone.id, title: schema.milestone.title, dueDate: schema.milestone.dueDate, status: schema.milestone.status, projectId: p.id, projectTitle: p.title, referenceNumber: p.referenceNumber})
       .from(schema.milestone)
       .innerJoin(p, eq(p.id, schema.milestone.projectId))
-      .where(and(eq(p.departmentId, departmentId), lt(schema.milestone.dueDate, today), ne(schema.milestone.status, 'COMPLETED')))
+      .where(and(deptCond, lt(schema.milestone.dueDate, today), ne(schema.milestone.status, 'COMPLETED')))
       .orderBy(asc(schema.milestone.dueDate))
       .limit(8),
     db
@@ -188,13 +216,13 @@ export async function deptDashboard(actor: Actor) {
       .from(schema.projectStatusHistory)
       .innerJoin(p, eq(p.id, schema.projectStatusHistory.projectId))
       .leftJoin(schema.user, eq(schema.user.id, schema.projectStatusHistory.actorUserId))
-      .where(and(eq(p.departmentId, departmentId), inArray(schema.projectStatusHistory.toStatus, ['CHANGES_REQUESTED', 'RECOMMENDED', 'APPROVED_FOR_LISTING', 'REJECTED', 'PUBLISHED', 'PARTNERSHIP_FORMALIZED', 'COMPLETED'])))
+      .where(and(deptCond, inArray(schema.projectStatusHistory.toStatus, ['CHANGES_REQUESTED', 'RECOMMENDED', 'APPROVED_FOR_LISTING', 'REJECTED', 'PUBLISHED', 'PARTNERSHIP_FORMALIZED', 'COMPLETED'])))
       .orderBy(desc(schema.projectStatusHistory.createdAt))
       .limit(10),
     db
       .select({n: count()})
       .from(p)
-      .where(and(eq(p.departmentId, departmentId), inArray(p.status, ['IMPLEMENTATION', 'DELAYED']))),
+      .where(and(deptCond, inArray(p.status, ['IMPLEMENTATION', 'DELAYED']))),
   ]);
   const s = Object.fromEntries(byStatus.map((r) => [r.status, r.n])) as Partial<Record<ProjectStatus, number>>;
   const sum = (keys: ProjectStatus[]) => keys.reduce((a, k) => a + (s[k] ?? 0), 0);
@@ -220,7 +248,7 @@ export async function deptDashboard(actor: Actor) {
 /* ───────────── Detail ───────────── */
 
 export async function getDeptProjectDetail(actor: Actor, id: string) {
-  const departmentId = deptIdOf(actor);
+  const departmentId = deptScopeOf(actor);
   const db = getDb();
   const [row] = await db
     .select({project: schema.project, blockName: schema.administrativeUnit.name, departmentName: schema.department.name})
@@ -228,7 +256,7 @@ export async function getDeptProjectDetail(actor: Actor, id: string) {
     .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, schema.project.blockId))
     .innerJoin(schema.department, eq(schema.department.id, schema.project.departmentId))
     .where(and(eq(schema.project.id, id), isNull(schema.project.deletedAt)));
-  if (!row || row.project.departmentId !== departmentId) return null;
+  if (!row || !canAccessDepartment(departmentId, row.project.departmentId)) return null;
   const [history, reviews, reviewer, owner] = await Promise.all([
     db
       .select({
@@ -271,7 +299,7 @@ export async function getDeptProjectDetail(actor: Actor, id: string) {
 /* ───────────── Review queue ───────────── */
 
 export async function deptReviewQueue(actor: Actor) {
-  const departmentId = deptIdOf(actor);
+  const departmentId = deptScopeOf(actor);
   const p = schema.project;
   const rows = await getDb()
     .select({
@@ -288,7 +316,7 @@ export async function deptReviewQueue(actor: Actor) {
     })
     .from(p)
     .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, p.blockId))
-    .where(and(eq(p.departmentId, departmentId), inArray(p.status, ['SUBMITTED', 'UNDER_REVIEW']), isNull(p.deletedAt)))
+    .where(and(inDepartment(departmentId), inArray(p.status, ['SUBMITTED', 'UNDER_REVIEW']), isNull(p.deletedAt)))
     .orderBy(asc(p.updatedAt));
   // Assigned-to-me first, then oldest waiting first.
   return rows.sort((a, b) => Number(b.reviewerUserId === actor.id) - Number(a.reviewerUserId === actor.id));
@@ -297,14 +325,14 @@ export async function deptReviewQueue(actor: Actor) {
 /* ───────────── Monitoring ───────────── */
 
 export async function deptMonitoring(actor: Actor) {
-  const departmentId = deptIdOf(actor);
+  const departmentId = deptScopeOf(actor);
   const db = getDb();
   const p = schema.project;
   const projects = await db
     .select({id: p.id, title: p.title, referenceNumber: p.referenceNumber, status: p.status, expectedCompletionDate: p.expectedCompletionDate, isDemo: p.isDemo, blockName: schema.administrativeUnit.name})
     .from(p)
     .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, p.blockId))
-    .where(and(eq(p.departmentId, departmentId), inArray(p.status, ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED']), isNull(p.deletedAt)))
+    .where(and(inDepartment(departmentId), inArray(p.status, ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED']), isNull(p.deletedAt)))
     .orderBy(asc(p.title));
   const ids = projects.map((x) => x.id);
   if (ids.length === 0) return {projects: [], milestones: [], updates: []};
@@ -335,8 +363,15 @@ export async function deptMonitoring(actor: Actor) {
 /* ───────────── Profile / reports ───────────── */
 
 export async function deptProfile(actor: Actor) {
-  const departmentId = deptIdOf(actor);
+  const departmentId = deptScopeOf(actor);
   const db = getDb();
+  if (!departmentId) {
+    const [self] = await db
+      .select({id: schema.user.id, name: schema.user.name, email: schema.user.email, role: schema.user.role, designation: schema.user.designation, isActive: schema.user.isActive, lastLoginAt: schema.user.lastLoginAt})
+      .from(schema.user)
+      .where(eq(schema.user.id, actor.id));
+    return {dept: null, users: self ? [self] : []};
+  }
   const [dept, users] = await Promise.all([
     getDepartment(departmentId),
     db
@@ -349,26 +384,27 @@ export async function deptProfile(actor: Actor) {
 }
 
 export async function deptPortfolio(actor: Actor) {
-  const departmentId = deptIdOf(actor);
+  const departmentId = deptScopeOf(actor);
   const db = getDb();
   const p = schema.project;
+  const deptCond = inDepartment(departmentId);
   const [byBlock, bySector, byStatus] = await Promise.all([
     db
       .select({block: schema.administrativeUnit.name, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`, beneficiaries: sql<string>`coalesce(sum(${p.targetBeneficiaries}),0)`})
       .from(p)
       .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, p.blockId))
-      .where(and(eq(p.departmentId, departmentId), isNull(p.deletedAt), ne(p.status, 'ARCHIVED')))
+      .where(and(deptCond, isNull(p.deletedAt), ne(p.status, 'ARCHIVED')))
       .groupBy(schema.administrativeUnit.name)
       .orderBy(asc(schema.administrativeUnit.name)),
     db
       .select({sector: p.sector, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`, approved: sql<string>`coalesce(sum(${p.approvedBudget}),0)`})
       .from(p)
-      .where(and(eq(p.departmentId, departmentId), isNull(p.deletedAt), ne(p.status, 'ARCHIVED')))
+      .where(and(deptCond, isNull(p.deletedAt), ne(p.status, 'ARCHIVED')))
       .groupBy(p.sector),
     db
       .select({status: p.status, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`})
       .from(p)
-      .where(and(eq(p.departmentId, departmentId), isNull(p.deletedAt)))
+      .where(and(deptCond, isNull(p.deletedAt)))
       .groupBy(p.status),
   ]);
   return {byBlock, bySector, byStatus};
@@ -376,12 +412,12 @@ export async function deptPortfolio(actor: Actor) {
 
 /** Editable project for the wizard (own department, DRAFT / CHANGES_REQUESTED only). */
 export async function getEditableProject(actor: Actor, id: string) {
-  const departmentId = deptIdOf(actor);
+  const departmentId = deptScopeOf(actor);
   const [row] = await getDb()
     .select()
     .from(schema.project)
     .where(and(eq(schema.project.id, id), isNull(schema.project.deletedAt)));
-  if (!row || row.departmentId !== departmentId) return null;
+  if (!row || !canAccessDepartment(departmentId, row.departmentId)) return null;
   return row;
 }
 

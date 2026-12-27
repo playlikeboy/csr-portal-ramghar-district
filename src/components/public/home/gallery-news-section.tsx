@@ -18,6 +18,7 @@ import {
 import {Button, ButtonLink} from '@/components/base/buttons/button';
 import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
 import {EmptyStateCard, ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {formatDate} from '@/lib/format';
 import {useLocale} from '@/lib/i18n/client';
 import type {Locale} from '@/lib/i18n/config';
@@ -68,7 +69,8 @@ export function GalleryNewsSection({
   const [selectedCat, setSelectedCat] = useState<string>('ALL');
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
 
-  const visibleNews = useMemo(() => newsItems.slice(0, MAX_NEWS_HOME), [newsItems]);
+  const pagedNews = usePagedList(newsItems, MAX_NEWS_HOME);
+  const visibleNews = pagedNews.items;
 
   const categories = useMemo(() => {
     const present = Array.from(new Set(galleryItems.map((i) => i.category)));
@@ -76,9 +78,9 @@ export function GalleryNewsSection({
   }, [galleryItems]);
 
   const filteredGallery = useMemo(() => {
-    const base = selectedCat === 'ALL' ? galleryItems : galleryItems.filter((g) => g.category === selectedCat);
-    return base.slice(0, MAX_GALLERY_HOME);
+    return selectedCat === 'ALL' ? galleryItems : galleryItems.filter((g) => g.category === selectedCat);
   }, [galleryItems, selectedCat]);
+  const pagedGallery = usePagedList(filteredGallery, MAX_GALLERY_HOME);
 
   const activePhoto = activeIdx !== null ? filteredGallery[activeIdx] ?? null : null;
 
@@ -219,6 +221,16 @@ export function GalleryNewsSection({
                   })}
                 </ul>
               )}
+              {newsItems.length > 0 ? (
+                <ListPagination
+                  page={pagedNews.page}
+                  totalPages={pagedNews.totalPages}
+                  total={pagedNews.total}
+                  pageSize={pagedNews.pageSize}
+                  onChange={pagedNews.setPage}
+                  isHi={isHi}
+                />
+              ) : null}
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-caption-1-semibold">
                 <Link href="/news" className="inline-flex items-center gap-1 text-portal-active hover:underline">
@@ -294,7 +306,8 @@ export function GalleryNewsSection({
                 />
               ) : (
                 <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {filteredGallery.map((photo, idx) => {
+                  {pagedGallery.items.map((photo) => {
+                    const idx = filteredGallery.findIndex((x) => x.id === photo.id);
                     const title = isHi && photo.titleHi ? photo.titleHi : photo.title;
                     return (
                       <button
@@ -340,6 +353,16 @@ export function GalleryNewsSection({
                   })}
                 </div>
               )}
+              {filteredGallery.length > 0 ? (
+                <ListPagination
+                  page={pagedGallery.page}
+                  totalPages={pagedGallery.totalPages}
+                  total={pagedGallery.total}
+                  pageSize={pagedGallery.pageSize}
+                  onChange={pagedGallery.setPage}
+                  isHi={isHi}
+                />
+              ) : null}
 
               <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-caption-1-semibold">
                 <span className="font-normal text-text-tertiary">

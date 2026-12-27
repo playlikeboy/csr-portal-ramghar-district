@@ -67,6 +67,7 @@ const nextConfig: NextConfig = {
       {source: '/contact', headers: publicPageCache},
       {source: '/gallery/:path+', headers: longCache},
       {source: '/icons/:path+', headers: longCache},
+      {source: '/illustrations/:path+', headers: longCache},
       {source: '/og/:path+', headers: longCache},
       // Built from the database on each request; let browsers and crawlers reuse them for an hour.
       {source: '/sitemap.xml', headers: [{key: 'Cache-Control', value: 'public, max-age=3600, s-maxage=3600'}]},

@@ -4,11 +4,17 @@
  */
 import type {Role} from '@/server/db/schema';
 
+export type GuidePlacement = 'top' | 'bottom' | 'left' | 'right' | 'bottom start' | 'top start' | 'right top';
+
 export interface GuideStep {
   title: string;
   body: string;
   href?: string;
   cta?: string;
+  /** Matches a `data-tour` attribute on the dashboard or shell. */
+  target?: string;
+  fallbackTargets?: string[];
+  placement?: GuidePlacement;
 }
 
 export interface RoleGuide {
@@ -18,10 +24,7 @@ export interface RoleGuide {
   steps: GuideStep[];
 }
 
-const WELCOME: GuideStep = {
-  title: 'Welcome',
-  body: 'This quick tour shows the main tools in your workspace. Use Next to move through the steps.',
-};
+const SHELL_FALLBACKS = ['shell-help', 'shell-nav', 'shell-menu', 'public-nav', 'public-menu'];
 
 export const ROLE_GUIDES: Record<Role, RoleGuide> = {
   PUBLIC: {
@@ -29,11 +32,42 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
     title: 'Public visitor',
     summary: 'Explore district CSR works, block map, gallery, awards, and Tokrie crafts.',
     steps: [
-      WELCOME,
-      {title: 'Find projects', body: 'Filter works by block, sector, financial year, partner company, budget, or status.', href: '/projects', cta: 'View projects'},
-      {title: 'Explore block map', body: 'Inspect Ramgarh blockwise coverage across Mandu, Patratu, Ramgarh, Chitarpur, Gola & Dulmi.', href: '/map', cta: 'Open map'},
-      {title: 'Gallery & awards', body: 'View district photo slideshows, awards, and local Ramgarh artisan crafts linked to tokrie.in.', href: '/gallery', cta: 'View gallery'},
-      {title: 'Connect with CSR Cell', body: 'CSR companies and citizens can submit enquiries directly to the Ramgarh CSR Cell.', href: '/contact', cta: 'Contact CSR Cell'},
+      {
+        title: 'Main menu',
+        body: 'Use this menu to move between projects, the block map, gallery, awards, news, and help.',
+        target: 'public-nav',
+        fallbackTargets: ['public-menu'],
+        placement: 'bottom',
+        href: '/projects',
+        cta: 'View projects',
+      },
+      {
+        title: 'Find projects',
+        body: 'Filter works by block, sector, financial year, partner company, budget, or status.',
+        target: 'public-nav',
+        fallbackTargets: ['public-menu'],
+        placement: 'bottom',
+        href: '/projects',
+        cta: 'View projects',
+      },
+      {
+        title: 'Explore block map',
+        body: 'Open Explore CSR Data to inspect coverage across Mandu, Patratu, Ramgarh, Chitarpur, Gola and Dulmi.',
+        target: 'public-nav',
+        fallbackTargets: ['public-menu'],
+        placement: 'bottom',
+        href: '/map',
+        cta: 'Open map',
+      },
+      {
+        title: 'Sign in to a workspace',
+        body: 'Officers, companies, agencies and departments sign in here to open their own dashboard.',
+        target: 'public-signin',
+        fallbackTargets: SHELL_FALLBACKS,
+        placement: 'bottom',
+        href: '/login',
+        cta: 'Sign in',
+      },
     ],
   },
   CORPORATE_USER: {
@@ -41,12 +75,45 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
     title: 'CSR Corporate Partner workspace',
     summary: 'Declare CSR funds sent, upload bank transfer proofs, track Nodal approval, and discover projects.',
     steps: [
-      WELCOME,
-      {title: 'Your dashboard', body: 'See approved passbook credits, pending fund approvals, interests, and partnered projects.', href: '/corporate/dashboard', cta: 'Open dashboard'},
-      {title: 'CSR Funds Sent console', body: 'Log CSR fund remittances with UTR & bank receipt PDFs, edit pending entries, and track Nodal verification.', href: '/corporate/funds', cta: 'Manage funds sent'},
-      {title: 'Find projects', body: 'Use filters to discover approved district works across blocks & sectors.', href: '/corporate/projects', cta: 'Find projects'},
-      {title: 'Show interest & track work', body: 'Express interest and track progress for projects your company supports.', href: '/corporate/partnerships', cta: 'View partnerships'},
-      {title: 'Your profile', body: 'Keep your company details and CSR preferences up to date.', href: '/corporate/profile', cta: 'Open profile'},
+      {
+        title: 'Your dashboard',
+        body: 'This header shows your company workspace and the main actions for funds and project discovery.',
+        target: 'dash-header',
+        fallbackTargets: SHELL_FALLBACKS,
+        placement: 'bottom',
+      },
+      {
+        title: 'Funds and projects',
+        body: 'Manage CSR Funds Sent to log remittances, or Discover projects to browse approved district works.',
+        target: 'dash-actions',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+        href: '/corporate/funds',
+        cta: 'Manage funds sent',
+      },
+      {
+        title: 'Passbook snapshot',
+        body: 'These figures show approved credits, pending nodal checks, open interests, and active partnerships.',
+        target: 'dash-kpis',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+      },
+      {
+        title: 'Recommended work',
+        body: 'Open a recommended project, express interest, and track partnerships from the left menu.',
+        target: 'dash-main',
+        fallbackTargets: ['dash-kpis', ...SHELL_FALLBACKS],
+        placement: 'top',
+        href: '/corporate/partnerships',
+        cta: 'View partnerships',
+      },
+      {
+        title: 'Workspace menu',
+        body: 'The left menu holds funds, projects, partnerships, profile, and documents. Replay this tour from the help button.',
+        target: 'shell-nav',
+        fallbackTargets: ['shell-menu', 'shell-help'],
+        placement: 'right',
+      },
     ],
   },
   IMPLEMENTING_AGENCY_USER: {
@@ -54,11 +121,45 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
     title: 'Agency workspace',
     summary: 'Send updates for projects assigned to your team.',
     steps: [
-      WELCOME,
-      {title: 'Your projects', body: 'Open the projects assigned to your team.', href: '/agency/projects', cta: 'View projects'},
-      {title: 'Send progress', body: 'Add progress notes, photos, and files.', href: '/agency/progress', cta: 'Send progress'},
-      {title: 'Report results', body: 'Update project results and spending.', href: '/agency/impact', cta: 'Report results'},
-      {title: 'Your profile', body: 'Keep your agency details and files current.', href: '/agency/profile', cta: 'Open profile'},
+      {
+        title: 'Your dashboard',
+        body: 'This is the agency home. Use the header actions to report impact or submit progress.',
+        target: 'dash-header',
+        fallbackTargets: SHELL_FALLBACKS,
+        placement: 'bottom',
+      },
+      {
+        title: 'Send updates',
+        body: 'Submit progress notes, photos, and files, or report results and spending for assigned projects.',
+        target: 'dash-actions',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+        href: '/agency/progress',
+        cta: 'Send progress',
+      },
+      {
+        title: 'Assigned work',
+        body: 'These figures show assigned projects, upcoming milestones, overdue work, and returned reports.',
+        target: 'dash-kpis',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+      },
+      {
+        title: 'Milestones',
+        body: 'Open a due milestone to update the project. Returned reports appear beside this list.',
+        target: 'dash-main',
+        fallbackTargets: ['dash-kpis', ...SHELL_FALLBACKS],
+        placement: 'top',
+        href: '/agency/projects',
+        cta: 'View projects',
+      },
+      {
+        title: 'Workspace menu',
+        body: 'Use the left menu for projects, progress, financials, impact, and your profile. Replay this tour from help.',
+        target: 'shell-nav',
+        fallbackTargets: ['shell-menu', 'shell-help'],
+        placement: 'right',
+      },
     ],
   },
   DEPARTMENT_SUBMITTER: {
@@ -66,11 +167,43 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
     title: 'Department workspace',
     summary: 'Create proposals and reply to review notes.',
     steps: [
-      WELCOME,
-      {title: 'Your dashboard', body: 'See drafts, submitted proposals, and project updates.', href: '/department/dashboard', cta: 'Open dashboard'},
-      {title: 'Create a proposal', body: 'Add the need, place, cost, and expected results.', href: '/department/projects/new', cta: 'New proposal'},
-      {title: 'Add files', body: 'Upload the DPR and other useful files.', href: '/department/projects', cta: 'View projects'},
-      {title: 'Submit', body: 'Send the proposal for review. Make changes when asked.', href: '/department/projects', cta: 'View projects'},
+      {
+        title: 'Your dashboard',
+        body: 'This header greets you and offers New proposal, All projects, and other department actions.',
+        target: 'dash-header',
+        fallbackTargets: SHELL_FALLBACKS,
+        placement: 'bottom',
+      },
+      {
+        title: 'Create a proposal',
+        body: 'Start a new proposal with the need, place, cost, and expected results.',
+        target: 'dash-actions',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+        href: '/department/projects/new',
+        cta: 'New proposal',
+      },
+      {
+        title: 'Project counts',
+        body: 'These tiles open drafts, submitted work, reviews, listed projects, and delayed items.',
+        target: 'dash-kpis',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+      },
+      {
+        title: 'Pipeline',
+        body: 'Charts show where proposals sit in the lifecycle. Click a stage to open that list.',
+        target: 'dash-pipeline',
+        fallbackTargets: ['dash-kpis', ...SHELL_FALLBACKS],
+        placement: 'top',
+      },
+      {
+        title: 'Workspace menu',
+        body: 'The left menu holds projects, reviews, monitoring, and reports. Replay this tour from the help button.',
+        target: 'shell-nav',
+        fallbackTargets: ['shell-menu', 'shell-help'],
+        placement: 'right',
+      },
     ],
   },
   DEPARTMENT_REVIEWER: {
@@ -78,11 +211,43 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
     title: 'Department reviewer',
     summary: 'Check proposals before they go to the district.',
     steps: [
-      WELCOME,
-      {title: 'Review queue', body: 'Open proposals sent by your department.', href: '/department/reviews', cta: 'Open reviews'},
-      {title: 'Check each proposal', body: 'Check the need, place, cost, and files.', href: '/department/reviews', cta: 'Open reviews'},
-      {title: 'Record your review', body: 'Verify the proposal or send it back with clear notes.', href: '/department/reviews', cta: 'Open reviews'},
-      {title: 'Next step', body: 'The district team checks verified proposals next.', href: '/guide#lifecycle', cta: 'View steps'},
+      {
+        title: 'Your dashboard',
+        body: 'Reviewers start here, then open the review queue from the header or the left menu.',
+        target: 'dash-header',
+        fallbackTargets: SHELL_FALLBACKS,
+        placement: 'bottom',
+      },
+      {
+        title: 'Review queue',
+        body: 'Open the review queue to check proposals sent by your department.',
+        target: 'dash-actions',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+        href: '/department/reviews',
+        cta: 'Open reviews',
+      },
+      {
+        title: 'Project counts',
+        body: 'These tiles show drafts, submitted proposals, and items waiting for review.',
+        target: 'dash-kpis',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+      },
+      {
+        title: 'Pipeline',
+        body: 'Use the stage chart to see how many proposals are in verification, approval, or listing.',
+        target: 'dash-pipeline',
+        fallbackTargets: ['dash-kpis', ...SHELL_FALLBACKS],
+        placement: 'top',
+      },
+      {
+        title: 'Workspace menu',
+        body: 'The left menu opens reviews, projects, and reports. Replay this tour from the help button.',
+        target: 'shell-nav',
+        fallbackTargets: ['shell-menu', 'shell-help'],
+        placement: 'right',
+      },
     ],
   },
   DISTRICT_CSR_NODAL_OFFICER: {
@@ -90,12 +255,52 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
     title: 'District CSR Nodal Officer',
     summary: 'All-powers operational console for funds, projects, companies, sanctions & monitoring.',
     steps: [
-      WELCOME,
-      {title: 'Nodal control panel', body: 'Filter live remaining CSR balance, company deposits, and Recharts analytics across blocks & FYs.', href: '/admin/dashboard', cta: 'Open control panel'},
-      {title: 'Create CSR project', body: 'Add and publish district CSR projects directly without waiting on multi-step submission queues.', href: '/admin/projects/new', cta: '+ New project'},
-      {title: 'Funds, company receipts & approvals', body: 'Record direct deposits & bank interest, or verify and approve CSR Partner fund remittances.', href: '/dc/funds?tab=submissions', cta: 'Open fund ledger'},
-      {title: 'Sanctions & monitoring', body: 'Review pending approvals, track implementation milestones, and manage CSR partners.', href: '/admin/monitoring', cta: 'Open monitoring'},
-      {title: 'Gallery, news & reports', body: 'Upload photo slides, publish news/awards, or export structured CSV/XLSX/PDF reports.', href: '/admin/reports', cta: 'Open reports'},
+      {
+        title: 'Nodal control panel',
+        body: 'This is the district control panel. Create projects, record funds, or export reports from the header.',
+        target: 'dash-header',
+        fallbackTargets: SHELL_FALLBACKS,
+        placement: 'bottom',
+      },
+      {
+        title: 'Primary actions',
+        body: 'New Project, Add Company Fund, Add Interest, and Reports sit here for daily nodal work.',
+        target: 'dash-actions',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+        href: '/admin/projects/new',
+        cta: '+ New project',
+      },
+      {
+        title: 'Jump to work',
+        body: 'These shortcuts open projects, the review queue, funds, companies, stories, and users.',
+        target: 'dash-jumps',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+      },
+      {
+        title: 'Pipeline counts',
+        body: 'Tiles show total projects, items awaiting a decision, implementation, delays, and completions.',
+        target: 'dash-kpis',
+        fallbackTargets: ['dash-jumps', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+      },
+      {
+        title: 'Action queue',
+        body: 'Pending fund approvals, delayed projects, and overdue milestones appear here for follow-up.',
+        target: 'dash-queue',
+        fallbackTargets: ['dash-kpis', ...SHELL_FALLBACKS],
+        placement: 'top',
+        href: '/dc/funds?tab=submissions',
+        cta: 'Open fund ledger',
+      },
+      {
+        title: 'Workspace menu',
+        body: 'The left menu covers the public website, funds, monitoring, and reports. Replay this tour from help.',
+        target: 'shell-nav',
+        fallbackTargets: ['shell-menu', 'shell-help'],
+        placement: 'right',
+      },
     ],
   },
   COMPETENT_AUTHORITY: {
@@ -103,11 +308,45 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
     title: 'DC Sir (Competent Authority)',
     summary: 'Simple executive oversight of remaining CSR funds, company contributions & sanctions.',
     steps: [
-      WELCOME,
-      {title: 'DC executive workbench', body: 'Slice total funds received, utilized spend, and remaining balance using Excel-style filters and charts.', href: '/dc', cta: 'Open DC workbench'},
-      {title: 'Funds & sanctions passbook', body: 'Inspect company-wise CSR receipts, bank interest, and project sanction releases.', href: '/dc/funds', cta: 'View funds'},
-      {title: 'Pre & post-sanction tracking', body: 'Check pending proposals awaiting sanction alongside ongoing district implementation.', href: '/dc/monitoring', cta: 'View monitoring'},
-      {title: 'Master register & CSV export', body: 'Search and download full project and CSR industry records.', href: '/dc/register', cta: 'Open master register'},
+      {
+        title: 'DC executive workbench',
+        body: 'This dashboard shows the district fund position, company contributions, and sanctions.',
+        target: 'dash-header',
+        fallbackTargets: SHELL_FALLBACKS,
+        placement: 'bottom',
+      },
+      {
+        title: 'Section tabs',
+        body: 'Move between overview, funds, monitoring, the master register, and past-year documents.',
+        target: 'dash-subnav',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+        href: '/dc/funds',
+        cta: 'View funds',
+      },
+      {
+        title: 'Fund and block analytics',
+        body: 'Filter remaining balance, utilised spend, and company deposits with the workbench charts.',
+        target: 'dash-workbench',
+        fallbackTargets: ['dash-subnav', ...SHELL_FALLBACKS],
+        placement: 'top',
+      },
+      {
+        title: 'Sanction queue',
+        body: 'Proposals waiting for a DC decision are listed here. Open one to record approval or return it.',
+        target: 'dash-queue',
+        fallbackTargets: ['dash-workbench', ...SHELL_FALLBACKS],
+        placement: 'top',
+        href: '/dc/monitoring',
+        cta: 'View monitoring',
+      },
+      {
+        title: 'Workspace menu',
+        body: 'The left menu also opens funds, monitoring, the register, and district reports. Replay this tour from help.',
+        target: 'shell-nav',
+        fallbackTargets: ['shell-menu', 'shell-help'],
+        placement: 'right',
+      },
     ],
   },
   SYSTEM_ADMIN: {
@@ -115,11 +354,38 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
     title: 'IT Administrator',
     summary: 'Manage public Gallery slides, Awards, News, user logins, master data & settings.',
     steps: [
-      WELCOME,
-      {title: 'Gallery slide manager', body: 'Batch upload photos, replace images, edit captions, reorder slides, and curate Hero banners.', href: '/admin/gallery', cta: 'Manage gallery'},
-      {title: 'Awards & news CMS', body: 'Publish District CSR Awards and official News & Updates shown on the public site.', href: '/admin/awards', cta: 'Manage awards'},
-      {title: 'Users, partners & MFA reset', body: 'Create accounts for officers & CSR Corporate Partners, reset passwords, or reset optional MFA.', href: '/admin/users', cta: 'Manage users'},
-      {title: 'Departments, blocks & settings', body: 'Maintain master block/department tables, answer citizen inbox messages, and inspect audit logs.', href: '/admin/settings', cta: 'Open settings'},
+      {
+        title: 'Website and access',
+        body: 'This hub starts with public website content, then logins, geography, and settings.',
+        target: 'dash-header',
+        fallbackTargets: SHELL_FALLBACKS,
+        placement: 'bottom',
+      },
+      {
+        title: 'Public website',
+        body: 'Open Gallery, Success stories, Awards, or News. Each page starts with the current list.',
+        target: 'dash-website',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+        href: '/admin/gallery',
+        cta: 'Manage gallery',
+      },
+      {
+        title: 'People, places and settings',
+        body: 'Manage user logins, departments, blocks, the contact inbox, settings, and the audit trail.',
+        target: 'dash-access',
+        fallbackTargets: ['dash-website', ...SHELL_FALLBACKS],
+        placement: 'top',
+        href: '/admin/users',
+        cta: 'Manage users',
+      },
+      {
+        title: 'Workspace menu',
+        body: 'The left menu lists every CMS and admin page. Replay this tour from the help button.',
+        target: 'shell-nav',
+        fallbackTargets: ['shell-menu', 'shell-help'],
+        placement: 'right',
+      },
     ],
   },
   AUDITOR_READ_ONLY: {
@@ -127,10 +393,38 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
     title: 'Auditor',
     summary: 'Read project records and the audit trail.',
     steps: [
-      WELCOME,
-      {title: 'Audit trail', body: 'Filter actions by user, action, record, or date.', href: '/admin/audit-logs', cta: 'Open audit trail'},
-      {title: 'Project history', body: 'See who changed a project and when.', href: '/admin/projects', cta: 'View projects'},
-      {title: 'Reports', body: 'Download project, finance, and impact reports.', href: '/admin/reports', cta: 'Open reports'},
+      {
+        title: 'District dashboard',
+        body: 'This read-only dashboard shows pipeline counts and the action queue.',
+        target: 'dash-header',
+        fallbackTargets: SHELL_FALLBACKS,
+        placement: 'bottom',
+      },
+      {
+        title: 'Pipeline counts',
+        body: 'Tiles open the project list filtered by decision, implementation, delay, or completion.',
+        target: 'dash-kpis',
+        fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
+        placement: 'bottom',
+        href: '/admin/projects',
+        cta: 'View projects',
+      },
+      {
+        title: 'Action queue',
+        body: 'Delayed projects and overdue milestones are listed for review. Auditors can inspect, not change, records.',
+        target: 'dash-queue',
+        fallbackTargets: ['dash-kpis', ...SHELL_FALLBACKS],
+        placement: 'top',
+      },
+      {
+        title: 'Audit trail',
+        body: 'Use the left menu to open the audit trail, reports, and project history.',
+        target: 'shell-nav',
+        fallbackTargets: ['shell-menu', 'shell-help'],
+        placement: 'right',
+        href: '/admin/audit-logs',
+        cta: 'Open audit trail',
+      },
     ],
   },
 };
@@ -168,7 +462,8 @@ export const FAQ = [
 ] as const;
 
 export const SHORTCUTS = [
-  {keys: '?', label: 'Open the guide'},
-  {keys: 'Escape', label: 'Close dialogs and the guide'},
+  {keys: '?', label: 'Open the dashboard tour'},
+  {keys: 'Escape', label: 'Close dialogs and the tour'},
+  {keys: '← →', label: 'Move between tour steps'},
   {keys: 'Tab', label: 'Move between links, fields and buttons'},
 ] as const;

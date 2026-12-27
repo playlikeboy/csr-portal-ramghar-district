@@ -17,6 +17,7 @@ import {Counter} from '@/components/base/badges/counter';
 import {Button} from '@/components/base/buttons/button';
 import {ScrollFade, useScrollFade} from '@/components/foundations/scroll-fade/scroll-fade';
 import {ThemeToggle} from '@/components/application/theme/theme-toggle';
+import {PageDecor} from '@/components/illustrations';
 import {LanguageNavItem} from '@/components/i18n/language-switcher';
 import {openGuide} from '@/components/guide/guide-events';
 import {authClient} from '@/lib/auth-client';
@@ -85,7 +86,7 @@ function SidebarContent({
     <aside
       className={cx(
         'flex h-full flex-col rounded-none border border-border-button-default bg-background-secondary-default p-2 shadow-xs transition-[width] duration-200 ease-out',
-        isMini ? 'w-[64px]' : mobile ? 'w-[280px] max-w-[85vw]' : 'w-[252px]',
+        isMini ? 'w-[64px]' : mobile ? 'w-[min(280px,calc(100vw-1rem))] max-w-full min-w-0' : 'w-[252px]',
       )}
     >
       {/* Compact Brand Header */}
@@ -139,6 +140,7 @@ function SidebarContent({
         <nav
           onScroll={navFade.onScroll}
           aria-label={workspaceLabel}
+          data-tour="shell-nav"
           className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-0.5 pb-2 [scrollbar-width:thin]"
         >
           {sections.map((section) => (
@@ -188,13 +190,14 @@ function SidebarContent({
         {!isMini ? (
           <>
             {/* Row 1: All 5 utilities in one slim icon bar */}
-            <div className="flex items-center justify-between gap-1 px-0.5">
-              <div className="flex items-center gap-0.5">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 px-0.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-0.5">
                 <Link
                   href="/notifications"
                   onClick={onCloseMobile}
                   title={t.workspace.notifications}
                   aria-label={t.workspace.notifications}
+                  data-tour="shell-notifications"
                   className={cx(
                     'relative inline-flex size-8 items-center justify-center transition-colors hover:bg-background-tertiary-default hover:text-text-primary',
                     pathname === '/notifications' ? 'bg-background-primary-default text-portal-active' : 'text-text-secondary',
@@ -214,6 +217,7 @@ function SidebarContent({
                   }}
                   title="Quick tour"
                   aria-label="Quick tour"
+                  data-tour="shell-help"
                   className="inline-flex size-8 cursor-pointer items-center justify-center text-text-secondary transition-colors hover:bg-background-tertiary-default hover:text-text-primary"
                 >
                   <RiQuestionLine className="size-4" aria-hidden />
@@ -310,7 +314,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-background-full p-0 lg:flex-row lg:gap-5 lg:p-3 lg:pe-5">
+    <div className="relative flex h-dvh w-full min-w-0 max-w-full flex-col overflow-hidden bg-background-full p-0 lg:flex-row lg:gap-5 lg:p-3 lg:pe-5">
       <div className="hidden h-full lg:block">
         <SidebarContent {...props} collapsed={collapsed} mobile={false} onToggleCollapse={() => setCollapsed((c) => !c)} />
       </div>
@@ -323,7 +327,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
           onKeyDown={(e) => {
             if (e.key === 'Escape') setMobileOpen(false);
           }}
-          className="fixed inset-0 z-100 flex lg:hidden"
+          className="fixed inset-0 z-100 flex max-w-full overflow-hidden lg:hidden"
         >
           <button
             type="button"
@@ -331,45 +335,52 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
             onClick={() => setMobileOpen(false)}
             className="absolute inset-0 cursor-pointer bg-black/50 backdrop-blur-[1px]"
           />
-          <div className="relative flex h-full p-2">
+          <div className="relative flex h-dvh max-w-full min-w-0 p-2">
             <SidebarContent {...props} collapsed={false} mobile onCloseMobile={() => setMobileOpen(false)} />
           </div>
         </div>
       )}
 
-      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-background-full">
-        <div className="sticky top-0 z-30 flex w-full shrink-0 items-center justify-between gap-2 border-b border-border-button-default bg-background-primary-default/95 px-3 py-2 backdrop-blur-xs lg:hidden">
-          <Button
-            variant="secondary"
-            size="small"
-            leadingIcon={RiMenuLine}
-            onClick={() => setMobileOpen(true)}
-            className="min-w-0"
-          >
-            <span className="truncate">{props.workspaceLabel}</span>
-          </Button>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Link
-              href="/"
-              title="Public portal"
-              aria-label="Public portal"
-              className="inline-flex size-8 items-center justify-center border border-border-button-default bg-background-secondary-default text-text-secondary transition-colors hover:text-text-primary"
+      <main className="relative flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden bg-background-full">
+        <PageDecor
+          corners={{topLeft: false, topRight: false, bottomLeft: '/illustrations/nature/trees.svg', bottomRight: false}}
+          className="z-0 opacity-[0.18] dark:opacity-[0.12] sm:opacity-[0.22] dark:sm:opacity-[0.14]"
+        />
+        <div className="relative z-10 flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-x-hidden overflow-y-auto">
+          <div className="sticky top-0 z-30 flex w-full min-w-0 max-w-full shrink-0 items-center justify-between gap-2 overflow-hidden border-b border-border-button-default bg-background-primary-default/95 px-3 py-2 backdrop-blur-xs lg:hidden">
+            <Button
+              variant="secondary"
+              size="small"
+              leadingIcon={RiMenuLine}
+              onClick={() => setMobileOpen(true)}
+              className="min-w-0 max-w-full flex-1 justify-start [&>span]:min-w-0 [&>span]:shrink [&>span]:overflow-hidden"
+              data-tour="shell-menu"
             >
-              <RiGlobeLine className="size-4" aria-hidden />
-            </Link>
-            <ThemeToggle collapsed />
-            <Link
-              href="/notifications"
-              aria-label="Notifications"
-              className="inline-flex h-8 items-center gap-1.5 border border-border-button-default bg-background-secondary-default px-2 text-body-2-medium text-text-secondary transition-colors hover:text-text-primary"
-            >
-              <RiNotification3Line className="size-4" aria-hidden />
-              {props.unreadCount > 0 ? <Counter color="primary">{props.unreadCount}</Counter> : null}
-            </Link>
+              <span className="block max-w-full truncate">{props.workspaceLabel}</span>
+            </Button>
+            <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-1.5">
+              <Link
+                href="/"
+                title="Public portal"
+                aria-label="Public portal"
+                className="inline-flex size-8 shrink-0 items-center justify-center border border-border-button-default bg-background-secondary-default text-text-secondary transition-colors hover:text-text-primary"
+              >
+                <RiGlobeLine className="size-4" aria-hidden />
+              </Link>
+              <ThemeToggle collapsed />
+              <Link
+                href="/notifications"
+                aria-label="Notifications"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 border border-border-button-default bg-background-secondary-default px-2 text-body-2-medium text-text-secondary transition-colors hover:text-text-primary"
+              >
+                <RiNotification3Line className="size-4" aria-hidden />
+                {props.unreadCount > 0 ? <Counter color="primary">{props.unreadCount}</Counter> : null}
+              </Link>
+            </div>
           </div>
-        </div>
-        <div className="mx-auto flex w-full max-w-[1300px] flex-col gap-4 px-0 py-1 sm:px-2 sm:py-2 lg:gap-5 lg:px-4 lg:py-4">
-          {props.children}
+          <div className="mx-auto flex w-full min-w-0 max-w-[1300px] flex-col gap-4 px-3 py-2 sm:px-3 sm:py-2 lg:gap-5 lg:px-4 lg:py-4">
+            {props.children}
+          </div>
         </div>
       </main>
     </div>

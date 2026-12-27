@@ -195,7 +195,7 @@ export default async function AnalyticsPage({searchParams}: {searchParams: Promi
   ];
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-5">
       <PageHeader
         title="Analytics explorer"
         description="Drill from the district down to a single project along any dimension. Every bar, row and pivot cell opens the next level; every view can be exported."
@@ -203,8 +203,12 @@ export default async function AnalyticsPage({searchParams}: {searchParams: Promi
         eyebrow={data.hasDemoData ? <DemoTag /> : undefined}
         actions={can(actor.role, 'report.generate') ? <ExportButtons endpoint="/api/reports/analytics" /> : undefined}
       />
-      <UrlFilters fields={fields} resultCount={facts.length} resultLabel={`of ${all.length} projects match the filters`} />
-      <AnalyticsExplorer data={data} />
+      <div className="min-w-0 w-full">
+        <UrlFilters fields={fields} resultCount={facts.length} resultLabel={`of ${all.length} projects match the filters`} />
+      </div>
+      <div className="min-w-0 w-full">
+        <AnalyticsExplorer data={data} />
+      </div>
     </div>
   );
 }

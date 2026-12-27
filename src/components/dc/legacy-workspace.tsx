@@ -9,6 +9,7 @@ import {Select, SelectItem} from '@/components/base/select/select';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {AlertBanner, EmptyStateCard, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {ProjectCoverEditor} from '@/components/projects/project-cover-editor';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
@@ -32,6 +33,7 @@ async function uploadLegacyDoc(file: File, title: string): Promise<string> {
 
 export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
   const {run, isPending, error, setError} = useActionRunner();
+  const pagedHistory = usePagedList(data.historicalProjects, 20);
   const [isUploading, setIsUploading] = useState(false);
   const [showForm, setShowForm] = useState(data.historicalProjects.length === 0);
   const opts = data.masterOptions;
@@ -269,7 +271,7 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
           />
         ) : (
           <SimpleTable ariaLabel="Historical CSR projects" headers={['Project', 'FY', 'Block', 'Sanction Order', 'Status', 'Sanctioned']}>
-            {data.historicalProjects.map((h) => (
+            {pagedHistory.items.map((h) => (
               <SimpleRow key={h.id}>
                 <SimpleCell>
                   <Link href={`/admin/projects/${h.id}`} className="font-medium text-text-primary hover:text-accent-600 hover:underline">
@@ -298,6 +300,15 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
             ))}
           </SimpleTable>
         )}
+        {data.historicalProjects.length > 0 ? (
+          <ListPagination
+            page={pagedHistory.page}
+            totalPages={pagedHistory.totalPages}
+            total={pagedHistory.total}
+            pageSize={pagedHistory.pageSize}
+            onChange={pagedHistory.setPage}
+          />
+        ) : null}
       </SurfaceCard>
     </div>
   );

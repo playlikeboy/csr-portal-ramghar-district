@@ -25,6 +25,7 @@ import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/moda
 import {SearchField} from '@/components/base/search-field/search-field';
 import {Select, SelectItem} from '@/components/base/select/select';
 import {EmptyStateCard, PortalPanel, ProjectStatusBadge, ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {ProgressBar} from '@/components/ui/progress';
 import {formatDate, formatINRCompact, formatNumber} from '@/lib/format';
 import {useLocale, useT} from '@/lib/i18n/client';
@@ -211,6 +212,11 @@ export function SuccessStoriesBoard({
 
   const featured = filteredProjects[0] ?? null;
   const remainingProjects = tab === 'ALL' && featured ? filteredProjects.slice(1) : filteredProjects;
+  const pagedCurated = usePagedList(filteredCurated, 6);
+  const pagedProjects = usePagedList(remainingProjects, 6);
+  const pagedAwards = usePagedList(filteredAwards, 6);
+  const pagedGallery = usePagedList(filteredGallery, 9);
+  const pagedNews = usePagedList(filteredNews, 6);
 
   const hasFilters = query !== '' || block !== 'ALL' || sector !== 'ALL';
   const resetFilters = () => {
@@ -572,7 +578,7 @@ export function SuccessStoriesBoard({
           subtitle={`${filteredCurated.length} ${isHi ? 'कहानियाँ' : filteredCurated.length === 1 ? 'story' : 'stories'}`}
         >
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {filteredCurated.map((cs) => {
+            {pagedCurated.items.map((cs) => {
               const title = isHi && cs.titleHi ? cs.titleHi : cs.title;
               const summary = isHi && cs.summaryHi ? cs.summaryHi : cs.summary;
               const metric = isHi && cs.impactMetricHi ? cs.impactMetricHi : cs.impactMetric;
@@ -655,6 +661,14 @@ export function SuccessStoriesBoard({
               );
             })}
           </ul>
+          <ListPagination
+            page={pagedCurated.page}
+            totalPages={pagedCurated.totalPages}
+            total={pagedCurated.total}
+            pageSize={pagedCurated.pageSize}
+            onChange={pagedCurated.setPage}
+            isHi={isHi}
+          />
         </PortalPanel>
       ) : null}
 
@@ -705,7 +719,7 @@ export function SuccessStoriesBoard({
             />
           ) : (
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {remainingProjects.map((story) => (
+              {pagedProjects.items.map((story) => (
                 <li key={story.id}>
                   <article className="group flex h-full flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-background-secondary-default">
@@ -794,6 +808,16 @@ export function SuccessStoriesBoard({
               ))}
             </ul>
           )}
+          {remainingProjects.length > 0 ? (
+            <ListPagination
+              page={pagedProjects.page}
+              totalPages={pagedProjects.totalPages}
+              total={pagedProjects.total}
+              pageSize={pagedProjects.pageSize}
+              onChange={pagedProjects.setPage}
+              isHi={isHi}
+            />
+          ) : null}
         </PortalPanel>
       ) : null}
 
@@ -820,7 +844,7 @@ export function SuccessStoriesBoard({
             />
           ) : (
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {filteredAwards.map((a) => {
+              {pagedAwards.items.map((a) => {
                 const title = isHi && a.titleHi ? a.titleHi : a.title;
                 const summary = isHi && a.summaryHi ? a.summaryHi : a.summary;
                 return (
@@ -851,6 +875,16 @@ export function SuccessStoriesBoard({
               })}
             </ul>
           )}
+          {filteredAwards.length > 0 ? (
+            <ListPagination
+              page={pagedAwards.page}
+              totalPages={pagedAwards.totalPages}
+              total={pagedAwards.total}
+              pageSize={pagedAwards.pageSize}
+              onChange={pagedAwards.setPage}
+              isHi={isHi}
+            />
+          ) : null}
         </PortalPanel>
       ) : null}
 
@@ -878,7 +912,8 @@ export function SuccessStoriesBoard({
             />
           ) : (
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredGallery.map((item, idx) => {
+              {pagedGallery.items.map((item) => {
+                const idx = filteredGallery.findIndex((x) => x.id === item.id);
                 const title = isHi && item.titleHi ? item.titleHi : item.title;
                 const caption = isHi && item.captionHi ? item.captionHi : item.caption;
                 return (
@@ -924,6 +959,16 @@ export function SuccessStoriesBoard({
               })}
             </ul>
           )}
+          {filteredGallery.length > 0 ? (
+            <ListPagination
+              page={pagedGallery.page}
+              totalPages={pagedGallery.totalPages}
+              total={pagedGallery.total}
+              pageSize={pagedGallery.pageSize}
+              onChange={pagedGallery.setPage}
+              isHi={isHi}
+            />
+          ) : null}
         </PortalPanel>
       ) : null}
 
@@ -950,7 +995,7 @@ export function SuccessStoriesBoard({
             />
           ) : (
             <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {filteredNews.map((item) => {
+              {pagedNews.items.map((item) => {
                 const title = isHi && item.titleHi ? item.titleHi : item.title;
                 const summary = isHi && item.summaryHi ? item.summaryHi : item.summary;
                 const cat = NEWS_LABEL[item.category] ?? NEWS_LABEL.UPDATE;
@@ -989,6 +1034,16 @@ export function SuccessStoriesBoard({
               })}
             </ul>
           )}
+          {filteredNews.length > 0 ? (
+            <ListPagination
+              page={pagedNews.page}
+              totalPages={pagedNews.totalPages}
+              total={pagedNews.total}
+              pageSize={pagedNews.pageSize}
+              onChange={pagedNews.setPage}
+              isHi={isHi}
+            />
+          ) : null}
         </PortalPanel>
       ) : null}
 

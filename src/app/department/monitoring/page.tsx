@@ -3,7 +3,8 @@ import {LinkTabs} from '@/components/department/url-tabs-pagination';
 import {ProgressReviewButtons} from '@/components/monitoring/review-actions';
 import {DemoTag, EmptyStateCard, KpiTile, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
+import {ClientPagedNodes, PagedTable} from '@/components/ui/list-pagination';
 import {MILESTONE_LABEL, formatDate, formatDateTime} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {can} from '@/server/rbac';
@@ -65,7 +66,7 @@ export default async function DepartmentMonitoringPage({searchParams}: {searchPa
                   <EmptyStateCard title="Nothing here" description="No milestones in this view." />
                 </div>
               ) : (
-                <SimpleTable headers={['Milestone', 'Project', 'Due', 'Status', 'Progress']}>
+                <PagedTable headers={['Milestone', 'Project', 'Due', 'Status', 'Progress']} pageSize={20}>
                   {shown.map((m) => {
                     const p = pById.get(m.projectId);
                     const late = m.status !== 'COMPLETED' && m.dueDate < t;
@@ -105,7 +106,7 @@ export default async function DepartmentMonitoringPage({searchParams}: {searchPa
                       </SimpleRow>
                     );
                   })}
-                </SimpleTable>
+                </PagedTable>
               )}
             </SurfaceCard>
           ) : (
@@ -116,7 +117,8 @@ export default async function DepartmentMonitoringPage({searchParams}: {searchPa
               {updates.length === 0 ? (
                 <EmptyStateCard title="No progress reports yet" description="Implementing agencies submit periodic progress here." />
               ) : (
-                updates.map((u) => {
+                <ClientPagedNodes pageSize={10} className="flex flex-col gap-3">
+                {updates.map((u) => {
                   const p = pById.get(u.projectId);
                   return (
                     <SurfaceCard key={u.id}>
@@ -147,13 +149,14 @@ export default async function DepartmentMonitoringPage({searchParams}: {searchPa
                       </div>
                     </SurfaceCard>
                   );
-                })
+                })}
+                </ClientPagedNodes>
               )}
             </div>
           )}
 
           <SurfaceCard title="Projects under monitoring">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <ClientPagedNodes pageSize={12} className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {projects.map((p) => (
                 <div key={p.id} className="flex flex-wrap items-center gap-2">
                   <Link href={`/department/projects/${p.id}?view=milestones`} className="text-body-2-medium text-text-brand hover:underline">
@@ -162,7 +165,7 @@ export default async function DepartmentMonitoringPage({searchParams}: {searchPa
                   <ProjectStatusBadge status={p.status} />
                 </div>
               ))}
-            </div>
+            </ClientPagedNodes>
           </SurfaceCard>
         </>
       )}

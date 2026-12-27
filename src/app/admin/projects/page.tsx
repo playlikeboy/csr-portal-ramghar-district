@@ -65,7 +65,7 @@ export default async function AdminProjectsPage({
   const exportHref = (format: string) => `/api/reports/projects${exportQs ? `${exportQs}&` : '?'}format=${format}`;
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Project bank"
         description="Every proposal from draft to closure. Filters are saved in the address bar — copy the link to share this exact view."
@@ -103,7 +103,7 @@ export default async function AdminProjectsPage({
         }))}
       />
 
-      <SurfaceCard>
+      <SurfaceCard className="min-w-0">
         <ProjectFilterBar
           sorts={PROJECT_SORTS}
           facets={{
@@ -119,7 +119,7 @@ export default async function AdminProjectsPage({
 
       <FilterChips chips={chips} clearHref="/admin/projects" />
 
-      <div className="flex flex-wrap items-center gap-6 text-body-2-regular text-text-secondary">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 text-body-2-regular text-text-secondary">
         <span>
           <strong className="font-semibold text-text-primary tabular-nums">{formatNumber(result.total)}</strong> projects
         </span>
@@ -134,8 +134,10 @@ export default async function AdminProjectsPage({
         </span>
       </div>
 
-      <SurfaceCard padding="none">
-        <ProjectTable rows={result.rows} hrefFor="/admin/projects/" />
+      <SurfaceCard padding="none" className="min-w-0 overflow-hidden">
+        <div className="min-w-0 overflow-x-auto">
+          <ProjectTable rows={result.rows} hrefFor="/admin/projects/" />
+        </div>
       </SurfaceCard>
 
       <UrlPagination page={result.page} pageSize={result.pageSize} total={result.total} />

@@ -26,7 +26,7 @@ export default async function PartnershipDetailPage({params}: {params: Promise<{
   const agencies = p.parties.filter((x) => x.partyRole === 'IMPLEMENTING_AGENCY').map((x) => ({id: x.orgId, name: x.orgName}));
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title={p.agreementReference}
         description={`${p.projectRef} · ${p.projectTitle}`}
@@ -45,11 +45,12 @@ export default async function PartnershipDetailPage({params}: {params: Promise<{
         description="The portal does not receive, hold or disburse CSR funds. Companies remain responsible for their own statutory CSR compliance."
       />
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
           <SurfaceCard title="Agreement">
-            <div className="flex flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
               <MetadataGrid
+                className="w-full min-w-0 [&_dd]:min-w-0 [&_dd]:break-words"
                 items={[
                   {
                     label: 'Project',
@@ -89,7 +90,7 @@ export default async function PartnershipDetailPage({params}: {params: Promise<{
             </div>
           </SurfaceCard>
 
-          <SurfaceCard title="Milestones">
+          <SurfaceCard title="Milestones" className="min-w-0 overflow-x-auto">
             <MilestoneManager
               projectId={p.projectId}
               canManage={can(actor.role, 'milestone.manage')}
@@ -120,7 +121,7 @@ export default async function PartnershipDetailPage({params}: {params: Promise<{
           </SurfaceCard>
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <SurfaceCard title="Parties">
             <div className="flex flex-col gap-3">
               <div className="flex flex-col divide-y divide-separator-border">

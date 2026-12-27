@@ -6,7 +6,7 @@ import {GuideHost} from '@/components/guide/guide-host';
 export default function PublicLayout({children}: {children: ReactNode}) {
   return (
     <PublicShell footer={<PublicFooter />}>
-      {children}
+      <div className="relative">{children}</div>
       <GuideHost role="PUBLIC" autoOpen={false} />
     </PublicShell>
   );

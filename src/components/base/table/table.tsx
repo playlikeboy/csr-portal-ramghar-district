@@ -179,8 +179,8 @@ export function Table({ size = "md", className, containerClassName, ref, ...prop
   useOverlayScrollbar(rootRef, scrollerRef, trackRef, thumbRef);
 
   return (
-    <div ref={rootRef} className="group/table-scroll relative isolate w-full">
-      <div ref={scrollerRef} className={cx("bui-table-scroller w-full overflow-x-auto", containerClassName)}>
+    <div ref={rootRef} className="group/table-scroll relative isolate w-full min-w-0 max-w-full">
+      <div ref={scrollerRef} className={cx("bui-table-scroller w-full min-w-0 max-w-full overflow-x-auto", containerClassName)}>
         <AriaTable
           ref={ref}
           {...props}

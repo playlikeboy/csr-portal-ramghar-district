@@ -21,6 +21,7 @@ import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {formatDate, formatINR, formatINRCompact} from '@/lib/format';
 import {
@@ -76,6 +77,11 @@ export function FundWorkspace({
     setSelectedTab(initialTab);
   }
   const [subFilter, setSubFilter] = useState<'PENDING' | 'APPROVED' | 'RETURNED' | 'ALL'>('PENDING');
+  const filteredSubmissions = subFilter === 'ALL' ? data.partnerSubmissions : data.partnerSubmissions.filter((s) => s.status === subFilter);
+  const pagedSubmissions = usePagedList(filteredSubmissions, 20);
+  const pagedEntries = usePagedList(data.entries, 20);
+  const pagedAllocations = usePagedList(data.allocations, 20);
+  const pagedReconciliations = usePagedList(data.reconciliations, 20);
   const [reviewModal, setReviewModal] = useState<{
     id: string;
     mode: 'APPROVE' | 'RETURN';
@@ -689,11 +695,12 @@ export function FundWorkspace({
                   );
                 }
                 return (
+                  <>
                   <SimpleTable
                     ariaLabel="Partner CSR fund submissions"
                     headers={['CSR Company & Date', 'Amount Sent', 'UTR & Mode', 'Allocation Target & Narration', 'Proof', 'Status / Decision']}
                   >
-                    {rows.map((s) => {
+                    {pagedSubmissions.items.map((s) => {
                       const tone =
                         s.status === 'APPROVED'
                           ? 'success'
@@ -802,6 +809,14 @@ export function FundWorkspace({
                       );
                     })}
                   </SimpleTable>
+                  <ListPagination
+                    page={pagedSubmissions.page}
+                    totalPages={pagedSubmissions.totalPages}
+                    total={pagedSubmissions.total}
+                    pageSize={pagedSubmissions.pageSize}
+                    onChange={pagedSubmissions.setPage}
+                  />
+                  </>
                 );
               })()}
             </SurfaceCard>
@@ -910,7 +925,7 @@ export function FundWorkspace({
             <EmptyStateCard title="No ledger transactions yet" description="Post a direct corporate deposit or bank interest credit above to begin tracking." />
           ) : (
             <SimpleTable ariaLabel="Fund ledger transactions" headers={['Date', 'Type', 'Source / Narration', 'Reference', 'Document', 'Amount']}>
-              {data.entries.map((e) => (
+              {pagedEntries.items.map((e) => (
                 <SimpleRow key={e.id}>
                   <SimpleCell>{formatDate(e.transactionDate)}</SimpleCell>
                   <SimpleCell>
@@ -951,12 +966,21 @@ export function FundWorkspace({
               ))}
             </SimpleTable>
           )}
+            {data.entries.length > 0 ? (
+              <ListPagination
+                page={pagedEntries.page}
+                totalPages={pagedEntries.totalPages}
+                total={pagedEntries.total}
+                pageSize={pagedEntries.pageSize}
+                onChange={pagedEntries.setPage}
+              />
+            ) : null}
         </SurfaceCard>
 
         {data.allocations.length > 0 ? (
           <SurfaceCard title="Project Sanction Allocations" subtitle="Tracked strictly against real district cash receipts.">
             <SimpleTable ariaLabel="Project fund allocations" headers={['Project', 'Order Ref', 'Source', 'Sanctioned', 'Released', 'Remaining']}>
-              {data.allocations.map((al) => (
+              {pagedAllocations.items.map((al) => (
                 <SimpleRow key={al.id}>
                   <SimpleCell>
                     <div className="font-medium text-text-primary">{al.projectTitle}</div>
@@ -976,13 +1000,20 @@ export function FundWorkspace({
                 </SimpleRow>
               ))}
             </SimpleTable>
+            <ListPagination
+              page={pagedAllocations.page}
+              totalPages={pagedAllocations.totalPages}
+              total={pagedAllocations.total}
+              pageSize={pagedAllocations.pageSize}
+              onChange={pagedAllocations.setPage}
+            />
           </SurfaceCard>
         ) : null}
 
         {data.reconciliations.length > 0 ? (
           <SurfaceCard title="Bank Passbook Reconciliations">
             <SimpleTable ariaLabel="Bank reconciliations" headers={['Statement Date', 'Reference', 'Statement Balance', 'Ledger Balance', 'Variance']}>
-              {data.reconciliations.map((rec) => (
+              {pagedReconciliations.items.map((rec) => (
                 <SimpleRow key={rec.id}>
                   <SimpleCell>{formatDate(rec.statementDate)}</SimpleCell>
                   <SimpleCell>{rec.statementReference ?? '—'}</SimpleCell>
@@ -997,6 +1028,13 @@ export function FundWorkspace({
                 </SimpleRow>
               ))}
             </SimpleTable>
+            <ListPagination
+              page={pagedReconciliations.page}
+              totalPages={pagedReconciliations.totalPages}
+              total={pagedReconciliations.total}
+              pageSize={pagedReconciliations.pageSize}
+              onChange={pagedReconciliations.setPage}
+            />
           </SurfaceCard>
         ) : null}
       </div>

@@ -23,7 +23,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
   const v = VERIFICATION_LABEL[org.verificationStatus];
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title={org.legalName}
         description={org.displayName && org.displayName !== org.legalName ? `Public name: ${org.displayName}` : undefined}
@@ -48,11 +48,12 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
         />
       ) : null}
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
           <SurfaceCard title="Profile">
-            <div className="flex flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
               <MetadataGrid
+                className="w-full min-w-0 [&_dd]:min-w-0 [&_dd]:break-words"
                 items={[
                   {label: 'Organization type', value: org.organizationType.replace(/_/g, ' ').toLowerCase()},
                   {label: 'CIN', value: org.cin ?? '—'},
@@ -61,7 +62,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                   {
                     label: 'Website',
                     value: org.website ? (
-                      <a href={org.website} target="_blank" rel="noopener noreferrer" className="text-text-brand hover:underline">
+                      <a href={org.website} target="_blank" rel="noopener noreferrer" className="break-all text-text-brand hover:underline">
                         {org.website}
                       </a>
                     ) : (
@@ -121,6 +122,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
             {interests.length === 0 ? (
               <EmptyStateCard title="No expressions of interest yet" />
             ) : (
+              <div className="w-full min-w-0 overflow-x-auto">
               <SimpleTable headers={['Project', 'Status', 'Indicative', 'Received']}>
                 {interests.map((i) => (
                   <SimpleRow key={i.id}>
@@ -138,6 +140,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                   </SimpleRow>
                 ))}
               </SimpleTable>
+              </div>
             )}
           </SurfaceCard>
 
@@ -145,6 +148,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
             {partnerships.length === 0 ? (
               <EmptyStateCard title="No partnership records" />
             ) : (
+              <div className="w-full min-w-0 overflow-x-auto">
               <SimpleTable headers={['Agreement', 'Project', 'Role', 'Status']}>
                 {partnerships.map((p) => (
                   <SimpleRow key={p.id}>
@@ -168,6 +172,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                   </SimpleRow>
                 ))}
               </SimpleTable>
+              </div>
             )}
           </SurfaceCard>
 
@@ -176,10 +181,10 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
           </SurfaceCard>
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <SurfaceCard title="Verification record">
             <MetadataGrid
-              className="!grid-cols-1"
+              className="!grid-cols-1 w-full min-w-0 [&_dd]:min-w-0 [&_dd]:break-words"
               items={[
                 {label: 'Status', value: <ToneChip tone={v.tone} label={v.label} />},
                 {label: 'Source checked', value: org.verificationSource ?? '—'},
@@ -212,7 +217,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                       {m.isAuthorizedContact ? <ToneChip tone="cyan" label="Authorized contact" /> : null}
                       {!m.isActive ? <ToneChip tone="neutral" label="Inactive" /> : null}
                     </div>
-                    <span className="text-caption-1-regular text-text-secondary">
+                    <span className="break-all text-caption-1-regular text-text-secondary">
                       {m.designation ?? m.memberRole} · {m.email}
                     </span>
                   </div>

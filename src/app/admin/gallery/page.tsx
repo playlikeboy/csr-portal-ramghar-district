@@ -11,10 +11,10 @@ export default async function AdminGalleryPage() {
   const items = await getAdminGallery();
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5 p-3 sm:p-4 lg:p-0">
       <PageHeader
-        title="Gallery & Hero Slider Manager"
-        description="Upload district photographs, assign blocks, and choose which slides appear in the homepage hero banner."
+        title="Gallery and hero slider"
+        description="Review slides first. Upload or edit only when you need to change a photo."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Gallery manager'}]}
       />
       <GalleryManager items={items} />

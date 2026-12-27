@@ -60,21 +60,23 @@ export default async function PartnershipsPage({searchParams}: {searchParams: Pr
     .map(([k, v]) => ({label: SECTOR_META[k as Sector]?.label ?? k, value: v, href: withParams(base, sp, {sector: k})}));
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Partnerships"
         description="Agreements recorded between CSR funders, implementing agencies and the district. These are records of arrangements made outside the portal — no funds move through it."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Partnerships'}]}
         actions={
           can(actor.role, 'partnership.manage') ? (
-            <ButtonLink variant="primary" href="/admin/partnerships/new">
-              Record partnership
-            </ButtonLink>
+            <div className="flex max-w-full flex-wrap gap-2">
+              <ButtonLink variant="primary" href="/admin/partnerships/new">
+                Record partnership
+              </ButtonLink>
+            </div>
           ) : undefined
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiTile label="Partnership records" value={rows.length} definition="Matching the current filters." />
         <KpiTile label="Active" value={active} definition="Agreement signed and in force." />
         <KpiTile label="CSR funders" value={funders} definition="Distinct companies party to a matching partnership." />
@@ -101,12 +103,13 @@ export default async function PartnershipsPage({searchParams}: {searchParams: Pr
         ]}
       />
 
-      <SurfaceCard padding="none">
+      <SurfaceCard padding="none" className="min-w-0">
         {items.length === 0 ? (
           <div className="p-4">
             <EmptyStateCard title="No partnership records match" description="Partnerships are recorded from a converted expression of interest or directly." />
           </div>
         ) : (
+          <div className="w-full min-w-0 overflow-x-auto">
           <SimpleTable headers={['Agreement', 'Project', 'Parties', 'Period', 'Status']}>
             {items.map((r) => (
               <SimpleRow key={r.id}>
@@ -154,12 +157,13 @@ export default async function PartnershipsPage({searchParams}: {searchParams: Pr
               </SimpleRow>
             ))}
           </SimpleTable>
+          </div>
         )}
       </SurfaceCard>
 
       <Paginator page={page} totalItems={totalItems} pageSize={PAGE_SIZE} />
 
-      <SurfaceCard title="Partnerships by sector" subtitle="Click a bar to filter.">
+      <SurfaceCard className="min-w-0" title="Partnerships by sector" subtitle="Click a bar to filter.">
         <RankedBars data={bySector} />
       </SurfaceCard>
     </div>

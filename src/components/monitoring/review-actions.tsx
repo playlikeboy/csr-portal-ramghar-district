@@ -40,6 +40,7 @@ function DecisionDialog({
       <ModalBody className="flex flex-col gap-4">
         {error ? <AlertBanner tone="danger" title={error} /> : null}
         <Textarea
+          className="w-full"
           label={copy.needsComment ? 'What must be corrected / why' : 'Review remarks'}
           value={comment}
           onChange={setComment}
@@ -163,7 +164,7 @@ export function FinancialReviewButtons({
             <ModalBody className="flex flex-col gap-4">
               {error ? <AlertBanner tone="danger" title={error} /> : null}
               <MetadataGrid
-                className="sm:grid-cols-2 lg:grid-cols-2"
+                className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-2"
                 items={[
                   {label: 'Funds released (as reported)', value: formatINR(released)},
                   {label: 'Expenditure reported', value: formatINR(reported)},
@@ -172,6 +173,7 @@ export function FinancialReviewButtons({
               {mode === 'VERIFIED' ? (
                 <>
                   <NumberField
+                    className="w-full"
                     label="Expenditure verified (₹)"
                     hint="Enter only the amount checked against bills, measurement books or site evidence. Cannot exceed the reported amount."
                     value={amount}
@@ -189,6 +191,7 @@ export function FinancialReviewButtons({
                 </>
               ) : null}
               <Textarea
+                className="w-full"
                 label={mode === 'VERIFIED' ? 'Verification notes' : 'What must be corrected'}
                 value={comment}
                 onChange={setComment}

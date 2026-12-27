@@ -5,7 +5,7 @@ import {AlertBanner, KpiTile, PageHeader, SurfaceCard} from '@/components/ui/com
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, formatINR, formatINRCompact, formatNumber} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
-import {deptIdOf, deptPortfolio, getDepartment} from '@/server/services/department';
+import {deptPortfolio, deptScopeOf, getDepartment} from '@/server/services/department';
 import {STATUS_META} from '@/server/workflow';
 
 export const metadata = {title: 'Department reports'};
@@ -21,13 +21,13 @@ const REPORTS: Array<{type: string; title: string; description: string}> = [
 
 export default async function DepartmentReportsPage() {
   const actor = await requirePageActor({workspace: 'department', permission: 'report.generate'});
-  const deptId = deptIdOf(actor);
-  const [dept, {byBlock, bySector, byStatus}] = await Promise.all([getDepartment(deptId), deptPortfolio(actor)]);
+  const deptId = deptScopeOf(actor);
+  const [dept, {byBlock, bySector, byStatus}] = await Promise.all([deptId ? getDepartment(deptId) : Promise.resolve(null), deptPortfolio(actor)]);
   const total = byStatus.reduce((s, r) => s + r.n, 0);
   const budget = byStatus.reduce((s, r) => s + Number(r.budget), 0);
   const approved = bySector.reduce((s, r) => s + Number(r.approved), 0);
   const beneficiaries = byBlock.reduce((s, r) => s + Number(r.beneficiaries), 0);
-  const href = (type: string, format: string) => `/api/reports/${type}?department=${deptId}&format=${format}`;
+  const href = (type: string, format: string) => (deptId ? `/api/reports/${type}?department=${deptId}&format=${format}` : `/api/reports/${type}?format=${format}`);
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">

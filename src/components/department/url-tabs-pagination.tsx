@@ -79,6 +79,7 @@ export function LinkTabs({tabs, value, param = 'view'}: {tabs: Array<{value: str
   const href = (v: string) => {
     const next = new URLSearchParams(params.toString());
     next.set(param, v);
+    next.delete('page');
     return `${pathname}?${next.toString()}`;
   };
   return (

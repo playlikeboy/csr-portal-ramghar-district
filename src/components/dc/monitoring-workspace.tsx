@@ -9,6 +9,7 @@ import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {AlertBanner, EmptyStateCard, KpiTile, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
@@ -27,6 +28,8 @@ export function MonitoringWorkspace({
   canSanction: boolean;
 }) {
   const {run, isPending, error} = useActionRunner();
+  const pagedPost = usePagedList(data.postSanctionSchemes, 20);
+  const pagedPre = usePagedList(data.preSanctionPipeline, 20);
   const [selectedTab, setSelectedTab] = useState<'post-sanction' | 'pre-sanction'>(initialTab);
   const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
@@ -118,7 +121,7 @@ export function MonitoringWorkspace({
                 ariaLabel="Post-sanction schemes"
                 headers={['Scheme & Sanction Letter', 'Status', 'Physical Progress', 'Financial Position', 'Site Evidence']}
               >
-                {data.postSanctionSchemes.map((s) => (
+                {pagedPost.items.map((s) => (
                   <SimpleRow key={s.id}>
                     <SimpleCell>
                       <Link href={`/admin/projects/${s.id}`} className="font-medium text-text-primary hover:text-accent-600 hover:underline">
@@ -195,6 +198,15 @@ export function MonitoringWorkspace({
                 ))}
               </SimpleTable>
             )}
+            {data.postSanctionSchemes.length > 0 ? (
+              <ListPagination
+                page={pagedPost.page}
+                totalPages={pagedPost.totalPages}
+                total={pagedPost.total}
+                pageSize={pagedPost.pageSize}
+                onChange={pagedPost.setPage}
+              />
+            ) : null}
           </SurfaceCard>
         </TabPanel>
 
@@ -260,7 +272,7 @@ export function MonitoringWorkspace({
                 <EmptyStateCard title="Pre-sanction queue is clear" description="No proposals are currently pending departmental, nodal, or DC sanction." />
               ) : (
                 <SimpleTable ariaLabel="Pre-sanction pendency" headers={['Proposal', 'Stage', 'Budget', 'Days Pending', 'Action']}>
-                  {data.preSanctionPipeline.map((p) => (
+                  {pagedPre.items.map((p) => (
                     <SimpleRow key={p.id}>
                       <SimpleCell>
                         <Link href={`/admin/projects/${p.id}`} className="font-medium text-text-primary hover:text-accent-600 hover:underline">
@@ -292,6 +304,15 @@ export function MonitoringWorkspace({
                   ))}
                 </SimpleTable>
               )}
+              {data.preSanctionPipeline.length > 0 ? (
+                <ListPagination
+                  page={pagedPre.page}
+                  totalPages={pagedPre.totalPages}
+                  total={pagedPre.total}
+                  pageSize={pagedPre.pageSize}
+                  onChange={pagedPre.setPage}
+                />
+              ) : null}
             </SurfaceCard>
           </div>
         </TabPanel>

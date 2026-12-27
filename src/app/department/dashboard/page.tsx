@@ -42,12 +42,13 @@ export default async function DepartmentDashboard() {
   const firstName = actor.name.replace(/\s*\(Demo\)$/, '').split(' ')[0];
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 sm:p-6">
+    <div className="mx-auto flex min-w-0 max-w-7xl flex-col gap-6 p-4 sm:p-6">
       <PageHeader
+        dataTour="dash-header"
         title={`Hello, ${firstName}`}
         description={`${dept?.name ?? 'Your department'} · Your projects and tasks.`}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex max-w-full flex-wrap gap-2">
             {can(actor.role, 'project.create') ? (
               <ButtonLink href="/department/projects/new" variant="primary">
                 New proposal
@@ -65,7 +66,7 @@ export default async function DepartmentDashboard() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-tour="dash-kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiLink label="Drafts" value={d.kpis.drafts} href="/department/projects?status=DRAFT" hint="Not yet submitted" />
         <KpiLink label="Submitted" value={d.kpis.submitted} href="/department/projects?status=SUBMITTED" hint="Awaiting department review" />
         <KpiLink label="Under review" value={d.kpis.underReview} href="/department/projects?tab=review" hint="Department, district or authority" />
@@ -77,7 +78,7 @@ export default async function DepartmentDashboard() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <SurfaceCard title="Pipeline by stage">
+        <SurfaceCard title="Pipeline by stage" dataTour="dash-pipeline">
           <DrillBarChart
             label="Department projects by lifecycle stage"
             data={d.stageFunnel.map((s) => ({label: s.stage, value: s.n, href: `/department/projects?tab=${STAGE_TO_TAB[s.stage]}`}))}
@@ -102,7 +103,7 @@ export default async function DepartmentDashboard() {
       </div>
 
       <section className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-title-3-semibold text-text-primary">Needs attention</h2>
           {hasDemo ? <DemoTag compact /> : null}
         </div>

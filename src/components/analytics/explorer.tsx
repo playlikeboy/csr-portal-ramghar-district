@@ -10,6 +10,7 @@ import {SegmentedControl, SegmentedControlItem} from '@/components/base/segmente
 import {Select, SelectItem} from '@/components/base/select/select';
 import {Spinner} from '@/components/base/spinner/spinner';
 import {EmptyStateCard, SurfaceCard} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {HelpTip} from '@/components/guide/help-tip';
 import {formatINR, formatINRCompact, formatNumber} from '@/lib/format';
 import {cx} from '@/utils/cx';
@@ -37,18 +38,20 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
     else p.delete(k);
     go(`${pathname}?${p.toString()}`);
   };
+  const pagedRows = usePagedList(data.rows, 20);
   const measureDef = data.measures.find((m) => m.key === data.measure)!;
   const tableMeasures = ['count', ...MONEY_ORDER, 'targetBeneficiaries', 'milestoneCompletion', 'indicatorAchievement'].map(
     (k) => data.measures.find((m) => m.key === k)!,
   );
 
   return (
-    <div className="flex flex-col gap-5">
-      <SurfaceCard>
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="flex flex-col gap-1">
+    <div className="flex w-full min-w-0 flex-col gap-5">
+      <SurfaceCard className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-wrap items-end gap-4">
+            <div className="flex w-full min-w-0 flex-col gap-1 sm:w-auto">
               <span className="text-caption-1-medium text-text-secondary">Explore by</span>
+              <div className="max-w-full overflow-x-auto">
               <SegmentedControl
                 aria-label="Dimension"
                 selectedKeys={new Set([data.dimension])}
@@ -64,6 +67,7 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
                   </SegmentedControlItem>
                 ))}
               </SegmentedControl>
+              </div>
             </div>
 
             <Select
@@ -71,7 +75,7 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
               size="sm"
               selectedKey={data.measure}
               onSelectionChange={(k) => setParam('measure', k === 'estimatedBudget' ? null : String(k ?? ''))}
-              className="w-64"
+              className="w-full sm:w-64"
             >
               {data.measures.map((m) => (
                 <SelectItem key={m.key} id={m.key}>
@@ -80,8 +84,9 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
               ))}
             </Select>
 
-            <div className="flex flex-col gap-1">
+            <div className="flex w-full min-w-0 flex-col gap-1 sm:w-auto">
               <span className="text-caption-1-medium text-text-secondary">Chart</span>
+              <div className="max-w-full overflow-x-auto">
               <SegmentedControl
                 aria-label="Chart type"
                 selectedKeys={new Set([data.chart])}
@@ -94,12 +99,14 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
                 <SegmentedControlItem id="stacked">Stacked</SegmentedControlItem>
                 <SegmentedControlItem id="donut">Share</SegmentedControlItem>
               </SegmentedControl>
+              </div>
             </div>
 
             {isPending ? <Spinner size="sm" aria-label="Loading view" /> : null}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator-border pt-3">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-separator-border pt-3">
+            <div className="min-w-0 max-w-full overflow-x-auto">
             <Breadcrumb>
               {data.breadcrumbs.map((b, i) => (
                 <BreadcrumbItem
@@ -120,6 +127,7 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
               <ButtonLink href={data.projectsHref} size="small" variant="secondary">
                 View {data.scopeCount} projects
               </ButtonLink>
+            </div>
             </div>
           </div>
         </div>
@@ -214,7 +222,7 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-separator-border">
-                  {data.rows.map((r) => (
+                  {pagedRows.items.map((r) => (
                     <tr key={r.key} className="hover:bg-background-secondary-default/60">
                       <td className="px-4 py-2.5 font-medium">
                         {r.drillHref ? (
@@ -267,6 +275,15 @@ export function AnalyticsExplorer({data}: {data: ExplorerData}) {
                   </tr>
                 </tfoot>
               </table>
+            </div>
+            <div className="px-5 pb-4">
+              <ListPagination
+                page={pagedRows.page}
+                totalPages={pagedRows.totalPages}
+                total={pagedRows.total}
+                pageSize={pagedRows.pageSize}
+                onChange={pagedRows.setPage}
+              />
             </div>
           </SurfaceCard>
 

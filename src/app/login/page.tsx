@@ -8,6 +8,7 @@ import {BrandMark} from '@/components/shell/brand-mark';
 import {LoginForm, type DemoCredentialPreset} from './login-form';
 import {LanguageSwitcher} from '@/components/i18n/language-switcher';
 import {SurfaceCard} from '@/components/ui/common';
+import {Illustration, PageDecor} from '@/components/illustrations';
 import {getT} from '@/lib/i18n/server';
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? 'Ramgarh@Demo2026';
@@ -70,8 +71,9 @@ export default async function LoginPage({searchParams}: {searchParams: Promise<{
   const demoEnabled = isDemoMode();
 
   return (
-    <div className="flex min-h-dvh w-full items-center justify-center bg-background-full px-4 py-10">
-      <div className="grid w-full max-w-5xl grid-cols-1 items-start gap-8 lg:grid-cols-12">
+    <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-background-full px-4 py-10">
+      <PageDecor corners={false} className="opacity-50" />
+      <div className="relative grid w-full max-w-5xl grid-cols-1 items-start gap-8 lg:grid-cols-12">
         <div className="flex flex-col gap-5 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link href="/" className="flex items-center gap-2.5">
@@ -85,6 +87,14 @@ export default async function LoginPage({searchParams}: {searchParams: Promise<{
           </div>
           <h1 className="text-title-1-semibold text-text-primary sm:text-3xl">{l.headline}</h1>
           <p className="text-body-regular leading-relaxed text-text-secondary">{l.intro}</p>
+          <Illustration
+            src="/illustrations/nature/growth-scene.svg"
+            alt=""
+            aria-hidden
+            width={420}
+            height={260}
+            className="mx-auto hidden h-auto w-full max-w-md object-contain lg:block"
+          />
           <SurfaceCard tone="muted">
             <div className="flex flex-col gap-2">
               <div className="text-body-medium font-semibold text-text-primary">{l.roleTitle}</div>

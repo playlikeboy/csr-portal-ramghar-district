@@ -1,6 +1,7 @@
 import {Suspense} from 'react';
 import type {Metadata} from 'next';
 import {Band} from '@/components/public/blocks';
+import {Illustration, PageDecor} from '@/components/illustrations';
 import {SuccessStoriesBoard, type ProjectStoryItem} from '@/components/public/success-stories-board';
 import {GALLERY_SLIDES} from '@/components/public/home/gallery-slides';
 import {JsonLd} from '@/components/seo/json-ld';
@@ -128,11 +129,25 @@ export default async function SuccessStoriesPage() {
   return (
     <Band>
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: 'Success Stories'}])} />
-      <PageHeader
-        title="Success Stories"
-        description="Measurable CSR project outcomes, award-winning partnerships, community initiatives, and milestones across Ramgarh district."
-        breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'Success Stories'}]}
-      />
+      <div className="relative overflow-hidden">
+        <PageDecor corners={false} className="opacity-80" />
+        <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <PageHeader
+            title="Success Stories"
+            description="Measurable CSR project outcomes, award-winning partnerships, community initiatives, and milestones across Ramgarh district."
+            breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'Success Stories'}]}
+            className="min-w-0 flex-1"
+          />
+          <Illustration
+            src="/illustrations/nature/growth-scene.svg"
+            alt=""
+            aria-hidden
+            width={240}
+            height={150}
+            className="mx-auto hidden h-24 w-auto object-contain lg:block"
+          />
+        </div>
+      </div>
       <Suspense fallback={<Skeleton className="h-96 w-full rounded-none" />}>
         <SuccessStoriesBoard
           curatedStories={adminStories}

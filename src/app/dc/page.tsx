@@ -26,12 +26,13 @@ export default async function DcOverviewPage() {
   const pendingDecisions = data.preSanctionPipeline.filter((p) => p.status === 'RECOMMENDED');
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
+        dataTour="dash-header"
         title="DC Executive CSR Dashboard"
         description="District fund position, CSR company contributions, sanctions & block analytics."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
             {canManageFunds ? (
               <>
                 <ButtonLink href="/dc/funds?tab=receipts#direct-deposit" size="small" variant="primary" leadingIcon={RiAddCircleLine}>
@@ -81,10 +82,13 @@ export default async function DcOverviewPage() {
         />
       ) : null}
 
-      <ExecutiveCsrWorkbench data={data} />
+      <div data-tour="dash-workbench" className="min-w-0">
+        <ExecutiveCsrWorkbench data={data} />
+      </div>
 
       {/* Concise DC Sanction Queue */}
       <SurfaceCard
+        dataTour="dash-queue"
         title={`Proposals Awaiting DC Decision (${pendingDecisions.length})`}
         action={
           <ButtonLink href="/dc/monitoring?tab=pre-sanction" size="small" variant="secondary">
@@ -95,42 +99,44 @@ export default async function DcOverviewPage() {
         {data.preSanctionPipeline.length === 0 ? (
           <EmptyStateCard title="No pending pre-sanction proposals" />
         ) : (
-          <SimpleTable ariaLabel="Pre-sanction proposals" headers={['Proposal', 'Block / Dept', 'Stage', 'Est. Cost', 'Action']}>
-            {data.preSanctionPipeline.slice(0, 6).map((item) => (
-              <SimpleRow key={item.id}>
-                <SimpleCell>
-                  <Link
-                    href={`/dc/monitoring?tab=pre-sanction&select=${encodeURIComponent(item.id)}`}
-                    className="font-medium text-text-primary hover:text-portal-active hover:underline"
-                  >
-                    {item.title}
-                  </Link>
-                  <div className="text-caption-1-regular text-text-tertiary">
-                    {item.referenceNumber} · {SECTOR_META[item.sector]?.label ?? item.sector}
-                  </div>
-                </SimpleCell>
-                <SimpleCell>
-                  <span className="text-body-2-regular text-text-secondary">
-                    {item.blockName} · {item.departmentName}
-                  </span>
-                </SimpleCell>
-                <SimpleCell>
-                  <ToneChip tone={item.status === 'RECOMMENDED' ? 'warning' : 'neutral'} label={item.stageLabel} />
-                </SimpleCell>
-                <SimpleCell align="end" className="font-mono tabular-nums">
-                  {formatINRCompact(item.estimatedBudget)}
-                </SimpleCell>
-                <SimpleCell align="end">
-                  <Link
-                    href={`/dc/monitoring?tab=pre-sanction&select=${encodeURIComponent(item.id)}`}
-                    className="text-caption-1-semibold text-portal-active hover:underline"
-                  >
-                    {item.status === 'RECOMMENDED' ? 'Decide →' : 'Open →'}
-                  </Link>
-                </SimpleCell>
-              </SimpleRow>
-            ))}
-          </SimpleTable>
+          <div className="min-w-0 overflow-x-auto">
+            <SimpleTable ariaLabel="Pre-sanction proposals" headers={['Proposal', 'Block / Dept', 'Stage', 'Est. Cost', 'Action']}>
+              {data.preSanctionPipeline.slice(0, 6).map((item) => (
+                <SimpleRow key={item.id}>
+                  <SimpleCell>
+                    <Link
+                      href={`/dc/monitoring?tab=pre-sanction&select=${encodeURIComponent(item.id)}`}
+                      className="font-medium text-text-primary hover:text-portal-active hover:underline"
+                    >
+                      {item.title}
+                    </Link>
+                    <div className="text-caption-1-regular text-text-tertiary">
+                      {item.referenceNumber} · {SECTOR_META[item.sector]?.label ?? item.sector}
+                    </div>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <span className="text-body-2-regular text-text-secondary">
+                      {item.blockName} · {item.departmentName}
+                    </span>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <ToneChip tone={item.status === 'RECOMMENDED' ? 'warning' : 'neutral'} label={item.stageLabel} />
+                  </SimpleCell>
+                  <SimpleCell align="end" className="font-mono tabular-nums">
+                    {formatINRCompact(item.estimatedBudget)}
+                  </SimpleCell>
+                  <SimpleCell align="end">
+                    <Link
+                      href={`/dc/monitoring?tab=pre-sanction&select=${encodeURIComponent(item.id)}`}
+                      className="text-caption-1-semibold text-portal-active hover:underline"
+                    >
+                      {item.status === 'RECOMMENDED' ? 'Decide →' : 'Open →'}
+                    </Link>
+                  </SimpleCell>
+                </SimpleRow>
+              ))}
+            </SimpleTable>
+          </div>
         )}
       </SurfaceCard>
     </div>

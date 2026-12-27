@@ -48,15 +48,15 @@ export default async function SettingsPage() {
   const email = isEmailConfigured();
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-4xl flex-col gap-5">
       <PageHeader
         title="System settings"
         description="Operational settings. Every change is recorded in the audit trail. Secrets and API keys are managed in the hosting environment and are never shown here."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Settings'}]}
       />
-      <SurfaceCard title="Environment">
+      <SurfaceCard title="Environment" className="w-full min-w-0">
         <MetadataGrid
-          className="!grid-cols-1"
+          className="!grid-cols-1 w-full min-w-0 [&_dd]:break-words [&_span]:break-words"
           items={[
             {
               label: 'Preview presets',
@@ -85,14 +85,14 @@ export default async function SettingsPage() {
           ]}
         />
       </SurfaceCard>
-      <SurfaceCard title="Workflow and content">
-        <div className="flex flex-col gap-5">
+      <SurfaceCard title="Workflow and content" className="w-full min-w-0">
+        <div className="flex w-full min-w-0 flex-col gap-5 [&_.max-w-xs]:max-w-none [&_input]:w-full [&_textarea]:w-full">
           {EDITABLE.map((s) => {
             const row = map.get(s.key);
             const raw = row?.value as unknown;
             const value = typeof raw === 'number' || typeof raw === 'string' ? raw : s.fallback;
             return (
-              <div key={s.key} className="flex flex-col gap-1 border-b border-separator-border pb-4 last:border-b-0 last:pb-0">
+              <div key={s.key} className="flex w-full min-w-0 flex-col gap-1 border-b border-separator-border pb-4 last:border-b-0 last:pb-0">
                 <SettingEditor settingKey={s.key} label={s.label} description={s.description} kind={s.kind} value={value} />
                 <span className="text-caption-1-regular text-text-secondary">
                   {row?.updatedAt ? `Last changed ${formatDateTime(row.updatedAt)}` : 'Using default value'}

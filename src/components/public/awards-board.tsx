@@ -4,6 +4,7 @@ import {useMemo, useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import {RiAwardLine, RiBuilding2Line, RiFileTextLine, RiMapPinLine} from '@remixicon/react';
 import {EmptyStateCard, ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {useLocale} from '@/lib/i18n/client';
 import {cx} from '@/utils/cx';
 
@@ -37,6 +38,7 @@ export function AwardsBoard({awards}: {awards: PublicAwardRow[]}) {
     () => awards.filter((a) => activeYear === 'ALL' || a.awardYear === activeYear),
     [awards, activeYear],
   );
+  const paged = usePagedList(filtered, 8);
 
   return (
     <>
@@ -101,7 +103,7 @@ export function AwardsBoard({awards}: {awards: PublicAwardRow[]}) {
             />
           ) : (
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {filtered.map((item) => {
+              {paged.items.map((item) => {
                 const title = isHi && item.titleHi ? item.titleHi : item.title;
                 const summary = isHi && item.summaryHi ? item.summaryHi : item.summary;
                 return (
@@ -146,6 +148,16 @@ export function AwardsBoard({awards}: {awards: PublicAwardRow[]}) {
               })}
             </ul>
           )}
+          {filtered.length > 0 ? (
+            <ListPagination
+              page={paged.page}
+              totalPages={paged.totalPages}
+              total={paged.total}
+              pageSize={paged.pageSize}
+              onChange={paged.setPage}
+              isHi={isHi}
+            />
+          ) : null}
         </div>
       </div>
     </>

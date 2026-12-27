@@ -91,19 +91,19 @@ export default async function UsersPage({
       width: 240,
       options: CORE_PORTAL_ROLES.map((r) => ({value: r, label: ROLE_LABELS[r].label, count: rc.get(r) ?? 0})),
     },
-    {key: 'active', label: 'Status', type: 'select', options: [{value: 'all', label: 'All statuses'}, {value: 'yes', label: 'Active'}, {value: 'no', label: 'Deactivated'}]},
+    {key: 'active', label: 'Status', type: 'select', defaultValue: 'yes', options: [{value: 'all', label: 'All statuses'}, {value: 'yes', label: 'Active'}, {value: 'no', label: 'Deactivated'}]},
     {key: 'department', label: 'Department', type: 'select', width: 240, options: opts.departments},
     {key: 'organization', label: 'Organization', type: 'select', width: 240, options: orgs.map((o) => ({value: o.id, label: o.name}))},
   ];
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Users and roles"
         description="Create accounts, assign roles and scope, reset passwords and deactivate access. Every change is audited. Administrators manage access but hold no approval authority."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Users'}]}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex max-w-full flex-wrap gap-2">
             <ButtonLink href="/admin/users/roles" variant="secondary">
               Permission matrix
             </ButtonLink>
@@ -114,12 +114,20 @@ export default async function UsersPage({
 
       <UrlFilters fields={fields} resultCount={n} resultLabel="users" />
 
-      <SurfaceCard padding="none">
+      <SurfaceCard padding="none" className="min-w-0">
         {rows.length === 0 ? (
           <div className="p-4">
-            <EmptyStateCard title="No users match" description="Clear a filter to see more accounts." />
+            <EmptyStateCard
+              title={q || roles.length || dept || org || active !== 'yes' ? 'No users match these filters' : 'No active users'}
+              description={
+                q || roles.length || dept || org || active !== 'yes'
+                  ? 'Clear a filter to see more accounts.'
+                  : 'Create an account, or switch Status to All statuses to include deactivated users.'
+              }
+            />
           </div>
         ) : (
+          <div className="w-full min-w-0 overflow-x-auto">
           <SimpleTable headers={['Name', 'Role', 'Scope', 'Status', 'Last sign-in', 'Actions']}>
             {rows.map((r) => (
               <SimpleRow key={r.id}>
@@ -176,6 +184,7 @@ export default async function UsersPage({
               </SimpleRow>
             ))}
           </SimpleTable>
+          </div>
         )}
       </SurfaceCard>
 

@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {ProgressForm} from '@/components/partner-workspace/report-forms';
 import {PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ClientPagedNodes} from '@/components/ui/list-pagination';
 import {formatDate} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {partnerMonitoring} from '@/server/services/partner';
@@ -55,7 +56,7 @@ export default async function Page({
         {mine.length === 0 ? (
           <p className="text-body-2-regular text-text-secondary">No reports submitted yet.</p>
         ) : (
-          <div className="flex flex-col divide-y divide-separator-border">
+          <ClientPagedNodes pageSize={10} className="flex flex-col divide-y divide-separator-border">
             {mine.map((u) => (
               <div key={u.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1">
@@ -76,7 +77,7 @@ export default async function Page({
                 </div>
               </div>
             ))}
-          </div>
+          </ClientPagedNodes>
         )}
       </SurfaceCard>
     </div>

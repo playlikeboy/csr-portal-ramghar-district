@@ -55,18 +55,18 @@ export default async function ReportsPage({
   ];
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6">
       <PageHeader
         title="Reports"
         description="Download meeting-ready reports as PDF, Excel or CSV. Set the filters once; every report below uses them. Each file states its filters, definitions and source, and every download is recorded in the audit trail."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Reports'}]}
       />
 
-      <SurfaceCard>
+      <SurfaceCard className="min-w-0">
         <UrlFilters fields={fields} resultCount={facts.length} resultLabel={`of ${all.length} projects in scope`} />
       </SurfaceCard>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiTile
           label="Projects in scope"
           value={facts.length.toLocaleString('en-IN')}
@@ -86,18 +86,18 @@ export default async function ReportsPage({
       </div>
 
       {GROUPS.map((g) => (
-        <section key={g.title} className="flex flex-col gap-3">
+        <section key={g.title} className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-col gap-0.5">
             <h2 className="text-title-3-semibold text-text-primary">{g.title}</h2>
             <p className="text-body-2-regular text-text-secondary">{g.description}</p>
           </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
             {g.types.map((t) => (
-              <SurfaceCard key={t}>
-                <div className="flex flex-col gap-3">
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-headline-medium text-text-primary">{REPORT_TYPES[t].title}</h3>
+              <SurfaceCard key={t} className="min-w-0">
+                <div className="flex min-w-0 flex-col gap-3">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <h3 className="break-words text-headline-medium text-text-primary">{REPORT_TYPES[t].title}</h3>
                       {t === 'financial' ? <ToneChip tone="blue" label="7 categories" /> : null}
                     </div>
                     <p className="text-body-2-regular text-text-secondary">{REPORT_TYPES[t].description}</p>
@@ -111,9 +111,9 @@ export default async function ReportsPage({
       ))}
 
       <SurfaceCard tone="muted" title="Public data downloads">
-        <p className="text-body-2-regular text-text-secondary">
+        <p className="break-words text-body-2-regular text-text-secondary">
           Citizens and companies can download the published portfolio, block-wise, sector-wise and annual summaries without signing in at{' '}
-          <code className="rounded bg-background-tertiary-default px-1.5 py-0.5 font-mono text-caption-1-regular">/api/reports/public</code>. Those
+          <code className="break-all rounded bg-background-tertiary-default px-1.5 py-0.5 font-mono text-caption-1-regular">/api/reports/public</code>. Those
           files contain only projects listed publicly, and never coordinates of sensitive sites.
         </p>
       </SurfaceCard>

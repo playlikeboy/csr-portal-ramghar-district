@@ -16,6 +16,20 @@ import {publicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {getPublicDataUpdatedAt} from '@/server/services/seo';
 import {breadcrumbJsonLd, projectListJsonLd} from '@/lib/seo';
+import {Illustration, PageDecor} from '@/components/illustrations';
+import {SectorBadge as IllustrationSectorBadge} from '@/components/illustrations/sector-badge';
+
+const PROJECT_SECTORS = [
+  'EDUCATION',
+  'HEALTHCARE',
+  'NUTRITION',
+  'WATER_SANITATION',
+  'ENVIRONMENT',
+  'LIVELIHOODS',
+  'WOMEN_EMPOWERMENT',
+  'SPORTS',
+  'RURAL_DEVELOPMENT',
+] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata('projects', '/projects');
@@ -41,16 +55,45 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
   return (
     <Band>
       <JsonLd data={[breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}]), projectListJsonLd(t.seo.projectListName, res.items)]} />
-      <PageHeader
-        title={c.title}
-        description={c.description}
-        breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
-        actions={
-          <ButtonLink href={`/api/reports/public?report=portfolio&format=csv&${csvParams}`} variant="secondary" size="small">
-            {c.download}
-          </ButtonLink>
-        }
-      />
+      <div className="relative overflow-hidden">
+        <PageDecor corners={false} className="opacity-80" />
+        <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <PageHeader
+            title={c.title}
+            description={c.description}
+            breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
+            className="min-w-0 flex-1"
+            actions={
+              <ButtonLink href={`/api/reports/public?report=portfolio&format=csv&${csvParams}`} variant="secondary" size="small">
+                {c.download}
+              </ButtonLink>
+            }
+          />
+          <Illustration
+            src="/illustrations/nature/growth-scene.svg"
+            alt=""
+            aria-hidden
+            width={240}
+            height={150}
+            className="mx-auto hidden h-24 w-auto object-contain lg:block"
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2" aria-label={c.colSector}>
+        {PROJECT_SECTORS.map((sector) => (
+          <span key={sector} className="inline-flex items-center border border-border-button-default bg-background-primary-default px-2 py-1">
+            <IllustrationSectorBadge
+              sector={sector}
+              label={t.tax.sectors[sector].label}
+              badgeClassName="h-7 w-10"
+              width={40}
+              height={28}
+              labelClassName="text-caption-1-medium"
+            />
+          </span>
+        ))}
+      </div>
 
       <ProjectFilters facets={facets} state={filterState(f)} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} />
 
@@ -68,15 +111,17 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
       </div>
 
       {res.total === 0 ? (
-        <EmptyStateCard
-          title={c.emptyTitle}
-          description={c.emptyText}
-          action={
-            <ButtonLink href="/projects" variant="primary" size="small">
-              {c.clear}
-            </ButtonLink>
-          }
-        />
+          <EmptyStateCard
+            title={c.emptyTitle}
+            description={c.emptyText}
+            className="w-full"
+            illustration="growth"
+            action={
+              <ButtonLink href="/projects" variant="primary" size="small">
+                {c.clear}
+              </ButtonLink>
+            }
+          />
       ) : f.view === 'map' ? (
         <PortalPanel title={c.title} subtitle={`${res.allMatching.length} / ${res.totalAll}`}>
           <DistrictMap

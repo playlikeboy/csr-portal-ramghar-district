@@ -17,6 +17,7 @@ import {InstallAppButton, InstallBanner} from '@/components/pwa/install-app';
 import {authClient} from '@/lib/auth-client';
 import {useLocale, useT} from '@/lib/i18n/client';
 import {homeForRole} from '@/lib/role-home';
+import {PageDecor} from '@/components/illustrations';
 import {cx} from '@/utils/cx';
 
 interface NavEntry {
@@ -89,9 +90,10 @@ export function PublicShell({
   const labelOf = (item: {labelEn: string; labelHi: string}) => (isHi ? item.labelHi : item.labelEn);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background-full text-text-primary">
+    <div className="relative flex min-h-dvh flex-col bg-background-full text-text-primary">
+      <PageDecor corners={false} className="opacity-45" />
       {/* Row 1: Top Utility Strip (csr.gov.in style) */}
-      <div className="bg-portal-navy text-portal-navy-foreground border-b border-white/10">
+      <div className="relative z-10 bg-portal-navy text-portal-navy-foreground border-b border-white/10">
         <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-caption-1-medium sm:px-6">
           <div className="flex items-center gap-4">
             <a
@@ -157,7 +159,7 @@ export function PublicShell({
       </div>
 
       {/* Row 2: Institutional Masthead */}
-      <header className="border-b border-separator-border bg-background-primary-default">
+      <header className="relative z-10 border-b border-separator-border bg-background-primary-default">
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link
             href="/"
@@ -173,7 +175,7 @@ export function PublicShell({
           </Link>
 
           <div className="flex items-center gap-2">
-            <ButtonLink href={resolvedSignedInHref ?? '/login'} variant="primary" size="small" leadingIcon={RiUser3Line}>
+            <ButtonLink href={resolvedSignedInHref ?? '/login'} variant="primary" size="small" leadingIcon={RiUser3Line} data-tour="public-signin">
               {resolvedSignedInHref ? t.header.myWorkspace : t.header.signIn}
             </ButtonLink>
             <Button
@@ -184,13 +186,14 @@ export function PublicShell({
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               onClick={() => setMenuOpen((o) => !o)}
               className="lg:hidden"
+              data-tour="public-menu"
             />
           </div>
         </div>
 
         {/* Row 3: Full-Width Navy Navigation Bar (csr.gov.in style) */}
         <div className="hidden bg-portal-navy text-portal-navy-foreground lg:block">
-          <nav aria-label={t.header.mainNavLabel} className="mx-auto flex w-full max-w-[1280px] items-stretch px-4 sm:px-6">
+          <nav aria-label={t.header.mainNavLabel} data-tour="public-nav" className="mx-auto flex w-full max-w-[1280px] items-stretch px-4 sm:px-6">
             {MAIN_NAV.map((item) => {
               const active = isSelected(item);
               if (item.children) {
@@ -308,10 +311,10 @@ export function PublicShell({
         ) : null}
       </header>
 
-      <main id="main-content" className="flex-1">
+      <main id="main-content" className="relative z-10 flex-1">
         {children}
       </main>
-      {footer}
+      <div className="relative z-10">{footer}</div>
       <InstallBanner />
     </div>
   );

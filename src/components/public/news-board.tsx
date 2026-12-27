@@ -20,6 +20,7 @@ import {Button, ButtonLink} from '@/components/base/buttons/button';
 import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
 import {SearchField} from '@/components/base/search-field/search-field';
 import {EmptyStateCard, ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {formatDate} from '@/lib/format';
 import {useLocale} from '@/lib/i18n/client';
 import {cx} from '@/utils/cx';
@@ -101,6 +102,7 @@ export function NewsBoard({items}: {items: PublicNewsRow[]}) {
       return true;
     });
   }, [items, activeCat, query, withMediaOnly]);
+  const paged = usePagedList(filtered, 8);
 
   const activeTitle = activeItem ? (isHi && activeItem.titleHi ? activeItem.titleHi : activeItem.title) : '';
   const activeSummary = activeItem ? (isHi && activeItem.summaryHi ? activeItem.summaryHi : activeItem.summary) : '';
@@ -211,7 +213,7 @@ export function NewsBoard({items}: {items: PublicNewsRow[]}) {
             />
           ) : (
             <ul className="flex flex-col gap-3.5">
-              {filtered.map((item) => {
+              {paged.items.map((item) => {
                 const title = isHi && item.titleHi ? item.titleHi : item.title;
                 const summary = isHi && item.summaryHi ? item.summaryHi : item.summary;
                 const catMeta = NEWS_CATEGORY_META[item.category] ?? NEWS_CATEGORY_META.UPDATE;
@@ -343,6 +345,16 @@ export function NewsBoard({items}: {items: PublicNewsRow[]}) {
               })}
             </ul>
           )}
+          {filtered.length > 0 ? (
+            <ListPagination
+              page={paged.page}
+              totalPages={paged.totalPages}
+              total={paged.total}
+              pageSize={paged.pageSize}
+              onChange={paged.setPage}
+              isHi={isHi}
+            />
+          ) : null}
         </div>
       </div>
 

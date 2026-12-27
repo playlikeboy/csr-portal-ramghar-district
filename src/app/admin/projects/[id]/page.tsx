@@ -44,9 +44,9 @@ const SUBMISSION_BADGE: Record<string, 'info' | 'success' | 'warning' | 'danger'
 function LongText({title, value}: {title: string; value: string | null | undefined}) {
   if (!value) return null;
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <h3 className="text-body-2-semibold text-text-primary">{title}</h3>
-      <p className="text-body-2-regular text-text-secondary whitespace-pre-line">{value}</p>
+      <p className="break-words text-body-2-regular text-text-secondary whitespace-pre-line">{value}</p>
     </div>
   );
 }
@@ -99,7 +99,7 @@ export default async function AdminProjectDetail({
     : null;
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         eyebrow={
           <div className="flex flex-wrap items-center gap-2">
@@ -121,7 +121,7 @@ export default async function AdminProjectDetail({
         }
       />
 
-      <SurfaceCard tone="muted" padding="sm">
+      <SurfaceCard tone="muted" padding="sm" className="min-w-0 overflow-x-auto">
         <LifecycleStepper status={p.status} />
       </SurfaceCard>
 
@@ -136,8 +136,8 @@ export default async function AdminProjectDetail({
       />
 
       {tab === 'overview' ? (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-          <SurfaceCard title="The need">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <SurfaceCard title="The need" className="min-w-0">
             <div className="flex flex-col gap-4">
               <LongText title="Need statement" value={p.needStatement} />
               <LongText title="Objectives" value={p.objectives} />
@@ -150,9 +150,10 @@ export default async function AdminProjectDetail({
               <LongText title="Scheme convergence" value={p.schemeConvergence} />
             </div>
           </SurfaceCard>
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <SurfaceCard
               title="Project Photo (Optional)"
+              className="min-w-0"
               subtitle="Shown on the public /projects showcase card and project detail header."
             >
               <ProjectCoverEditor projectId={p.id} initialUrl={p.coverImageUrl} />
@@ -211,10 +212,11 @@ export default async function AdminProjectDetail({
       ) : null}
 
       {tab === 'review' ? (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-          <div className="flex flex-col gap-4">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-4">
             <SurfaceCard
               title="Next step"
+              className="min-w-0"
               subtitle={`Only the moves your role may make from “${p.status.replaceAll('_', ' ').toLowerCase()}” are offered. Disabled moves explain what is missing.`}
             >
               <TransitionPanel projectId={p.id} transitions={transitions} emptyText="No workflow action is available to your role at this stage." />
@@ -250,8 +252,8 @@ export default async function AdminProjectDetail({
               </SurfaceCard>
             ) : null}
           </div>
-          <div className="flex flex-col gap-4">
-            <SurfaceCard title="Review comments">
+          <div className="flex min-w-0 flex-col gap-4">
+            <SurfaceCard title="Review comments" className="min-w-0">
               <ReviewThread rows={thread} />
             </SurfaceCard>
             <SurfaceCard title="Status timeline">
@@ -263,7 +265,7 @@ export default async function AdminProjectDetail({
 
       {tab === 'documents' ? (
         <div className="flex flex-col gap-4">
-          <SurfaceCard padding="none">
+          <SurfaceCard padding="none" className="min-w-0 overflow-x-auto">
             <DocumentList
               documents={documents.map((d) => ({
                 id: d.id,
@@ -300,6 +302,7 @@ export default async function AdminProjectDetail({
               {data.milestones.length === 0 ? (
                 <EmptyStateCard title="No milestones yet" description="Milestones are agreed when a partnership is formalised." />
               ) : (
+                <div className="min-w-0 overflow-x-auto">
                 <SimpleTable headers={['Milestone', 'Due', 'Status', 'Progress']}>
                   {data.milestones.map((m) => {
                     const overdue = m.status !== 'COMPLETED' && m.dueDate && m.dueDate < new Date().toISOString().slice(0, 10);
@@ -329,6 +332,7 @@ export default async function AdminProjectDetail({
                     );
                   })}
                 </SimpleTable>
+                </div>
               )}
             </div>
           </SurfaceCard>
@@ -352,7 +356,7 @@ export default async function AdminProjectDetail({
                         {u.reviewComment ? ` · District: ${u.reviewComment}` : ''}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       <ToneChip tone={SUBMISSION_BADGE[u.status] ?? 'neutral'} label={u.status.charAt(0) + u.status.slice(1).toLowerCase()} />
                     </div>
                   </div>
@@ -364,9 +368,10 @@ export default async function AdminProjectDetail({
       ) : null}
 
       {tab === 'partners' ? (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <SurfaceCard
             title="Partner interest"
+            className="min-w-0"
             subtitle="An expression of interest is an enquiry, not a commitment of funds."
             action={
               <Link href="/admin/partner-interests" className="text-body-2-medium text-text-brand hover:underline">
@@ -408,6 +413,7 @@ export default async function AdminProjectDetail({
 
           <SurfaceCard
             title="Partnerships"
+            className="min-w-0"
             action={
               <Link href="/admin/partnerships" className="text-body-2-medium text-text-brand hover:underline">
                 All partnerships →
@@ -421,9 +427,9 @@ export default async function AdminProjectDetail({
                 {data.partnerships.map((ps) => (
                   <SurfaceCard key={ps.id} tone="muted" padding="sm">
                     <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-body-medium text-text-primary">{ps.agreementReference ?? 'Agreement reference pending'}</span>
-                        <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="min-w-0 break-words text-body-medium text-text-primary">{ps.agreementReference ?? 'Agreement reference pending'}</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <ToneChip
                             tone={ps.status === 'ACTIVE' ? 'success' : ps.status === 'TERMINATED' ? 'danger' : 'neutral'}
                             label={ps.status.charAt(0) + ps.status.slice(1).toLowerCase()}
@@ -470,12 +476,13 @@ export default async function AdminProjectDetail({
               />
             ))}
           </div>
-          <SurfaceCard padding="none">
+          <SurfaceCard padding="none" className="min-w-0 overflow-hidden">
             {fin.length === 0 ? (
               <div className="p-4">
                 <EmptyStateCard title="No financial reports yet" description="Implementing partners submit periodic reports from their workspace." />
               </div>
             ) : (
+              <div className="min-w-0 overflow-x-auto">
               <SimpleTable headers={['Period', 'Reported by', 'CSR commitment', 'Released', 'Exp. reported', 'Exp. verified', 'Other scheme', 'Status']}>
                 {fin.map(({f, orgName}) => (
                   <SimpleRow key={f.id}>
@@ -496,13 +503,14 @@ export default async function AdminProjectDetail({
                   </SimpleRow>
                 ))}
               </SimpleTable>
+              </div>
             )}
           </SurfaceCard>
         </div>
       ) : null}
 
       {tab === 'impact' ? (
-        <SurfaceCard title="Impact indicators" padding="none">
+        <SurfaceCard title="Impact indicators" padding="none" className="min-w-0 overflow-hidden">
           {data.indicators.length === 0 ? (
             <div className="p-4">
               <EmptyStateCard
@@ -511,6 +519,7 @@ export default async function AdminProjectDetail({
               />
             </div>
           ) : (
+            <div className="min-w-0 overflow-x-auto">
             <SimpleTable headers={['Indicator', 'Baseline', 'Target', 'Latest actual', 'Towards target']}>
               {data.indicators.map((ind) => {
                 const latest = ind.observations[0];
@@ -558,17 +567,19 @@ export default async function AdminProjectDetail({
                 );
               })}
             </SimpleTable>
+            </div>
           )}
         </SurfaceCard>
       ) : null}
 
       {tab === 'history' ? (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-          <SurfaceCard title="Status history">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <SurfaceCard title="Status history" className="min-w-0">
             <StatusTimeline rows={history} />
           </SurfaceCard>
           <SurfaceCard
             title="Audit trail"
+            className="min-w-0"
             action={
               can(actor.role, 'audit.view') ? (
                 <Link href={`/admin/audit?target=${p.id}`} className="text-body-2-medium text-text-brand hover:underline">

@@ -121,6 +121,7 @@ export const hi: Dict = {
       Partners: 'साझेदार',
       Monitoring: 'निगरानी',
       Administration: 'प्रशासन',
+      'Public website': 'सार्वजनिक वेबसाइट',
       Department: 'विभाग',
       'Company workspace': 'कंपनी कार्यक्षेत्र',
       'Agency workspace': 'एजेंसी कार्यक्षेत्र',

@@ -3,7 +3,7 @@ import {ButtonLink} from '@/components/base/buttons/button';
 import {ProposalWizard, type WizardValues} from '@/components/department/proposal-wizard';
 import {AlertBanner, PageHeader, ProjectStatusBadge} from '@/components/ui/common';
 import {requirePageActor} from '@/server/authz';
-import {getDeptProjectDetail, getEditableProject, listBlocks} from '@/server/services/department';
+import {getDeptProjectDetail, getEditableProject, listActiveDepartments, listBlocks} from '@/server/services/department';
 
 export const metadata = {title: 'Edit proposal'};
 
@@ -14,11 +14,19 @@ export default async function EditProposalPage({params}: {params: Promise<{id: s
   const p = await getEditableProject(actor, id);
   if (!p) notFound();
   const editable = p.status === 'DRAFT' || p.status === 'CHANGES_REQUESTED';
-  const [blocks, detail] = await Promise.all([
+  const needsDepartmentPicker = !actor.departmentId;
+  const [blocks, detail, departments] = await Promise.all([
     listBlocks(),
     p.status === 'CHANGES_REQUESTED' ? getDeptProjectDetail(actor, id) : Promise.resolve(null),
+    needsDepartmentPicker ? listActiveDepartments() : Promise.resolve(undefined),
   ]);
+  const asDateInput = (value: string | Date | null | undefined) => {
+    if (!value) return '';
+    if (typeof value === 'string') return value.slice(0, 10);
+    return value.toISOString().slice(0, 10);
+  };
   const initial: WizardValues = {
+    departmentId: p.departmentId,
     title: p.title,
     sector: p.sector,
     subsector: p.subsector ?? '',
@@ -38,10 +46,10 @@ export default async function EditProposalPage({params}: {params: Promise<{id: s
     beneficiaryDefinition: p.beneficiaryDefinition ?? '',
     beneficiaryMethodology: p.beneficiaryMethodology ?? '',
     estimatedBudget: Number(p.estimatedBudget),
-    estimateDate: p.estimateDate ?? '',
+    estimateDate: asDateInput(p.estimateDate),
     durationMonths: p.durationMonths,
-    startDate: p.startDate ?? '',
-    expectedCompletionDate: p.expectedCompletionDate ?? '',
+    startDate: asDateInput(p.startDate),
+    expectedCompletionDate: asDateInput(p.expectedCompletionDate),
     expectedOutputs: p.expectedOutputs ?? '',
     expectedOutcomes: p.expectedOutcomes ?? '',
     environmentalConsiderations: p.environmentalConsiderations ?? '',
@@ -75,7 +83,7 @@ export default async function EditProposalPage({params}: {params: Promise<{id: s
         />
       ) : null}
       {editable ? (
-        <ProposalWizard projectId={p.id} initial={initial} blocks={blocks} status={p.status} referenceNumber={p.referenceNumber} />
+        <ProposalWizard projectId={p.id} initial={initial} blocks={blocks} departments={departments} status={p.status} referenceNumber={p.referenceNumber} />
       ) : (
         <AlertBanner
           tone="info"

@@ -80,7 +80,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
   const {items, page, totalItems} = paginate(rows, getPage(sp), PAGE);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Impact"
         description="Indicator library and reported observations. Every indicator states what is counted, in what unit, and how it is measured."
@@ -94,7 +94,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
         description="Figures show what was reported and reviewed against each indicator. They do not by themselves show that a change was caused by the CSR project; other programmes and conditions also contribute."
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiTile label="Indicators" value={rows.length} definition="Matching the current filters." />
         <KpiTile label="With accepted data" value={withData} definition="At least one observation accepted by a reviewer." />
         <KpiTile label="Target met" value={met} definition="Latest accepted value has reached the target." />
@@ -139,11 +139,11 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
           const pct = progressToTarget(i);
           const unit = i.unit;
           return (
-            <SurfaceCard key={i.id}>
-              <div className="flex flex-col gap-3">
+            <SurfaceCard key={i.id} className="min-w-0">
+              <div className="flex min-w-0 flex-col gap-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex flex-col gap-0.5">
-                    <h3 className="text-headline-medium text-text-primary">{i.name}</h3>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <h3 className="break-words text-headline-medium text-text-primary">{i.name}</h3>
                     <span className="text-caption-1-regular text-text-secondary">
                       <Link href={`/admin/projects/${i.projectId}`} className="text-text-brand hover:underline">
                         {i.projectRef}
@@ -163,7 +163,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                   </div>
                 </div>
 
-                <p className="text-body-2-regular text-text-primary">{i.definition}</p>
+                <p className="break-words text-body-2-regular text-text-primary">{i.definition}</p>
 
                 <MetadataGrid
                   items={[

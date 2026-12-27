@@ -22,7 +22,7 @@ export default async function NewPartnershipPage({searchParams}: {searchParams: 
   const fromInterest = openInterests.find((i) => i.id === interestId);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5">
       <PageHeader
         title="Record a partnership"
         description="Document an agreement that the parties have reached. Linking an expression of interest marks it converted; the project can be moved along its lifecycle where the workflow allows."

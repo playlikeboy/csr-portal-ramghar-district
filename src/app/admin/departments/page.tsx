@@ -3,7 +3,8 @@ import Link from 'next/link';
 import {and, asc, count, eq, isNull} from 'drizzle-orm';
 import {DepartmentEditor} from '@/components/reports/master-data';
 import {PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
 import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 
@@ -21,15 +22,20 @@ export default async function DepartmentsPage() {
   const uc = new Map(users.map((u) => [u.id, u.n]));
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Departments"
         description="Line departments that submit and review CSR proposals. Deactivate instead of deleting: past projects keep their department."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Departments'}]}
-        actions={<DepartmentEditor triggerLabel="Add department" triggerVariant="primary" />}
+        actions={
+          <div className="flex max-w-full flex-wrap gap-2">
+            <DepartmentEditor triggerLabel="Add department" triggerVariant="primary" />
+          </div>
+        }
       />
-      <SurfaceCard padding="none">
-        <SimpleTable headers={['Department', 'Code', 'Projects', 'Active users', 'Status', 'Actions']}>
+      <SurfaceCard padding="none" className="min-w-0">
+        <div className="w-full min-w-0 overflow-x-auto">
+        <PagedTable headers={['Department', 'Code', 'Projects', 'Active users', 'Status', 'Actions']} pageSize={20}>
           {depts.map((d) => (
             <SimpleRow key={d.id}>
               <SimpleCell>
@@ -57,7 +63,8 @@ export default async function DepartmentsPage() {
               </SimpleCell>
             </SimpleRow>
           ))}
-        </SimpleTable>
+        </PagedTable>
+        </div>
       </SurfaceCard>
     </div>
   );

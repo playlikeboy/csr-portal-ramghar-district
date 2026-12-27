@@ -32,7 +32,7 @@ export default async function InterestDetailPage({params}: {params: Promise<{id:
   const isOpen = i.status !== 'CONVERTED' && i.status !== 'CLOSED';
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title={`${i.organizationName} → ${i.projectRef}`}
         description={i.projectTitle}
@@ -52,21 +52,24 @@ export default async function InterestDetailPage({params}: {params: Promise<{id:
         }
         actions={
           canManage && isOpen && can(actor.role, 'partnership.manage') ? (
-            <ButtonLink
-              variant="primary"
-              href={`/admin/partnerships/new?interest=${i.id}&project=${i.projectId}&org=${i.organizationId}`}
-            >
-              Record partnership
-            </ButtonLink>
+            <div className="flex max-w-full flex-wrap gap-2">
+              <ButtonLink
+                variant="primary"
+                href={`/admin/partnerships/new?interest=${i.id}&project=${i.projectId}&org=${i.organizationId}`}
+              >
+                Record partnership
+              </ButtonLink>
+            </div>
           ) : undefined
         }
       />
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
           <SurfaceCard title="Interest">
-            <div className="flex flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
               <MetadataGrid
+                className="w-full min-w-0 [&_dd]:min-w-0 [&_dd]:break-words"
                 items={[
                   {
                     label: 'Company',
@@ -140,7 +143,7 @@ export default async function InterestDetailPage({params}: {params: Promise<{id:
           {canManage && isOpen ? <LogActivity interestId={i.id} /> : null}
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <SurfaceCard title="Next action">
             <div className="flex flex-col gap-1">
               <p className="text-body-medium text-text-primary">{i.nextAction ?? 'Not set'}</p>
@@ -168,7 +171,7 @@ export default async function InterestDetailPage({params}: {params: Promise<{id:
             <SurfaceCard title="Partnership records">
               <div className="flex flex-col gap-2">
                 {i.partnerships.map((p) => (
-                  <div key={p.id} className="flex items-center gap-2">
+                  <div key={p.id} className="flex min-w-0 flex-wrap items-center gap-2">
                     <Link href={`/admin/partnerships/${p.id}`} className="text-body-2-medium text-text-brand hover:underline">
                       {p.agreementReference}
                     </Link>

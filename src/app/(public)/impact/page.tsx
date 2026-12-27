@@ -6,13 +6,20 @@ import {parsePublicFilters, searchPublicProjects, getImpactAnalytics, filtersToP
 import {formatINR, formatINRCompact, formatNumber, formatDate} from '@/lib/format';
 import {STATUS_META} from '@/server/workflow';
 import {Band, SectorBadge} from '@/components/public/blocks';
+import {Illustration, PageDecor} from '@/components/illustrations';
+import {SectorBadge as IllustrationSectorBadge} from '@/components/illustrations/sector-badge';
 import {EmptyStateCard, KpiTile, PageHeader, PortalPanel, ProjectStatusBadge, SurfaceCard} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
 import {ProjectFilters} from '@/components/public/project-filters';
 import {facetDefs, filterState, localizedSorts, MORE_FACETS} from '../projects/facets';
 import {HBarChart} from '@/components/public/charts';
+import {FinanceTrailInfographic} from '@/components/public/infographics';
+import {getLocale} from '@/lib/i18n/server';
 import {SECTOR_COLOR_VAR} from '@/components/map/colors';
 import {ShareButton} from '@/components/public/share-button';
+import {UrlPagination} from '@/components/public/url-pagination';
+import {paginateItems, parsePage} from '@/lib/paginate';
 import {fmt, getT} from '@/lib/i18n/server';
 import {publicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
@@ -26,8 +33,11 @@ export const revalidate = 300;
 const FIN_KEYS = ['estimated', 'approved', 'commit', 'released', 'reported', 'verified', 'other'] as const;
 
 export default async function ImpactPage({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
-  const f = parsePublicFilters(await searchParams);
-  const [a, res, t] = await Promise.all([getImpactAnalytics(f), searchPublicProjects(f), getT()]);
+  const sp = await searchParams;
+  const f = parsePublicFilters(sp);
+  const [a, res, t, locale] = await Promise.all([getImpactAnalytics(f), searchPublicProjects(f), getT(), getLocale()]);
+  const indicatorPage = paginateItems(a.indicators, parsePage(sp.indPage), 20);
+  const projectPage = paginateItems(a.projects, parsePage(sp.page), 20);
   const c = t.explore.impact;
   const tx = t.tax;
 
@@ -59,21 +69,54 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
   return (
     <Band>
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
-      <PageHeader
-        title={a.level === 'district' ? c.titleDistrict : a.level === 'block' ? fmt(c.titleBlock, {name: f.block[0]}) : fmt(c.titlePanchayat, {name: f.panchayat[0]})}
-        description={c.description}
-        breadcrumbs={crumbs}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <ShareButton label={t.explore.share.shareView} />
-            <ButtonLink href="/reports" variant="secondary" size="small">
-              {c.reports}
-            </ButtonLink>
-          </div>
-        }
-      />
+      <div className="relative overflow-hidden">
+        <PageDecor corners={false} className="opacity-80" />
+        <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <PageHeader
+            title={a.level === 'district' ? c.titleDistrict : a.level === 'block' ? fmt(c.titleBlock, {name: f.block[0]}) : fmt(c.titlePanchayat, {name: f.panchayat[0]})}
+            description={c.description}
+            breadcrumbs={crumbs}
+            className="min-w-0 flex-1"
+            actions={
+              <div className="flex flex-wrap gap-2">
+                <ShareButton label={t.explore.share.shareView} />
+                <ButtonLink href="/reports" variant="secondary" size="small">
+                  {c.reports}
+                </ButtonLink>
+              </div>
+            }
+          />
+          <Illustration
+            src="/illustrations/city/cityscape.svg"
+            alt=""
+            aria-hidden
+            width={240}
+            height={158}
+            className="mx-auto hidden h-24 w-auto object-contain lg:block"
+          />
+        </div>
+      </div>
 
       <ProjectFilters facets={facets} state={filterState(f, 'grid')} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} showView={false} />
+
+      <div className="flex flex-wrap items-center gap-2" aria-label={c.bySector}>
+        {(Object.keys(tx.sectors) as Array<keyof typeof tx.sectors>).map((sector) => (
+          <Link
+            key={sector}
+            href={`/impact?${sectorQs(sector)}`}
+            className="inline-flex items-center border border-border-button-default bg-background-primary-default px-2 py-1 hover:border-portal-active"
+          >
+            <IllustrationSectorBadge
+              sector={sector}
+              label={tx.sectors[sector].label}
+              badgeClassName="h-7 w-10"
+              width={40}
+              height={28}
+              labelClassName="text-caption-1-medium"
+            />
+          </Link>
+        ))}
+      </div>
 
       <nav aria-label={c.sectionsLabel} className="flex flex-wrap gap-2">
         {[
@@ -94,15 +137,16 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
       </nav>
 
       {a.total === 0 ? (
-        <EmptyStateCard
-          title={c.emptyTitle}
-          description={c.emptyText}
-          action={
-            <ButtonLink href="/impact" variant="primary" size="small">
-              {c.backToDistrict}
-            </ButtonLink>
-          }
-        />
+          <EmptyStateCard
+            title={c.emptyTitle}
+            description={c.emptyText}
+            className="w-full"
+            action={
+              <ButtonLink href="/impact" variant="primary" size="small">
+                {c.backToDistrict}
+              </ButtonLink>
+            }
+          />
       ) : (
         <div className="flex flex-col gap-8">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -155,6 +199,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
               <h2 className="text-title-2-semibold text-text-primary">{c.finTitle}</h2>
               <p className="text-body-regular text-text-secondary">{c.finText}</p>
             </div>
+            <FinanceTrailInfographic locale={locale} finance={a.finance} />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {FIN_KEYS.map((k) => (
                 <KpiTile key={k} label={c.fin[k].label} value={formatINRCompact(a.finance[k])} definition={c.fin[k].def} tone="muted" />
@@ -177,7 +222,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
               <PortalPanel title={geoTitle} subtitle={geoHint}>
                 <HBarChart label={fmt(c.geoChart, {by: geoTitle.toLowerCase()})} data={a.geo.filter((g) => g.projects > 0 || a.level === 'district').map((g) => ({label: g.label, value: g.projects, href: g.href}))} />
               </PortalPanel>
-              <SimpleTable ariaLabel={geoTitle} headers={[a.level === 'district' ? c.block : a.level === 'block' ? c.panchayat : c.village, c.colProjects, c.colCost, c.colCommit, c.colPeople]}>
+              <PagedTable ariaLabel={geoTitle} headers={[a.level === 'district' ? c.block : a.level === 'block' ? c.panchayat : c.village, c.colProjects, c.colCost, c.colCommit, c.colPeople]} pageSize={20}>
                 {a.geo.map((g) => (
                   <SimpleRow key={g.key}>
                     <SimpleCell>
@@ -190,7 +235,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                     <SimpleCell><span className="font-mono tabular-nums">{formatNumber(g.beneficiaries)}</span></SimpleCell>
                   </SimpleRow>
                 ))}
-              </SimpleTable>
+              </PagedTable>
             </section>
 
             <section className="flex flex-col gap-3">
@@ -209,7 +254,18 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
               <SimpleTable ariaLabel={c.bySector} headers={[c.colSector, c.colProjects, c.colCost, c.colVerified]}>
                 {a.bySector.map((s) => (
                   <SimpleRow key={s.sector}>
-                    <SimpleCell><Link href={`/impact?${sectorQs(s.sector)}`} className="text-accent-600 hover:underline">{tx.sectors[s.sector].label}</Link></SimpleCell>
+                    <SimpleCell>
+                      <Link href={`/impact?${sectorQs(s.sector)}`} className="text-accent-600 hover:underline">
+                        <IllustrationSectorBadge
+                          sector={s.sector}
+                          label={tx.sectors[s.sector].label}
+                          badgeClassName="h-7 w-10"
+                          width={40}
+                          height={28}
+                          labelClassName="text-accent-600"
+                        />
+                      </Link>
+                    </SimpleCell>
                     <SimpleCell><span className="font-mono tabular-nums">{s.projects}</span></SimpleCell>
                     <SimpleCell><span className="font-mono tabular-nums">{formatINRCompact(s.estimated)}</span></SimpleCell>
                     <SimpleCell><span className="font-mono tabular-nums">{formatINRCompact(s.verified)}</span></SimpleCell>
@@ -242,7 +298,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
               <p className="text-body-regular text-text-secondary">{c.noIndicators}</p>
             ) : (
               <SimpleTable ariaLabel={c.indicatorsTitle} headers={[c.colIndicator, c.colProject, c.colBaseline, c.colActual, c.colTarget, c.colMeta]}>
-                {a.indicators.map((i) => (
+                {indicatorPage.items.map((i) => (
                   <SimpleRow key={i.id}>
                     <SimpleCell>
                       <div className="font-medium text-text-primary">{i.name}</div>
@@ -264,12 +320,19 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                 ))}
               </SimpleTable>
             )}
+            <UrlPagination
+              page={indicatorPage.page}
+              totalPages={indicatorPage.totalPages}
+              totalItems={indicatorPage.total}
+              pageSize={indicatorPage.pageSize}
+              pageKey="indPage"
+            />
           </section>
 
           <section id="impact-projects" className="flex flex-col gap-3">
             <h2 className="text-title-2-semibold text-text-primary">{c.projectsTitle}</h2>
             <SimpleTable ariaLabel={c.projectsTitle} headers={[c.colProject, c.colStage, c.colCost, c.colCommit, c.colReported, c.colChecked]}>
-              {a.projects.map((p) => (
+              {projectPage.items.map((p) => (
                 <SimpleRow key={p.id}>
                   <SimpleCell>
                     <div className="flex flex-col gap-0.5">
@@ -285,6 +348,12 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                 </SimpleRow>
               ))}
             </SimpleTable>
+            <UrlPagination
+              page={projectPage.page}
+              totalPages={projectPage.totalPages}
+              totalItems={projectPage.total}
+              pageSize={projectPage.pageSize}
+            />
           </section>
         </div>
       )}

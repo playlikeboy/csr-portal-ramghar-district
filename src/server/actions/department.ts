@@ -73,15 +73,19 @@ async function uniqueSlug(title: string, excludeId?: string | null) {
 export async function saveProposalAction(input: ProposalInput): Promise<ActionResult<{id: string}>> {
   return runAction(ProposalSchema, input, async (data) => {
     const actor = await requireActor('project.create');
-    const targetDepartmentId = actor.role === 'DISTRICT_CSR_NODAL_OFFICER' && data.departmentId ? data.departmentId : actor.departmentId;
+    const {id, departmentId: requestedDepartmentId, ...fields} = data;
+    const existing = id ? await getProjectById(id) : null;
+    if (id && !existing) throw new UserFacingError('Project not found.');
+    const targetDepartmentId =
+      actor.role === 'DISTRICT_CSR_NODAL_OFFICER'
+        ? requestedDepartmentId || existing?.departmentId || actor.departmentId
+        : actor.departmentId;
     if (!targetDepartmentId) throw new UserFacingError('Select a department for this project.');
     const [block] = await getDb()
       .select({id: schema.administrativeUnit.id})
       .from(schema.administrativeUnit)
       .where(and(eq(schema.administrativeUnit.id, data.blockId), eq(schema.administrativeUnit.unitType, 'BLOCK')));
     if (!block) throw new UserFacingError('Choose a valid block.');
-    const {id, departmentId: _ignoredDeptId, ...fields} = data;
-    void _ignoredDeptId;
     const values = {
       ...fields,
       coverImageUrl: fields.coverImageUrl || null,
@@ -91,9 +95,7 @@ export async function saveProposalAction(input: ProposalInput): Promise<ActionRe
       estimatedBudget: String(fields.estimatedBudget),
     };
 
-    if (id) {
-      const existing = await getProjectById(id);
-      if (!existing) throw new UserFacingError('Project not found.');
+    if (id && existing) {
       assertOwnDepartment(actor, existing.departmentId);
       if (existing.status !== 'DRAFT' && existing.status !== 'CHANGES_REQUESTED') {
         throw new UserFacingError('Only drafts and returned proposals can be edited.');

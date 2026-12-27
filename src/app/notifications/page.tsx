@@ -12,6 +12,8 @@ import {AlertBanner, EmptyStateCard, PageHeader, SurfaceCard} from '@/components
 import {formatDateTime} from '@/lib/format';
 import {workspaceForRole} from './role-workspace';
 import {MarkReadButton, NotificationFilters} from './notification-controls';
+import {Paginator} from '@/components/partners/paginator';
+import {parsePage} from '@/lib/paginate';
 
 export const metadata: Metadata = {title: 'Notifications'};
 
@@ -23,29 +25,38 @@ const EMAIL_STATUS: Record<string, {label: string; color: ChipColor}> = {
   FAILED: {label: 'Email failed', color: 'rose'},
 };
 
-export default async function NotificationsPage({searchParams}: {searchParams: Promise<{view?: string; type?: string}>}) {
+const PAGE_SIZE = 20;
+
+export default async function NotificationsPage({searchParams}: {searchParams: Promise<{view?: string; type?: string; page?: string}>}) {
   const actor = await requirePageActor({next: '/notifications'});
   const sp = await searchParams;
   const view = sp.view === 'unread' ? 'unread' : 'all';
   const type = sp.type && sp.type in NOTIFICATION_EVENTS ? (sp.type as NotificationEvent) : 'ALL';
+  const page = parsePage(sp.page);
   const ws = workspaceForRole(actor.role);
 
   const conds: SQL[] = [eq(schema.notification.userId, actor.id)];
   if (view === 'unread') conds.push(isNull(schema.notification.readAt));
   if (type !== 'ALL') conds.push(eq(schema.notification.eventType, type));
   const db = getDb();
-  const [rows, [unread]] = await Promise.all([
-    db
-      .select()
-      .from(schema.notification)
-      .where(and(...conds))
-      .orderBy(desc(schema.notification.createdAt))
-      .limit(200),
+  const where = and(...conds);
+  const [[totalRow], [unread]] = await Promise.all([
+    db.select({n: count()}).from(schema.notification).where(where),
     db
       .select({n: count()})
       .from(schema.notification)
       .where(and(eq(schema.notification.userId, actor.id), isNull(schema.notification.readAt))),
   ]);
+  const total = totalRow?.n ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE) || 1);
+  const currentPage = Math.min(page, totalPages);
+  const rows = await db
+    .select()
+    .from(schema.notification)
+    .where(where)
+    .orderBy(desc(schema.notification.createdAt))
+    .limit(PAGE_SIZE)
+    .offset((currentPage - 1) * PAGE_SIZE);
 
   return (
     <WorkspaceLayout workspace={ws.workspace} workspaceLabel={ws.label} nav={ws.nav}>
@@ -109,6 +120,7 @@ export default async function NotificationsPage({searchParams}: {searchParams: P
           </ul>
         </SurfaceCard>
       )}
+      <Paginator page={currentPage} totalItems={total} pageSize={PAGE_SIZE} />
     </WorkspaceLayout>
   );
 }

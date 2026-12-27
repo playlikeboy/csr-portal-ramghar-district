@@ -1,7 +1,8 @@
 import type {Metadata} from 'next';
 import {FinancialForm} from '@/components/partner-workspace/report-forms';
 import {DemoTag, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
 import {formatDate, formatINR} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {partnerMonitoring} from '@/server/services/partner';
@@ -29,7 +30,7 @@ export default async function Page() {
         {rows.length === 0 ? (
           <p className="text-body-2-regular text-text-secondary">No financial reports yet.</p>
         ) : (
-          <SimpleTable headers={['Project', 'Period', 'Funds released', 'Expenditure reported', 'Expenditure verified', 'Other scheme', 'Status']}>
+          <PagedTable headers={['Project', 'Period', 'Funds released', 'Expenditure reported', 'Expenditure verified', 'Other scheme', 'Status']} pageSize={20}>
             {rows.map((f) => (
               <SimpleRow key={f.id}>
                 <SimpleCell>
@@ -59,7 +60,7 @@ export default async function Page() {
                 </SimpleCell>
               </SimpleRow>
             ))}
-          </SimpleTable>
+          </PagedTable>
         )}
       </SurfaceCard>
     </div>

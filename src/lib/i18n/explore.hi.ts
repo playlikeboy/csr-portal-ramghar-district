@@ -148,7 +148,8 @@ export const hiExplore: typeof enExplore = {
     copied: 'लिंक कॉपी हो गया। लिंक वाला कोई भी व्यक्ति यह सार्वजनिक पेज देख सकता है।',
     failed: 'कॉपी नहीं हो सका। ब्राउज़र से पता कॉपी करें।',
   },
-  pagination: 'परियोजना पेज',
+  pagination: 'पेज',
+  showingRange: '{total} में से {from}–{to}',
   filters: {
     searchLabel: 'परियोजनाएँ खोजें',
     searchPlaceholder: 'नाम, गाँव, पंचायत, विभाग या संदर्भ संख्या से खोजें…',

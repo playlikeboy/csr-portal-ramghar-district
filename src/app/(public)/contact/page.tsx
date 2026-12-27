@@ -3,6 +3,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {eq} from 'drizzle-orm';
 import {Band} from '@/components/public/blocks';
+import {Illustration, PageDecor} from '@/components/illustrations';
 import {PageHeader, PortalPanel} from '@/components/ui/common';
 import {ContactForm} from '@/components/public/contact-form';
 import {Skeleton, SkeletonText} from '@/components/base/skeleton/skeleton';
@@ -31,7 +32,25 @@ export default async function ContactPage() {
   return (
     <Band>
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
-      <PageHeader title={c.title} description={c.description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]} />
+      <div className="relative overflow-hidden">
+        <PageDecor corners={false} className="opacity-80" />
+        <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <PageHeader
+            title={c.title}
+            description={c.description}
+            breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
+            className="min-w-0 flex-1"
+          />
+          <Illustration
+            src="/illustrations/city/paper-plane.svg"
+            alt=""
+            aria-hidden
+            width={72}
+            height={72}
+            className="mx-auto h-14 w-auto object-contain lg:h-16"
+          />
+        </div>
+      </div>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <PortalPanel title={c.title} className="lg:col-span-7" padding="lg">
           <Suspense

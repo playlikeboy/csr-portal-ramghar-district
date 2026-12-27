@@ -89,7 +89,20 @@ export function PopoverTrigger({ isOpen: controlledOpen, defaultOpen = false, on
 }
 
 export interface PopoverProps
-  extends Pick<AriaPopoverProps, "placement" | "offset" | "crossOffset" | "shouldFlip" | "containerPadding" | "triggerRef" | "isOpen" | "onOpenChange"> {
+  extends Pick<
+    AriaPopoverProps,
+    | "placement"
+    | "offset"
+    | "crossOffset"
+    | "shouldFlip"
+    | "containerPadding"
+    | "triggerRef"
+    | "isOpen"
+    | "onOpenChange"
+    | "shouldCloseOnInteractOutside"
+    | "isKeyboardDismissDisabled"
+    | "isNonModal"
+  > {
   /** Draw a caret pointing at the trigger. */
   showArrow?: boolean;
   /** Accessible name when the content has no PopoverHeader title. */
@@ -109,6 +122,7 @@ export function Popover({
   className,
   dialogClassName,
   children,
+  isNonModal,
   ...props
 }: PopoverProps) {
   const context = useContext(PopoverContext);
@@ -121,7 +135,8 @@ export function Popover({
       dir={direction}
       // Standalone (triggerRef + isOpen) popovers keep React Aria's own
       // dismissal; inside PopoverTrigger the trigger restores it.
-      isNonModal={context != null}
+      // Tours pass isNonModal so the page stays usable while a step is open.
+      isNonModal={isNonModal ?? context != null}
       placement={placement}
       offset={offset ?? (showArrow ? 10 : 8)}
       className={cx(

@@ -1,7 +1,8 @@
 import type {Metadata} from 'next';
 import {ImpactForm} from '@/components/partner-workspace/report-forms';
 import {PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
 import {formatDate, formatNumber} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {partnerMonitoring} from '@/server/services/partner';
@@ -36,7 +37,7 @@ export default async function Page() {
         {indicators.length === 0 ? (
           <p className="text-body-2-regular text-text-secondary">No indicators defined yet.</p>
         ) : (
-          <SimpleTable headers={['Indicator', 'Project', 'Baseline', 'Target', 'Latest', 'Period', 'Review']}>
+          <PagedTable headers={['Indicator', 'Project', 'Baseline', 'Target', 'Latest', 'Period', 'Review']} pageSize={20}>
             {indicators.map((i) => {
               const o = i.observations[0];
               return (
@@ -60,7 +61,7 @@ export default async function Page() {
                 </SimpleRow>
               );
             })}
-          </SimpleTable>
+          </PagedTable>
         )}
       </SurfaceCard>
     </div>

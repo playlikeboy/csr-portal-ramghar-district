@@ -3,7 +3,8 @@ import Link from 'next/link';
 import {and, desc, eq, inArray, isNull, sql} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/pg-core';
 import {EmptyStateCard, KpiTile, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
 import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
@@ -63,14 +64,14 @@ export default async function ReviewQueuePage() {
   const {age, overdue} = getQueueTiming(rows);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Review queue"
         description="Proposals waiting on someone, grouped by stage and oldest first. Days in stage are counted from the last status change."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Projects', href: '/admin/projects'}, {label: 'Review queue'}]}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {STAGES.map((s) => (
           <KpiTile
             key={s.status}
@@ -87,15 +88,16 @@ export default async function ReviewQueuePage() {
         return (
           <SurfaceCard
             key={s.status}
+            className="min-w-0 overflow-hidden"
             title={
-              <span className="inline-flex items-center gap-2">
-                <span>{s.title}</span>
+              <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
+                <span className="min-w-0 break-words">{s.title}</span>
                 <ToneChip tone="neutral" label={String(items.length)} />
               </span>
             }
             subtitle={`${s.who}. Target ${s.slaDays} days.`}
             action={
-              <Link href={`/admin/projects?status=${s.status}`} className="text-body-2-medium text-text-brand hover:underline">
+              <Link href={`/admin/projects?status=${s.status}`} className="whitespace-nowrap text-body-2-medium text-text-brand hover:underline">
                 Open in project bank →
               </Link>
             }
@@ -103,7 +105,8 @@ export default async function ReviewQueuePage() {
             {items.length === 0 ? (
               <EmptyStateCard title="Nothing waiting at this stage" />
             ) : (
-              <SimpleTable headers={['Project', 'Department', 'Block', 'Est. cost', 'Reviewer', 'In stage since', 'Age']}>
+              <div className="min-w-0 overflow-x-auto">
+              <PagedTable headers={['Project', 'Department', 'Block', 'Est. cost', 'Reviewer', 'In stage since', 'Age']} pageSize={10}>
                 {items.map((r) => {
                   const days = age(r);
                   const late = days > s.slaDays;
@@ -133,7 +136,8 @@ export default async function ReviewQueuePage() {
                     </SimpleRow>
                   );
                 })}
-              </SimpleTable>
+              </PagedTable>
+              </div>
             )}
           </SurfaceCard>
         );

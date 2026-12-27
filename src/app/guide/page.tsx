@@ -10,10 +10,20 @@ import {PublicShell} from '@/components/public/public-shell';
 import {PublicFooter} from '@/components/public/public-footer';
 import {GlossaryAccordion, RoleGuideTabs} from '@/components/public/role-guide-tabs';
 import {FAQ, GLOSSARY, LIFECYCLE, ROLE_GUIDES, SHORTCUTS} from '@/components/guide/guide-content';
+import {LifecycleInfographic, RoleStartInfographic} from '@/components/public/infographics';
+import {Illustration, SectorBadge as IllustrationSectorBadge} from '@/components/illustrations';
 import type {Role} from '@/server/db/schema';
 import {buildPageMetadata} from '@/lib/seo';
 import {enSeo} from '@/lib/i18n/seo.en';
 import {getStaticT} from '@/lib/i18n/server';
+
+const GUIDE_ROLE_BADGES = [
+  {sector: 'people', label: 'Public'},
+  {sector: 'partnership', label: 'Corporate'},
+  {sector: 'value', label: 'DC Sir'},
+  {sector: 'verified', label: 'CSR Nodal'},
+  {sector: 'education', label: 'IT Admin'},
+] as const;
 
 export const revalidate = 3600;
 
@@ -50,22 +60,55 @@ export default function GuidePage() {
   return (
     <PublicShell footer={<PublicFooter t={t} />}>
       <Band>
-        <PageHeader
-          title="Help & FAQs — Portal User Guide"
-          description="Step-by-step instructions by role, CSR project lifecycle, glossary, and frequently asked questions."
-          breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'Help & FAQs'}]}
-          actions={
-            <div className="flex flex-wrap gap-2">
-              <OpenGuideButton label="Take interactive tour" variant="primary" />
-              <ButtonLink href="#lifecycle" variant="secondary" size="small">
-                Project lifecycle
-              </ButtonLink>
-              <ButtonLink href="#faq" variant="ghost" size="small">
-                FAQs
-              </ButtonLink>
-            </div>
-          }
-        />
+        <div className="relative overflow-hidden">
+          <div className="mb-4 flex flex-col items-center gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <Illustration
+              src="/illustrations/city/cityscape.svg"
+              alt=""
+              aria-hidden
+              className="h-auto w-full max-w-md max-h-28 object-contain"
+            />
+            <Illustration
+              src="/illustrations/nature/growth-scene.svg"
+              alt=""
+              aria-hidden
+              className="h-auto w-full max-w-md max-h-28 object-contain"
+            />
+          </div>
+          <PageHeader
+            title="Help & FAQs — Portal User Guide"
+            description="Step-by-step instructions by role, CSR project lifecycle, glossary, and frequently asked questions."
+            breadcrumbs={[{label: t.common.home, href: '/'}, {label: 'Help & FAQs'}]}
+            actions={
+              <div className="flex flex-wrap gap-2">
+                <OpenGuideButton label="Take interactive tour" variant="primary" />
+                <ButtonLink href="#lifecycle" variant="secondary" size="small">
+                  Project lifecycle
+                </ButtonLink>
+                <ButtonLink href="#faq" variant="ghost" size="small">
+                  FAQs
+                </ButtonLink>
+              </div>
+            }
+          />
+          <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {GUIDE_ROLE_BADGES.map((item) => (
+              <li key={item.label}>
+                <IllustrationSectorBadge
+                  sector={item.sector}
+                  label={item.label}
+                  badgeClassName="h-9 w-12"
+                  width={48}
+                  height={32}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <PortalPanel title="Where each role starts">
+          <RoleStartInfographic locale="en" />
+        </PortalPanel>
 
         <PortalPanel title="Step-by-step by role">
           <RoleGuideTabs
@@ -78,7 +121,7 @@ export default function GuidePage() {
                 title: g.title,
                 summary: g.summary,
                 isCurrent: false,
-                steps: g.steps.slice(1).map((s) => ({
+                steps: g.steps.map((s) => ({
                   title: s.title,
                   body: s.body,
                   href: s.href,
@@ -95,14 +138,14 @@ export default function GuidePage() {
           title="The project lifecycle"
           subtitle="Every CSR proposal follows a recorded, auditable workflow from proposal to impact reporting."
         >
-          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {LIFECYCLE.map((l, i) => (
-              <li key={l.stage} className="border border-border-button-default bg-background-primary-default p-3.5">
-                <div className="font-mono text-caption-1-semibold text-portal-active">0{i + 1}</div>
-                <div className="text-body-medium font-semibold text-text-primary">
-                  {l.stage} — {l.who}
+          <LifecycleInfographic locale="en" />
+          <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {LIFECYCLE.map((l) => (
+              <li key={l.stage} className="min-w-0 border border-border-button-default bg-background-primary-default p-3.5">
+                <div className="break-words text-body-medium font-semibold text-text-primary">
+                  {l.stage} · {l.who}
                 </div>
-                <p className="mt-1 text-caption-1-regular text-text-secondary">{l.what}</p>
+                <p className="mt-1 break-words text-caption-1-regular text-text-secondary">{l.what}</p>
               </li>
             ))}
           </ol>
@@ -128,7 +171,7 @@ export default function GuidePage() {
               <ul className="divide-y divide-separator-border">
                 {SHORTCUTS.map((s) => (
                   <li key={s.keys} className="flex items-center justify-between gap-2 px-2 py-2 text-body-2-regular">
-                    <span className="text-text-secondary">{s.label}</span>
+                    <span className="min-w-0 break-words text-text-secondary">{s.label}</span>
                     <Kbd>{s.keys}</Kbd>
                   </li>
                 ))}

@@ -25,6 +25,7 @@ import {SearchField} from '@/components/base/search-field/search-field';
 import {Select, SelectItem} from '@/components/base/select/select';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {deleteGalleryPhotoAction, reorderGalleryPhotosAction, updateGalleryPhotoAction} from '@/server/actions/content';
 import type {GalleryCategory} from '@/server/db/schema';
@@ -87,6 +88,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
   const {run, isPending, error, setError} = useActionRunner();
 
   const [mode, setMode] = useState<'single' | 'batch'>('single');
+  const [editorOpen, setEditorOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -162,6 +164,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
       return true;
     });
   }, [items, searchQuery, filterScope]);
+  const paged = usePagedList(filteredItems, 12);
 
   const resetForm = () => {
     setEditingId(null);
@@ -179,10 +182,18 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
     setImageUrl('');
     selectSingleFile(null);
     setUploadStatus(null);
+    setEditorOpen(false);
+  };
+
+  const startCreate = (nextMode: 'single' | 'batch') => {
+    resetForm();
+    setMode(nextMode);
+    setEditorOpen(true);
   };
 
   const startEdit = (row: AdminGalleryRow) => {
     setMode('single');
+    setEditorOpen(true);
     setEditingId(row.id);
     setTitle(row.title);
     setTitleHi(row.titleHi ?? '');
@@ -199,7 +210,6 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
     selectSingleFile(null);
     setError(null);
     setUploadStatus(null);
-    formRef.current?.scrollIntoView({behavior: 'smooth', block: 'start'});
   };
 
   async function handleSaveSingle() {
@@ -236,6 +246,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
       }
       setUploadStatus(editingId ? 'Slide updated.' : 'Slide added to gallery.');
       resetForm();
+      setEditorOpen(false);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed.');
@@ -297,6 +308,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
         for (const q of batchFiles) URL.revokeObjectURL(q.previewUrl);
         setBatchFiles([]);
         setUploadStatus(`Uploaded ${uploaded} slide(s) cleanly.`);
+        setEditorOpen(false);
       }
       router.refresh();
     } catch (err) {
@@ -329,8 +341,8 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
   const categoryLabel = (cat: string) => CATEGORIES.find((c) => c.id === cat)?.label ?? cat;
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiTile label="Total slides" value={String(stats.total)} definition="All photos registered in gallery." />
         <KpiTile label="Published live" value={String(stats.published)} definition="Visible on public /gallery." />
         <KpiTile label="Hero slider slides" value={String(stats.hero)} definition="Shown in homepage & gallery slideshows." />
@@ -340,16 +352,17 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
       {error ? <AlertBanner tone="danger" title={error} /> : null}
       {uploadStatus ? <AlertBanner tone="info" title={uploadStatus} /> : null}
 
-      <div ref={formRef}>
+      {editorOpen ? (
+      <div ref={formRef} className="min-w-0">
         <SurfaceCard
           title={
             editingId
-              ? `Edit Slide — ${title || 'Selected photo'}`
+              ? `Edit slide — ${title || 'Selected photo'}`
               : mode === 'batch'
-                ? 'Batch Upload Multiple Photo Slides'
-                : 'Add or Upload Gallery Photo Slide'
+                ? 'Upload multiple slides'
+                : 'Add a gallery slide'
           }
-          subtitle="IT Administrators can upload single or batch slides, edit titles/captions/blocks, reorder slides, and publish directly to Hero & Public Gallery."
+          subtitle="Fill the photo details, then save. You can return to the slide list at any time."
           action={
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               {!editingId ? (
@@ -362,7 +375,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                       mode === 'single' ? 'bg-portal-active text-portal-navy-foreground' : 'text-text-secondary hover:text-text-primary',
                     )}
                   >
-                    Single Slide
+                    Single slide
                   </button>
                   <button
                     type="button"
@@ -373,26 +386,23 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                     )}
                   >
                     <RiImageAddLine className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span>Multi-Slide</span>
+                    <span>Multiple slides</span>
                   </button>
                 </div>
               ) : null}
-              <a
-                href="#managed-gallery-slides"
-                className="inline-flex h-8 items-center border border-border-button-default bg-background-secondary-default px-2.5 text-caption-1-semibold text-text-primary transition-colors hover:border-portal-active lg:hidden"
-              >
-                All Slides ({items.length})
-              </a>
+              <Button size="small" variant="ghost" onClick={resetForm}>
+                Back to slides
+              </Button>
               <ButtonLink href="/gallery" target="_blank" size="small" variant="secondary" trailingIcon={RiExternalLinkLine}>
-                View Gallery
+                View gallery
               </ButtonLink>
             </div>
           }
         >
           {mode === 'single' ? (
             <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                <div className="flex flex-col gap-3 lg:col-span-8">
+              <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="flex min-w-0 flex-col gap-3 lg:col-span-8">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     <Input label="Title (English)" value={title} onChange={setTitle} placeholder="e.g. Solar water tank at Dulmi" isRequired />
                     <Input label="Title (Hindi, optional)" value={titleHi} onChange={setTitleHi} placeholder="दुलमी में सौर पेयजल टंकी" />
@@ -448,7 +458,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                 </div>
 
                 {/* Live Thumbnail Preview + Replace Photo Control */}
-                <div className="flex flex-col gap-2.5 border border-separator-border bg-background-secondary-default p-3 lg:col-span-4">
+                <div className="flex min-w-0 flex-col gap-2.5 border border-separator-border bg-background-secondary-default p-3 lg:col-span-4">
                   <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">
                     {editingId ? 'Slide Photo (Replace Anytime)' : 'Slide Photo Preview'}
                   </span>
@@ -472,7 +482,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       onChange={(e) => selectSingleFile(e.target.files?.[0] ?? null)}
-                      className="block w-full border border-border-button-default bg-background-primary-default px-2.5 py-1.5 text-caption-1-regular text-text-primary file:me-2.5 file:border-0 file:bg-background-secondary-default file:px-2.5 file:py-1 file:text-caption-1-semibold file:text-text-primary"
+                      className="block w-full min-w-0 max-w-full overflow-hidden border border-border-button-default bg-background-primary-default px-2.5 py-1.5 text-caption-1-regular text-text-primary file:me-2.5 file:border-0 file:bg-background-secondary-default file:px-2.5 file:py-1 file:text-caption-1-semibold file:text-text-primary"
                     />
                   </div>
                   <Input
@@ -485,8 +495,8 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-separator-border pt-3">
-                <div className="flex flex-wrap items-center gap-5">
+              <div className="flex flex-col gap-4 border-t border-separator-border pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-4 sm:gap-5">
                   <Checkbox isSelected={showInHero} onChange={setShowInHero}>
                     Show in Hero Slideshow (Home &amp; Gallery)
                   </Checkbox>
@@ -495,9 +505,9 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                   </Checkbox>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                   {editingId ? (
-                    <Button variant="ghost" onClick={resetForm}>
+                    <Button variant="ghost" onClick={resetForm} className="w-full sm:w-auto">
                       Cancel edit
                     </Button>
                   ) : null}
@@ -506,6 +516,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                     leadingIcon={editingId ? RiEditLine : RiAddCircleLine}
                     disabled={busy || !title.trim() || (!editingId && !file && !imageUrl.trim())}
                     onClick={handleSaveSingle}
+                    className="w-full sm:w-auto"
                   >
                     {isUploading ? 'Uploading…' : editingId ? 'Save All Changes' : 'Add Slide to Gallery'}
                   </Button>
@@ -513,8 +524,8 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 gap-3 border border-separator-border bg-background-secondary-default p-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex min-w-0 flex-col gap-4">
+              <div className="grid min-w-0 grid-cols-1 gap-3 border border-separator-border bg-background-secondary-default p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-4">
                 <Select
                   label="Default Category"
                   selectedKey={batchCategory}
@@ -562,7 +573,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                     addBatchFiles(e.target.files);
                     e.currentTarget.value = '';
                   }}
-                  className="block w-full border border-dashed border-portal-active bg-background-secondary-default px-4 py-4 text-body-2-regular text-text-primary file:me-4 file:border-0 file:bg-portal-active file:px-3.5 file:py-1.5 file:text-caption-1-semibold file:text-portal-navy-foreground"
+                  className="block w-full min-w-0 max-w-full overflow-hidden border border-dashed border-portal-active bg-background-secondary-default px-3 py-4 text-body-2-regular text-text-primary file:me-3 file:border-0 file:bg-portal-active file:px-3 file:py-1.5 file:text-caption-1-semibold file:text-portal-navy-foreground sm:px-4 sm:file:me-4 sm:file:px-3.5"
                 />
               </div>
 
@@ -570,18 +581,20 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                 <div className="flex flex-col gap-3">
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {batchFiles.map((q, idx) => (
-                      <div key={q.key} className="flex flex-col gap-3 border border-border-button-default bg-background-secondary-default p-3 sm:flex-row">
+                      <div key={q.key} className="flex min-w-0 flex-col gap-3 border border-border-button-default bg-background-secondary-default p-3 sm:flex-row">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={q.previewUrl} alt={q.title} className="h-36 w-full shrink-0 border border-separator-border object-cover sm:h-20 sm:w-28" />
                         <div className="flex min-w-0 flex-1 flex-col gap-2">
-                          <div className="flex items-start justify-between gap-2">
-                            <Input
-                              label="Slide title"
-                              value={q.title}
-                              onChange={(val) =>
-                                setBatchFiles((prev) => prev.map((item, i) => (i === idx ? {...item, title: val} : item)))
-                              }
-                            />
+                          <div className="flex min-w-0 items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <Input
+                                label="Slide title"
+                                value={q.title}
+                                onChange={(val) =>
+                                  setBatchFiles((prev) => prev.map((item, i) => (i === idx ? {...item, title: val} : item)))
+                                }
+                              />
+                            </div>
                             <Button
                               size="xs"
                               variant="ghost"
@@ -626,14 +639,15 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                     ))}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator-border pt-3">
+                  <div className="flex flex-col gap-2 border-t border-separator-border pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                     <span className="text-body-2-regular text-text-secondary">
                       {batchFiles.length} slide(s) queued for upload
                     </span>
-                    <div className="flex gap-2">
+                    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                       <Button
                         variant="ghost"
                         disabled={busy}
+                        className="w-full sm:w-auto"
                         onClick={() => {
                           for (const q of batchFiles) URL.revokeObjectURL(q.previewUrl);
                           setBatchFiles([]);
@@ -641,7 +655,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                       >
                         Clear Queue
                       </Button>
-                      <Button variant="primary" leadingIcon={RiUploadCloud2Line} disabled={busy} onClick={handleBatchUpload}>
+                      <Button variant="primary" leadingIcon={RiUploadCloud2Line} disabled={busy} onClick={handleBatchUpload} className="w-full sm:w-auto">
                         {isUploading ? 'Uploading slides…' : `Upload ${batchFiles.length} Slide(s)`}
                       </Button>
                     </div>
@@ -652,30 +666,51 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
           )}
         </SurfaceCard>
       </div>
+      ) : (
+      <>
+      <div className="flex min-w-0 flex-col gap-3 border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-body-medium text-text-primary">Gallery slides</span>
+          <span className="text-caption-1-regular text-text-secondary">
+            Search, reorder, and publish photos. Add a slide only when you need to upload or edit.
+          </span>
+        </div>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <ButtonLink href="/gallery" target="_blank" size="small" variant="secondary" trailingIcon={RiExternalLinkLine} className="w-full sm:w-auto">
+            View gallery
+          </ButtonLink>
+          <Button size="small" variant="secondary" leadingIcon={RiImageAddLine} onClick={() => startCreate('batch')} className="flex-1 sm:flex-none">
+            Upload many
+          </Button>
+          <Button size="small" variant="primary" leadingIcon={RiAddCircleLine} onClick={() => startCreate('single')} className="flex-1 sm:flex-none">
+            Add slide
+          </Button>
+        </div>
+      </div>
 
-      {/* Existing Slides Archive & Inline Controls */}
       <SurfaceCard
-        title={`Managed Gallery Slides (${filteredItems.length} of ${items.length})`}
-        subtitle="Reorder slides directly with ↑ / ↓, toggle homepage Hero Slider visibility, replace photos, or edit bilingual metadata."
+        title={`Managed slides (${filteredItems.length} of ${items.length})`}
+        subtitle="Reorder with the arrows, set hero visibility, or open a slide to edit it."
         action={
           searchQuery || filterScope !== 'ALL' ? (
             <Button
               size="xs"
               variant="secondary"
               leadingIcon={RiRestartLine}
+              className="w-full sm:w-auto"
               onClick={() => {
                 setSearchQuery('');
                 setFilterScope('ALL');
               }}
             >
-              Reset Filter
+              Reset filter
             </Button>
           ) : null
         }
       >
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-            <div className="lg:col-span-5">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12">
+            <div className="min-w-0 lg:col-span-5">
               <SearchField
                 label="Search managed slides"
                 aria-label="Search managed slides"
@@ -685,7 +720,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                 onClear={() => setSearchQuery('')}
               />
             </div>
-            <div id="managed-gallery-slides" className="flex flex-wrap items-center gap-1.5 lg:col-span-7 lg:justify-end">
+            <div id="managed-gallery-slides" className="flex min-w-0 flex-wrap items-center gap-1.5 lg:col-span-7 lg:justify-end">
               {[
                 {id: 'ALL', label: `All (${items.length})`},
                 {id: 'HERO_SLIDER', label: `Hero Slider (${stats.hero})`},
@@ -714,22 +749,24 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
               title={items.length === 0 ? 'No gallery slides yet' : 'No slides match this filter'}
               description={
                 items.length === 0
-                  ? 'Upload single or multiple photo slides above to publish them to the public gallery and hero slider.'
+                  ? 'Use Add slide or Upload many to publish photos to the public gallery and hero slider.'
                   : 'Clear the search filter to view all slides.'
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredItems.map((item) => {
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {paged.items.map((item) => {
                 const fullIdx = items.findIndex((x) => x.id === item.id);
+                const visibleIdx = filteredItems.findIndex((x) => x.id === item.id);
                 const isFirst = fullIdx <= 0;
                 const isLast = fullIdx === items.length - 1;
+                const displayOrder = visibleIdx + 1;
 
                 return (
                   <article
                     key={item.id}
                     className={cx(
-                      'flex flex-col overflow-hidden border bg-background-secondary-default transition-all duration-150 hover:shadow-sm',
+                      'flex min-w-0 flex-col overflow-hidden border bg-background-secondary-default transition-all duration-150 hover:shadow-sm',
                       editingId === item.id
                         ? 'border-portal-active ring-2 ring-border-focus-ring'
                         : 'border-border-button-default hover:border-portal-active',
@@ -743,13 +780,13 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                         <ToneChip tone={item.isPublished ? 'success' : 'warning'} label={item.isPublished ? 'Published' : 'Hidden'} />
                       </div>
                       <span className="absolute end-2 top-2 border border-border-button-default bg-portal-navy px-2 py-0.5 font-mono text-[11px] font-semibold text-portal-navy-foreground">
-                        #{item.sortOrder}
+                        #{displayOrder}
                       </span>
                     </div>
 
-                    <div className="flex flex-1 flex-col gap-2 p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-body-semibold text-text-primary">{item.title}</h3>
+                    <div className="flex min-w-0 flex-1 flex-col gap-2 p-3 sm:p-4">
+                      <div className="flex min-w-0 items-start justify-between gap-2">
+                        <h3 className="break-words text-body-semibold text-text-primary">{item.title}</h3>
                       </div>
                       {item.caption ? <p className="line-clamp-2 text-body-2-regular text-text-secondary">{item.caption}</p> : null}
                       <div className="text-caption-1-regular text-text-tertiary">
@@ -757,7 +794,7 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
                         {item.blockName ? ` · ${item.blockName}` : ' · District-wide'}
                       </div>
 
-                      <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 border-t border-separator-border pt-3">
+                      <div className="mt-auto flex flex-col gap-2 border-t border-separator-border pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-1.5">
                         <div className="flex flex-wrap items-center gap-1">
                           <Button size="small" variant="secondary" leadingIcon={RiEditLine} onClick={() => startEdit(item)}>
                             Edit
@@ -856,8 +893,21 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
               })}
             </div>
           )}
+          {filteredItems.length > 0 ? (
+            <div className="min-w-0 overflow-x-auto">
+              <ListPagination
+                page={paged.page}
+                totalPages={paged.totalPages}
+                total={paged.total}
+                pageSize={paged.pageSize}
+                onChange={paged.setPage}
+              />
+            </div>
+          ) : null}
         </div>
       </SurfaceCard>
+      </>
+      )}
 
       {/* Safe Delete Confirmation Modal */}
       <Modal isOpen={deleteTarget !== null} onOpenChange={(open: boolean) => !open && setDeleteTarget(null)} size="sm" isDismissable>
@@ -874,13 +924,14 @@ export function GalleryManager({items}: {items: AdminGalleryRow[]}) {
               </div>
             </ModalBody>
             <ModalFooter>
-              <div className="flex w-full justify-end gap-2">
-                <Button variant="ghost" size="small" onClick={() => setDeleteTarget(null)}>
+              <div className="flex w-full flex-wrap justify-end gap-2">
+                <Button variant="ghost" size="small" onClick={() => setDeleteTarget(null)} className="w-full sm:w-auto">
                   Cancel
                 </Button>
                 <Button
                   variant="danger"
                   size="small"
+                  className="w-full sm:w-auto"
                   leadingIcon={RiDeleteBinLine}
                   disabled={busy}
                   onClick={() => {

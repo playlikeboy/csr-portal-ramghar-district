@@ -152,7 +152,8 @@ export const enExplore = {
     copied: 'Link copied. Anyone with the link sees this public page.',
     failed: 'Could not copy. Copy the address from your browser instead.',
   },
-  pagination: 'Project pages',
+  pagination: 'Pages',
+  showingRange: 'Showing {from}–{to} of {total}',
   filters: {
     searchLabel: 'Search projects',
     searchPlaceholder: 'Search by name, village, panchayat, department or reference…',

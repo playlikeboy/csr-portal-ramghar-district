@@ -24,8 +24,9 @@ export function DcSubNav() {
   const pathname = usePathname() ?? '';
   return (
     <nav
+      data-tour="dash-subnav"
       aria-label="DC Executive sections"
-      className="flex items-center gap-1 overflow-x-auto border border-border-button-default bg-background-primary-default p-1 shadow-2xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex min-w-0 items-center gap-1 overflow-x-auto border border-border-button-default bg-background-primary-default p-1 shadow-2xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {DC_TABS.map((item) => {
         const Icon = item.icon;

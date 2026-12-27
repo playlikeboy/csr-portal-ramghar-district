@@ -19,7 +19,7 @@ export default async function AdminNewProjectPage() {
   ]);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5">
       <PageHeader
         title="New CSR Project"
         description="Create and publish a district CSR project directly."
@@ -29,7 +29,9 @@ export default async function AdminNewProjectPage() {
           {label: 'New project'},
         ]}
       />
-      <ProposalWizard initial={EMPTY_WIZARD} blocks={blocks} departments={departments} adminBase />
+      <div className="min-w-0 w-full">
+        <ProposalWizard initial={EMPTY_WIZARD} blocks={blocks} departments={departments} adminBase />
+      </div>
     </div>
   );
 }

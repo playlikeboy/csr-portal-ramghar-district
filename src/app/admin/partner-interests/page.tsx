@@ -64,16 +64,17 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
   const conversionRate = rows.length ? Math.round((converted / rows.length) * 100) : 0;
   const indicative = open.reduce((s, r) => s + Number(r.indicativeAmount ?? 0), 0);
   const {items, page, totalItems} = paginate(rows, getPage(sp));
+  const filtersActive = Boolean(f.q || f.status.length || f.sector.length || f.block.length || f.org.length || f.owner.length || f.due.length);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Partner interests"
         description="Expressions of interest from companies against published projects. An interest is an intention to explore — it is not a CSR commitment. Convert only once an agreement is reached."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Partner interests'}]}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <KpiTile label="Open interests" value={open.length} definition="Not yet converted or closed." />
         <KpiTile label="Unassigned" value={unassigned} definition="Open interests without a district follow-up officer." />
         <KpiTile label="Follow-ups overdue" value={overdue} definition="Next action date has passed." />
@@ -119,7 +120,7 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
       />
 
       {view === 'board' ? (
-        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
           {STAGES.map((s) => {
             const col = rows.filter((r) => r.status === s);
             return (
@@ -156,12 +157,22 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
           })}
         </div>
       ) : (
-        <SurfaceCard padding="none">
+        <SurfaceCard padding="none" className="min-w-0">
           {items.length === 0 ? (
             <div className="p-4">
-              <EmptyStateCard title="No interests match these filters" description="Remove a filter chip or clear all filters." />
+              <EmptyStateCard
+                title={all.length === 0 ? 'No partner interests yet' : 'No interests match these filters'}
+                description={
+                  all.length === 0
+                    ? 'When a company expresses interest in a published project, it will appear here for follow-up.'
+                    : filtersActive
+                      ? 'Clear a filter to see more interests.'
+                      : 'Try another page of results.'
+                }
+              />
             </div>
           ) : (
+            <div className="w-full min-w-0 overflow-x-auto">
             <SimpleTable headers={['Company', 'Project', 'Stage', 'Follow-up', 'Next action', 'Indicative']}>
               {items.map((r) => (
                 <SimpleRow key={r.id}>
@@ -210,6 +221,7 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
                 </SimpleRow>
               ))}
             </SimpleTable>
+            </div>
           )}
         </SurfaceCard>
       )}

@@ -25,6 +25,7 @@ export function NotificationFilters({
     const p = new URLSearchParams(params.toString());
     if (v && v !== 'ALL') p.set(k, v);
     else p.delete(k);
+    p.delete('page');
     router.push(`${pathname}${p.toString() ? `?${p}` : ''}`);
   };
   return (

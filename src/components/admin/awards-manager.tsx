@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react';
+import {useMemo, useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {RiAddCircleLine, RiAwardLine, RiDeleteBinLine, RiEditLine} from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
@@ -8,8 +8,17 @@ import {Checkbox} from '@/components/base/checkbox/checkbox';
 import {Input} from '@/components/base/input/input';
 import {Select, SelectItem} from '@/components/base/select/select';
 import {Textarea} from '@/components/base/textarea/textarea';
+import {
+  CmsEditorBar,
+  CmsFilterPill,
+  CmsStat,
+  CmsToolbar,
+  ConfirmDeleteDialog,
+  HindiFields,
+} from '@/components/admin/cms-ui';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
-import {AlertBanner, EmptyStateCard, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
+import {AlertBanner, EmptyStateCard, ToneChip} from '@/components/ui/common';
 import {deleteAwardEntryAction, saveAwardEntryAction} from '@/server/actions/content';
 
 export interface AdminAwardRow {
@@ -29,11 +38,17 @@ export interface AdminAwardRow {
 }
 
 const BLOCKS = ['Ramgarh', 'Patratu', 'Chitarpur', 'Mandu', 'Gola', 'Dulmi'];
+type AwardFilter = 'ALL' | 'PUBLISHED' | 'DRAFT';
 
 export function AwardsManager({items}: {items: AdminAwardRow[]}) {
   const router = useRouter();
   const {run, isPending, error} = useActionRunner();
+  const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminAwardRow | null>(null);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<AwardFilter>('ALL');
+  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [titleHi, setTitleHi] = useState('');
@@ -46,6 +61,28 @@ export function AwardsManager({items}: {items: AdminAwardRow[]}) {
   const [summary, setSummary] = useState('');
   const [summaryHi, setSummaryHi] = useState('');
   const [isPublished, setIsPublished] = useState(true);
+
+  const stats = useMemo(
+    () => ({
+      total: items.length,
+      published: items.filter((i) => i.isPublished).length,
+      draft: items.filter((i) => !i.isPublished).length,
+      years: new Set(items.map((i) => i.awardYear)).size,
+    }),
+    [items],
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((item) => {
+      if (filter === 'PUBLISHED' && !item.isPublished) return false;
+      if (filter === 'DRAFT' && item.isPublished) return false;
+      if (!q) return true;
+      const hay = `${item.title} ${item.recipientName} ${item.category} ${item.awardYear} ${item.blockName ?? ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [items, search, filter]);
+  const paged = usePagedList(filtered, 10);
 
   const reset = () => {
     setEditingId(null);
@@ -62,6 +99,17 @@ export function AwardsManager({items}: {items: AdminAwardRow[]}) {
     setIsPublished(true);
   };
 
+  const closeEditor = () => {
+    reset();
+    setEditorOpen(false);
+  };
+
+  const startCreate = () => {
+    reset();
+    setEditorOpen(true);
+    setSaveSuccess(null);
+  };
+
   const startEdit = (row: AdminAwardRow) => {
     setEditingId(row.id);
     setTitle(row.title);
@@ -75,6 +123,8 @@ export function AwardsManager({items}: {items: AdminAwardRow[]}) {
     setSummary(row.summary);
     setSummaryHi(row.summaryHi ?? '');
     setIsPublished(row.isPublished);
+    setEditorOpen(true);
+    setSaveSuccess(null);
   };
 
   async function handleSave() {
@@ -96,29 +146,49 @@ export function AwardsManager({items}: {items: AdminAwardRow[]}) {
         }),
       {
         onSuccess: () => {
-          reset();
+          setSaveSuccess(editingId ? 'Award updated.' : 'Award published.');
+          closeEditor();
           router.refresh();
         },
       },
     );
   }
 
-  return (
-    <div className="flex flex-col gap-6">
-      {error ? <AlertBanner tone="danger" title={error} /> : null}
+  if (editorOpen) {
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        {error ? <AlertBanner tone="danger" title={error} /> : null}
+        <CmsEditorBar
+          title={editingId ? 'Edit district award' : 'Add a district award'}
+          description="Record the recipient, year and citation that will appear on /awards."
+          onBack={closeEditor}
+        >
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <Button variant="ghost" onClick={closeEditor} className="w-full sm:w-auto">
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              leadingIcon={editingId ? RiEditLine : RiAddCircleLine}
+              disabled={isPending || !title.trim() || !awardYear.trim() || !recipientName.trim() || !summary.trim()}
+              onClick={handleSave}
+              className="w-full sm:w-auto"
+            >
+              {isPending ? 'Saving…' : editingId ? 'Save award' : 'Publish award'}
+            </Button>
+          </div>
+        </CmsEditorBar>
 
-      <SurfaceCard title={editingId ? 'Edit District CSR Award' : 'Add District CSR Award'}>
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Input label="Award Title (English)" value={title} onChange={setTitle} isRequired />
-            <Input label="Award Title (Hindi, optional)" value={titleHi} onChange={setTitleHi} />
-            <Input label="Award Year" value={awardYear} onChange={setAwardYear} placeholder="2025-26" isRequired />
+        <div className="flex min-w-0 flex-col gap-4 border border-border-button-default bg-background-primary-default p-3 sm:p-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Input label="Award title" value={title} onChange={setTitle} isRequired />
+            <Input label="Award year" value={awardYear} onChange={setAwardYear} placeholder="2025-26" isRequired />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Input label="Category" value={category} onChange={setCategory} isRequired />
-            <Input label="Recipient Partner / Agency" value={recipientName} onChange={setRecipientName} isRequired />
-            <Input label="Linked Project (optional)" value={projectTitle} onChange={setProjectTitle} />
-            <Select label="Block (optional)" selectedKey={blockName} onSelectionChange={(k: string | number | null) => k !== null && setBlockName(String(k))}>
+            <Input label="Recipient" value={recipientName} onChange={setRecipientName} isRequired />
+            <Input label="Linked project" value={projectTitle} onChange={setProjectTitle} />
+            <Select label="Block" selectedKey={blockName} onSelectionChange={(k: string | number | null) => k !== null && setBlockName(String(k))}>
               <SelectItem id="__none__">District-wide</SelectItem>
               {BLOCKS.map((b) => (
                 <SelectItem key={b} id={b}>
@@ -127,75 +197,129 @@ export function AwardsManager({items}: {items: AdminAwardRow[]}) {
               ))}
             </Select>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Textarea label="Citation Summary (English)" value={summary} onChange={setSummary} rows={2} isRequired />
-            <Textarea label="Citation Summary (Hindi, optional)" value={summaryHi} onChange={setSummaryHi} rows={2} />
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input label="Citation / Order Ref (optional)" value={citationRef} onChange={setCitationRef} placeholder="RGH-CSR-AWD/2026/01" />
-            <div className="flex items-end pb-2">
-              <Checkbox isSelected={isPublished} onChange={setIsPublished}>
-                Published on /awards
-              </Checkbox>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="primary"
-              leadingIcon={editingId ? RiEditLine : RiAddCircleLine}
-              disabled={isPending || !title.trim() || !awardYear.trim() || !recipientName.trim() || !summary.trim()}
-              onClick={handleSave}
-            >
-              {isPending ? 'Saving…' : editingId ? 'Save Award' : 'Publish Award'}
-            </Button>
-            {editingId ? (
-              <Button variant="ghost" onClick={reset}>
-                Cancel edit
-              </Button>
-            ) : null}
-          </div>
+          <Textarea label="Citation summary" value={summary} onChange={setSummary} rows={3} isRequired />
+          <Input label="Citation / order reference" value={citationRef} onChange={setCitationRef} placeholder="RGH-CSR-AWD/2026/01" />
+          <HindiFields>
+            <Input label="Award title (Hindi)" value={titleHi} onChange={setTitleHi} />
+            <Textarea label="Citation summary (Hindi)" value={summaryHi} onChange={setSummaryHi} rows={2} />
+          </HindiFields>
+          <Checkbox isSelected={isPublished} onChange={setIsPublished}>
+            Published on /awards
+          </Checkbox>
         </div>
-      </SurfaceCard>
+      </div>
+    );
+  }
 
-      <SurfaceCard title={`District CSR Awards (${items.length})`}>
-        {items.length === 0 ? (
-          <EmptyStateCard title="No awards published yet" description="Add district CSR recognition awards above." />
-        ) : (
-          <div className="flex flex-col gap-3">
-            {items.map((item) => (
-              <div key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-none border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:border-portal-active">
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <RiAwardLine className="size-4 text-accent-600" aria-hidden="true" />
-                    <strong className="text-body-medium font-semibold text-text-primary">{item.title}</strong>
-                    <ToneChip tone="info" label={item.awardYear} />
-                    <ToneChip tone={item.isPublished ? 'success' : 'warning'} label={item.isPublished ? 'Published' : 'Draft'} />
-                  </div>
-                  <div className="text-body-2-medium text-text-secondary">
-                    {item.recipientName} · {item.category}
-                    {item.blockName ? ` · ${item.blockName}` : ''}
-                  </div>
-                  <p className="text-body-2-regular text-text-secondary">{item.summary}</p>
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      {error ? <AlertBanner tone="danger" title={error} /> : null}
+      {saveSuccess ? <AlertBanner tone="success" title={saveSuccess} /> : null}
+
+      <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-4">
+        <CmsStat label="Awards" value={stats.total} />
+        <CmsStat label="Published" value={stats.published} />
+        <CmsStat label="Years" value={stats.years} />
+        <CmsStat label="Drafts" value={stats.draft} />
+      </div>
+
+      <CmsToolbar
+        search={search}
+        onSearch={setSearch}
+        searchPlaceholder="Search awards by title, recipient or year"
+        filters={
+          <>
+            <CmsFilterPill active={filter === 'ALL'} label={`All (${stats.total})`} onClick={() => setFilter('ALL')} />
+            <CmsFilterPill active={filter === 'PUBLISHED'} label={`Published (${stats.published})`} onClick={() => setFilter('PUBLISHED')} />
+            <CmsFilterPill active={filter === 'DRAFT'} label={`Drafts (${stats.draft})`} onClick={() => setFilter('DRAFT')} />
+          </>
+        }
+        action={
+          <Button variant="primary" leadingIcon={RiAddCircleLine} onClick={startCreate} className="w-full sm:w-auto">
+            Add award
+          </Button>
+        }
+      />
+
+      {filtered.length === 0 ? (
+        <EmptyStateCard
+          title={items.length === 0 ? 'No awards yet' : 'No awards match this search'}
+          description={items.length === 0 ? 'Add district CSR recognition awards for the public awards page.' : 'Clear search or choose another filter.'}
+          action={
+            items.length === 0 ? (
+              <Button variant="primary" leadingIcon={RiAddCircleLine} onClick={startCreate}>
+                Add award
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="flex min-w-0 flex-col gap-3">
+          {paged.items.map((item) => (
+            <article
+              key={item.id}
+              className="flex min-w-0 flex-col gap-3 border border-border-button-default bg-background-primary-default p-3 transition-colors hover:border-portal-active sm:flex-row sm:items-start sm:p-4"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <RiAwardLine className="size-4 shrink-0 text-portal-active" aria-hidden="true" />
+                  <h3 className="min-w-0 break-words text-body-medium font-semibold text-text-primary">{item.title}</h3>
+                  <ToneChip tone="info" label={item.awardYear} />
+                  <ToneChip tone={item.isPublished ? 'success' : 'warning'} label={item.isPublished ? 'Published' : 'Draft'} />
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <Button size="small" variant="secondary" leadingIcon={RiEditLine} onClick={() => startEdit(item)}>
-                    Edit
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="danger"
-                    iconOnly
-                    aria-label={`Delete ${item.title}`}
-                    leadingIcon={RiDeleteBinLine}
-                    disabled={isPending}
-                    onClick={() => run(() => deleteAwardEntryAction({id: item.id}), {onSuccess: () => router.refresh()})}
-                  />
-                </div>
+                <p className="break-words text-body-2-medium text-text-secondary">
+                  {item.recipientName} · {item.category}
+                  {item.blockName ? ` · ${item.blockName}` : ''}
+                </p>
+                <p className="line-clamp-2 break-words text-body-2-regular text-text-secondary">{item.summary}</p>
               </div>
-            ))}
-          </div>
-        )}
-      </SurfaceCard>
+              <div className="flex w-full shrink-0 flex-wrap items-center gap-1.5 sm:w-auto">
+                <Button size="small" variant="secondary" leadingIcon={RiEditLine} onClick={() => startEdit(item)}>
+                  Edit
+                </Button>
+                <Button
+                  size="small"
+                  variant="danger"
+                  iconOnly
+                  aria-label={`Delete ${item.title}`}
+                  leadingIcon={RiDeleteBinLine}
+                  disabled={isPending}
+                  onClick={() => setDeleteTarget(item)}
+                />
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      {filtered.length > 0 ? (
+        <div className="min-w-0 overflow-x-auto">
+          <ListPagination
+            page={paged.page}
+            totalPages={paged.totalPages}
+            total={paged.total}
+            pageSize={paged.pageSize}
+            onChange={paged.setPage}
+          />
+        </div>
+      ) : null}
+
+      <ConfirmDeleteDialog
+        open={deleteTarget !== null}
+        title="Delete this award?"
+        description={deleteTarget ? `“${deleteTarget.title}” will be removed from /awards.` : ''}
+        pending={isPending}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          const id = deleteTarget.id;
+          void run(() => deleteAwardEntryAction({id}), {
+            onSuccess: () => {
+              setDeleteTarget(null);
+              router.refresh();
+            },
+          });
+        }}
+      />
     </div>
   );
 }

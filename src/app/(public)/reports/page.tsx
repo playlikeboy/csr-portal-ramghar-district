@@ -1,7 +1,10 @@
 import type {Metadata} from 'next';
 import {Band} from '@/components/public/blocks';
+import {Illustration, PageDecor} from '@/components/illustrations';
 import {ReportDownloadButton} from '@/components/public/report-download-button';
 import {PageHeader, PortalPanel} from '@/components/ui/common';
+import {FinanceTrailInfographic} from '@/components/public/infographics';
+import {DEFAULT_LOCALE} from '@/lib/i18n/config';
 import {getStaticT} from '@/lib/i18n/server';
 import {staticPublicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
@@ -20,12 +23,32 @@ const FORMATS = [
 ] as const;
 
 export default function ReportsPage() {
-  const t = getStaticT();
+  const locale = DEFAULT_LOCALE;
+  const t = getStaticT(locale);
   const c = t.pages.reports;
   return (
     <Band>
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
-      <PageHeader title={c.title} description={c.description} breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]} />
+      <div className="relative overflow-hidden">
+        <PageDecor corners={false} className="opacity-80" />
+        <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <PageHeader
+            title={c.title}
+            description={c.description}
+            breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
+            className="min-w-0 flex-1"
+          />
+          <Illustration
+            src="/illustrations/city/cityscape.svg"
+            alt=""
+            aria-hidden
+            width={240}
+            height={158}
+            className="mx-auto hidden h-24 w-auto object-contain lg:block"
+          />
+        </div>
+      </div>
+      <FinanceTrailInfographic locale={locale} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {c.list.map((r) => (
           <PortalPanel key={r.key} title={r.title}>

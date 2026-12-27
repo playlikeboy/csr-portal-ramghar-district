@@ -19,7 +19,7 @@ export interface FilterOption {
 }
 export type FilterField =
   | {key: string; label: string; type: 'multi'; options: FilterOption[]; width?: number}
-  | {key: string; label: string; type: 'select'; options: FilterOption[]; width?: number; placeholder?: string}
+  | {key: string; label: string; type: 'select'; options: FilterOption[]; width?: number; placeholder?: string; defaultValue?: string}
   | {key: string; label: string; type: 'text'; placeholder?: string; width?: number}
   | {key: string; label: string; type: 'number'; width?: number; placeholder?: string}
   | {key: string; label: string; type: 'date'; width?: number};
@@ -65,6 +65,7 @@ export function UrlFilters({
     for (const f of fields) {
       const raw = sp.get(f.key);
       if (!raw) continue;
+      if (f.type === 'select' && f.defaultValue && raw === f.defaultValue) continue;
       if (f.type === 'multi') {
         for (const v of raw.split(',').filter(Boolean)) out.push({key: f.key, value: v, text: `${f.label}: ${label(f, v)}`});
       } else {
@@ -76,8 +77,8 @@ export function UrlFilters({
 
   return (
     <MobileFold>
-      <div className="flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-end gap-2">
+      <div className="flex min-w-0 w-full flex-col gap-2.5">
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
           {fields.map((f) => {
             switch (f.type) {
               case 'multi':
@@ -102,10 +103,10 @@ export function UrlFilters({
                       label={f.label}
                       size="sm"
                       placeholder={f.placeholder ?? 'Any'}
-                      selectedKey={sp.get(f.key) ?? CLEAR_KEY}
+                      selectedKey={sp.get(f.key) ?? f.defaultValue ?? CLEAR_KEY}
                       onSelectionChange={(k) => setKey(f.key, k ? String(k) : null)}
                     >
-                      <SelectItem id={CLEAR_KEY}>{f.placeholder ?? 'Any'}</SelectItem>
+                      {f.defaultValue ? null : <SelectItem id={CLEAR_KEY}>{f.placeholder ?? 'Any'}</SelectItem>}
                       {f.options.map((o) => (
                         <SelectItem key={o.value} id={o.value}>
                           {o.count !== undefined ? `${o.label} (${o.count})` : o.label}
@@ -126,7 +127,7 @@ export function UrlFilters({
                 );
               case 'number':
                 return (
-                  <div key={f.key} className="w-[calc(50%-0.25rem)] sm:w-36">
+                  <div key={f.key} className="w-full sm:w-36">
                     <NumberField
                       label={f.label}
                       size="small"
@@ -220,7 +221,7 @@ function DebouncedText({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v]);
   return (
-    <div className="w-60">
+    <div className="w-full sm:w-60">
       <SearchField
         label={label}
         size="small"

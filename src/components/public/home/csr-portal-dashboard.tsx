@@ -36,9 +36,11 @@ import {Select, SelectItem} from '@/components/base/select/select';
 import type {Locale} from '@/lib/i18n/config';
 import type {Dict} from '@/lib/i18n/dictionaries';
 import {useLocale, useT} from '@/lib/i18n/client';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {formatINRCompact, formatNumber} from '@/lib/format';
 import {READINESS, SECTORS, type ProjectStatus, type Sector} from '@/server/db/schema';
 import type {PublicProjectRow, getPublicStats} from '@/server/services/public';
+import {SectorBadge as IllustrationSectorBadge} from '@/components/illustrations';
 import type {VerifiedPartnerOrg} from './partner-logos-marquee';
 import {cx} from '@/utils/cx';
 
@@ -235,7 +237,6 @@ export function CsrPortalDashboard({
   const [selectedTab, setSelectedTab] = useState<string>('ALL');
   const [showMoreFilters, setShowMoreFilters] = useState<boolean>(false);
   const [mapMetric, setMapMetric] = useState<MapMetricMode>('spend');
-  const [showAllSpotlight, setShowAllSpotlight] = useState(false);
 
   // All interactive filter states
   const [query, setQuery] = useState('');
@@ -704,13 +705,15 @@ export function CsrPortalDashboard({
     [fys, isHi, nonFyRows],
   );
 
-  const spotlightRows = useMemo(
+  const spotlightSorted = useMemo(
     () =>
-      [...activeRows]
-        .sort((a, b) => (b.fin.verified || b.fin.commit || b.estimatedBudget) - (a.fin.verified || a.fin.commit || a.estimatedBudget))
-        .slice(0, showAllSpotlight ? 12 : 6),
-    [activeRows, showAllSpotlight],
+      [...activeRows].sort(
+        (a, b) => (b.fin.verified || b.fin.commit || b.estimatedBudget) - (a.fin.verified || a.fin.commit || a.estimatedBudget),
+      ),
+    [activeRows],
   );
+  const spotlightPaged = usePagedList(spotlightSorted, 6);
+  const spotlightRows = spotlightPaged.items;
 
   const animKey = `${selectedTab}-${activeChips.length}-${activeRows.length}`;
 
@@ -1469,6 +1472,20 @@ export function CsrPortalDashboard({
                   ) : null}
                 </div>
 
+                <ul className="flex flex-wrap items-center gap-2" aria-label={isHi ? 'क्षेत्र चिह्न' : 'Sector marks'}>
+                  {SECTORS.map((sector) => (
+                    <li key={sector}>
+                      <IllustrationSectorBadge
+                        sector={sector}
+                        showLabel={false}
+                        width={36}
+                        height={24}
+                        badgeClassName="h-6 w-9"
+                      />
+                    </li>
+                  ))}
+                </ul>
+
                 <div className="grid grid-cols-1 gap-2.5 py-1 sm:grid-cols-3">
                   {sectorMetrics.map((s) => {
                     const meta = SECTOR_SHORT[s.sector];
@@ -1496,8 +1513,15 @@ export function CsrPortalDashboard({
                         )}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="text-body-semibold leading-snug">
-                            {isHi ? meta.hi : meta.en}
+                          <span className="flex min-w-0 items-center gap-2 text-body-semibold leading-snug">
+                            <IllustrationSectorBadge
+                              sector={s.sector}
+                              showLabel={false}
+                              width={32}
+                              height={22}
+                              badgeClassName="h-6 w-8"
+                            />
+                            <span className="min-w-0">{isHi ? meta.hi : meta.en}</span>
                           </span>
                           <span
                             className={cx(
@@ -1745,15 +1769,6 @@ export function CsrPortalDashboard({
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                {activeRows.length > 6 ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllSpotlight((v) => !v)}
-                    className="cursor-pointer text-caption-1-medium text-white/90 underline-offset-2 hover:text-white hover:underline"
-                  >
-                    {showAllSpotlight ? (isHi ? 'कम दिखाएँ' : 'Show top 6') : isHi ? 'शीर्ष 12 दिखाएँ' : 'Show top 12'}
-                  </button>
-                ) : null}
                 <Link href={projectsHref} className="inline-flex items-center gap-1 text-caption-1-semibold text-white hover:underline">
                   <span>{isHi ? 'सभी परियोजनाएँ देखें' : 'View full register'}</span>
                   <RiArrowRightLine className="size-3.5" aria-hidden="true" />
@@ -1789,7 +1804,14 @@ export function CsrPortalDashboard({
                         <span className="font-mono text-caption-1-medium text-text-tertiary">
                           {proj.referenceNumber} · {proj.blockName}
                         </span>
-                        <span className="border border-border-button-default bg-background-secondary-default px-2 py-0.5 text-[11px] font-medium text-text-secondary group-hover:border-portal-active group-hover:text-portal-active">
+                        <span className="inline-flex items-center gap-1.5 border border-border-button-default bg-background-secondary-default px-2 py-0.5 text-[11px] font-medium text-text-secondary group-hover:border-portal-active group-hover:text-portal-active">
+                          <IllustrationSectorBadge
+                            sector={proj.sector}
+                            showLabel={false}
+                            width={22}
+                            height={16}
+                            badgeClassName="h-4 w-6"
+                          />
                           {sectorLabel}
                         </span>
                       </div>
@@ -1825,6 +1847,18 @@ export function CsrPortalDashboard({
                 })}
               </div>
             )}
+            {activeRows.length > 0 ? (
+              <div className="border-t border-separator-border px-4 pb-4">
+                <ListPagination
+                  page={spotlightPaged.page}
+                  totalPages={spotlightPaged.totalPages}
+                  total={spotlightPaged.total}
+                  pageSize={spotlightPaged.pageSize}
+                  onChange={spotlightPaged.setPage}
+                  isHi={isHi}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

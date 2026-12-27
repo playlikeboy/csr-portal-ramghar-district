@@ -3,6 +3,8 @@ import type {Dict} from '@/lib/i18n/dictionaries';
 import type {PublicNewsRow} from '@/components/public/news-board';
 import type {PublicGalleryRecord, PublicSuccessStoryRecord} from '@/server/services/portal-content';
 import type {PublicProjectRow, getPublicStats} from '@/server/services/public';
+import {DistrictSnapshotInfographic, type DistrictSnapshotStats} from '@/components/public/infographics';
+import {Illustration, SectorBadge as IllustrationSectorBadge} from '@/components/illustrations';
 import {CsrPortalDashboard} from './csr-portal-dashboard';
 import {GalleryNewsSection} from './gallery-news-section';
 import {HeroSlider} from './hero-slider';
@@ -11,7 +13,56 @@ import type {VerifiedPartnerOrg} from './partner-logos-marquee';
 import {SuccessStoriesSection} from './success-stories-section';
 import {TokrieShowcase} from './tokrie-showcase';
 
-type HomeStats = Awaited<ReturnType<typeof getPublicStats>>;
+const HOME_SECTOR_BADGES = [
+  {sector: 'education', en: 'Education', hi: 'शिक्षा'},
+  {sector: 'health', en: 'Health', hi: 'स्वास्थ्य'},
+  {sector: 'water', en: 'Water', hi: 'जल'},
+  {sector: 'environment', en: 'Environment', hi: 'पर्यावरण'},
+  {sector: 'livelihood', en: 'Livelihood', hi: 'आजीविका'},
+  {sector: 'partnership', en: 'Partnership', hi: 'साझेदारी'},
+] as const;
+
+function HomeVisualStrip({locale}: {locale: Locale}) {
+  const isHi = locale === 'hi';
+  return (
+    <section
+      className="relative w-full min-w-0 overflow-hidden border-y border-separator-border bg-background-primary-default px-4 py-8 sm:px-6"
+      aria-label={isHi ? 'ज़िला विकास दृश्य' : 'District development scenes'}
+    >
+      <div className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-6">
+        <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-2">
+          <Illustration
+            src="/illustrations/nature/growth-scene.svg"
+            alt=""
+            aria-hidden
+            className="mx-auto h-auto w-full max-h-48 object-contain"
+          />
+          <Illustration
+            src="/illustrations/city/cityscape.svg"
+            alt=""
+            aria-hidden
+            className="mx-auto h-auto w-full max-h-48 object-contain"
+          />
+        </div>
+        <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+          {HOME_SECTOR_BADGES.map((item) => (
+            <li key={item.sector}>
+              <IllustrationSectorBadge
+                sector={item.sector}
+                label={isHi ? item.hi : item.en}
+                badgeClassName="h-10 w-14"
+                width={56}
+                height={36}
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+type HomeStats = Awaited<ReturnType<typeof getPublicStats>> & DistrictSnapshotStats;
 
 /**
  * Landing page modeled directly on csr.gov.in for Ramgarh district and its six blocks:
@@ -47,6 +98,8 @@ export function HomeLanding({
     <div className="flex flex-col">
       <HeroSlider slides={heroSlides} locale={locale} />
       <CsrPortalDashboard rows={rows} stats={stats} partners={partners} t={t} locale={locale} />
+      <HomeVisualStrip locale={locale} />
+      <DistrictSnapshotInfographic locale={locale} stats={stats} />
       {successStories.length > 0 ? <SuccessStoriesSection stories={successStories} locale={locale} /> : null}
       <GalleryNewsSection galleryItems={galleryItems} newsItems={newsItems} locale={locale} />
       <PartnerLogosMarquee partners={partners} t={t} locale={locale} />

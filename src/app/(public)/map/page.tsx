@@ -3,13 +3,15 @@ import Link from 'next/link';
 import {parsePublicFilters, searchPublicProjects, getBlocks, filtersToParams} from '@/server/services/public';
 import {formatINRCompact, formatNumber} from '@/lib/format';
 import {Band} from '@/components/public/blocks';
+import {Illustration, PageDecor} from '@/components/illustrations';
 import {PageHeader, PortalPanel} from '@/components/ui/common';
 import {ProjectFilters} from '@/components/public/project-filters';
 import {facetDefs, filterState, withMapMeta, localizePoints, localizedSorts, MORE_FACETS} from '../projects/facets';
 import {DistrictMap} from '@/components/map/district-map';
 import {toMapPoints} from '@/components/map/map-points';
 import {ShareButton} from '@/components/public/share-button';
-import {fmt, getT} from '@/lib/i18n/server';
+import {BlockCoverageInfographic} from '@/components/public/infographics';
+import {fmt, getLocale, getT} from '@/lib/i18n/server';
 import {publicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {breadcrumbJsonLd} from '@/lib/seo';
@@ -21,7 +23,7 @@ export const revalidate = 300;
 
 export default async function MapPage({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const f = parsePublicFilters(await searchParams);
-  const [res, blocks, t] = await Promise.all([searchPublicProjects({...f, view: 'map'}), getBlocks(), getT()]);
+  const [res, blocks, t, locale] = await Promise.all([searchPublicProjects({...f, view: 'map'}), getBlocks(), getT(), getLocale()]);
   const c = t.explore.map;
   const facets = facetDefs(t, res.facets, ['sector', 'block', 'panchayat', 'village', 'status', 'funding'], MORE_FACETS.filter((k) => k !== 'funding'));
   const perBlock = blocks.map((b) => {
@@ -45,13 +47,34 @@ export default async function MapPage({searchParams}: {searchParams: Promise<Rec
   return (
     <Band>
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: c.crumb}])} />
-      <PageHeader
-        title={c.title}
-        description={c.description}
-        breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
-        actions={<ShareButton label={t.explore.share.shareView} />}
-      />
+      <div className="relative overflow-hidden">
+        <PageDecor corners={false} className="opacity-80" />
+        <div className="relative">
+          <PageHeader
+            title={c.title}
+            description={c.description}
+            breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="flex items-center gap-1.5" aria-hidden="true">
+                  <Illustration src="/illustrations/city/cityscape.svg" alt="" aria-hidden width={72} height={48} className="h-10 w-auto object-contain" />
+                  <Illustration src="/illustrations/nature/trees.svg" alt="" aria-hidden width={40} height={40} className="h-10 w-10 object-contain" />
+                  <Illustration src="/illustrations/nature/houses.svg" alt="" aria-hidden width={40} height={40} className="h-10 w-10 object-contain" />
+                </span>
+                <ShareButton label={t.explore.share.shareView} />
+              </div>
+            }
+          />
+        </div>
+      </div>
       <ProjectFilters facets={facets} state={filterState(f, 'map')} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} showView={false} />
+      <BlockCoverageInfographic
+        locale={locale}
+        blocks={perBlock.map((b) => ({
+          name: locale === 'hi' && b.nameHi ? b.nameHi : b.name,
+          count: b.count,
+        }))}
+      />
       <PortalPanel title={c.title} subtitle={`${res.allMatching.length} / ${res.totalAll}`}>
         <DistrictMap
           points={localizePoints(toMapPoints(withMapMeta(res.allMatching, t)), t)}
@@ -60,20 +83,20 @@ export default async function MapPage({searchParams}: {searchParams: Promise<Rec
         />
       </PortalPanel>
       <PortalPanel tinted title="Ramgarh Blocks Overview (6 Blocks)">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
           {perBlock.map((b) => (
             <Link
               key={b.id}
               href={`/projects?${blockQs(b.name)}`}
               aria-label={fmt(c.cardLabel, {name: b.name, n: b.count})}
-              className="flex flex-col gap-1 border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default p-4 transition-colors hover:border-portal-active hover:bg-background-secondary-default"
+              className="flex min-w-0 flex-col gap-1 border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default p-4 transition-colors hover:border-portal-active hover:bg-background-secondary-default"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-body-medium font-semibold text-text-primary">{b.name}</span>
-                <span className="text-caption-1-regular text-text-tertiary">{b.nameHi}</span>
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <span className="min-w-0 break-words text-body-medium font-semibold text-text-primary">{b.name}</span>
+                <span className="shrink-0 text-caption-1-regular text-text-tertiary">{b.nameHi}</span>
               </div>
               <span className="font-mono text-title-1-semibold text-portal-kpi-accent tabular-nums">{b.count}</span>
-              <span className="text-caption-1-regular text-text-secondary">{fmt(c.cardMoney, {cost: formatINRCompact(b.cost), people: formatNumber(b.ben)})}</span>
+              <span className="break-words text-caption-1-regular text-text-secondary">{fmt(c.cardMoney, {cost: formatINRCompact(b.cost), people: formatNumber(b.ben)})}</span>
               {b.count > 0 ? <span className="text-caption-1-regular text-text-tertiary">{fmt(c.cardStatus, {seeking: b.seeking, delayed: b.delayed})}</span> : null}
             </Link>
           ))}

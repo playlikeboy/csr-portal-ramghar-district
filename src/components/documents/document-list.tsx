@@ -1,6 +1,7 @@
 import {Chip, type ChipColor} from '@/components/base/badges/chip';
 import {EmptyStateCard} from '@/components/ui/common';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {formatDate} from '@/lib/format';
 
 export interface DocumentListItem {
@@ -37,7 +38,7 @@ export function DocumentList({documents, emptyText}: {documents: DocumentListIte
     return <EmptyStateCard title={emptyText ?? 'No documents yet'} description="Uploaded DPRs, estimates, orders and evidence appear here." />;
   }
   return (
-    <SimpleTable headers={['Document', 'Type', 'Access', 'Version', 'Uploaded']}>
+    <PagedTable headers={['Document', 'Type', 'Access', 'Version', 'Uploaded']} pageSize={10}>
       {documents.map((d) => (
         <SimpleRow key={d.id}>
           <SimpleCell>
@@ -67,6 +68,6 @@ export function DocumentList({documents, emptyText}: {documents: DocumentListIte
           </SimpleCell>
         </SimpleRow>
       ))}
-    </SimpleTable>
+    </PagedTable>
   );
 }

@@ -10,6 +10,7 @@ import {WorkspaceShell} from './workspace-shell';
 import {GuideHost} from '@/components/guide/guide-host';
 import {getT} from '@/lib/i18n/server';
 import {lookup} from '@/lib/i18n/dictionaries';
+import {homeForRole} from '@/lib/role-home';
 
 /**
  * Server layout wrapper for a signed-in workspace: enforces the workspace role gate,
@@ -40,10 +41,16 @@ export async function WorkspaceLayout({
         .map((i) => ({...i, label: lookup(t.workspace.items, i.label)})),
     }))
     .filter((s) => s.items.length > 0);
-  const [unread] = await getDb()
-    .select({n: count()})
-    .from(schema.notification)
-    .where(and(eq(schema.notification.userId, actor.id), isNull(schema.notification.readAt)));
+  let unreadCount = 0;
+  try {
+    const [unread] = await getDb()
+      .select({n: count()})
+      .from(schema.notification)
+      .where(and(eq(schema.notification.userId, actor.id), isNull(schema.notification.readAt)));
+    unreadCount = unread?.n ?? 0;
+  } catch {
+    unreadCount = 0;
+  }
 
   const resolvedWorkspaceLabel =
     workspace === 'admin' && actor.role === 'SYSTEM_ADMIN'
@@ -58,11 +65,11 @@ export async function WorkspaceLayout({
       sections={sections}
       userName={actor.name}
       roleLabel={t.workspace.roles[actor.role] ?? ROLE_LABELS[actor.role].label}
-      unreadCount={unread?.n ?? 0}
+      unreadCount={unreadCount}
       isDemo={isDemoMode()}
       profileHref={profileHref}>
       {children}
-      <GuideHost role={actor.role} autoOpen={!actor.hasSeenGuide} />
+      <GuideHost role={actor.role} autoOpen={!actor.hasSeenGuide} homeHref={homeForRole(actor.role)} />
     </WorkspaceShell>
   );
 }

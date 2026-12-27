@@ -6,12 +6,12 @@
  * - NEVER caches /api, auth, any signed-in workspace, or any non-GET request. Those always go to the network.
  * Bump VERSION to drop old caches on the next visit.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const PRECACHE = `rcc-precache-${VERSION}`;
 const STATIC = `rcc-static-${VERSION}`;
 const KEEP = [PRECACHE, STATIC];
 const OFFLINE_URL = '/offline';
-const PRECACHE_URLS = [OFFLINE_URL, '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/favicon.ico'];
+const PRECACHE_URLS = [OFFLINE_URL, '/manifest.webmanifest', '/logo.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/favicon.ico'];
 
 /** Never served from or stored in a cache. */
 const PRIVATE_PREFIXES = [
@@ -30,7 +30,7 @@ const PRIVATE_PREFIXES = [
   '/access-denied',
   '/pitch',
 ];
-const STATIC_PREFIXES = ['/_next/static/', '/gallery/', '/icons/', '/og/'];
+const STATIC_PREFIXES = ['/_next/static/', '/gallery/', '/icons/', '/illustrations/', '/og/', '/logo.png'];
 
 const isPrivate = (path) => PRIVATE_PREFIXES.some((p) => path === p || path.startsWith(p.endsWith('/') ? p : `${p}/`) || path.startsWith(`${p}?`));
 

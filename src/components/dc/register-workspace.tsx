@@ -11,6 +11,7 @@ import {Select, SelectItem} from '@/components/base/select/select';
 import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
@@ -105,6 +106,8 @@ export function RegisterWorkspace({
     return {sanctioned, verified, avgProgress};
   }, [filteredRegister]);
 
+  const pagedRegister = usePagedList(filteredRegister, 20);
+
   const hasRegisterFilters = bucketFilter !== 'ALL' || blockFilter !== 'ALL' || sectorFilter !== 'ALL' || search.trim() !== '';
   const resetRegisterFilters = () => {
     setBucketFilter('ALL');
@@ -187,6 +190,7 @@ export function RegisterWorkspace({
       `${ind.legalName} ${ind.displayName} ${ind.cin ?? ''}`.toLowerCase().includes(q),
     );
   }, [data.industryOverview, industrySearch]);
+  const pagedIndustries = usePagedList(filteredIndustries, 20);
 
   const verifiedIndustriesCount = data.industryOverview.filter((i) => i.financialDataVerified).length;
   const totalStatutoryObligation = data.industryOverview.reduce((s, i) => s + (i.statutoryCsrObligation ?? 0), 0);
@@ -312,7 +316,7 @@ export function RegisterWorkspace({
                 ariaLabel="CSR Master Register"
                 headers={['Scheme', 'Stage', 'Block', 'Sanction', 'Sanctioned', 'Spent', 'Progress']}
               >
-                {filteredRegister.map((r) => (
+                {pagedRegister.items.map((r) => (
                   <SimpleRow key={r.id}>
                     <SimpleCell>
                       <Link
@@ -362,6 +366,15 @@ export function RegisterWorkspace({
                 ))}
               </SimpleTable>
             )}
+            {filteredRegister.length > 0 ? (
+              <ListPagination
+                page={pagedRegister.page}
+                totalPages={pagedRegister.totalPages}
+                total={pagedRegister.total}
+                pageSize={pagedRegister.pageSize}
+                onChange={pagedRegister.setPage}
+              />
+            ) : null}
           </div>
         </TabPanel>
 
@@ -400,7 +413,7 @@ export function RegisterWorkspace({
                   ariaLabel="Industry CSR obligation overview"
                   headers={['Industry / CIN', 'Turnover', 'Avg Net Profit', '2% Obligation', 'Commitment', 'Spent', 'Status']}
                 >
-                  {filteredIndustries.map((ind) => (
+                  {pagedIndustries.items.map((ind) => (
                     <SimpleRow key={ind.id}>
                       <SimpleCell>
                         <div className="flex items-center gap-2 font-medium text-text-primary">
@@ -450,6 +463,15 @@ export function RegisterWorkspace({
                   ))}
                 </SimpleTable>
               )}
+              {filteredIndustries.length > 0 ? (
+                <ListPagination
+                  page={pagedIndustries.page}
+                  totalPages={pagedIndustries.totalPages}
+                  total={pagedIndustries.total}
+                  pageSize={pagedIndustries.pageSize}
+                  onChange={pagedIndustries.setPage}
+                />
+              ) : null}
             </SurfaceCard>
           </div>
         </TabPanel>

@@ -13,6 +13,7 @@ import {FilterBar} from '@/components/partners/filter-bar';
 import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {ClientPagedNodes} from '@/components/ui/list-pagination';
 import {FINANCIAL_CATEGORIES, INTEREST_LABEL, MILESTONE_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatDateTime, formatINR, formatINRCompact, formatNumber} from '@/lib/format';
 import type {Actor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
@@ -126,7 +127,7 @@ export async function InterestsView({
           }
         />
       ) : (
-        <div className="flex flex-col gap-3">
+        <ClientPagedNodes pageSize={10} className="flex flex-col gap-3">
           {rows.map((r) => (
             <SurfaceCard key={r.interest.id}>
               <div className="flex flex-col gap-3">
@@ -188,7 +189,7 @@ export async function InterestsView({
               </div>
             </SurfaceCard>
           ))}
-        </div>
+        </ClientPagedNodes>
       )}
     </div>
   );
@@ -210,7 +211,7 @@ export async function PartnershipsView({actor, projectBase}: {actor: Actor; proj
           description="When an expression of interest becomes a signed agreement, the district records it here with every party’s responsibilities."
         />
       ) : (
-        <div className="flex flex-col gap-3">
+        <ClientPagedNodes pageSize={10} className="flex flex-col gap-3">
           {rows.map((r) => (
             <SurfaceCard key={r.partnership.id}>
               <div className="flex flex-col gap-3">
@@ -248,7 +249,7 @@ export async function PartnershipsView({actor, projectBase}: {actor: Actor; proj
               </div>
             </SurfaceCard>
           ))}
-        </div>
+        </ClientPagedNodes>
       )}
     </div>
   );
@@ -277,7 +278,7 @@ export async function MonitoringView({
           description="Projects appear here once your organization is a party to a recorded partnership."
         />
       ) : (
-        <div className="flex flex-col gap-4">
+        <ClientPagedNodes pageSize={8} className="flex flex-col gap-4">
           {projects.map((p) => (
             <SurfaceCard key={p.id}>
               <div className="flex flex-col gap-4">
@@ -415,7 +416,7 @@ export async function MonitoringView({
               </div>
             </SurfaceCard>
           ))}
-        </div>
+        </ClientPagedNodes>
       )}
     </div>
   );

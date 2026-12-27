@@ -198,7 +198,7 @@ export function ProposalWizard({
     setSaving(null);
     if (!res.ok) {
       setFormError(res.error);
-      if (!projectId) router.replace(`/department/projects/${id}/edit`);
+      if (!projectId) router.replace(adminBase ? `/admin/projects/${id}` : `/department/projects/${id}/edit`);
       return;
     }
     toast.success('Submitted for review.');

@@ -2,8 +2,7 @@ import type {Metadata} from 'next';
 import {HomeLanding} from '@/components/public/home/home-landing';
 import {GALLERY_SLIDES} from '@/components/public/home/gallery-slides';
 import {JsonLd} from '@/components/seo/json-ld';
-import {DEFAULT_LOCALE} from '@/lib/i18n/config';
-import {getStaticT} from '@/lib/i18n/server';
+import {getLocale, getT} from '@/lib/i18n/server';
 import {organizationJsonLd, websiteJsonLd} from '@/lib/seo';
 import {staticPublicPageMetadata} from '@/lib/seo-server';
 import {
@@ -32,8 +31,7 @@ export default async function HomePage() {
     getHomeSuccessStoriesEnabled(),
   ]);
 
-  const locale = DEFAULT_LOCALE;
-  const t = getStaticT(locale);
+  const [locale, t] = await Promise.all([getLocale(), getT()]);
 
   const fallbackSlides: PublicGalleryRecord[] = GALLERY_SLIDES.map((s, idx) => ({
     id: `fallback-${idx}`,

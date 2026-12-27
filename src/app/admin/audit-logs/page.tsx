@@ -42,7 +42,7 @@ export default async function AuditLogsPage({
   ];
 
   return (
-    <div className="mx-auto flex max-w-[1360px] flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-[1360px] flex-col gap-5">
       <PageHeader
         title="Audit trail"
         description="Append-only record of every decision, change, sign-in-sensitive action and download. Entries cannot be edited or deleted from the application."
@@ -52,12 +52,13 @@ export default async function AuditLogsPage({
 
       <UrlFilters fields={fields} resultCount={total} resultLabel="events" />
 
-      <SurfaceCard padding="none">
+      <SurfaceCard padding="none" className="min-w-0 overflow-hidden">
         {rows.length === 0 ? (
           <div className="p-4">
             <EmptyStateCard title="No events match" description="Widen the date range or clear a filter." />
           </div>
         ) : (
+          <div className="min-w-0 overflow-x-auto">
           <SimpleTable headers={['Time (UTC)', 'Actor', 'Action', 'Target', 'Summary', 'Details']}>
             {rows.map(({ev, actorName, actorEmail}) => {
               const time = ev.createdAt.toISOString().replace('T', ' ').slice(0, 19);
@@ -114,6 +115,7 @@ export default async function AuditLogsPage({
               );
             })}
           </SimpleTable>
+          </div>
         )}
       </SurfaceCard>
 

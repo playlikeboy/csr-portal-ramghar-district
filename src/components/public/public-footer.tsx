@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import {RiArrowRightUpLine, RiMailLine, RiStore2Line} from '@remixicon/react';
+import {Illustration} from '@/components/illustrations';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {InstallAppButton} from '@/components/pwa/install-app';
 import type {Dict} from '@/lib/i18n/dictionaries';
@@ -118,6 +119,27 @@ export function PublicFooter({t: propT}: {t?: Dict}) {
         </div>
 
         <FooterDirectory groups={groups} />
+
+        <div className="flex flex-wrap items-center justify-center gap-3 border-t border-white/15 pt-4" aria-hidden="true">
+          {[
+            '/illustrations/nature/trees.svg',
+            '/illustrations/city/school.svg',
+            '/illustrations/city/hospital.svg',
+            '/illustrations/nature/houses.svg',
+            '/illustrations/city/handshake.svg',
+            '/illustrations/nature/wheat.svg',
+          ].map((src) => (
+            <Illustration
+              key={src}
+              src={src}
+              alt=""
+              aria-hidden
+              width={28}
+              height={28}
+              className="h-7 w-7 object-contain opacity-80"
+            />
+          ))}
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-4 text-caption-1-regular text-portal-navy-foreground/75">
           <span>{isHi ? 'रामगढ़ CSR कनेक्ट · ज़िला CSR साझेदारी एवं प्रभाव पोर्टल' : 'Ramgarh CSR Connect · District CSR Partnership & Impact Portal'}</span>

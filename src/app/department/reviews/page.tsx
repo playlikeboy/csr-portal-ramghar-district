@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {AlertBanner, DemoTag, EmptyStateCard, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
 import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {deptReviewQueue} from '@/server/services/department';
@@ -43,7 +44,7 @@ export default async function DepartmentReviewsPage() {
             />
           </div>
         ) : (
-          <SimpleTable headers={['Proposal', 'Sector', 'Block', 'Est. cost', 'Status', 'Waiting', 'Action']}>
+          <PagedTable headers={['Proposal', 'Sector', 'Block', 'Est. cost', 'Status', 'Waiting', 'Action']} pageSize={15}>
             {rows.map((r) => (
               <SimpleRow key={r.id}>
                 <SimpleCell>
@@ -81,7 +82,7 @@ export default async function DepartmentReviewsPage() {
                 </SimpleCell>
               </SimpleRow>
             ))}
-          </SimpleTable>
+          </PagedTable>
         )}
       </SurfaceCard>
     </div>

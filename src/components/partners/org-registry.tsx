@@ -69,9 +69,10 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
     .map(([k, v]) => ({label: SECTOR_META[k as Sector]?.label ?? k, value: v, href: withParams(base, sp, {sector: k})}));
 
   const noun = kind === 'CORPORATE' ? 'companies' : 'implementing agencies';
+  const filtersActive = Boolean(f.q || f.verification.length || f.type.length || f.sector.length || f.block.length || f.engagement.length);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title={kind === 'CORPORATE' ? 'Corporate partners' : 'Implementing agencies'}
         description={
@@ -82,7 +83,7 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: kind === 'CORPORATE' ? 'Corporates' : 'Implementing agencies'}]}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiTile label={`Registered ${noun}`} value={rows.length} definition="Matching the current filters." />
         <KpiTile label="Verified" value={verified} definition="Due diligence recorded with a source by the district team." />
         <KpiTile label="Pending / under review" value={pending} definition="Awaiting a verification decision." />
@@ -128,12 +129,24 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
         ]}
       />
 
-      <SurfaceCard padding="none">
+      <SurfaceCard padding="none" className="min-w-0">
         {items.length === 0 ? (
           <div className="p-4">
-            <EmptyStateCard title={`No ${noun} match these filters`} description="Remove a filter chip or clear all filters." />
+            <EmptyStateCard
+              title={all.length === 0 ? `No ${noun} registered yet` : `No ${noun} match these filters`}
+              description={
+                all.length === 0
+                  ? kind === 'CORPORATE'
+                    ? 'Companies appear here after they register or are added by the District CSR Cell.'
+                    : 'Implementing agencies appear here after they register or are added by the District CSR Cell.'
+                  : filtersActive
+                    ? 'Clear a filter to see more organizations.'
+                    : 'Try another page of results.'
+              }
+            />
           </div>
         ) : (
+          <div className="w-full min-w-0 overflow-x-auto">
           <SimpleTable headers={['Organization', 'Verification', 'Sectors', 'Interests', 'Partnerships']}>
             {items.map((o) => {
               const v = VERIFICATION_LABEL[o.verificationStatus];
@@ -186,12 +199,15 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
               );
             })}
           </SimpleTable>
+          </div>
         )}
       </SurfaceCard>
 
-      <SurfaceCard title="Sector interest" subtitle={`Count of matching ${noun} interested in each sector. Click a bar to filter.`}>
-        <RankedBars data={sectorDemand} />
-      </SurfaceCard>
+      {rows.length > 0 ? (
+        <SurfaceCard className="min-w-0" title="Sector interest" subtitle={`Count of matching ${noun} interested in each sector. Click a bar to filter.`}>
+          <RankedBars data={sectorDemand} />
+        </SurfaceCard>
+      ) : null}
 
       <Paginator page={page} totalItems={totalItems} pageSize={PAGE_SIZE} />
     </div>

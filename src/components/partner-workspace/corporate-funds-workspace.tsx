@@ -18,6 +18,7 @@ import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {formatDate, formatINR, formatINRCompact} from '@/lib/format';
 import {
@@ -86,6 +87,8 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [existingDocId, setExistingDocId] = useState<string | null>(null);
   const [existingDocLabel, setExistingDocLabel] = useState<string | null>(null);
+  const pagedSubmissions = usePagedList(data.submissions, 20);
+  const pagedReceipts = usePagedList(data.ledgerReceipts, 20);
   const [isUploading, setIsUploading] = useState(false);
 
   const resetForm = () => {
@@ -392,7 +395,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
                 ariaLabel="CSR Partner fund submissions"
                 headers={['Date / FY', 'Amount', 'UTR & Mode', 'Allocation Scope', 'Status & Remarks', 'Proof', 'Action']}
               >
-                {data.submissions.map((row) => {
+                {pagedSubmissions.items.map((row) => {
                   const st = STATUS_META[row.status] ?? {label: row.status, tone: 'neutral' as const};
                   const editable = row.status === 'PENDING' || row.status === 'RETURNED';
                   return (
@@ -476,6 +479,15 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
                 })}
               </SimpleTable>
             )}
+            {data.submissions.length > 0 ? (
+              <ListPagination
+                page={pagedSubmissions.page}
+                totalPages={pagedSubmissions.totalPages}
+                total={pagedSubmissions.total}
+                pageSize={pagedSubmissions.pageSize}
+                onChange={pagedSubmissions.setPage}
+              />
+            ) : null}
           </SurfaceCard>
         </TabPanel>
 
@@ -494,7 +506,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
                 ariaLabel="Verified CSR passbook credits"
                 headers={['Credit Date', 'Amount Credited', 'Allocated to Schemes', 'Bank Ref / Order', 'Narration & Target', 'Proof']}
               >
-                {data.ledgerReceipts.map((r) => (
+                {pagedReceipts.items.map((r) => (
                   <SimpleRow key={r.id}>
                     <SimpleCell className="whitespace-nowrap">{formatDate(r.transactionDate)}</SimpleCell>
                     <SimpleCell>
@@ -534,6 +546,15 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
                 ))}
               </SimpleTable>
             )}
+            {data.ledgerReceipts.length > 0 ? (
+              <ListPagination
+                page={pagedReceipts.page}
+                totalPages={pagedReceipts.totalPages}
+                total={pagedReceipts.total}
+                pageSize={pagedReceipts.pageSize}
+                onChange={pagedReceipts.setPage}
+              />
+            ) : null}
           </SurfaceCard>
         </TabPanel>
       </Tabs>

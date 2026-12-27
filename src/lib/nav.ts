@@ -86,6 +86,15 @@ export const ADMIN_NAV: NavSection[] = [
     ],
   },
   {
+    title: 'Public website',
+    items: [
+      {label: 'Gallery manager', href: '/admin/gallery', icon: 'gallery', permission: 'content.manage'},
+      {label: 'Success stories', href: '/admin/success-stories', icon: 'awards', permission: 'content.manage'},
+      {label: 'District awards', href: '/admin/awards', icon: 'awards', permission: 'content.manage'},
+      {label: 'News & updates', href: '/admin/news', icon: 'news', permission: 'content.manage'},
+    ],
+  },
+  {
     title: 'Project bank',
     items: [
       {label: 'All projects', href: '/admin/projects', icon: 'projects', permission: 'project.view_internal'},
@@ -118,10 +127,6 @@ export const ADMIN_NAV: NavSection[] = [
       {label: 'Departments', href: '/admin/departments', icon: 'departments', permission: 'master.manage'},
       {label: 'Blocks & geography', href: '/admin/blocks', icon: 'map', permission: 'master.manage'},
       {label: 'Contact inbox', href: '/admin/inbox', icon: 'inbox', permission: 'contact.view'},
-      {label: 'Gallery manager', href: '/admin/gallery', icon: 'gallery', permission: 'content.manage'},
-      {label: 'Success stories', href: '/admin/success-stories', icon: 'awards', permission: 'content.manage'},
-      {label: 'District awards', href: '/admin/awards', icon: 'awards', permission: 'content.manage'},
-      {label: 'News & updates', href: '/admin/news', icon: 'news', permission: 'content.manage'},
       {label: 'Audit trail', href: '/admin/audit-logs', icon: 'audit', permission: 'audit.view'},
       {label: 'Settings', href: '/admin/settings', icon: 'settings', permission: 'settings.manage'},
     ],

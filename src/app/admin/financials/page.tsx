@@ -149,7 +149,7 @@ export default async function FinancialsPage({searchParams}: {searchParams: Prom
   const {items, page, totalItems} = paginate(rows, getPage(sp));
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Financials"
         description="Seven separate financial categories, tracked from budget to verified expenditure. Categories mean different things and are never added together."
@@ -162,7 +162,7 @@ export default async function FinancialsPage({searchParams}: {searchParams: Prom
         description="Each financial report states cumulative figures to date, so totals use the latest report per project. Verified expenditure counts only reports a reviewer has verified. The portal records figures — it never handles money."
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {CATEGORY_KEYS.map((k) => (
           <KpiTile
             key={k}
@@ -206,6 +206,7 @@ export default async function FinancialsPage({searchParams}: {searchParams: Prom
       />
 
       <SurfaceCard
+        className="min-w-0"
         title={`Budget to verified expenditure, by ${GROUPS[groupBy].toLowerCase()}`}
         action={
           <span className="text-body-2-regular text-text-secondary">
@@ -213,7 +214,7 @@ export default async function FinancialsPage({searchParams}: {searchParams: Prom
           </span>
         }
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           <ViewTabs
             current={groupBy}
             views={(Object.keys(GROUPS) as GroupKey[]).map((g) => ({
@@ -222,20 +223,24 @@ export default async function FinancialsPage({searchParams}: {searchParams: Prom
               href: withParams(base, sp, {group: g === 'sector' ? undefined : g}),
             }))}
           />
-          <GroupedBars
-            data={chartData}
-            series={chartKeys.map((k) => ({key: k, label: CAT[k].label}))}
-            caption="Bars are side by side, never stacked: each category is a different stage. Click a group to drill down."
-          />
+          <div className="w-full min-w-0 overflow-x-auto">
+            <GroupedBars
+              data={chartData}
+              series={chartKeys.map((k) => ({key: k, label: CAT[k].label}))}
+              height={260}
+              caption="Bars are side by side, never stacked: each category is a different stage. Click a group to drill down."
+            />
+          </div>
         </div>
       </SurfaceCard>
 
-      <SurfaceCard padding="none">
+      <SurfaceCard padding="none" className="min-w-0 overflow-hidden">
         {items.length === 0 ? (
           <div className="p-4">
             <EmptyStateCard title="No financial reports match these filters" description="Agencies submit financial reports from their workspace." />
           </div>
         ) : (
+          <div className="min-w-0 overflow-x-auto">
           <SimpleTable headers={['Project / period', 'Approved budget', 'CSR commitment', 'Released', 'Reported spend', 'Verified spend', 'Other scheme', 'Status']}>
             {items.map((r) => {
               const v = variance(r);
@@ -294,6 +299,7 @@ export default async function FinancialsPage({searchParams}: {searchParams: Prom
               );
             })}
           </SimpleTable>
+          </div>
         )}
       </SurfaceCard>
 
