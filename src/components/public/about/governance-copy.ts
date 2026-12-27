@@ -122,7 +122,7 @@ const en = {
   tokrie: {
     eyebrow: 'LOCAL LIVELIHOODS',
     title: 'Development also means supporting local livelihoods.',
-    description: 'Discover Tokrie Ramgarh, a separate initiative focused on connecting local products and producers with wider markets.',
+    description: 'Discover Ramgarh की Tokrie, a separate initiative focused on connecting local products and producers with wider markets.',
     cta: 'Explore Tokrie',
     photoAlt: 'Forest and low hills along the road between Ramgarh and Chutupalu',
     photoCredit: 'Ramgarh landscape · Photo by Kuarun · CC BY-SA 3.0',
@@ -260,7 +260,7 @@ const hi = {
   tokrie: {
     eyebrow: 'स्थानीय आजीविका',
     title: 'विकास का अर्थ स्थानीय आजीविका को सहारा देना भी है।',
-    description: 'Tokrie Ramgarh को जानें — स्थानीय उत्पादों और उत्पादकों को व्यापक बाज़ारों से जोड़ने पर केंद्रित एक अलग पहल।',
+    description: 'Ramgarh की Tokrie को जानें — स्थानीय उत्पादों और उत्पादकों को व्यापक बाज़ारों से जोड़ने पर केंद्रित एक अलग पहल।',
     cta: 'Tokrie देखें',
     photoAlt: 'रामगढ़ और चुटुपालू के बीच सड़क के पास जंगल और छोटी पहाड़ियाँ',
     photoCredit: 'रामगढ़ का दृश्य · फ़ोटो: Kuarun · CC BY-SA 3.0',

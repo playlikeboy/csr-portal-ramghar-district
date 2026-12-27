@@ -255,12 +255,12 @@ export async function saveTokrieShowcase(
     logoMimeType,
   };
 
-  await writeSetting(actor, TOKRIE_SHOWCASE_SETTING_KEY, next, 'Landing page Tokrie Ramgarh marketplace showcase.');
+  await writeSetting(actor, TOKRIE_SHOWCASE_SETTING_KEY, next, 'Landing page Ramgarh की Tokrie marketplace showcase.');
   await audit(actor, {
     action: 'home_tokrie.update',
     targetType: 'system_setting',
     targetId: TOKRIE_SHOWCASE_SETTING_KEY,
-    summary: 'Updated landing page Tokrie Ramgarh showcase.',
+    summary: 'Updated landing page Ramgarh की Tokrie showcase.',
   });
   return next;
 }

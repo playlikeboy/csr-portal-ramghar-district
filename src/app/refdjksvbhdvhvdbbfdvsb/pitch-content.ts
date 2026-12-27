@@ -113,7 +113,7 @@ export const PORTAL_ACCOUNTS: readonly PortalAccount[] = [
       'Explore FY-wise CSR Summary KPIs, interactive sector buttons, charts, 6-block Ramgarh map, and Success Stories on /',
       'Browse all verified CSR works with cover photos on /projects and detailed project pages (/projects/[slug])',
       'Inspect Stakeholders and CSR Flow Models on /about',
-      'Explore multi-slide photos (/gallery), detailed bulletins with inline PDFs (/news), /awards, /partners, /impact, /reports, and Tokrie Ramgarh (tokrie.in)',
+      'Explore multi-slide photos (/gallery), detailed bulletins with inline PDFs (/news), /awards, /partners, /impact, /reports, and Ramgarh की Tokrie (tokrie.in)',
     ],
   },
 ] as const;
@@ -269,7 +269,7 @@ export const HOW_TO: readonly {
     login: 'Open access on / — no account needed',
     summary: 'Transparent access to verified Ramgarh CSR works, partner contributions, success stories & reports.',
     steps: [
-      'Visit / to inspect the Ramgarh hero slideshow, FY charts, colorful sector buttons, 6-block map, Success Stories, News & Gallery, and Tokrie Ramgarh showcase (tokrie.in).',
+      'Visit / to inspect the Ramgarh hero slideshow, FY charts, colorful sector buttons, 6-block map, Success Stories, News & Gallery, and Ramgarh की Tokrie showcase (tokrie.in).',
       'Open /projects to filter all 19 official works by Block, Sector, FY, Company, and Stage, displaying uploaded project cover photos cleanly.',
       'Open /about to inspect Stakeholders, CSR Flow Models and Core Portal Modules.',
       'Explore /news/[id] inline PDF previews, /gallery carousels & lightbox, /awards, /impact, /partners, and /reports.',

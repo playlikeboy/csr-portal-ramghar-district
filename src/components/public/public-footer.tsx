@@ -55,7 +55,7 @@ function buildFooterGroups(t: Dict, isHi: boolean): FooterGroup[] {
         {label: f.official.mca, href: 'https://www.mca.gov.in', external: true},
         {label: f.official.district, href: 'https://ramgarh.nic.in', external: true},
         {label: f.official.jharkhand, href: 'https://www.jharkhand.gov.in', external: true},
-        {label: isHi ? 'टोकरी रामगढ़ (उत्पाद पोर्टल)' : 'Tokrie Ramgarh (Local Products)', href: 'https://tokrie.in/', external: true},
+        {label: isHi ? 'रामगढ़ की टोकरी (उत्पाद पोर्टल)' : 'Ramgarh की Tokrie (Local Products)', href: 'https://tokrie.in/', external: true},
       ],
     },
   ];

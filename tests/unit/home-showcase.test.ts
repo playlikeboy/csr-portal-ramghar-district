@@ -24,7 +24,7 @@ describe('home showcase defaults', () => {
 
   it('keeps the current Tokrie landing copy as the default', () => {
     expect(DEFAULT_TOKRIE_SHOWCASE.eyebrowEn).toBe('District Marketplace · Made in Ramgarh');
-    expect(DEFAULT_TOKRIE_SHOWCASE.titleEn).toBe('Tokrie Ramgarh — Get Authentic Local Products');
+    expect(DEFAULT_TOKRIE_SHOWCASE.titleEn).toBe('Ramgarh की Tokrie — Get Authentic Local Products');
     expect(parseTokrieShowcase(null).titleEn).toBe(DEFAULT_TOKRIE_SHOWCASE.titleEn);
   });
 

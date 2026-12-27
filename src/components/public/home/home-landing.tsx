@@ -72,7 +72,7 @@ type HomeStats = Awaited<ReturnType<typeof getPublicStats>> & DistrictSnapshotSt
  * 3) Editable Success Stories Highlight Section (toggled by IT Admin)
  * 4) News & Updates Bulletin + Interactive Photo Gallery Showcase
  * 5) Marquee of CSR Partner Logos (editable by IT Admin)
- * 6) Tokrie Ramgarh Local Products Banner & Showcase (editable by IT Admin)
+ * 6) Ramgarh की Tokrie Local Products Banner & Showcase (editable by IT Admin)
  */
 export function HomeLanding({
   rows,
