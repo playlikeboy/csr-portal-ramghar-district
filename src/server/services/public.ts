@@ -6,6 +6,7 @@ import type {ProjectStatus, Sector} from '../db/schema';
 import {SECTORS, READINESS} from '../db/schema';
 import {PUBLIC_STATUSES} from '../workflow';
 import {todayIST} from '@/lib/format';
+import {NO_FINANCE, latestFinanceByProject} from '@/lib/latest-finance';
 
 /**
  * Read models for the public website. Only projects in PUBLIC_STATUSES are ever returned,
@@ -228,7 +229,7 @@ export interface PublicProjectRow {
   progressBand: ProgressBand;
   schedule: ScheduleStatus;
   funding: FundingStatus[];
-  /** Totals across this project's financial reports. Separate categories; never add them together. */
+  /** From each partner's latest financial report on this project, returned ones left out. Separate categories; never add them together. */
   fin: {commit: number; released: number; reported: number; verified: number; other: number};
 }
 
@@ -297,6 +298,10 @@ async function getPublicProjectRowsUncached(): Promise<PublicProjectRow[]> {
         db
           .select({
             projectId: schema.financialReport.projectId,
+            organizationId: schema.financialReport.organizationId,
+            status: schema.financialReport.status,
+            periodEnd: schema.financialReport.periodEnd,
+            createdAt: schema.financialReport.createdAt,
             csrCommitment: schema.financialReport.csrCommitment,
             fundsReleased: schema.financialReport.fundsReleased,
             expenditureReported: schema.financialReport.expenditureReported,
@@ -308,7 +313,7 @@ async function getPublicProjectRowsUncached(): Promise<PublicProjectRow[]> {
       ])
     : [[], [], []];
   const today = todayIST();
-  const num = (v: string | null) => (v === null ? 0 : Number(v));
+  const finByProject = latestFinanceByProject(fins);
 
   return rows.map((r) => {
     const sensitive = r.isLocationSensitive || r.latitude === null || r.longitude === null;
@@ -345,15 +350,7 @@ async function getPublicProjectRowsUncached(): Promise<PublicProjectRow[]> {
   function derived(r: (typeof rows)[number]) {
     const mine = parties.filter((p) => p.projectId === r.id);
     const ms = milestones.filter((m) => m.projectId === r.id);
-    const fin = {commit: 0, released: 0, reported: 0, verified: 0, other: 0};
-    for (const x of fins) {
-      if (x.projectId !== r.id) continue;
-      fin.commit += num(x.csrCommitment);
-      fin.released += num(x.fundsReleased);
-      fin.reported += num(x.expenditureReported);
-      fin.verified += num(x.expenditureVerified);
-      fin.other += num(x.otherSchemeFunding);
-    }
+    const fin = finByProject.get(r.id) ?? NO_FINANCE;
     const funderOrgIds = [...new Set(mine.filter((p) => p.partyRole === 'CSR_FUNDER').map((p) => p.organizationId))];
     const agencyOrgIds = [...new Set(mine.filter((p) => p.partyRole === 'IMPLEMENTING_AGENCY').map((p) => p.organizationId))];
     const cost = r.approvedBudget === null ? Number(r.estimatedBudget) : Number(r.approvedBudget);
@@ -737,30 +734,12 @@ export async function getPublicStats() {
 }
 
 async function getPublicStatsUncached() {
-  const db = getDb();
-  const [rows, orgs, fin, blocks] = await Promise.all([
-    getPublicProjectRows(),
-    getVerifiedPartnerOrgs(),
-    db
-      .select({
-        projectId: schema.financialReport.projectId,
-        csrCommitment: schema.financialReport.csrCommitment,
-        fundsReleased: schema.financialReport.fundsReleased,
-        expenditureReported: schema.financialReport.expenditureReported,
-        expenditureVerified: schema.financialReport.expenditureVerified,
-        otherSchemeFunding: schema.financialReport.otherSchemeFunding,
-        isDemo: schema.financialReport.isDemo,
-      })
-      .from(schema.financialReport),
-    getBlocks(),
-  ]);
-  const publicIds = new Set(rows.map((r) => r.id));
-  const f = fin.filter((x) => publicIds.has(x.projectId));
-  const sum = (k: keyof (typeof f)[number]) => f.reduce((s, x) => s + (x[k] === null || typeof x[k] === 'boolean' ? 0 : Number(x[k])), 0);
+  const [rows, orgs, blocks] = await Promise.all([getPublicProjectRows(), getVerifiedPartnerOrgs(), getBlocks()]);
+  const sum = (k: keyof PublicProjectRow['fin']) => rows.reduce((total, r) => total + r.fin[k], 0);
   const participating = new Set(rows.flatMap((r) => r.partnerOrgIds));
   const implementing: ProjectStatus[] = ['IMPLEMENTATION', 'DELAYED'];
   const partnershipStages: ProjectStatus[] = ['INTEREST_RECEIVED', 'PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED'];
-  const anyDemo = rows.some((r) => r.isDemo) || f.some((x) => x.isDemo);
+  const anyDemo = rows.some((r) => r.isDemo);
 
   const byBlock = blocks.map((b) => {
     const inBlock = rows.filter((r) => r.blockId === b.id);
@@ -800,11 +779,11 @@ async function getPublicStatsUncached() {
     finance: {
       estimated: rows.reduce((s, r) => s + r.estimatedBudget, 0),
       approved: rows.reduce((s, r) => s + (r.approvedBudget ?? 0), 0),
-      csrCommitment: sum('csrCommitment'),
-      fundsReleased: sum('fundsReleased'),
-      expenditureReported: sum('expenditureReported'),
-      expenditureVerified: sum('expenditureVerified'),
-      otherSchemeFunding: sum('otherSchemeFunding'),
+      csrCommitment: sum('commit'),
+      fundsReleased: sum('released'),
+      expenditureReported: sum('reported'),
+      expenditureVerified: sum('verified'),
+      otherSchemeFunding: sum('other'),
     },
     byBlock,
     bySector,
@@ -825,39 +804,10 @@ export async function getSuccessStories() {
  * Level follows the filters: district (no block) → block (one block) → panchayat (one panchayat) → projects.
  */
 export async function getImpactAnalytics(f: PublicFilters) {
-  const db = getDb();
   const [all, blocks] = await Promise.all([getPublicProjectRows(), getBlocks()]);
   const rows = all.filter((p) => matches(p, f));
   const ids = rows.map((r) => r.id);
-  const [fin, indicators] = await Promise.all([
-    ids.length
-      ? db
-          .select({
-            projectId: schema.financialReport.projectId,
-            periodEnd: schema.financialReport.periodEnd,
-            csrCommitment: schema.financialReport.csrCommitment,
-            fundsReleased: schema.financialReport.fundsReleased,
-            expenditureReported: schema.financialReport.expenditureReported,
-            expenditureVerified: schema.financialReport.expenditureVerified,
-            otherSchemeFunding: schema.financialReport.otherSchemeFunding,
-          })
-          .from(schema.financialReport)
-          .where(inArray(schema.financialReport.projectId, ids))
-      : Promise.resolve([]),
-    ids.length ? getPublicIndicators(ids) : Promise.resolve([]),
-  ]);
-  const n = (v: string | null) => (v === null ? 0 : Number(v));
-  const finByProject = new Map<string, {commit: number; released: number; reported: number; verified: number; other: number}>();
-  for (const x of fin) {
-    const a = finByProject.get(x.projectId) ?? {commit: 0, released: 0, reported: 0, verified: 0, other: 0};
-    a.commit += n(x.csrCommitment);
-    a.released += n(x.fundsReleased);
-    a.reported += n(x.expenditureReported);
-    a.verified += n(x.expenditureVerified);
-    a.other += n(x.otherSchemeFunding);
-    finByProject.set(x.projectId, a);
-  }
-  const finOf = (r: PublicProjectRow) => finByProject.get(r.id) ?? {commit: 0, released: 0, reported: 0, verified: 0, other: 0};
+  const indicators = ids.length ? await getPublicIndicators(ids) : [];
 
   const level: 'district' | 'block' | 'panchayat' = f.panchayat.length === 1 ? 'panchayat' : f.block.length === 1 ? 'block' : 'district';
   type Geo = {key: string; label: string; secondary?: string; projects: number; estimated: number; commitment: number; verified: number; beneficiaries: number; href: string};
@@ -876,8 +826,8 @@ export async function getImpactAnalytics(f: PublicFilters) {
             secondary: b.nameHi ?? undefined,
             projects: inB.length,
             estimated: inB.reduce((s, r) => s + r.estimatedBudget, 0),
-            commitment: inB.reduce((s, r) => s + finOf(r).commit, 0),
-            verified: inB.reduce((s, r) => s + finOf(r).verified, 0),
+            commitment: inB.reduce((s, r) => s + r.fin.commit, 0),
+            verified: inB.reduce((s, r) => s + r.fin.verified, 0),
             beneficiaries: inB.reduce((s, r) => s + (r.targetBeneficiaries ?? 0), 0),
             href: `/impact?${qs({block: b.name})}`,
           };
@@ -889,8 +839,8 @@ export async function getImpactAnalytics(f: PublicFilters) {
             label: name,
             projects: inG.length,
             estimated: inG.reduce((s, r) => s + r.estimatedBudget, 0),
-            commitment: inG.reduce((s, r) => s + finOf(r).commit, 0),
-            verified: inG.reduce((s, r) => s + finOf(r).verified, 0),
+            commitment: inG.reduce((s, r) => s + r.fin.commit, 0),
+            verified: inG.reduce((s, r) => s + r.fin.verified, 0),
             beneficiaries: inG.reduce((s, r) => s + (r.targetBeneficiaries ?? 0), 0),
             href:
               level === 'block'
@@ -905,8 +855,8 @@ export async function getImpactAnalytics(f: PublicFilters) {
       sector: s,
       projects: inS.length,
       estimated: inS.reduce((a, r) => a + r.estimatedBudget, 0),
-      commitment: inS.reduce((a, r) => a + finOf(r).commit, 0),
-      verified: inS.reduce((a, r) => a + finOf(r).verified, 0),
+      commitment: inS.reduce((a, r) => a + r.fin.commit, 0),
+      verified: inS.reduce((a, r) => a + r.fin.verified, 0),
       beneficiaries: inS.reduce((a, r) => a + (r.targetBeneficiaries ?? 0), 0),
     };
   }).filter((s) => s.projects > 0 || f.sector.includes(s.sector));
@@ -920,7 +870,7 @@ export async function getImpactAnalytics(f: PublicFilters) {
   }
   const finance = rows.reduce(
     (a, r) => {
-      const x = finOf(r);
+      const x = r.fin;
       a.estimated += r.estimatedBudget;
       a.approved += r.approvedBudget ?? 0;
       a.commit += x.commit;
@@ -932,9 +882,7 @@ export async function getImpactAnalytics(f: PublicFilters) {
     },
     {estimated: 0, approved: 0, commit: 0, released: 0, reported: 0, verified: 0, other: 0},
   );
-  const projectsTable = rows
-    .map((r) => ({...r, fin: finOf(r)}))
-    .sort((a, b) => b.estimatedBudget - a.estimatedBudget);
+  const projectsTable = [...rows].sort((a, b) => b.estimatedBudget - a.estimatedBudget);
 
   // DMF-style summary: projects approved vs completed and money at each step, by financial year and by block.
   type Summary = {key: string; label: string; approved: number; ongoing: number; completed: number; delayed: number; commit: number; released: number; reported: number; verified: number};
@@ -944,7 +892,7 @@ export async function getImpactAnalytics(f: PublicFilters) {
       if (r.schedule === 'COMPLETED') x.completed += 1;
       else if (r.schedule === 'ON_TRACK' || r.schedule === 'DELAYED') x.ongoing += 1;
       if (r.schedule === 'DELAYED') x.delayed += 1;
-      const m = finOf(r);
+      const m = r.fin;
       x.commit += m.commit;
       x.released += m.released;
       x.reported += m.reported;

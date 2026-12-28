@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
+    "build:illustrations": "node --no-warnings scripts/illustrations/build.mjs",
     "build:node": "BUILD_TARGET=node next build --webpack",
     "start": "next start",
     "lint": "eslint",

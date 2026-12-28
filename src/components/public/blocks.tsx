@@ -9,6 +9,7 @@ import {SECTOR_META, formatINRCompact, formatDate, formatNumber} from '@/lib/for
 import {LIFECYCLE_STAGES, STATUS_META} from '@/server/workflow';
 import {en, type Dict} from '@/lib/i18n/en';
 import {fmt} from '@/lib/i18n/config';
+import {coverSrc} from '@/lib/cover-art';
 import {cx} from '@/utils/cx';
 
 const SECTOR_CHIP_COLOR: Record<string, ChipColor> = {
@@ -217,7 +218,7 @@ export function ProjectCards({projects, t}: {projects: ProjectCardData[]; t: Dic
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={project.coverImageUrl}
+                  src={coverSrc(project.coverImageUrl)}
                   alt={project.title}
                   loading="lazy"
                   className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"

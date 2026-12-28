@@ -1,86 +1,53 @@
 import type {Metadata} from 'next';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {Band} from '@/components/public/blocks';
-import {PageHeader, PortalPanel} from '@/components/ui/common';
-import {DEFAULT_LOCALE} from '@/lib/i18n/config';
-import {getStaticT} from '@/lib/i18n/server';
-import {staticPublicPageMetadata} from '@/lib/seo-server';
+import {PageHeader} from '@/components/ui/common';
+import {getLocale, getT} from '@/lib/i18n/server';
+import {publicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {breadcrumbJsonLd} from '@/lib/seo';
 import {CsrAnswers, DefinitionBlock} from '@/components/public/geo-blocks';
+import {DistrictProfile} from '@/components/public/about/district-profile';
 import {GovernanceSections} from '@/components/public/about/governance-sections';
-import {FinanceTrailInfographic, StakeholderInfographic} from '@/components/public/infographics';
-import {Illustration, SectorBadge as IllustrationSectorBadge} from '@/components/illustrations';
+import {StakeholderInfographic} from '@/components/public/infographics';
+import {Illustration} from '@/components/illustrations';
 
-const ABOUT_ROLE_BADGES = ['education', 'verified', 'value', 'partnership', 'livelihood', 'people'] as const;
-
-export const revalidate = 3600;
-
-export function generateMetadata(): Metadata {
-  return staticPublicPageMetadata('about', '/about');
+export async function generateMetadata(): Promise<Metadata> {
+  return publicPageMetadata('about', '/about');
 }
 
-export default function AboutPage() {
-  const locale = DEFAULT_LOCALE;
-  const t = getStaticT(locale);
+/** Rendered per request so it follows the visitor's language. It reads no database. */
+export default async function AboutPage() {
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
   const p = t.pages.about;
   return (
     <Band>
       <JsonLd data={breadcrumbJsonLd([{name: t.common.home, path: '/'}, {name: p.crumb}])} />
       <PageHeader
         title={p.title}
-        description="District CSR portal for Ramgarh."
+        description={locale === 'hi' ? 'रामगढ़ का ज़िला CSR पोर्टल।' : 'District CSR portal for Ramgarh.'}
         breadcrumbs={[{label: t.common.home, href: '/'}, {label: p.crumb}]}
       />
 
-      <PortalPanel title={p.crumb} tinted>
-        <div className="mb-4 flex justify-center">
-          <Illustration
-            src="/illustrations/scenes/about-growth.svg"
-            alt=""
-            aria-hidden
-            className="h-auto w-full max-w-xl max-h-40 object-contain"
-          />
+      <section className="grid grid-cols-1 overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs lg:grid-cols-[1.1fr_1fr]">
+        <div className="flex flex-col justify-center px-5 py-8 sm:px-8">
+          <DefinitionBlock t={t} />
         </div>
-        <DefinitionBlock t={t} />
-      </PortalPanel>
+        <Illustration src="/illustrations/scenes/about-growth.svg" width={640} height={400} className="h-52 w-full object-cover object-bottom sm:h-64 lg:h-full" />
+      </section>
 
-      <PortalPanel title={locale === 'hi' ? 'परियोजना के आसपास कौन है' : 'Who sits around a project'} tinted>
+      <DistrictProfile locale={locale} />
+
+      <section className="border border-border-button-default bg-portal-surface-tint p-5 shadow-2xs">
         <div className="mb-4 flex justify-center">
-          <Illustration
-            src="/illustrations/scenes/about-office.svg"
-            alt=""
-            aria-hidden
-            className="h-auto w-full max-w-xl max-h-40 object-contain"
-          />
+          <Illustration src="/illustrations/scenes/about-office.svg" width={640} height={400} className="h-auto max-h-56 w-full max-w-xl object-contain" />
         </div>
         <StakeholderInfographic locale={locale} />
-      </PortalPanel>
-      <PortalPanel title={locale === 'hi' ? 'धन के अलग चरण' : 'Separate money stages'} tinted>
-        <FinanceTrailInfographic locale={locale} />
-      </PortalPanel>
+      </section>
 
       <GovernanceSections locale={locale} />
 
       <CsrAnswers t={t} />
-
-      <PortalPanel title={p.whoTitle} tinted>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {p.roles.map((r, index) => (
-            <div key={r.title} className="flex min-w-0 flex-col gap-1 border border-border-button-default bg-background-primary-default p-4 transition-colors hover:border-portal-active">
-              <IllustrationSectorBadge
-                sector={ABOUT_ROLE_BADGES[index] ?? 'partnership'}
-                showLabel={false}
-                width={48}
-                height={32}
-                badgeClassName="h-9 w-12"
-              />
-              <div className="break-words text-body-medium font-semibold text-text-primary">{r.title}</div>
-              <p className="break-words text-body-2-regular text-text-secondary">{r.text}</p>
-            </div>
-          ))}
-        </div>
-      </PortalPanel>
 
       <div className="flex flex-wrap gap-3">
         <ButtonLink href="/projects" variant="primary" size="small">

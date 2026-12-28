@@ -384,6 +384,16 @@ export const hiExplore: typeof enExplore = {
     allDemo: '',
   },
 
+  nothingYet: {
+    projects: {title: 'अभी कोई परियोजना प्रकाशित नहीं', text: 'ज़िला CSR प्रकोष्ठ द्वारा प्रकाशित होते ही CSR कार्य यहाँ दिखेंगे।'},
+    news: {title: 'अभी कोई अपडेट नहीं', text: 'परिपत्र, सूचनाएँ और कार्यक्रम यहाँ दिखेंगे।'},
+    gallery: {title: 'अभी कोई फ़ोटो नहीं', text: 'CSR कार्यस्थलों और कार्यक्रमों की फ़ोटो यहाँ दिखेंगी।'},
+    stories: {title: 'अभी कोई कहानी नहीं', text: 'पूरे हुए कार्य और उनसे जुड़े लोगों की कहानियाँ यहाँ दिखेंगी।'},
+    awards: {title: 'अभी कोई पुरस्कार नहीं', text: 'CSR पुरस्कार और प्रशस्ति पत्र यहाँ दिखेंगे।'},
+    linksLabel: 'अन्य पेज',
+    links: {map: 'ज़िला प्रखंड नक्शा', schemes: 'योजनाएँ', partners: 'CSR साझेदार', contact: 'CSR प्रकोष्ठ से संपर्क करें'},
+  },
+
   projects: {
     metaTitle: 'परियोजना सूची',
     title: 'परियोजनाएँ देखें',
@@ -468,6 +478,7 @@ export const hiExplore: typeof enExplore = {
     register: 'अपनी संस्था का पंजीकरण करें',
     more: '{block} प्रखंड में {sector} की और परियोजनाएँ →',
     costLine: 'अनुमानित लागत {cost}',
+    similar: 'मिलती-जुलती परियोजनाएँ',
   },
 
   map: {

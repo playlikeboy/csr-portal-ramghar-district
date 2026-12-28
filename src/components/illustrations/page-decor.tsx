@@ -8,6 +8,10 @@ const DEFAULT_CORNERS = {
   bottomRight: '/illustrations/city/gear.svg',
 } as const;
 
+/** Tall hills for the foot of a whole page, and a low strip for a page heading. */
+const PAGE_WASH = '/illustrations/city/background-wash.svg';
+const HEADER_STRIP = '/illustrations/city/header-strip.svg';
+
 export type PageDecorCorners = {
   topLeft?: string | false;
   topRight?: string | false;
@@ -27,11 +31,19 @@ export type PageDecorProps = {
  */
 export function PageDecor({
   className,
-  washSrc = '/illustrations/city/background-wash.svg',
+  washSrc,
   corners = true,
 }: PageDecorProps) {
   const cornerSrcs: PageDecorCorners | null =
     corners === false ? null : corners === true ? DEFAULT_CORNERS : {...DEFAULT_CORNERS, ...corners};
+
+  if (cornerSrcs === null) {
+    return (
+      <div aria-hidden="true" className={cx('pointer-events-none absolute inset-0 overflow-hidden', className)}>
+        <Illustration src={washSrc ?? HEADER_STRIP} width={1440} height={160} className="absolute inset-x-0 bottom-0 h-full w-full object-cover object-bottom" />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -39,10 +51,12 @@ export function PageDecor({
       className={cx('pointer-events-none absolute inset-0 overflow-hidden', className)}
     >
       <Illustration
-        src={washSrc}
+        src={washSrc ?? PAGE_WASH}
         alt=""
         aria-hidden
-        className="absolute inset-0 h-full w-full object-cover opacity-80"
+        width={1440}
+        height={480}
+        className="absolute inset-x-0 bottom-0 h-56 w-full object-cover object-bottom sm:h-72"
       />
       {cornerSrcs?.topLeft ? (
         <Illustration

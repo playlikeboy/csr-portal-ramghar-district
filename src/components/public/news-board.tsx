@@ -23,6 +23,7 @@ import {EmptyStateCard, ToneChip} from '@/components/ui/common';
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {formatDate} from '@/lib/format';
 import {useLocale} from '@/lib/i18n/client';
+import {NEWS_CATEGORY_META} from '@/lib/news-categories';
 import {cx} from '@/utils/cx';
 
 export interface PublicNewsRow {
@@ -44,19 +45,6 @@ export interface PublicNewsRow {
   attachmentSizeBytes?: number | null;
   isPinned: boolean;
 }
-
-export const NEWS_CATEGORY_META: Record<
-  string,
-  {en: string; hi: string; tone: 'neutral' | 'info' | 'warning' | 'success' | 'accent'}
-> = {
-  ALL: {en: 'All Updates', hi: 'सभी अपडेट', tone: 'neutral'},
-  ANNOUNCEMENT: {en: 'Announcement', hi: 'घोषणा', tone: 'accent'},
-  UPDATE: {en: 'Update', hi: 'अपडेट', tone: 'success'},
-  CIRCULAR: {en: 'Circular', hi: 'परिपत्र', tone: 'info'},
-  NOTICE: {en: 'Notice', hi: 'सूचना', tone: 'warning'},
-  EVENT: {en: 'Event', hi: 'कार्यक्रम', tone: 'accent'},
-  PRESS_RELEASE: {en: 'Press Release', hi: 'प्रेस विज्ञप्ति', tone: 'info'},
-};
 
 const ALL_CATEGORIES = ['ALL', 'ANNOUNCEMENT', 'UPDATE', 'CIRCULAR', 'NOTICE', 'EVENT', 'PRESS_RELEASE'] as const;
 

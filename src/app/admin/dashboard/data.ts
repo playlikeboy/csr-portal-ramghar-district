@@ -3,6 +3,7 @@ import {and, asc, count, desc, eq, gte, isNull, lt, lte, ne, notInArray, sql, ty
 import {getDb, schema} from '@/server/db';
 import type {ProjectStatus, Sector} from '@/server/db/schema';
 import {todayIST} from '@/lib/format';
+import {NO_FINANCE, addFinance, latestFinanceByProject} from '@/lib/latest-finance';
 
 export interface DashboardRange {
   from?: string;
@@ -26,28 +27,13 @@ export async function getDashboardData(r: DashboardRange, drill: {block?: string
   const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
   const weekAgo = new Date(Date.now() - 7 * 86400000);
   const fr = schema.financialReport;
-  // Reports are cumulative to their period end: only the latest non-returned report per project counts.
-  const latestFin = db
-    .selectDistinctOn([fr.projectId], {
-      projectId: fr.projectId,
-      csrCommitment: fr.csrCommitment,
-      fundsReleased: fr.fundsReleased,
-      expenditureReported: fr.expenditureReported,
-      expenditureVerified: sql<string>`case when ${fr.status} = 'VERIFIED' then ${fr.expenditureVerified} end`.as('latest_expenditure_verified'),
-      otherSchemeFunding: fr.otherSchemeFunding,
-    })
-    .from(fr)
-    .where(ne(fr.status, 'RETURNED'))
-    .orderBy(fr.projectId, desc(fr.periodEnd), desc(fr.createdAt))
-    .as('latest_fin');
-
   const [
     byStatus,
     bySector,
     byBlock,
     byDept,
     [projectMoney],
-    [finMoney],
+    financeReports,
     [activePartnerships],
     interestRows,
     upcoming,
@@ -85,15 +71,20 @@ export async function getDashboardData(r: DashboardRange, drill: {block?: string
       .where(where),
     db
       .select({
-        commitment: sql<string>`coalesce(sum(${latestFin.csrCommitment}),0)`,
-        released: sql<string>`coalesce(sum(${latestFin.fundsReleased}),0)`,
-        reported: sql<string>`coalesce(sum(${latestFin.expenditureReported}),0)`,
-        verified: sql<string>`coalesce(sum(${latestFin.expenditureVerified}),0)`,
-        other: sql<string>`coalesce(sum(${latestFin.otherSchemeFunding}),0)`,
+        projectId: fr.projectId,
+        organizationId: fr.organizationId,
+        status: fr.status,
+        periodEnd: fr.periodEnd,
+        createdAt: fr.createdAt,
+        csrCommitment: fr.csrCommitment,
+        fundsReleased: fr.fundsReleased,
+        expenditureReported: fr.expenditureReported,
+        expenditureVerified: fr.expenditureVerified,
+        otherSchemeFunding: fr.otherSchemeFunding,
       })
-      .from(latestFin)
-      .innerJoin(p, eq(p.id, latestFin.projectId))
-      .where(where),
+      .from(fr)
+      .innerJoin(p, eq(p.id, fr.projectId))
+      .where(and(where, ne(fr.status, 'RETURNED'))),
     db
       .select({n: count()})
       .from(schema.partnership)
@@ -146,6 +137,7 @@ export async function getDashboardData(r: DashboardRange, drill: {block?: string
       .where(and(where, eq(schema.financialReport.status, 'SUBMITTED'))),
   ]);
 
+  const finance = [...latestFinanceByProject(financeReports).values()].reduce(addFinance, NO_FINANCE);
   const st = (s: ProjectStatus[]) => byStatus.filter((x) => s.includes(x.status)).reduce((a, x) => a + n(x.n), 0);
   const delayedProjects = await db
     .select({id: p.id, title: p.title, ref: p.referenceNumber, updatedAt: p.updatedAt})
@@ -207,11 +199,11 @@ export async function getDashboardData(r: DashboardRange, drill: {block?: string
     money: {
       estimated: n(projectMoney?.estimated),
       approved: n(projectMoney?.approved),
-      commitment: n(finMoney?.commitment),
-      released: n(finMoney?.released),
-      reported: n(finMoney?.reported),
-      verified: n(finMoney?.verified),
-      other: n(finMoney?.other),
+      commitment: finance.commit,
+      released: finance.released,
+      reported: finance.reported,
+      verified: finance.verified,
+      other: finance.other,
     },
     upcoming,
     attention: {

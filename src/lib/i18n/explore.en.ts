@@ -389,6 +389,17 @@ export const enExplore = {
     allDemo: '',
   },
 
+  /** For pages with no published records at all. A filter that hides records has its own message. */
+  nothingYet: {
+    projects: {title: 'No projects published yet', text: 'CSR works appear here once the District CSR Cell publishes them.'},
+    news: {title: 'No updates yet', text: 'Circulars, notices and events will appear here.'},
+    gallery: {title: 'No photos yet', text: 'Photos from CSR sites and events will appear here.'},
+    stories: {title: 'No stories yet', text: 'Completed works and the people they reached will appear here.'},
+    awards: {title: 'No awards yet', text: 'CSR awards and citations will appear here.'},
+    linksLabel: 'Other pages',
+    links: {map: 'District block map', schemes: 'Schemes', partners: 'CSR partners', contact: 'Contact the CSR Cell'},
+  },
+
   projects: {
     metaTitle: 'Project list',
     title: 'Explore projects',
@@ -473,6 +484,7 @@ export const enExplore = {
     register: 'Register your organization',
     more: 'More {sector} projects in {block} block →',
     costLine: 'Estimated cost {cost}',
+    similar: 'Similar projects',
   },
 
   map: {

@@ -6,6 +6,7 @@ import {parsePublicFilters, searchPublicProjects, getImpactAnalytics, filtersToP
 import {formatINR, formatINRCompact, formatNumber, formatDate} from '@/lib/format';
 import {STATUS_META} from '@/server/workflow';
 import {Band, SectorBadge} from '@/components/public/blocks';
+import {NothingYet} from '@/components/public/nothing-yet';
 import {Illustration, PageDecor} from '@/components/illustrations';
 import {SectorBadge as IllustrationSectorBadge} from '@/components/illustrations/sector-badge';
 import {EmptyStateCard, KpiTile, PageHeader, PortalPanel, ProjectStatusBadge, SurfaceCard} from '@/components/ui/common';
@@ -39,6 +40,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
   const indicatorPage = paginateItems(a.indicators, parsePage(sp.indPage), 20);
   const projectPage = paginateItems(a.projects, parsePage(sp.page), 20);
   const c = t.explore.impact;
+  const hasProjects = res.totalAll > 0;
   const tx = t.tax;
 
   const facets = facetDefs(t, res.facets, ['sector', 'block', 'panchayat', 'village', 'status', 'funding'], MORE_FACETS.filter((k) => k !== 'funding'));
@@ -97,46 +99,52 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
         </div>
       </div>
 
-      <ProjectFilters facets={facets} state={filterState(f, 'grid')} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} showView={false} />
+      {hasProjects ? (
+        <>
+          <ProjectFilters facets={facets} state={filterState(f, 'grid')} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} showView={false} />
 
-      <div role="group" className="flex flex-wrap items-center gap-2" aria-label={c.bySector}>
-        {(Object.keys(tx.sectors) as Array<keyof typeof tx.sectors>).map((sector) => (
-          <Link
-            key={sector}
-            href={`/impact?${sectorQs(sector)}`}
-            className="inline-flex items-center border border-border-button-default bg-background-primary-default px-2 py-1 hover:border-portal-active"
-          >
-            <IllustrationSectorBadge
-              sector={sector}
-              label={tx.sectors[sector].label}
-              badgeClassName="h-7 w-10"
-              width={40}
-              height={28}
-              labelClassName="text-caption-1-medium"
-            />
-          </Link>
-        ))}
-      </div>
+          <div role="group" className="flex flex-wrap items-center gap-2" aria-label={c.bySector}>
+            {(Object.keys(tx.sectors) as Array<keyof typeof tx.sectors>).map((sector) => (
+              <Link
+                key={sector}
+                href={`/impact?${sectorQs(sector)}`}
+                className="inline-flex items-center border border-border-button-default bg-background-primary-default px-2 py-1 hover:border-portal-active"
+              >
+                <IllustrationSectorBadge
+                  sector={sector}
+                  label={tx.sectors[sector].label}
+                  badgeClassName="h-7 w-10"
+                  width={40}
+                  height={28}
+                  labelClassName="text-caption-1-medium"
+                />
+              </Link>
+            ))}
+          </div>
 
-      <nav aria-label={c.sectionsLabel} className="flex flex-wrap gap-2">
-        {[
-          {href: '#impact-summary', label: c.summaryTitle},
-          {href: '#impact-money', label: c.finTitle},
-          {href: '#impact-geography', label: geoTitle},
-          {href: '#impact-results', label: c.indicatorsTitle},
-          {href: '#impact-projects', label: c.projectsTitle},
-        ].map((item) => (
-          <a
-            key={item.href}
-            href={item.href}
-            className="border border-border-button-default bg-background-primary-default px-3.5 py-1.5 text-caption-1-semibold text-text-secondary hover:border-portal-active hover:bg-portal-surface-tint hover:text-text-primary"
-          >
-            {item.label}
-          </a>
-        ))}
-      </nav>
+          <nav aria-label={c.sectionsLabel} className="flex flex-wrap gap-2">
+            {[
+              {href: '#impact-summary', label: c.summaryTitle},
+              {href: '#impact-money', label: c.finTitle},
+              {href: '#impact-geography', label: geoTitle},
+              {href: '#impact-results', label: c.indicatorsTitle},
+              {href: '#impact-projects', label: c.projectsTitle},
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="border border-border-button-default bg-background-primary-default px-3.5 py-1.5 text-caption-1-semibold text-text-secondary hover:border-portal-active hover:bg-portal-surface-tint hover:text-text-primary"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </>
+      ) : null}
 
-      {a.total === 0 ? (
+      {!hasProjects ? (
+        <NothingYet kind="projects" t={t} />
+      ) : a.total === 0 ? (
           <EmptyStateCard
             title={c.emptyTitle}
             description={c.emptyText}

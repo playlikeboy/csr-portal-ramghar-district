@@ -6,6 +6,7 @@ import {UserFacingError} from '../action';
 import {getDb, schema, withTransaction} from '../db';
 import type {ProjectStatus, Sector} from '../db/schema';
 import {can, ForbiddenError} from '../rbac';
+import {NO_FINANCE, addFinance, latestFinanceByOrganization, latestFinanceByProject} from '@/lib/latest-finance';
 import {getFundDashboard} from './funds';
 
 const n = (v: unknown) => Number(v ?? 0);
@@ -125,7 +126,10 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
         fundsReleased: schema.financialReport.fundsReleased,
         expenditureReported: schema.financialReport.expenditureReported,
         expenditureVerified: schema.financialReport.expenditureVerified,
+        otherSchemeFunding: schema.financialReport.otherSchemeFunding,
         status: schema.financialReport.status,
+        periodEnd: schema.financialReport.periodEnd,
+        createdAt: schema.financialReport.createdAt,
       })
       .from(schema.financialReport)
       .where(ne(schema.financialReport.status, 'RETURNED'))
@@ -211,39 +215,10 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
     milestoneMap.set(m.projectId, arr);
   }
 
-  const finByProject = new Map<
-    string,
-    {commitment: number; released: number; reported: number; verified: number}
-  >();
-  const finByOrg = new Map<string, {commitment: number; released: number; reported: number; verified: number}>();
-  // Reports are cumulative to their period end, so only the latest one per project (and per
-  // project + organization) counts. Rows arrive newest first.
-  const latestFinByProject = new Map<string, (typeof financialRows)[number]>();
-  const latestFinByProjectOrg = new Map<string, (typeof financialRows)[number]>();
-  for (const f of financialRows) {
-    if (!latestFinByProject.has(f.projectId)) latestFinByProject.set(f.projectId, f);
-    const key = `${f.projectId}:${f.organizationId ?? ''}`;
-    if (f.organizationId && !latestFinByProjectOrg.has(key)) latestFinByProjectOrg.set(key, f);
-  }
-  const verifiedOf = (f: (typeof financialRows)[number]) => (f.status === 'VERIFIED' ? n(f.expenditureVerified) : 0);
-  const latestFinancials = [...latestFinByProject.values()];
-
-  for (const f of latestFinancials) {
-    finByProject.set(f.projectId, {
-      commitment: n(f.csrCommitment),
-      released: n(f.fundsReleased),
-      reported: n(f.expenditureReported),
-      verified: verifiedOf(f),
-    });
-  }
-  for (const f of latestFinByProjectOrg.values()) {
-    const o = finByOrg.get(f.organizationId!) ?? {commitment: 0, released: 0, reported: 0, verified: 0};
-    o.commitment += n(f.csrCommitment);
-    o.released += n(f.fundsReleased);
-    o.reported += n(f.expenditureReported);
-    o.verified += verifiedOf(f);
-    finByOrg.set(f.organizationId!, o);
-  }
+  // The same rules as the public pages, so both show the same money.
+  const finByProject = latestFinanceByProject(financialRows);
+  const finByOrg = latestFinanceByOrganization(financialRows);
+  const financeTotal = [...finByProject.values()].reduce(addFinance, NO_FINANCE);
 
   const evidenceMap = new Map<string, {id: string; title: string; documentType: string}[]>();
   for (const doc of evidenceDocs) {
@@ -305,7 +280,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
         : r.status === 'COMPLETED' || r.status === 'CLOSED'
           ? 100
           : 0;
-      const fin = finByProject.get(r.id) ?? {commitment: 0, released: 0, reported: 0, verified: 0};
+      const fin = finByProject.get(r.id) ?? NO_FINANCE;
       const docs = evidenceMap.get(r.id) ?? [];
       const latestSiteDoc =
         docs.find((d) => d.documentType === 'PHOTOGRAPH' || d.documentType === 'PROGRESS_EVIDENCE') ?? docs[0] ?? null;
@@ -330,7 +305,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
         approvalReference: r.approvalReference,
         sanctionLetterDate: r.sanctionLetterDate,
         approvedBudget: n(r.approvedBudget ?? r.estimatedBudget),
-        csrCommitment: fin.commitment,
+        csrCommitment: fin.commit,
         fundsReleased: fin.released,
         expenditureReported: fin.reported,
         expenditureVerified: fin.verified,
@@ -346,7 +321,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
   const masterRegister = projectRows
     .filter((r) => bucketForStatus(r.status) !== null)
     .map((r) => {
-      const fin = finByProject.get(r.id) ?? {commitment: 0, released: 0, reported: 0, verified: 0};
+      const fin = finByProject.get(r.id) ?? NO_FINANCE;
       const ms = milestoneMap.get(r.id) ?? [];
       const corps = projectCorpMap.get(r.id) ?? [];
       const physicalPercent = ms.length
@@ -371,7 +346,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
         approvalReference: r.approvalReference,
         sanctionLetterDate: r.sanctionLetterDate,
         sanctionedAmount: n(r.approvedBudget ?? r.estimatedBudget),
-        csrCommitment: fin.commitment,
+        csrCommitment: fin.commit,
         fundsReleased: fin.released,
         expenditureReported: fin.reported,
         expenditureVerified: fin.verified,
@@ -393,10 +368,10 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
   // Portfolio commitments tracked separately from District CSR Bank Ledger receipts
   const portfolioSummary = {
     totalApprovedSanctions: postSanctionSchemes.reduce((s, r) => s + r.approvedBudget, 0),
-    totalCorporateCommitments: latestFinancials.reduce((s, f) => s + n(f.csrCommitment), 0),
-    totalFundsReleasedToProjects: latestFinancials.reduce((s, f) => s + n(f.fundsReleased), 0),
-    totalExpenditureReported: latestFinancials.reduce((s, f) => s + n(f.expenditureReported), 0),
-    totalExpenditureVerified: latestFinancials.reduce((s, f) => s + verifiedOf(f), 0),
+    totalCorporateCommitments: financeTotal.commit,
+    totalFundsReleasedToProjects: financeTotal.released,
+    totalExpenditureReported: financeTotal.reported,
+    totalExpenditureVerified: financeTotal.verified,
   };
 
   // Block-level health snapshot
@@ -420,7 +395,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
 
   // Industry Overview: statutory CSR obligation calculated on applicable net-profit basis (2% of avg net profit), NOT turnover alone
   const industryOverview = corporateOrgs.map((org) => {
-    const fin = finByOrg.get(org.id) ?? {commitment: 0, released: 0, reported: 0, verified: 0};
+    const fin = finByOrg.get(org.id) ?? NO_FINANCE;
     const directDeposits = directDepositMap.get(org.id) ?? 0;
     const netProfit = org.averageNetProfit !== null ? n(org.averageNetProfit) : null;
     const computedObligation =
@@ -441,13 +416,13 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
       statutoryCsrObligation: computedObligation,
       financialDataYear: org.financialDataYear,
       financialDataVerified: org.financialDataVerified,
-      districtCommitments: fin.commitment + directDeposits,
+      districtCommitments: fin.commit + directDeposits,
       directDeposits,
-      commitment: fin.commitment,
+      commitment: fin.commit,
       released: fin.released,
       reported: fin.reported,
       verified: fin.verified,
-      remainingFunds: Math.max(0, fin.commitment + directDeposits - fin.verified),
+      remainingFunds: Math.max(0, fin.commit + directDeposits - fin.verified),
       projectCount: projectCountByOrg.get(org.id) ?? 0,
       actualExpenditure: fin.verified > 0 ? fin.verified : fin.reported,
       isDemo: org.isDemo,

@@ -406,7 +406,7 @@ export function DistrictSnapshotInfographic({
   const donePct = Math.max(0, (stats.completed / statusTotal) * 100);
   return (
     <section className={cx('w-full min-w-0 overflow-hidden border-y border-separator-border bg-background-secondary-default px-4 py-8 sm:px-6', className)}>
-      <div className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-6">
+      <div className="reveal-on-scroll mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-6">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="text-balance break-words text-title-2-semibold text-text-primary">{c.snapshotTitle}</h2>
           <p className="max-w-3xl break-words text-body-regular text-text-secondary">{c.snapshotLead}</p>

@@ -38,31 +38,27 @@ import type {Dict} from '@/lib/i18n/dictionaries';
 import {useLocale, useT} from '@/lib/i18n/client';
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {formatINRCompact, formatNumber} from '@/lib/format';
+import {amountOn, moneyBasis, type MoneyBasis} from '@/lib/money-basis';
 import {READINESS, SECTORS, type ProjectStatus, type Sector} from '@/server/db/schema';
 import type {PublicProjectRow, getPublicStats} from '@/server/services/public';
-import {SectorBadge as IllustrationSectorBadge} from '@/components/illustrations';
+import {coverSrc, SectorBadge as IllustrationSectorBadge} from '@/components/illustrations';
 import type {VerifiedPartnerOrg} from './partner-logos-marquee';
+import {districtShape} from '@/components/map/block-shapes';
 import {cx} from '@/utils/cx';
 
 type HomeStats = Awaited<ReturnType<typeof getPublicStats>>;
 type MapMetricMode = 'spend' | 'projects' | 'beneficiaries';
 
+const BASIS_LABEL: Record<MoneyBasis, {en: string; hi: string; noteEn: string; noteHi: string}> = {
+  verified: {en: 'CSR Spent', hi: 'CSR व्यय', noteEn: 'Verified CSR Spent (INR)', noteHi: 'सत्यापित CSR व्यय'},
+  commit: {en: 'CSR Committed', hi: 'प्रतिबद्ध CSR', noteEn: 'Committed CSR (INR)', noteHi: 'प्रतिबद्ध CSR राशि'},
+  estimated: {en: 'Estimated Cost', hi: 'अनुमानित लागत', noteEn: 'Estimated Outlay (INR)', noteHi: 'अनुमानित राशि'},
+};
+
 const CHART_PALETTE = ['#2f8f4e', '#9ab858', '#ea7929', '#d8b74b', '#1b5e3b', '#4caf70'];
 
-/** Geographic relative polygons for Ramgarh district's 6 blocks (SVG viewBox 0 0 420 290). */
-const BLOCK_SHAPES: Array<{
-  name: string;
-  path: string;
-  labelX: number;
-  labelY: number;
-}> = [
-  {name: 'Mandu', path: 'M145,28 L272,22 L288,108 L205,126 L138,102 Z', labelX: 214, labelY: 74},
-  {name: 'Patratu', path: 'M24,84 L138,102 L152,188 L122,238 L34,205 Z', labelX: 88, labelY: 162},
-  {name: 'Ramgarh', path: 'M138,102 L205,126 L224,202 L152,188 Z', labelX: 180, labelY: 158},
-  {name: 'Chitarpur', path: 'M205,126 L288,108 L314,176 L248,202 L224,202 Z', labelX: 256, labelY: 162},
-  {name: 'Dulmi', path: 'M224,202 L248,202 L314,176 L326,254 L236,268 Z', labelX: 274, labelY: 226},
-  {name: 'Gola', path: 'M288,108 L392,130 L394,252 L326,254 L314,176 Z', labelX: 352, labelY: 194},
-];
+/** The district's real block boundaries, drawn 420 units wide. */
+const DISTRICT = districtShape(420, 6);
 
 const SECTOR_SHORT: Record<
   Sector,
@@ -511,6 +507,9 @@ export function CsrPortalDashboard({
     activePartnersOptions,
   ]);
 
+  const basis = useMemo(() => moneyBasis(activeRows), [activeRows]);
+  const basisLabel = isHi ? BASIS_LABEL[basis].hi : BASIS_LABEL[basis].en;
+
   const kpis = useMemo(() => {
     const partnerSet = new Set<string>();
     let verified = 0;
@@ -560,9 +559,7 @@ export function CsrPortalDashboard({
         name: string;
         nameHi: string | null;
         projects: number;
-        verified: number;
-        committed: number;
-        estimated: number;
+        spendValue: number;
         beneficiaries: number;
         sectorCounts: Map<Sector, number>;
       }
@@ -572,9 +569,7 @@ export function CsrPortalDashboard({
         name: b.name,
         nameHi: b.nameHi,
         projects: 0,
-        verified: 0,
-        committed: 0,
-        estimated: 0,
+        spendValue: 0,
         beneficiaries: 0,
         sectorCounts: new Map(),
       });
@@ -584,16 +579,12 @@ export function CsrPortalDashboard({
         name: r.blockName,
         nameHi: r.blockNameHi,
         projects: 0,
-        verified: 0,
-        committed: 0,
-        estimated: 0,
+        spendValue: 0,
         beneficiaries: 0,
         sectorCounts: new Map(),
       };
       cur.projects += 1;
-      cur.verified += r.fin.verified;
-      cur.committed += r.fin.commit;
-      cur.estimated += r.estimatedBudget;
+      cur.spendValue += amountOn(basis, r);
       cur.beneficiaries += r.targetBeneficiaries ?? 0;
       cur.sectorCounts.set(r.sector, (cur.sectorCounts.get(r.sector) ?? 0) + 1);
       map.set(r.blockName, cur);
@@ -603,12 +594,11 @@ export function CsrPortalDashboard({
         const topSectorEntry = [...item.sectorCounts.entries()].sort((a, b) => b[1] - a[1])[0];
         return {
           ...item,
-          spendValue: item.verified || item.committed || item.estimated,
           topSector: topSectorEntry?.[0] ?? null,
         };
       })
       .sort((a, b) => (b.spendValue || b.projects) - (a.spendValue || a.projects));
-  }, [stats.byBlock, activeRows]);
+  }, [stats.byBlock, activeRows, basis]);
 
   const maxBlockValue = useMemo(() => {
     if (mapMetric === 'projects') return Math.max(1, ...blockMetrics.map((b) => b.projects));
@@ -622,12 +612,12 @@ export function CsrPortalDashboard({
     for (const r of activeRows) {
       const cur = map.get(r.sector) ?? {projects: 0, amount: 0, beneficiaries: 0};
       cur.projects += 1;
-      cur.amount += r.fin.verified || r.fin.commit || r.estimatedBudget;
+      cur.amount += amountOn(basis, r);
       cur.beneficiaries += r.targetBeneficiaries ?? 0;
       map.set(r.sector, cur);
     }
     return SECTORS.map((s) => ({sector: s, ...(map.get(s) ?? {projects: 0, amount: 0, beneficiaries: 0})}));
-  }, [activeRows]);
+  }, [activeRows, basis]);
 
   const totalSectorAmount = useMemo(
     () => Math.max(1, sectorMetrics.reduce((sum, s) => sum + s.amount, 0)),
@@ -657,7 +647,7 @@ export function CsrPortalDashboard({
 
     for (const r of activeRows) {
       if (r.partnerOrgIds.length === 0) continue;
-      const amt = r.fin.verified || r.fin.commit || r.estimatedBudget;
+      const amt = amountOn(basis, r);
       const share = amt / r.partnerOrgIds.length;
       for (const oid of r.partnerOrgIds) {
         const name = nameMap.get(oid);
@@ -681,7 +671,7 @@ export function CsrPortalDashboard({
         projects: x.projects,
         beneficiaries: x.beneficiaries,
       }));
-  }, [activeRows, partners]);
+  }, [activeRows, partners, basis]);
 
   const totalPartnerChartValue = useMemo(
     () => partnerBarData.reduce((s, p) => s + p.value, 0),
@@ -741,11 +731,8 @@ export function CsrPortalDashboard({
   );
 
   const spotlightSorted = useMemo(
-    () =>
-      [...activeRows].sort(
-        (a, b) => (b.fin.verified || b.fin.commit || b.estimatedBudget) - (a.fin.verified || a.fin.commit || a.estimatedBudget),
-      ),
-    [activeRows],
+    () => [...activeRows].sort((a, b) => amountOn(basis, b) - amountOn(basis, a) || b.estimatedBudget - a.estimatedBudget),
+    [activeRows, basis],
   );
   const spotlightPaged = usePagedList(spotlightSorted, 6);
   const spotlightRows = spotlightPaged.items;
@@ -837,7 +824,7 @@ export function CsrPortalDashboard({
             </div>
           </Link>
 
-          {/* KPI 2: CSR Spent (renamed from CSR Capital) */}
+          {/* KPI 2: CSR Spent, or the next most certain figure under its own name */}
           <Link
             href="/impact"
             className="group relative flex min-w-0 flex-col items-center justify-center gap-1 px-2.5 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
@@ -845,17 +832,13 @@ export function CsrPortalDashboard({
             <span className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-portal-active transition-transform duration-200 group-hover:scale-x-100" />
             <span className="inline-flex items-center gap-1 text-caption-1-semibold uppercase tracking-wide text-text-tertiary group-hover:text-portal-active">
               <RiFundsLine className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{isHi ? 'CSR व्यय' : 'CSR Spent'}</span>
+              <span>{basisLabel}</span>
             </span>
             <strong key={`f-${animKey}`} className="animate-number-fade whitespace-nowrap font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums">
-              {formatINRCompact(kpis.verified > 0 ? kpis.verified : kpis.committed > 0 ? kpis.committed : kpis.estimated)}
+              {formatINRCompact({verified: kpis.verified, commit: kpis.committed, estimated: kpis.estimated}[basis])}
             </strong>
             <span className="text-caption-1-medium text-text-secondary">
-              {kpis.verified > 0
-                ? isHi ? 'सत्यापित CSR व्यय' : 'Verified CSR Spent (INR)'
-                : kpis.committed > 0
-                  ? isHi ? 'प्रतिबद्ध CSR राशि' : 'Committed CSR (INR)'
-                  : isHi ? 'अनुमानित व्यय' : 'Estimated Outlay (INR)'}
+              {isHi ? BASIS_LABEL[basis].noteHi : BASIS_LABEL[basis].noteEn}
             </span>
           </Link>
 
@@ -893,7 +876,7 @@ export function CsrPortalDashboard({
             <span className="text-caption-1-medium text-text-secondary">
               {isHi ? 'कुल CSR परियोजनाएँ' : 'Total No. of CSR Projects'}
             </span>
-            <div className="pointer-events-none invisible absolute top-full left-1/2 z-30 mt-1 w-56 max-w-[min(14rem,calc(100vw-2rem))] -translate-x-1/2 border border-border-button-default bg-background-primary-default p-2.5 text-start opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100">
+            <div className="pointer-events-none invisible absolute top-full end-0 lg:start-1/2 lg:end-auto z-30 mt-1 w-56 max-w-[min(14rem,calc(100vw-2rem))] lg:-translate-x-1/2 border border-border-button-default bg-background-primary-default p-2.5 text-start opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100">
               <div className="text-caption-1-semibold text-text-primary">{isHi ? 'अवस्था विभाजन' : 'Stage Breakdown'}</div>
               <div className="mt-1 flex justify-between text-caption-1-regular text-text-secondary">
                 <span>Seeking / Partnership</span>
@@ -1257,13 +1240,13 @@ export function CsrPortalDashboard({
             >
               <div className="flex flex-wrap items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
                 <h2 className="text-body-medium font-semibold">
-                  {isHi ? 'CSR व्यय : प्रखंड-वार वितरण (रामगढ़)' : 'CSR Spent: Block Distribution (Ramgarh)'}
+                  {isHi ? `${basisLabel} : प्रखंड-वार वितरण (रामगढ़)` : `${basisLabel}: Block Distribution (Ramgarh)`}
                 </h2>
                 <div className="flex items-center gap-3">
                   <div className="inline-flex border border-white/25 bg-black/15 p-0.5 text-[11px]">
                     {(
                       [
-                        {id: 'spend', label: isHi ? 'व्यय' : 'Spend'},
+                        {id: 'spend', label: isHi ? 'राशि' : 'Amount'},
                         {id: 'projects', label: isHi ? 'परियोजना' : 'Projects'},
                         {id: 'beneficiaries', label: isHi ? 'लाभार्थी' : 'People'},
                       ] as const
@@ -1300,13 +1283,13 @@ export function CsrPortalDashboard({
 
                 {/* Map Stage with Floating Hover Tooltip Card */}
                 <div className="relative mx-auto w-full max-w-[460px]">
-                  <svg viewBox="0 0 420 290" className="w-full" role="group" aria-label="Ramgarh district 6-block interactive map">
+                  <svg viewBox={`0 0 ${DISTRICT.width} ${DISTRICT.height}`} className="w-full" role="group" aria-label="Ramgarh district 6-block interactive map">
                     <defs>
                       <filter id="ramgarh-block-shadow" x="-12%" y="-12%" width="124%" height="124%">
                         <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#1b5e3b" floodOpacity="0.28" />
                       </filter>
                     </defs>
-                    {BLOCK_SHAPES.map((shape) => {
+                    {DISTRICT.blocks.map((shape) => {
                       const m = blockMetrics.find((b) => b.name === shape.name);
                       const metricVal =
                         mapMetric === 'projects'
@@ -1323,7 +1306,8 @@ export function CsrPortalDashboard({
                           : score >= 0.28
                             ? 'var(--color-portal-choropleth-mid)'
                             : 'var(--color-portal-choropleth-low)';
-                      const darkText = !isSelected && score < 0.28;
+                      // The low and mid tints are too light for white text.
+                      const darkText = !isSelected && score < 0.65;
                       const isHover = effectiveHoveredBlock === shape.name;
                       const dimOthers = Boolean(effectiveHoveredBlock) && !isHover && !isSelected;
 
@@ -1365,7 +1349,8 @@ export function CsrPortalDashboard({
                             d={shape.path}
                             fill={fill}
                             stroke={isSelected || isHover ? 'var(--color-portal-navy)' : 'var(--color-background-primary-default)'}
-                            strokeWidth={isSelected || isHover ? 3.2 : 2}
+                            strokeWidth={isSelected || isHover ? 2.6 : 1.6}
+                            strokeLinejoin="round"
                           />
                           <text
                             x={shape.labelX}
@@ -1373,7 +1358,8 @@ export function CsrPortalDashboard({
                             textAnchor="middle"
                             fontSize="11"
                             fontWeight="700"
-                            fill={darkText ? 'var(--color-text-primary)' : '#ffffff'}
+                            pointerEvents="none"
+                            fill={darkText ? 'var(--color-portal-hex-aqua-text)' : 'var(--color-portal-navy-foreground)'}
                           >
                             {isHi ? m?.nameHi || shape.name : shape.name}
                           </text>
@@ -1383,7 +1369,8 @@ export function CsrPortalDashboard({
                             textAnchor="middle"
                             fontSize="10"
                             fontWeight="500"
-                            fill={darkText ? 'var(--color-text-secondary)' : '#f1f5f9'}
+                            pointerEvents="none"
+                            fill={darkText ? 'var(--color-portal-hex-aqua-text)' : 'var(--color-portal-navy-foreground)'}
                           >
                             {mapMetric === 'beneficiaries'
                               ? formatNumber(m?.beneficiaries ?? 0)
@@ -1394,7 +1381,9 @@ export function CsrPortalDashboard({
                         </g>
                       );
                     })}
+                    <path d={DISTRICT.outline} fill="none" stroke="var(--color-portal-navy)" strokeWidth={2.4} strokeLinejoin="round" pointerEvents="none" />
                   </svg>
+                  <p className="text-end text-caption-1-regular text-text-tertiary">{isHi ? 'सीमाएँ: © OpenStreetMap योगदानकर्ता' : 'Boundaries: © OpenStreetMap contributors'}</p>
                 </div>
 
                 {/* Live Block Inspector Card (same layout on hover so the panel does not jump) */}
@@ -1437,7 +1426,7 @@ export function CsrPortalDashboard({
                       <div className="font-mono text-headline-medium font-bold text-portal-kpi-accent tabular-nums sm:text-title-3-semibold">
                         {formatINRCompact(activeBlockMeta ? activeBlockMeta.spendValue : blockIdleSpend)}
                       </div>
-                      <div className="text-caption-1-medium text-text-tertiary">{isHi ? 'लागत / व्यय' : 'Outlay / Spent'}</div>
+                      <div className="text-caption-1-medium text-text-tertiary">{basisLabel}</div>
                     </div>
                     <div>
                       <div className="font-mono text-headline-medium font-bold text-text-primary tabular-nums sm:text-title-3-semibold">
@@ -1492,7 +1481,7 @@ export function CsrPortalDashboard({
             >
               <div className="flex items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
                 <h2 className="text-body-medium font-semibold">
-                  {isHi ? 'CSR व्यय : विकास क्षेत्र-वार' : 'CSR Spent: Development Sector-wise'}
+                  {isHi ? `${basisLabel} : विकास क्षेत्र-वार` : `${basisLabel}: Development Sector-wise`}
                 </h2>
                 <Link href="/impact" className="text-caption-1-medium text-white/90 underline-offset-2 hover:underline">
                   {isHi ? 'डैशबोर्ड →' : 'Full Analytics →'}
@@ -1514,20 +1503,6 @@ export function CsrPortalDashboard({
                     {isHi ? 'फ़िल्टर हटाएँ ×' : 'Clear sector ×'}
                   </button>
                 </div>
-
-                <ul className="flex flex-wrap items-center gap-2" aria-label={isHi ? 'क्षेत्र चिह्न' : 'Sector marks'}>
-                  {SECTORS.map((sector) => (
-                    <li key={sector}>
-                      <IllustrationSectorBadge
-                        sector={sector}
-                        showLabel={false}
-                        width={36}
-                        height={24}
-                        badgeClassName="h-6 w-9"
-                      />
-                    </li>
-                  ))}
-                </ul>
 
                 <div className="grid grid-cols-1 gap-2.5 py-1 sm:grid-cols-3">
                   {sectorMetrics.map((s) => {
@@ -1639,7 +1614,7 @@ export function CsrPortalDashboard({
             <div className="flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs transition-shadow hover:shadow-sm">
               <div className="flex items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
                 <h2 className="text-body-medium font-semibold">
-                  {isHi ? 'शीर्ष प्रखंड — CSR लागत / व्यय' : 'Ramgarh Blocks by CSR Outlay & Spend'}
+                  {isHi ? `प्रखंड-वार ${basisLabel}` : `Ramgarh Blocks by ${basisLabel}`}
                 </h2>
                 {blockFilter !== '__all__' ? (
                   <button
@@ -1685,7 +1660,7 @@ export function CsrPortalDashboard({
                     />
                     <Bar
                       dataKey="value"
-                      name={isHi ? 'CSR लागत / व्यय' : 'CSR Outlay / Spend'}
+                      name={basisLabel}
                       radius={0}
                       cursor="pointer"
                       onClick={(d: unknown) => {
@@ -1763,7 +1738,7 @@ export function CsrPortalDashboard({
                       />
                       <Bar
                         dataKey="value"
-                        name={isHi ? 'साझेदार व्यय' : 'Partner Spend / Outlay'}
+                        name={basisLabel}
                         radius={0}
                         cursor="pointer"
                         onClick={(d: unknown) => {
@@ -1830,7 +1805,7 @@ export function CsrPortalDashboard({
             ) : (
               <div className="grid grid-cols-1 divide-y divide-separator-border md:grid-cols-2 md:divide-x md:divide-y-0">
                 {spotlightRows.map((proj) => {
-                  const amount = proj.fin.verified || proj.fin.commit || proj.estimatedBudget;
+                  const amount = amountOn(basis, proj);
                   const sectorLabel = t.tax.sectors[proj.sector].label;
                   const statusLabel = t.tax.status[proj.status] ?? proj.status;
                   return (
@@ -1862,15 +1837,18 @@ export function CsrPortalDashboard({
                           {proj.coverImageUrl ? (
                             <div className="hidden h-11 w-16 shrink-0 overflow-hidden border border-separator-border bg-background-secondary-default sm:block">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={proj.coverImageUrl} alt={proj.title} loading="lazy" className="size-full object-cover" />
+                              <img src={coverSrc(proj.coverImageUrl)} alt={proj.title} loading="lazy" className="size-full object-cover" />
                             </div>
                           ) : null}
                           <h3 className="line-clamp-2 text-body-medium font-semibold text-text-primary group-hover:text-portal-active">
                             {proj.title}
                           </h3>
                         </div>
-                        <span className="shrink-0 font-mono text-body-2-semibold text-portal-kpi-accent tabular-nums">
-                          {formatINRCompact(amount)}
+                        <span className="flex max-w-32 shrink-0 flex-col items-end text-end">
+                          <span className="font-mono text-body-2-semibold text-portal-kpi-accent tabular-nums">
+                            {amount > 0 ? formatINRCompact(amount) : '—'}
+                          </span>
+                          <span className="text-caption-1-regular text-text-tertiary">{basisLabel}</span>
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 text-caption-1-regular text-text-secondary">

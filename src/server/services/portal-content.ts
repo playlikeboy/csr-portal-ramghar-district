@@ -8,6 +8,7 @@ import {CSR_CACHE_TAGS, cachedQuery} from '../cache';
 import type {GalleryCategory, NewsCategory, StoryCategory, StoryPhotoEntry} from '../db/schema';
 import {can, ForbiddenError} from '../rbac';
 import {deleteObject, putObject, validateUpload} from '../storage';
+import {coverSrc} from '@/lib/cover-art';
 
 export interface PublicGalleryRecord {
   id: string;
@@ -24,6 +25,9 @@ export interface PublicGalleryRecord {
   sortOrder: number;
   isDemo: boolean;
 }
+
+/** Icons saved as pictures are shown to the public as full scenes. Admin screens keep the saved address. */
+const coverOrNull = (src: string | null): string | null => (src ? coverSrc(src) : null);
 
 function resolveImageSrc(row: typeof schema.galleryItem.$inferSelect): string {
   if (row.storageKey) return `/api/gallery/${row.id}`;
@@ -47,7 +51,7 @@ export async function getPublicGallery(opts: {heroOnly?: boolean} = {}): Promise
           .filter((r) => !opts.heroOnly || r.showInHero)
           .map((r) => ({
             id: r.id,
-            src: resolveImageSrc(r),
+            src: coverSrc(resolveImageSrc(r)),
             title: r.title,
             titleHi: r.titleHi,
             caption: r.caption,
@@ -148,7 +152,7 @@ function mapPublicNewsRow(row: typeof schema.newsItem.$inferSelect): PublicNewsR
     publishedDate: row.publishedDate,
     referenceCode: row.referenceCode,
     linkUrl: isHiddenPublicFile(row.linkUrl) ? null : row.linkUrl,
-    photoSrc: resolveNewsPhotoSrc(row),
+    photoSrc: coverOrNull(resolveNewsPhotoSrc(row)),
     attachmentSrc: hideAttachment ? null : attachmentSrc,
     attachmentFileName: hideAttachment ? null : row.attachmentFileName,
     attachmentMimeType: hideAttachment ? null : row.attachmentMimeType,
@@ -725,8 +729,8 @@ function mapPublicStoryRow(row: typeof schema.successStory.$inferSelect): Public
     impactMetricHi: row.impactMetricHi,
     outcomeYear: row.outcomeYear,
     projectSlug: row.projectSlug,
-    coverSrc: resolveStoryCoverSrc(row),
-    photos: resolveStoryPhotos(row),
+    coverSrc: coverOrNull(resolveStoryCoverSrc(row)),
+    photos: resolveStoryPhotos(row).map((photo) => ({...photo, src: coverSrc(photo.src)})),
     showOnHome: row.showOnHome,
     isFeatured: row.isFeatured,
     sortOrder: row.sortOrder,

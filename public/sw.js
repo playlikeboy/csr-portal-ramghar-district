@@ -6,7 +6,7 @@
  * - NEVER caches /api, auth, any signed-in workspace, or any non-GET request. Those always go to the network.
  * Bump VERSION to drop old caches on the next visit.
  */
-const VERSION = 'v2';
+const VERSION = 'v4';
 const PRECACHE = `rcc-precache-${VERSION}`;
 const STATIC = `rcc-static-${VERSION}`;
 const KEEP = [PRECACHE, STATIC];

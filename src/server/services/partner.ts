@@ -17,6 +17,7 @@ import {ForbiddenError} from '../rbac';
 import {PUBLIC_STATUSES, isPubliclyVisible} from '../workflow';
 import {listProjectDocuments} from './documents';
 import {todayIST} from '@/lib/format';
+import {NO_FINANCE, latestFinanceByProject} from '@/lib/latest-finance';
 
 export type Organization = typeof schema.organization.$inferSelect;
 
@@ -446,14 +447,14 @@ export async function partnerMonitoring(actor: Actor) {
   const observations = indIds.length
     ? await db.select().from(schema.impactObservation).where(inArray(schema.impactObservation.indicatorId, indIds)).orderBy(desc(schema.impactObservation.periodEnd))
     : [];
-  const sumCat = (rows: typeof financials, k: 'csrCommitment' | 'fundsReleased' | 'expenditureReported' | 'expenditureVerified' | 'otherSchemeFunding') =>
-    rows.reduce((s, r) => s + Number(r[k] ?? 0), 0);
+  const finByProject = latestFinanceByProject(financials);
   return {
     org,
     projects: projects.map((p) => {
       const ms = milestones.filter((m) => m.projectId === p.id);
       const fin = financials.filter((f) => f.projectId === p.id);
       const ind = indicators.filter((i) => i.projectId === p.id);
+      const money = finByProject.get(p.id) ?? NO_FINANCE;
       return {
         ...p,
         milestones: ms,
@@ -461,14 +462,13 @@ export async function partnerMonitoring(actor: Actor) {
         // Partners see accepted updates from others, and all of their own submissions.
         updates: updates.filter((u) => u.projectId === p.id && (u.status === 'ACCEPTED' || u.organizationId === org.id)),
         financials: fin,
-        // Latest report per category is reported cumulatively; show the latest report's values (not a sum across reports).
         latestFinancial: fin[0] ?? null,
         financialTotals: {
-          csrCommitment: sumCat(fin.slice(0, 1), 'csrCommitment'),
-          fundsReleased: sumCat(fin.slice(0, 1), 'fundsReleased'),
-          expenditureReported: sumCat(fin.slice(0, 1), 'expenditureReported'),
-          expenditureVerified: sumCat(fin.slice(0, 1), 'expenditureVerified'),
-          otherSchemeFunding: sumCat(fin.slice(0, 1), 'otherSchemeFunding'),
+          csrCommitment: money.commit,
+          fundsReleased: money.released,
+          expenditureReported: money.reported,
+          expenditureVerified: money.verified,
+          otherSchemeFunding: money.other,
         },
         indicators: ind.map((i) => ({...i, observations: observations.filter((o) => o.indicatorId === i.id)})),
       };

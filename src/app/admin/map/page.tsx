@@ -95,7 +95,7 @@ export default async function AdminMapPage({
           description="Sensitive sites (for example schools and health facilities) and projects without verified coordinates are never pinned exactly. Block centroids are approximate until verified GIS data is loaded."
         />
       ) : null}
-      <div className="w-full min-w-0 overflow-hidden [&_.h-\[480px\]]:!h-[min(58vh,20rem)] sm:[&_.h-\[480px\]]:!h-[min(62vh,26rem)] lg:[&_.h-\[480px\]]:!h-[520px] [&_[aria-label='Map of Ramgarh district projects']]:!h-[min(58vh,20rem)] sm:[&_[aria-label='Map of Ramgarh district projects']]:!h-[min(62vh,26rem)] lg:[&_[aria-label='Map of Ramgarh district projects']]:!h-[520px]">
+      <div className="w-full min-w-0">
         <DistrictMap
           points={points}
           blocks={blocks.map((b) => ({

@@ -3,7 +3,7 @@ import type {ReactNode} from 'react';
 import {notFound} from 'next/navigation';
 import {Chip, type ChipColor} from '@/components/base/badges/chip';
 import {ProgressBar} from '@/components/ui/progress';
-import {getPublicProjectBySlug} from '@/server/services/public';
+import {getPublicProjectBySlug, getPublicProjectRows} from '@/server/services/public';
 import {getPublicProjectIndex} from '@/server/services/seo';
 
 export const revalidate = 300;
@@ -20,10 +20,13 @@ export async function generateStaticParams() {
 }
 import {READINESS_LABEL, MILESTONE_LABEL, formatINR, formatINRCompact, formatNumber, formatDate} from '@/lib/format';
 import {STATUS_META} from '@/server/workflow';
-import {Band, SectorBadge} from '@/components/public/blocks';
+import {Band, ProjectCards, SectionTitle, SectorBadge} from '@/components/public/blocks';
+import {ProjectGlance} from '@/components/public/project-glance';
+import {relatedProjects} from '@/lib/related-projects';
 import {PageHeader, PortalPanel, ProjectStatusBadge} from '@/components/ui/common';
 import {ProjectInterestHeaderButton, ProjectInterestPanel} from '@/components/public/project-interest-cta';
 import {ShareButton} from '@/components/public/share-button';
+import {coverSrc} from '@/components/illustrations';
 import {DistrictMap} from '@/components/map/district-map';
 import {DEFAULT_LOCALE, fmt} from '@/lib/i18n/config';
 import {getStaticT} from '@/lib/i18n/server';
@@ -89,7 +92,7 @@ function Fact({label, children}: {label: string; children: ReactNode}) {
 
 export default async function ProjectDetailPage({params}: {params: Promise<{slug: string}>}) {
   const {slug} = await params;
-  const data = await getPublicProjectBySlug(slug);
+  const [data, allProjects] = await Promise.all([getPublicProjectBySlug(slug), getPublicProjectRows()]);
   if (!data) notFound();
   const locale = DEFAULT_LOCALE;
   const t = getStaticT(locale);
@@ -100,6 +103,7 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
   const {project: p, department, block, milestones, documents, partners, indicators, isApproxLocation} = data;
   const msDone = milestones.filter((m) => m.status === 'COMPLETED').length;
   const msAvg = milestones.length ? Math.round(milestones.reduce((s, m) => s + m.progressPercent, 0) / milestones.length) : 0;
+  const similar = relatedProjects({slug: p.slug, sector: p.sector, blockName: block?.name ?? ''}, allProjects);
   const openForInterest = p.status === 'PUBLISHED' || p.status === 'INTEREST_RECEIVED' || p.status === 'PARTNERSHIP_IN_PROGRESS';
 
   return (
@@ -153,11 +157,19 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
 
       <p className="text-caption-1-regular text-text-tertiary">{fmt(t.seo.projectUpdated, {date: formatDate(p.updatedAt)})}</p>
 
+      <ProjectGlance
+        t={t}
+        estimatedBudget={Number(p.estimatedBudget)}
+        targetBeneficiaries={p.targetBeneficiaries}
+        durationMonths={p.durationMonths}
+        progressPct={milestones.length > 0 ? msAvg : null}
+      />
+
       {p.coverImageUrl ? (
         <div className="overflow-hidden border border-border-button-default bg-background-primary-default shadow-2xs">
           <div className="relative aspect-[21/9] max-h-[340px] w-full bg-background-secondary-default">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.coverImageUrl} alt={p.title} className="size-full object-cover" />
+            <img src={coverSrc(p.coverImageUrl)} alt={p.title} className="size-full object-cover" />
           </div>
         </div>
       ) : null}
@@ -306,7 +318,8 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
             <PortalPanel title={d.locationTitle}>
               {isApproxLocation ? <p className="mb-2 text-caption-1-regular text-text-tertiary">{d.approxNote}</p> : null}
               <DistrictMap
-                height={280}
+                height={320}
+                initialBlock={block?.name}
                 points={[
                   {
                     id: p.id,
@@ -338,6 +351,13 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
           ) : null}
         </div>
       </div>
+
+      {similar.length > 0 ? (
+        <section className="flex flex-col gap-4">
+          <SectionTitle title={d.similar} />
+          <ProjectCards projects={similar} t={t} />
+        </section>
+      ) : null}
     </Band>
   );
 }

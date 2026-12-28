@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {parsePublicFilters, searchPublicProjects, getBlocks, filtersToParams} from '@/server/services/public';
 import {formatINRCompact, formatNumber} from '@/lib/format';
 import {Band} from '@/components/public/blocks';
+import {NothingYet} from '@/components/public/nothing-yet';
 import {Illustration, PageDecor} from '@/components/illustrations';
 import {PageHeader, PortalPanel} from '@/components/ui/common';
 import {ProjectFilters} from '@/components/public/project-filters';
@@ -25,6 +26,7 @@ export default async function MapPage({searchParams}: {searchParams: Promise<Rec
   const f = parsePublicFilters(await searchParams);
   const [res, blocks, t, locale] = await Promise.all([searchPublicProjects({...f, view: 'map'}), getBlocks(), getT(), getLocale()]);
   const c = t.explore.map;
+  const hasProjects = res.totalAll > 0;
   const facets = facetDefs(t, res.facets, ['sector', 'block', 'panchayat', 'village', 'status', 'funding'], MORE_FACETS.filter((k) => k !== 'funding'));
   const perBlock = blocks.map((b) => {
     const inB = res.allMatching.filter((p) => p.blockName === b.name);
@@ -67,44 +69,54 @@ export default async function MapPage({searchParams}: {searchParams: Promise<Rec
           />
         </div>
       </div>
-      <ProjectFilters facets={facets} state={filterState(f, 'map')} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} showView={false} />
-      <BlockCoverageInfographic
-        locale={locale}
-        blocks={perBlock.map((b) => ({
-          name: locale === 'hi' && b.nameHi ? b.nameHi : b.name,
-          count: b.count,
-        }))}
-      />
-      <PortalPanel title={c.title} subtitle={`${res.allMatching.length} / ${res.totalAll}`}>
+      {hasProjects ? (
+        <>
+          <ProjectFilters facets={facets} state={filterState(f, 'map')} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} showView={false} />
+          <BlockCoverageInfographic
+            locale={locale}
+            blocks={perBlock.map((b) => ({
+              name: locale === 'hi' && b.nameHi ? b.nameHi : b.name,
+              count: b.count,
+            }))}
+          />
+        </>
+      ) : null}
+      <PortalPanel title={c.title} subtitle={hasProjects ? `${res.allMatching.length} / ${res.totalAll}` : undefined}>
         <DistrictMap
+          key={f.block.join('|')}
           points={localizePoints(toMapPoints(withMapMeta(res.allMatching, t)), t)}
           blocks={perBlock.map((b) => ({name: b.name, nameHi: b.nameHi, lat: b.lat, lng: b.lng, count: b.count}))}
           height={560}
+          initialBlock={f.block.length === 1 ? f.block[0] : undefined}
         />
       </PortalPanel>
-      <PortalPanel
-        tinted
-        title={locale === 'hi' ? `रामगढ़ प्रखंड अवलोकन (${perBlock.length} प्रखंड)` : `Ramgarh Blocks Overview (${perBlock.length} Blocks)`}
-      >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
-          {perBlock.map((b) => (
-            <Link
-              key={b.id}
-              href={`/projects?${blockQs(b.name)}`}
-              aria-label={fmt(c.cardLabel, {name: b.name, n: b.count})}
-              className="flex min-w-0 flex-col gap-1 border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default p-4 transition-colors hover:border-portal-active hover:bg-background-secondary-default"
-            >
-              <div className="flex min-w-0 items-center justify-between gap-2">
-                <span className="min-w-0 break-words text-body-medium font-semibold text-text-primary">{b.name}</span>
-                <span className="shrink-0 text-caption-1-regular text-text-tertiary">{b.nameHi}</span>
-              </div>
-              <span className="font-mono text-title-1-semibold text-portal-kpi-accent tabular-nums">{b.count}</span>
-              <span className="break-words text-caption-1-regular text-text-secondary">{fmt(c.cardMoney, {cost: formatINRCompact(b.cost), people: formatNumber(b.ben)})}</span>
-              {b.count > 0 ? <span className="text-caption-1-regular text-text-tertiary">{fmt(c.cardStatus, {seeking: b.seeking, delayed: b.delayed})}</span> : null}
-            </Link>
-          ))}
-        </div>
-      </PortalPanel>
+      {hasProjects ? (
+        <PortalPanel
+          tinted
+          title={locale === 'hi' ? `रामगढ़ प्रखंड अवलोकन (${perBlock.length} प्रखंड)` : `Ramgarh Blocks Overview (${perBlock.length} Blocks)`}
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+            {perBlock.map((b) => (
+              <Link
+                key={b.id}
+                href={`/projects?${blockQs(b.name)}`}
+                aria-label={fmt(c.cardLabel, {name: b.name, n: b.count})}
+                className="flex min-w-0 flex-col gap-1 border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default p-4 transition-colors hover:border-portal-active hover:bg-background-secondary-default"
+              >
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <span className="min-w-0 break-words text-body-medium font-semibold text-text-primary">{b.name}</span>
+                  <span className="shrink-0 text-caption-1-regular text-text-tertiary">{b.nameHi}</span>
+                </div>
+                <span className="font-mono text-title-1-semibold text-portal-kpi-accent tabular-nums">{b.count}</span>
+                <span className="break-words text-caption-1-regular text-text-secondary">{fmt(c.cardMoney, {cost: formatINRCompact(b.cost), people: formatNumber(b.ben)})}</span>
+                {b.count > 0 ? <span className="text-caption-1-regular text-text-tertiary">{fmt(c.cardStatus, {seeking: b.seeking, delayed: b.delayed})}</span> : null}
+              </Link>
+            ))}
+          </div>
+        </PortalPanel>
+      ) : (
+        <NothingYet kind="projects" t={t} currentPath="/map" />
+      )}
     </Band>
   );
 }

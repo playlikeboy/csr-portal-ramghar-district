@@ -1,3 +1,4 @@
+export {artworkSrc, coverSrc} from '@/lib/cover-art';
 export {Illustration, type IllustrationProps} from '@/components/illustrations/illustration';
 export {
   SectorBadge,

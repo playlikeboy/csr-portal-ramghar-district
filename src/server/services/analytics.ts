@@ -4,6 +4,7 @@ import {getDb, schema} from '../db';
 import {PROJECT_STATUSES, READINESS, SECTORS, type ProjectStatus, type Sector} from '../db/schema';
 import {STATUS_META, LIFECYCLE_STAGES, PUBLIC_STATUSES} from '../workflow';
 import {SECTOR_META} from '@/lib/format';
+import {NO_FINANCE, latestFinanceByProject} from '@/lib/latest-finance';
 
 /**
  * Analytics engine for the drill-down explorer, dashboards and reports.
@@ -102,14 +103,16 @@ export async function loadProjectFacts(opts: {publicOnly?: boolean} = {}): Promi
     db.select({projectId: schema.partnerInterest.projectId}).from(schema.partnerInterest),
   ]);
 
-  // Latest non-returned financial report per project (values are cumulative to the period end).
-  const latestFin = new Map<string, (typeof fins)[number]>();
-  for (const f of fins) if (!latestFin.has(f.projectId)) latestFin.set(f.projectId, f);
+  const finByProject = latestFinanceByProject(fins);
+  const isFilled = (projectId: string, field: 'csrCommitment' | 'fundsReleased' | 'expenditureReported' | 'expenditureVerified' | 'otherSchemeFunding') =>
+    fins.some((f) => f.projectId === projectId && f[field] !== null);
   const latestObs = new Map<string, number>();
   for (const o of observations) if (!latestObs.has(o.indicatorId)) latestObs.set(o.indicatorId, Number(o.actual));
 
   return projects.map(({p, deptName, blockName}) => {
-    const f = latestFin.get(p.id);
+    const fin = finByProject.get(p.id) ?? NO_FINANCE;
+    // Null means nobody has reported the figure yet, which the coverage counts keep apart from zero.
+    const known = (field: Parameters<typeof isFilled>[1], value: number) => (isFilled(p.id, field) ? value : null);
     const ms = milestones.filter((m) => m.projectId === p.id);
     const inds = indicators.filter((i) => i.projectId === p.id && Number(i.target) > 0);
     let achieved = 0;
@@ -147,11 +150,11 @@ export async function loadProjectFacts(opts: {publicOnly?: boolean} = {}): Promi
       publishedAt: p.publishedAt?.toISOString() ?? null,
       estimatedBudget: Number(p.estimatedBudget),
       approvedBudget: num(p.approvedBudget),
-      csrCommitment: num(f?.csrCommitment),
-      fundsReleased: num(f?.fundsReleased),
-      expenditureReported: num(f?.expenditureReported),
-      expenditureVerified: num(f?.expenditureVerified),
-      otherSchemeFunding: num(f?.otherSchemeFunding),
+      csrCommitment: known('csrCommitment', fin.commit),
+      fundsReleased: known('fundsReleased', fin.released),
+      expenditureReported: known('expenditureReported', fin.reported),
+      expenditureVerified: known('expenditureVerified', fin.verified),
+      otherSchemeFunding: known('otherSchemeFunding', fin.other),
       targetBeneficiaries: p.targetBeneficiaries,
       milestonesTotal: ms.length,
       milestonesCompleted: ms.filter((m) => m.status === 'COMPLETED').length,
@@ -282,7 +285,7 @@ export const MEASURES = {
   count: {label: 'Projects', kind: 'number', definition: 'Number of project records matching the filters.'},
   estimatedBudget: {label: 'Estimated cost', kind: 'money', definition: 'Department estimate at proposal stage.'},
   approvedBudget: {label: 'Approved cost', kind: 'money', definition: 'Cost recorded with the competent-authority decision (approved projects only).'},
-  csrCommitment: {label: 'CSR commitment', kind: 'money', definition: 'Commitment in the latest financial report per project. A commitment is not a transfer.'},
+  csrCommitment: {label: 'CSR commitment', kind: 'money', definition: 'Latest commitment stated by each funder, added per project. A commitment is not a transfer.'},
   fundsReleased: {label: 'Funds released (reported)', kind: 'money', definition: 'Released funds as reported by partners in their latest report. The portal does not handle money.'},
   expenditureReported: {label: 'Expenditure reported', kind: 'money', definition: 'Expenditure submitted by the implementing agency in the latest report.'},
   expenditureVerified: {label: 'Expenditure verified', kind: 'money', definition: 'Expenditure checked by the district team against evidence.'},

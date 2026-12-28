@@ -1,4 +1,5 @@
 import type {ImgHTMLAttributes} from 'react';
+import {artworkSrc} from '@/lib/cover-art';
 import {cx} from '@/utils/cx';
 
 export type IllustrationProps = {
@@ -27,7 +28,7 @@ export function Illustration({
 
   return (
     <img
-      src={src}
+      src={artworkSrc(src)}
       alt={hidden ? '' : alt}
       width={width}
       height={height}

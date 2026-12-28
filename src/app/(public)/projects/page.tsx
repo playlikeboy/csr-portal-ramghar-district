@@ -4,6 +4,8 @@ import {ButtonLink} from '@/components/base/buttons/button';
 import {parsePublicFilters, searchPublicProjects, PAGE_SIZE, getBlocks, filtersToParams, FUNDING_STATUS, SCHEDULE_STATUS} from '@/server/services/public';
 import {READINESS_LABEL, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
 import {Band, ProjectCards, SectorBadge} from '@/components/public/blocks';
+import {NothingYet} from '@/components/public/nothing-yet';
+import {SectorToggles} from '@/components/public/sector-toggles';
 import {ProjectFilters} from '@/components/public/project-filters';
 import {facetDefs, filterState, withMapMeta, localizePoints, localizedSorts, MORE_FACETS} from './facets';
 import {UrlPagination} from '@/components/public/url-pagination';
@@ -16,20 +18,7 @@ import {publicPageMetadata} from '@/lib/seo-server';
 import {JsonLd} from '@/components/seo/json-ld';
 import {getPublicDataUpdatedAt} from '@/server/services/seo';
 import {breadcrumbJsonLd, projectListJsonLd} from '@/lib/seo';
-import {Illustration, PageDecor} from '@/components/illustrations';
-import {SectorBadge as IllustrationSectorBadge} from '@/components/illustrations/sector-badge';
-
-const PROJECT_SECTORS = [
-  'EDUCATION',
-  'HEALTHCARE',
-  'NUTRITION',
-  'WATER_SANITATION',
-  'ENVIRONMENT',
-  'LIVELIHOODS',
-  'WOMEN_EMPOWERMENT',
-  'SPORTS',
-  'RURAL_DEVELOPMENT',
-] as const;
+import {coverSrc, Illustration, PageDecor} from '@/components/illustrations';
 
 export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata('projects', '/projects');
@@ -46,6 +35,16 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
     getPublicDataUpdatedAt().catch(() => null),
   ]);
   const c = t.explore.projects;
+  const hasProjects = res.totalAll > 0;
+
+  /** Adds the sector to the current filters, or takes it off when it is already on. */
+  const sectorHref = (sector: string) => {
+    const params = filtersToParams(f, ['page', 'sector']);
+    const next = f.sector.some((s) => s === sector) ? f.sector.filter((s) => s !== sector) : [...f.sector, sector];
+    if (next.length > 0) params.set('sector', next.join(','));
+    const qs = params.toString();
+    return qs ? `/projects?${qs}` : '/projects';
+  };
 
   const facets = facetDefs(t, res.facets, ['sector', 'block', 'panchayat', 'village', 'status', 'funding'], MORE_FACETS.filter((k) => k !== 'funding'));
   const csvParams = new URLSearchParams(
@@ -64,9 +63,11 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
             breadcrumbs={[{label: t.common.home, href: '/'}, {label: c.crumb}]}
             className="min-w-0 flex-1"
             actions={
-              <ButtonLink href={`/api/reports/public?report=portfolio&format=csv&${csvParams}`} variant="secondary" size="small">
-                {c.download}
-              </ButtonLink>
+              res.total > 0 ? (
+                <ButtonLink href={`/api/reports/public?report=portfolio&format=csv&${csvParams}`} variant="secondary" size="small">
+                  {c.download}
+                </ButtonLink>
+              ) : undefined
             }
           />
           <Illustration
@@ -80,37 +81,39 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
         </div>
       </div>
 
-      <div role="group" className="flex flex-wrap items-center gap-2" aria-label={c.colSector}>
-        {PROJECT_SECTORS.map((sector) => (
-          <span key={sector} className="inline-flex items-center border border-border-button-default bg-background-primary-default px-2 py-1">
-            <IllustrationSectorBadge
-              sector={sector}
-              label={t.tax.sectors[sector].label}
-              badgeClassName="h-7 w-10"
-              width={40}
-              height={28}
-              labelClassName="text-caption-1-medium"
-            />
-          </span>
-        ))}
-      </div>
+      {hasProjects ? (
+        <>
+          <SectorToggles
+            label={c.colSector}
+            options={res.facets.sector.map((o) => ({
+              sector: o.value,
+              label: t.tax.sectors[o.value as keyof typeof t.tax.sectors]?.label ?? o.label,
+              count: o.count,
+              isSelected: f.sector.some((s) => s === o.value),
+              href: sectorHref(o.value),
+            }))}
+          />
 
-      <ProjectFilters facets={facets} state={filterState(f)} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} />
+          <ProjectFilters facets={facets} state={filterState(f)} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} />
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border border-border-button-default bg-portal-surface-tint px-4 py-3 text-body-2-regular text-text-secondary">
-        <div className="flex flex-wrap items-center gap-4">
-          <span>
-            {c.totalsCost} <strong className="font-mono font-semibold text-portal-kpi-accent">{formatINRCompact(res.totals.estimated)}</strong> {c.totalsPeople}{' '}
-            <strong className="font-mono font-semibold text-text-primary">{formatNumber(res.totals.beneficiaries)}</strong>
-          </span>
-          <Link href={`/impact?${filtersToParams(f, ['page', 'view', 'sort']).toString()}`} className="font-semibold text-portal-active hover:underline">
-            {c.analytics}
-          </Link>
-        </div>
-        {updatedAt ? <span className="text-caption-1-regular text-text-tertiary">{fmt(t.seo.dataUpdated, {date: formatDate(updatedAt)})}</span> : null}
-      </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 border border-border-button-default bg-portal-surface-tint px-4 py-3 text-body-2-regular text-text-secondary">
+            <div className="flex flex-wrap items-center gap-4">
+              <span>
+                {c.totalsCost} <strong className="font-mono font-semibold text-portal-kpi-accent">{formatINRCompact(res.totals.estimated)}</strong> {c.totalsPeople}{' '}
+                <strong className="font-mono font-semibold text-text-primary">{formatNumber(res.totals.beneficiaries)}</strong>
+              </span>
+              <Link href={`/impact?${filtersToParams(f, ['page', 'view', 'sort']).toString()}`} className="font-semibold text-portal-active hover:underline">
+                {c.analytics}
+              </Link>
+            </div>
+            {updatedAt ? <span className="text-caption-1-regular text-text-tertiary">{fmt(t.seo.dataUpdated, {date: formatDate(updatedAt)})}</span> : null}
+          </div>
+        </>
+      ) : null}
 
-      {res.total === 0 ? (
+      {!hasProjects ? (
+        <NothingYet kind="projects" t={t} />
+      ) : res.total === 0 ? (
           <EmptyStateCard
             title={c.emptyTitle}
             description={c.emptyText}
@@ -138,7 +141,7 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
                   {p.coverImageUrl ? (
                     <Link href={`/projects/${p.slug}`} className="hidden h-10 w-14 shrink-0 overflow-hidden border border-separator-border bg-background-secondary-default sm:block">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.coverImageUrl} alt={p.title} loading="lazy" className="size-full object-cover" />
+                      <img src={coverSrc(p.coverImageUrl)} alt={p.title} loading="lazy" className="size-full object-cover" />
                     </Link>
                   ) : null}
                   <div className="flex min-w-0 flex-col gap-0.5">
@@ -197,7 +200,7 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
       ) : (
         <ProjectCards projects={res.items} t={t} />
       )}
-      {f.view !== 'map' ? <UrlPagination page={res.page} totalPages={res.totalPages} totalItems={res.total} pageSize={PAGE_SIZE} /> : null}
+      {hasProjects && f.view !== 'map' ? <UrlPagination page={res.page} totalPages={res.totalPages} totalItems={res.total} pageSize={PAGE_SIZE} /> : null}
     </Band>
   );
 }

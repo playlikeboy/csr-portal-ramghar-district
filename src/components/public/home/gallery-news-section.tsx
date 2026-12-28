@@ -137,37 +137,28 @@ export function GalleryNewsSection({
         {/* Two-Column Bulletin + Gallery Showcase */}
         <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
           {/* News & Updates Column */}
-          <div className="flex flex-col overflow-hidden border border-border-button-default bg-portal-surface-tint shadow-xs lg:col-span-5">
-            <div className="flex items-center justify-between gap-2 bg-portal-panel-header px-4 py-3 text-portal-panel-header-text">
-              <div className="flex min-w-0 items-center gap-2">
-                <RiNotification3Line className="size-4 shrink-0" aria-hidden="true" />
-                <h3 className="truncate text-body-medium font-semibold">
-                  {isHi ? 'ताज़ा समाचार एवं परिपत्र' : 'Latest News & Circulars'}
-                </h3>
-                <span className="shrink-0 border border-white/25 bg-white/15 px-1.5 py-0.5 font-mono text-[11px] tabular-nums">
-                  {newsItems.length}
-                </span>
+          {newsItems.length > 0 ? (
+            <div className={cx('flex flex-col overflow-hidden border border-border-button-default bg-portal-surface-tint shadow-xs', galleryItems.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12')}>
+              <div className="flex items-center justify-between gap-2 bg-portal-panel-header px-4 py-3 text-portal-panel-header-text">
+                <div className="flex min-w-0 items-center gap-2">
+                  <RiNotification3Line className="size-4 shrink-0" aria-hidden="true" />
+                  <h3 className="truncate text-body-medium font-semibold">
+                    {isHi ? 'ताज़ा समाचार एवं परिपत्र' : 'Latest News & Circulars'}
+                  </h3>
+                  <span className="shrink-0 border border-white/25 bg-white/15 px-1.5 py-0.5 font-mono text-[11px] tabular-nums">
+                    {newsItems.length}
+                  </span>
+                </div>
+                <Link
+                  href="/news"
+                  className="inline-flex shrink-0 items-center gap-1 text-caption-1-semibold text-white/95 hover:text-white hover:underline"
+                >
+                  <span>{isHi ? 'सभी देखें' : 'View all'}</span>
+                  <RiArrowRightLine className="size-3.5" aria-hidden="true" />
+                </Link>
               </div>
-              <Link
-                href="/news"
-                className="inline-flex shrink-0 items-center gap-1 text-caption-1-semibold text-white/95 hover:text-white hover:underline"
-              >
-                <span>{isHi ? 'सभी देखें' : 'View all'}</span>
-                <RiArrowRightLine className="size-3.5" aria-hidden="true" />
-              </Link>
-            </div>
 
-            <div className="flex flex-1 flex-col p-3.5">
-              {visibleNews.length === 0 ? (
-                <EmptyStateCard
-                  title={isHi ? 'अभी कोई समाचार प्रकाशित नहीं है' : 'No updates published yet'}
-                  description={
-                    isHi
-                      ? 'ज़िला CSR प्रकोष्ठ द्वारा जारी नई सूचनाएँ यहाँ दिखाई देंगी।'
-                      : 'Circulars and public notices from the District CSR Cell will appear here.'
-                  }
-                />
-              ) : (
+              <div className="flex flex-1 flex-col p-3.5">
                 <ul className="flex flex-1 flex-col divide-y divide-separator-border border border-border-button-default bg-background-primary-default">
                   {visibleNews.map((item) => {
                     const meta = NEWS_CAT_META[item.category] ?? NEWS_CAT_META.UPDATE;
@@ -220,8 +211,6 @@ export function GalleryNewsSection({
                     );
                   })}
                 </ul>
-              )}
-              {newsItems.length > 0 ? (
                 <ListPagination
                   page={pagedNews.page}
                   totalPages={pagedNews.totalPages}
@@ -230,153 +219,155 @@ export function GalleryNewsSection({
                   onChange={pagedNews.setPage}
                   isHi={isHi}
                 />
-              ) : null}
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-caption-1-semibold">
-                <Link href="/news" className="inline-flex items-center gap-1 text-portal-active hover:underline">
-                  <span>{isHi ? 'सभी सूचनाएँ एवं परिपत्र पढ़ें' : 'All circulars & announcements'}</span>
-                  <RiArrowRightLine className="size-3.5" aria-hidden="true" />
-                </Link>
-                <Link href="/awards" className="text-text-secondary hover:text-portal-active hover:underline">
-                  {isHi ? 'CSR पुरस्कार →' : 'CSR Awards →'}
-                </Link>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-caption-1-semibold">
+                  <Link href="/news" className="inline-flex items-center gap-1 text-portal-active hover:underline">
+                    <span>{isHi ? 'सभी सूचनाएँ एवं परिपत्र पढ़ें' : 'All circulars & announcements'}</span>
+                    <RiArrowRightLine className="size-3.5" aria-hidden="true" />
+                  </Link>
+                  <Link href="/awards" className="text-text-secondary hover:text-portal-active hover:underline">
+                    {isHi ? 'CSR पुरस्कार →' : 'CSR Awards →'}
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
+          ) : null}
 
           {/* Photo Gallery Column */}
-          <div className="flex flex-col overflow-hidden border border-border-button-default bg-portal-surface-tint shadow-xs lg:col-span-7">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-portal-navy px-4 py-3 text-portal-navy-foreground">
-              <div className="flex min-w-0 items-center gap-2">
-                <RiImageLine className="size-4 shrink-0 text-portal-active" aria-hidden="true" />
-                <h3 className="truncate text-body-medium font-semibold">
-                  {isHi ? 'रामगढ़ फ़ोटो गैलरी एवं क्षेत्रीय कार्य' : 'Ramgarh Photo Gallery & Field Highlights'}
-                </h3>
-                <span className="shrink-0 border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[11px] tabular-nums">
-                  {galleryItems.length}
-                </span>
-              </div>
-              <Link
-                href="/gallery"
-                className="inline-flex shrink-0 items-center gap-1 text-caption-1-semibold text-white/95 hover:text-white hover:underline"
-              >
-                <span>{isHi ? 'पूरी गैलरी' : 'Open gallery'}</span>
-                <RiArrowRightLine className="size-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="flex flex-1 flex-col gap-3 p-3.5">
-              {/* Category Quick Tabs */}
-              {categories.length > 2 ? (
-                <div
-                  role="tablist"
-                  aria-label={isHi ? 'गैलरी श्रेणी फ़िल्टर' : 'Filter gallery highlights'}
-                  className="flex flex-wrap items-center gap-1.5"
-                >
-                  {categories.map((cat) => {
-                    const active = selectedCat === cat;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => {
-                          setSelectedCat(cat);
-                          setActiveIdx(null);
-                        }}
-                        className={cx(
-                          'cursor-pointer border px-2.5 py-1 text-caption-1-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
-                          active
-                            ? 'border-portal-active bg-portal-active text-portal-navy-foreground'
-                            : 'border-border-button-default bg-background-primary-default text-text-secondary hover:border-portal-active hover:text-text-primary',
-                        )}
-                      >
-                        {galleryLabel(cat)}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
-
-              {filteredGallery.length === 0 ? (
-                <EmptyStateCard
-                  title={isHi ? 'इस श्रेणी में कोई फ़ोटो नहीं मिली' : 'No photos in this category'}
-                  description={isHi ? 'अन्य श्रेणी चुनें या पूरी गैलरी खोलें।' : 'Choose another category or open the full gallery.'}
-                />
-              ) : (
-                <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {pagedGallery.items.map((photo) => {
-                    const idx = filteredGallery.findIndex((x) => x.id === photo.id);
-                    const title = isHi && photo.titleHi ? photo.titleHi : photo.title;
-                    return (
-                      <button
-                        key={photo.id}
-                        type="button"
-                        onClick={() => setActiveIdx(idx)}
-                        aria-label={`${isHi ? 'बड़ा दृश्य देखें' : 'Preview photo'}: ${title}`}
-                        className="group flex h-full cursor-pointer flex-col overflow-hidden border border-border-button-default bg-background-primary-default text-start shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
-                      >
-                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-background-secondary-default">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={photo.src}
-                            alt={title}
-                            loading="lazy"
-                            className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          />
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/65 to-transparent"
-                          />
-                          <span className="pointer-events-none absolute start-2 top-2 border border-white/25 bg-portal-navy/85 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                            {galleryLabel(photo.category)}
-                          </span>
-                          <span className="pointer-events-none absolute end-2 bottom-2 inline-flex size-7 items-center justify-center border border-white/30 bg-portal-navy/90 text-white opacity-0 transition-opacity group-hover:opacity-100">
-                            <RiFullscreenLine className="size-3.5" aria-hidden="true" />
-                          </span>
-                        </div>
-
-                        <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5">
-                          <span className="line-clamp-2 text-caption-1-semibold leading-snug text-text-primary transition-colors group-hover:text-portal-active">
-                            {title}
-                          </span>
-                          {photo.blockName ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-text-tertiary">
-                              <RiMapPinLine className="size-3 shrink-0 text-portal-active" aria-hidden="true" />
-                              <span className="truncate">{photo.blockName}</span>
-                            </span>
-                          ) : null}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {filteredGallery.length > 0 ? (
-                <ListPagination
-                  page={pagedGallery.page}
-                  totalPages={pagedGallery.totalPages}
-                  total={pagedGallery.total}
-                  pageSize={pagedGallery.pageSize}
-                  onChange={pagedGallery.setPage}
-                  isHi={isHi}
-                />
-              ) : null}
-
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-caption-1-semibold">
-                <span className="font-normal text-text-tertiary">
-                  {isHi ? 'किसी भी फ़ोटो पर क्लिक करके बड़ा दृश्य देखें' : 'Click any photo to open the lightbox viewer'}
-                </span>
-                <Link href="/gallery" className="inline-flex items-center gap-1 text-portal-active hover:underline">
-                  <span>
-                    {isHi ? `सभी ${galleryItems.length} फ़ोटो देखें` : `Browse all ${galleryItems.length} photos`}
+          {galleryItems.length > 0 ? (
+            <div className={cx('flex flex-col overflow-hidden border border-border-button-default bg-portal-surface-tint shadow-xs', newsItems.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12')}>
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-portal-navy px-4 py-3 text-portal-navy-foreground">
+                <div className="flex min-w-0 items-center gap-2">
+                  <RiImageLine className="size-4 shrink-0 text-portal-active" aria-hidden="true" />
+                  <h3 className="truncate text-body-medium font-semibold">
+                    {isHi ? 'रामगढ़ फ़ोटो गैलरी एवं क्षेत्रीय कार्य' : 'Ramgarh Photo Gallery & Field Highlights'}
+                  </h3>
+                  <span className="shrink-0 border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[11px] tabular-nums">
+                    {galleryItems.length}
                   </span>
+                </div>
+                <Link
+                  href="/gallery"
+                  className="inline-flex shrink-0 items-center gap-1 text-caption-1-semibold text-white/95 hover:text-white hover:underline"
+                >
+                  <span>{isHi ? 'पूरी गैलरी' : 'Open gallery'}</span>
                   <RiArrowRightLine className="size-3.5" aria-hidden="true" />
                 </Link>
               </div>
+
+              <div className="flex flex-1 flex-col gap-3 p-3.5">
+                {/* Category Quick Tabs */}
+                {categories.length > 2 ? (
+                  <div
+                    role="tablist"
+                    aria-label={isHi ? 'गैलरी श्रेणी फ़िल्टर' : 'Filter gallery highlights'}
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    {categories.map((cat) => {
+                      const active = selectedCat === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => {
+                            setSelectedCat(cat);
+                            setActiveIdx(null);
+                          }}
+                          className={cx(
+                            'cursor-pointer border px-2.5 py-1 text-caption-1-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                            active
+                              ? 'border-portal-active bg-portal-active text-portal-navy-foreground'
+                              : 'border-border-button-default bg-background-primary-default text-text-secondary hover:border-portal-active hover:text-text-primary',
+                          )}
+                        >
+                          {galleryLabel(cat)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {filteredGallery.length === 0 ? (
+                  <EmptyStateCard
+                    title={isHi ? 'इस श्रेणी में कोई फ़ोटो नहीं मिली' : 'No photos in this category'}
+                    description={isHi ? 'अन्य श्रेणी चुनें या पूरी गैलरी खोलें।' : 'Choose another category or open the full gallery.'}
+                  />
+                ) : (
+                  <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {pagedGallery.items.map((photo) => {
+                      const idx = filteredGallery.findIndex((x) => x.id === photo.id);
+                      const title = isHi && photo.titleHi ? photo.titleHi : photo.title;
+                      return (
+                        <button
+                          key={photo.id}
+                          type="button"
+                          onClick={() => setActiveIdx(idx)}
+                          aria-label={`${isHi ? 'बड़ा दृश्य देखें' : 'Preview photo'}: ${title}`}
+                          className="group flex h-full cursor-pointer flex-col overflow-hidden border border-border-button-default bg-background-primary-default text-start shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                        >
+                          <div className="relative aspect-[4/3] w-full overflow-hidden bg-background-secondary-default">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={photo.src}
+                              alt={title}
+                              loading="lazy"
+                              className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/65 to-transparent"
+                            />
+                            <span className="pointer-events-none absolute start-2 top-2 border border-white/25 bg-portal-navy/85 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                              {galleryLabel(photo.category)}
+                            </span>
+                            <span className="pointer-events-none absolute end-2 bottom-2 inline-flex size-7 items-center justify-center border border-white/30 bg-portal-navy/90 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                              <RiFullscreenLine className="size-3.5" aria-hidden="true" />
+                            </span>
+                          </div>
+
+                          <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5">
+                            <span className="line-clamp-2 text-caption-1-semibold leading-snug text-text-primary transition-colors group-hover:text-portal-active">
+                              {title}
+                            </span>
+                            {photo.blockName ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] text-text-tertiary">
+                                <RiMapPinLine className="size-3 shrink-0 text-portal-active" aria-hidden="true" />
+                                <span className="truncate">{photo.blockName}</span>
+                              </span>
+                            ) : null}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {filteredGallery.length > 0 ? (
+                  <ListPagination
+                    page={pagedGallery.page}
+                    totalPages={pagedGallery.totalPages}
+                    total={pagedGallery.total}
+                    pageSize={pagedGallery.pageSize}
+                    onChange={pagedGallery.setPage}
+                    isHi={isHi}
+                  />
+                ) : null}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-caption-1-semibold">
+                  <span className="font-normal text-text-tertiary">
+                    {isHi ? 'किसी भी फ़ोटो पर क्लिक करके बड़ा दृश्य देखें' : 'Click any photo to open the lightbox viewer'}
+                  </span>
+                  <Link href="/gallery" className="inline-flex items-center gap-1 text-portal-active hover:underline">
+                    <span>
+                      {isHi ? `सभी ${galleryItems.length} फ़ोटो देखें` : `Browse all ${galleryItems.length} photos`}
+                    </span>
+                    <RiArrowRightLine className="size-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
             </div>
-          </div>
+          ) : null}
         </div>
       </div>
 

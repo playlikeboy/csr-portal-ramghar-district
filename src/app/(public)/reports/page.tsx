@@ -1,4 +1,6 @@
 import type {Metadata} from 'next';
+import {RiBracesLine, RiMapPin2Line} from '@remixicon/react';
+import {ButtonLink} from '@/components/base/buttons/button';
 import {Band} from '@/components/public/blocks';
 import {Illustration, PageDecor} from '@/components/illustrations';
 import {ReportDownloadButton} from '@/components/public/report-download-button';
@@ -68,6 +70,19 @@ export default function ReportsPage() {
           </PortalPanel>
         ))}
       </div>
+      <PortalPanel title={c.openData.title}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-body-regular text-text-secondary">{c.openData.text}</p>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <ButtonLink href="/api/open-data/projects" target="_blank" rel="noopener" variant="secondary" size="small" leadingIcon={RiBracesLine}>
+              JSON
+            </ButtonLink>
+            <ButtonLink href="/api/open-data/projects?format=geojson" target="_blank" rel="noopener" variant="secondary" size="small" leadingIcon={RiMapPin2Line}>
+              GeoJSON
+            </ButtonLink>
+          </div>
+        </div>
+      </PortalPanel>
       <PortalPanel tinted title={c.includedTitle}>
         <div className="flex flex-col gap-3">
           <ul className="flex flex-col gap-2 border-s-2 border-separator-border ps-4">

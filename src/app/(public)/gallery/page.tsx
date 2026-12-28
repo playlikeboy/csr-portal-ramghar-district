@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import {Band} from '@/components/public/blocks';
+import {NothingYet} from '@/components/public/nothing-yet';
 import {Illustration, PageDecor} from '@/components/illustrations';
 import {GalleryGrid} from '@/components/public/gallery-grid';
 import {JsonLd} from '@/components/seo/json-ld';
@@ -44,7 +45,7 @@ export default async function GalleryPage() {
           </span>
         </div>
       </div>
-      <GalleryGrid items={items} locale={locale} />
+      {items.length > 0 ? <GalleryGrid items={items} locale={locale} /> : <NothingYet kind="gallery" t={t} />}
     </Band>
   );
 }

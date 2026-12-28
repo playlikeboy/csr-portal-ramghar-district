@@ -23,6 +23,7 @@ import {openGuide} from '@/components/guide/guide-events';
 import {authClient} from '@/lib/auth-client';
 import type {NavSection} from '@/lib/nav';
 import {useT} from '@/lib/i18n/client';
+import {useStoredChoice} from '@/lib/use-stored-choice';
 import {cx} from '@/utils/cx';
 import {BrandMark} from './brand-mark';
 import {NAV_ICONS} from './icons';
@@ -308,15 +309,18 @@ function SidebarContent({
   );
 }
 
+const SIDEBAR_CHOICES = ['open', 'collapsed'] as const;
+
 /** Shared shell for every signed-in workspace (DC, admin, department, corporate, agency). */
 export function WorkspaceShell(props: WorkspaceShellProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [sidebar, setSidebar] = useStoredChoice('csr:sidebar', SIDEBAR_CHOICES, 'open');
+  const collapsed = sidebar === 'collapsed';
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div className="relative flex h-dvh w-full min-w-0 max-w-full flex-col overflow-hidden bg-background-full p-0 lg:flex-row lg:gap-4 xl:gap-5 lg:p-3 lg:pe-4 xl:pe-5">
       <div className="hidden h-full lg:block">
-        <SidebarContent {...props} collapsed={collapsed} mobile={false} onToggleCollapse={() => setCollapsed((c) => !c)} />
+        <SidebarContent {...props} collapsed={collapsed} mobile={false} onToggleCollapse={() => setSidebar(collapsed ? 'open' : 'collapsed')} />
       </div>
 
       {mobileOpen && (

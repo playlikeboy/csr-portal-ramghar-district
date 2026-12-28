@@ -18,37 +18,15 @@ import {authClient} from '@/lib/auth-client';
 import {useLocale, useT} from '@/lib/i18n/client';
 import {homeForRole} from '@/lib/role-home';
 import {PageDecor} from '@/components/illustrations';
+import {useStoredChoice} from '@/lib/use-stored-choice';
+import {BackToTop} from './back-to-top';
+import {MAIN_NAV, navLabel, type PublicNavEntry, type PublicNavLink} from './public-nav';
+import {PublicSearch} from './public-search';
 import {cx} from '@/utils/cx';
 
-interface NavEntry {
-  href: string;
-  labelEn: string;
-  labelHi: string;
-  children?: Array<{href: string; labelEn: string; labelHi: string}>;
-}
-
-const MAIN_NAV: NavEntry[] = [
-  {href: '/', labelEn: 'Home', labelHi: 'मुख्य पृष्ठ'},
-  {href: '/about', labelEn: 'About CSR', labelHi: 'CSR परिचय'},
-  {href: '/schemes', labelEn: 'Schemes', labelHi: 'योजनाएँ'},
-  {
-    href: '/projects',
-    labelEn: 'Explore CSR Data',
-    labelHi: 'CSR डेटा देखें',
-    children: [
-      {href: '/projects', labelEn: 'Project Register', labelHi: 'परियोजना सूची'},
-      {href: '/impact', labelEn: 'FY & Impact Dashboard', labelHi: 'वित्तीय एवं प्रभाव डैशबोर्ड'},
-      {href: '/map', labelEn: 'District Block Map', labelHi: 'ज़िला प्रखंड नक्शा'},
-      {href: '/partners', labelEn: 'CSR Partners', labelHi: 'CSR साझेदार'},
-      {href: '/reports', labelEn: 'Reports & Downloads', labelHi: 'रिपोर्ट और डाउनलोड'},
-    ],
-  },
-  {href: '/success-stories', labelEn: 'Success Stories', labelHi: 'सफलता की कहानियाँ'},
-  {href: '/awards', labelEn: 'CSR Awards', labelHi: 'CSR पुरस्कार'},
-  {href: '/news', labelEn: 'News & Updates', labelHi: 'समाचार एवं अपडेट'},
-  {href: '/gallery', labelEn: 'Gallery', labelHi: 'गैलरी'},
-  {href: '/contact', labelEn: 'Contact Us', labelHi: 'संपर्क करें'},
-];
+const FONT_SIZES = {small: '92%', normal: '100%', large: '110%'} as const;
+type FontSize = keyof typeof FONT_SIZES;
+const FONT_SIZE_CHOICES: readonly FontSize[] = ['small', 'normal', 'large'];
 
 const DATA_PATHS = new Set(['/projects', '/impact', '/map', '/partners', '/reports']);
 
@@ -70,7 +48,8 @@ export function PublicShell({
   const [dataMenuOpen, setDataMenuOpen] = useState(false);
   const dataMenuCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dataMenuRef = useRef<HTMLDivElement>(null);
-  const [fontStep, setFontStep] = useState<-1 | 0 | 1>(0);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const [fontSize, setFontSize] = useStoredChoice<FontSize>('csr:font-size', FONT_SIZE_CHOICES, 'normal');
 
   const openDataMenu = () => {
     if (dataMenuCloseTimer.current) clearTimeout(dataMenuCloseTimer.current);
@@ -100,20 +79,30 @@ export function PublicShell({
   const resolvedSignedInHref = signedInHref ?? (sessionRole ? homeForRole(sessionRole) : null);
 
   useEffect(() => {
-    const pct = fontStep === -1 ? '92%' : fontStep === 1 ? '110%' : '100%';
-    document.documentElement.style.fontSize = pct;
+    document.documentElement.style.fontSize = FONT_SIZES[fontSize];
     return () => {
       document.documentElement.style.fontSize = '';
     };
-  }, [fontStep]);
+  }, [fontSize]);
 
-  const isSelected = (entry: NavEntry) => {
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
+  const isSelected = (entry: PublicNavEntry) => {
     if (entry.href === '/') return pathname === '/';
     if (entry.children && DATA_PATHS.has(pathname)) return true;
     return pathname === entry.href || pathname.startsWith(`${entry.href}/`);
   };
 
-  const labelOf = (item: {labelEn: string; labelHi: string}) => (isHi ? item.labelHi : item.labelEn);
+  const labelOf = (item: PublicNavLink) => navLabel(item, isHi);
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-background-full text-text-primary">
@@ -155,11 +144,11 @@ export function PublicShell({
               <button
                 type="button"
                 aria-label={isHi ? 'फ़ॉन्ट बड़ा करें' : 'Increase font size'}
-                aria-pressed={fontStep === 1}
-                onClick={() => setFontStep(1)}
+                aria-pressed={fontSize === 'large'}
+                onClick={() => setFontSize('large')}
                 className={cx(
                   'cursor-pointer px-1.5 py-0.5 text-caption-1-semibold transition-colors',
-                  fontStep === 1 ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
+                  fontSize === 'large' ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
                 )}
               >
                 +
@@ -167,11 +156,11 @@ export function PublicShell({
               <button
                 type="button"
                 aria-label={isHi ? 'सामान्य फ़ॉन्ट' : 'Reset font size'}
-                aria-pressed={fontStep === 0}
-                onClick={() => setFontStep(0)}
+                aria-pressed={fontSize === 'normal'}
+                onClick={() => setFontSize('normal')}
                 className={cx(
                   'cursor-pointer px-1.5 py-0.5 text-caption-1-semibold transition-colors',
-                  fontStep === 0 ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
+                  fontSize === 'normal' ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
                 )}
               >
                 A
@@ -179,11 +168,11 @@ export function PublicShell({
               <button
                 type="button"
                 aria-label={isHi ? 'फ़ॉन्ट छोटा करें' : 'Decrease font size'}
-                aria-pressed={fontStep === -1}
-                onClick={() => setFontStep(-1)}
+                aria-pressed={fontSize === 'small'}
+                onClick={() => setFontSize('small')}
                 className={cx(
                   'cursor-pointer px-1.5 py-0.5 text-caption-1-semibold transition-colors',
-                  fontStep === -1 ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
+                  fontSize === 'small' ? 'bg-portal-active text-portal-navy-foreground' : 'hover:bg-portal-navy-hover',
                 )}
               >
                 -
@@ -200,26 +189,28 @@ export function PublicShell({
       </div>
 
       {/* Row 2: Institutional Masthead */}
-      <header className="relative z-40 border-b border-separator-border bg-background-primary-default">
+      <header className="sticky top-0 z-40 border-b border-separator-border bg-background-primary-default lg:static lg:border-b-0">
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link
             href="/"
-            className="flex items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            className="flex min-w-0 items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             <BrandMark size={38} decorative />
-            <div className="flex flex-col">
-              <span className="font-display text-headline-medium font-semibold text-text-primary">{t.common.brand}</span>
-              <span className="text-caption-1-medium text-text-secondary">
+            <div className="flex min-w-0 flex-col">
+              <span className="font-display text-body-medium font-semibold text-text-primary sm:text-headline-medium">{t.common.brand}</span>
+              <span className="hidden text-caption-1-medium text-text-secondary sm:block">
                 {isHi ? 'रामगढ़ ज़िला CSR पोर्टल · झारखंड' : 'District CSR Portal · Ramgarh, Jharkhand'}
               </span>
             </div>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <PublicSearch />
             <ButtonLink href={resolvedSignedInHref ?? '/login'} variant="primary" size="small" leadingIcon={RiUser3Line} data-tour="public-signin">
               {resolvedSignedInHref ? t.header.myWorkspace : t.header.signIn}
             </ButtonLink>
             <Button
+              ref={menuButtonRef}
               variant="secondary"
               size="small"
               iconOnly
@@ -234,94 +225,9 @@ export function PublicShell({
           </div>
         </div>
 
-        {/* Row 3: Full-Width Navy Navigation Bar (csr.gov.in style) */}
-        <div className="hidden bg-portal-navy text-portal-navy-foreground lg:block">
-          <nav id="primary-nav" aria-label={t.header.mainNavLabel} data-tour="public-nav" className="mx-auto flex w-full max-w-[1280px] items-stretch px-4 sm:px-6">
-            {MAIN_NAV.map((item) => {
-              const active = isSelected(item);
-              if (item.children) {
-                return (
-                  <div
-                    key={item.href}
-                    ref={dataMenuRef}
-                    className="relative flex items-stretch"
-                    onMouseEnter={openDataMenu}
-                    onMouseLeave={closeDataMenuSoon}
-                    onFocus={openDataMenu}
-                    onBlur={(e) => {
-                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) closeDataMenuSoon();
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') setDataMenuOpen(false);
-                    }}
-                  >
-                    <button
-                      type="button"
-                      aria-expanded={dataMenuOpen}
-                      aria-haspopup="true"
-                      aria-controls="explore-data-menu"
-                      onClick={(e) => (e.detail === 0 ? setDataMenuOpen((v) => !v) : openDataMenu())}
-                      className={cx(
-                        'inline-flex cursor-pointer items-center gap-1 px-2.5 py-3 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring xl:px-3.5 xl:text-body-2-medium',
-                        active
-                          ? 'bg-portal-active text-portal-navy-foreground'
-                          : 'text-portal-navy-foreground/95 hover:bg-portal-navy-hover',
-                      )}
-                    >
-                      <span>{labelOf(item)}</span>
-                      <RiArrowDownSLine className="size-4 shrink-0" aria-hidden="true" />
-                    </button>
-                    <div
-                      id="explore-data-menu"
-                      className={cx(
-                        'absolute start-0 top-full z-50 min-w-[230px] pt-1 transition-[opacity,transform,visibility] duration-150 ease-out motion-reduce:transition-none',
-                        dataMenuOpen ? 'visible translate-y-0 opacity-100' : 'pointer-events-none invisible -translate-y-1 opacity-0',
-                      )}
-                    >
-                      <div className="border border-border-button-default bg-background-primary-default py-1.5 shadow-lg">
-                        {item.children.map((sub) => (
-                          <Link
-                            key={sub.href}
-                            href={sub.href}
-                            aria-current={pathname === sub.href ? 'page' : undefined}
-                            onClick={() => setDataMenuOpen(false)}
-                            className={cx(
-                              'block px-4 py-2 text-body-2-medium transition-colors',
-                              pathname === sub.href
-                                ? 'bg-background-secondary-default text-accent-600'
-                                : 'text-text-primary hover:bg-background-secondary-default',
-                            )}
-                          >
-                            {labelOf(sub)}
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                );
-              }
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cx(
-                    'inline-flex items-center px-2.5 py-3 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring xl:px-3.5 xl:text-body-2-medium',
-                    active
-                      ? 'bg-portal-active text-portal-navy-foreground'
-                      : 'text-portal-navy-foreground/95 hover:bg-portal-navy-hover',
-                  )}
-                >
-                  {labelOf(item)}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
         {/* Mobile Menu Drawer */}
         {menuOpen ? (
-          <div id="mobile-nav" className="border-t border-separator-border bg-background-primary-default px-4 py-4 lg:hidden">
+          <div id="mobile-nav" className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-t border-separator-border bg-background-primary-default px-4 py-4 lg:hidden">
             <nav aria-label={t.header.mainNavLabel} className="flex flex-col gap-1">
               {MAIN_NAV.map((item) => (
                 <div key={item.href} className="flex flex-col gap-1">
@@ -344,8 +250,12 @@ export function PublicShell({
                         <Link
                           key={sub.href}
                           href={sub.href}
+                          aria-current={pathname === sub.href ? 'page' : undefined}
                           onClick={() => setMenuOpen(false)}
-                          className="px-2.5 py-1.5 text-body-2-regular text-text-secondary hover:bg-background-secondary-default hover:text-text-primary"
+                          className={cx(
+                            'px-2.5 py-2 text-body-2-regular hover:bg-background-secondary-default hover:text-text-primary',
+                            pathname === sub.href ? 'bg-background-secondary-default font-semibold text-portal-active' : 'text-text-secondary',
+                          )}
                         >
                           {labelOf(sub)}
                         </Link>
@@ -373,10 +283,99 @@ export function PublicShell({
         ) : null}
       </header>
 
+      {/* Row 3: Full-width navigation bar (csr.gov.in style). Outside the header so it stays in view while scrolling */}
+      <div className="sticky top-0 z-40 hidden bg-portal-navy text-portal-navy-foreground shadow-md lg:block">
+        <nav id="primary-nav" aria-label={t.header.mainNavLabel} data-tour="public-nav" className="mx-auto flex w-full max-w-[1280px] items-stretch px-4 sm:px-6">
+          {MAIN_NAV.map((item) => {
+            const active = isSelected(item);
+            if (item.children) {
+              return (
+                <div
+                  key={item.href}
+                  ref={dataMenuRef}
+                  className="relative flex items-stretch"
+                  onMouseEnter={openDataMenu}
+                  onMouseLeave={closeDataMenuSoon}
+                  onFocus={openDataMenu}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) closeDataMenuSoon();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setDataMenuOpen(false);
+                  }}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={dataMenuOpen}
+                    aria-haspopup="true"
+                    aria-controls="explore-data-menu"
+                    onClick={(e) => (e.detail === 0 ? setDataMenuOpen((v) => !v) : openDataMenu())}
+                    className={cx(
+                      'inline-flex cursor-pointer items-center gap-1 px-2.5 py-3 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring xl:px-3.5 xl:text-body-2-medium',
+                      active
+                        ? 'bg-portal-active text-portal-navy-foreground'
+                        : 'text-portal-navy-foreground/95 hover:bg-portal-navy-hover',
+                    )}
+                  >
+                    <span>{labelOf(item)}</span>
+                    <RiArrowDownSLine
+                      className={cx('size-4 shrink-0 transition-transform duration-150 motion-reduce:transition-none', dataMenuOpen && 'rotate-180')}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <div
+                    id="explore-data-menu"
+                    className={cx(
+                      'absolute start-0 top-full z-50 min-w-[230px] pt-1 transition-[opacity,transform,visibility] duration-150 ease-out motion-reduce:transition-none',
+                      dataMenuOpen ? 'visible translate-y-0 opacity-100' : 'pointer-events-none invisible -translate-y-1 opacity-0',
+                    )}
+                  >
+                    <div className="border border-border-button-default bg-background-primary-default py-1.5 shadow-lg">
+                      {item.children.map((sub) => (
+                        <Link
+                          key={sub.href}
+                          href={sub.href}
+                          aria-current={pathname === sub.href ? 'page' : undefined}
+                          onClick={() => setDataMenuOpen(false)}
+                          className={cx(
+                            'block px-4 py-2 text-body-2-medium transition-colors',
+                            pathname === sub.href
+                              ? 'bg-background-secondary-default text-accent-600'
+                              : 'text-text-primary hover:bg-background-secondary-default',
+                          )}
+                        >
+                          {labelOf(sub)}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cx(
+                  'inline-flex items-center px-2.5 py-3 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring xl:px-3.5 xl:text-body-2-medium',
+                  active
+                    ? 'bg-portal-active text-portal-navy-foreground'
+                    : 'text-portal-navy-foreground/95 hover:bg-portal-navy-hover',
+                )}
+              >
+                {labelOf(item)}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
       <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 outline-none">
         {children}
       </main>
       <div id="site-footer" className="relative z-10">{footer}</div>
+      <BackToTop />
       <InstallBanner />
     </div>
   );

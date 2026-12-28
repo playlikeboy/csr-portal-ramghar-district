@@ -1,6 +1,7 @@
 import {Suspense} from 'react';
 import type {Metadata} from 'next';
 import {Band} from '@/components/public/blocks';
+import {NothingYet} from '@/components/public/nothing-yet';
 import {Illustration, PageDecor} from '@/components/illustrations';
 import {AwardsBoard} from '@/components/public/awards-board';
 import {JsonLd} from '@/components/seo/json-ld';
@@ -50,9 +51,13 @@ export default async function AwardsPage() {
           </span>
         </div>
       </div>
-      <Suspense fallback={<Skeleton className="h-72 w-full rounded-none" />}>
-        <AwardsBoard awards={awards} />
-      </Suspense>
+      {awards.length > 0 ? (
+        <Suspense fallback={<Skeleton className="h-72 w-full rounded-none" />}>
+          <AwardsBoard awards={awards} />
+        </Suspense>
+      ) : (
+        <NothingYet kind="awards" t={t} />
+      )}
     </Band>
   );
 }

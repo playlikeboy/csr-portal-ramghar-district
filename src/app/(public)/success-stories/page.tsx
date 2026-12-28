@@ -1,6 +1,7 @@
 import {Suspense} from 'react';
 import type {Metadata} from 'next';
 import {Band} from '@/components/public/blocks';
+import {NothingYet} from '@/components/public/nothing-yet';
 import {Illustration, PageDecor} from '@/components/illustrations';
 import {SuccessStoriesBoard, type ProjectStoryItem} from '@/components/public/success-stories-board';
 import {JsonLd} from '@/components/seo/json-ld';
@@ -20,15 +21,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const SECTOR_FALLBACK_IMAGE: Record<Sector, string> = {
-  EDUCATION: '/illustrations/city/school.svg',
-  HEALTHCARE: '/illustrations/city/hospital.svg',
-  NUTRITION: '/illustrations/badges/health.svg',
-  WATER_SANITATION: '/illustrations/badges/water.svg',
-  ENVIRONMENT: '/illustrations/nature/trees.svg',
-  LIVELIHOODS: '/illustrations/nature/wheat.svg',
-  WOMEN_EMPOWERMENT: '/illustrations/badges/people.svg',
-  SPORTS: '/illustrations/badges/people.svg',
-  RURAL_DEVELOPMENT: '/illustrations/nature/houses.svg',
+  EDUCATION: '/illustrations/covers/education.svg',
+  HEALTHCARE: '/illustrations/covers/health.svg',
+  NUTRITION: '/illustrations/covers/health.svg',
+  WATER_SANITATION: '/illustrations/covers/water.svg',
+  ENVIRONMENT: '/illustrations/covers/nature.svg',
+  LIVELIHOODS: '/illustrations/covers/livelihood.svg',
+  WOMEN_EMPOWERMENT: '/illustrations/covers/people.svg',
+  SPORTS: '/illustrations/covers/people.svg',
+  RURAL_DEVELOPMENT: '/illustrations/covers/village.svg',
 };
 
 const STORY_STATUS_PRIORITY: Record<string, number> = {
@@ -110,6 +111,7 @@ export default async function SuccessStoriesPage() {
   });
 
   const fieldGallery = gallery.filter((g) => g.category !== 'HERO');
+  const hasAnything = [adminStories, projectStories, awards, gallery, newsItems].some((list) => list.length > 0);
   const blocks = Array.from(
     new Set([
       ...adminStories.map((s) => s.blockName).filter((b): b is string => Boolean(b)),
@@ -151,17 +153,21 @@ export default async function SuccessStoriesPage() {
           />
         </div>
       </div>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-none" />}>
-        <SuccessStoriesBoard
-          curatedStories={adminStories}
-          projectStories={projectStories}
-          awards={awards}
-          fieldGallery={fieldGallery.length > 0 ? fieldGallery : gallery}
-          newsItems={newsItems}
-          blocks={blocks}
-          locale={locale}
-        />
-      </Suspense>
+      {hasAnything ? (
+        <Suspense fallback={<Skeleton className="h-96 w-full rounded-none" />}>
+          <SuccessStoriesBoard
+            curatedStories={adminStories}
+            projectStories={projectStories}
+            awards={awards}
+            fieldGallery={fieldGallery.length > 0 ? fieldGallery : gallery}
+            newsItems={newsItems}
+            blocks={blocks}
+            locale={locale}
+          />
+        </Suspense>
+      ) : (
+        <NothingYet kind="stories" t={t} />
+      )}
     </Band>
   );
 }

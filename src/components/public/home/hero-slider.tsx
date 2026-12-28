@@ -10,7 +10,6 @@ import {
   RiPlayFill,
 } from '@remixicon/react';
 import {ButtonLink} from '@/components/base/buttons/button';
-import {BrandMark} from '@/components/shell/brand-mark';
 import type {Locale} from '@/lib/i18n/config';
 import {useLocale} from '@/lib/i18n/client';
 import type {PublicGalleryRecord} from '@/server/services/portal-content';
@@ -62,20 +61,7 @@ export function HeroSlider({
     return () => window.clearTimeout(t);
   }, [index, isPlaying, isHeld, count, go]);
 
-  if (count === 0) {
-    return (
-      <section
-        aria-label={isHi ? 'रामगढ़ CSR कनेक्ट' : 'Ramgarh CSR Connect'}
-        className="relative w-full overflow-hidden border-b border-separator-border bg-portal-navy"
-      >
-        <div className="mx-auto flex min-h-[220px] w-full max-w-[1280px] flex-col items-start justify-center gap-3 px-4 py-10 text-white sm:min-h-[280px] sm:px-6">
-          <BrandMark size={56} />
-          <p className="font-display text-2xl font-semibold tracking-tight sm:text-4xl">Ramgarh CSR Connect</p>
-          <p className="max-w-xl text-body-regular text-white/90">{isHi ? 'ज़िला CSR पोर्टल' : 'District CSR portal'}</p>
-        </div>
-      </section>
-    );
-  }
+  if (count === 0) return null;
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === 'ArrowRight') {
@@ -192,7 +178,7 @@ export function HeroSlider({
             type="button"
             aria-label={isHi ? 'पिछली स्लाइड' : 'Previous slide'}
             onClick={() => go(index - 1)}
-            className="absolute start-3 top-1/2 z-10 -translate-y-1/2 cursor-pointer border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            className="absolute start-3 top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer sm:block border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             <RiArrowLeftSLine className="size-6" aria-hidden="true" />
           </button>
@@ -200,7 +186,7 @@ export function HeroSlider({
             type="button"
             aria-label={isHi ? 'अगली स्लाइड' : 'Next slide'}
             onClick={() => go(index + 1)}
-            className="absolute end-3 top-1/2 z-10 -translate-y-1/2 cursor-pointer border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            className="absolute end-3 top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer sm:block border border-white/25 bg-black/45 p-2 text-white backdrop-blur-xs transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             <RiArrowRightSLine className="size-6" aria-hidden="true" />
           </button>

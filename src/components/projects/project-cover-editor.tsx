@@ -18,11 +18,13 @@ interface ProjectCoverEditorProps {
 
 const PRESET_COVERS = [
   {label: 'Sites', url: '/illustrations/scenes/projects-sites.svg'},
-  {label: 'School', url: '/illustrations/city/school.svg'},
-  {label: 'Hospital', url: '/illustrations/city/hospital.svg'},
-  {label: 'Water', url: '/illustrations/badges/water.svg'},
-  {label: 'Trees', url: '/illustrations/nature/trees.svg'},
-  {label: 'Houses', url: '/illustrations/nature/houses.svg'},
+  {label: 'School', url: '/illustrations/covers/education.svg'},
+  {label: 'Hospital', url: '/illustrations/covers/health.svg'},
+  {label: 'Water', url: '/illustrations/covers/water.svg'},
+  {label: 'Trees', url: '/illustrations/covers/nature.svg'},
+  {label: 'Livelihood', url: '/illustrations/covers/livelihood.svg'},
+  {label: 'People', url: '/illustrations/covers/people.svg'},
+  {label: 'Village', url: '/illustrations/covers/village.svg'},
 ];
 
 export function ProjectCoverEditor({

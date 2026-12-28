@@ -44,7 +44,7 @@ export function TokrieShowcase({
       aria-labelledby="tokrie-showcase-title"
       className="border-t border-separator-border bg-portal-surface-tint py-10"
     >
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 sm:px-6">
+      <div className="reveal-on-scroll mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-button-default pb-3">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex size-8 items-center justify-center bg-portal-navy text-portal-navy-foreground">

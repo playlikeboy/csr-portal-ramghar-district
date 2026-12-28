@@ -144,6 +144,8 @@ body {
 
 html {
   color-scheme: light;
+  /* Keeps #anchor targets clear of the sticky public header. */
+  scroll-padding-top: 5rem;
   background-color: var(--color-background-full);
 }
 html.dark {
@@ -1158,5 +1160,73 @@ input[type="search"]::-webkit-search-cancel-button {
   .gallery-kenburns,
   .gallery-progress-fill {
     animation: none;
+  }
+}
+
+/* District map: block names drawn over the tiles. */
+.district-map-label > span {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  transform: translate(-50%, -50%);
+  padding: 0.125rem 0.375rem;
+  white-space: nowrap;
+  font: 600 0.75rem/1.25 var(--font-sans);
+  color: var(--color-text-primary);
+  background: var(--color-background-primary-default);
+  border: 1px solid var(--color-border-button-default);
+}
+
+.district-map-count {
+  min-width: 1.125rem;
+  padding-inline: 0.25rem;
+  text-align: center;
+  color: var(--color-portal-navy-foreground);
+  background: var(--color-portal-navy);
+}
+
+/* On phones the blocks are small, so the names shrink and the counts stay in the list below the map. */
+@media (max-width: 40rem) {
+  .district-map-label > span {
+    padding: 0 0.1875rem;
+    font-size: 0.625rem;
+  }
+
+  .district-map-count {
+    display: none;
+  }
+}
+
+.district-map-tip {
+  min-width: 11rem;
+  white-space: normal;
+}
+
+.district-map path.leaflet-interactive {
+  transition: fill-opacity 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .district-map path.leaflet-interactive {
+    transition: none;
+  }
+}
+
+/* Sections rise into place as they scroll into view. Browsers without scroll timelines show them as they are. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal-on-scroll {
+      animation: reveal-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+@keyframes reveal-rise {
+  from {
+    opacity: 0.2;
+    transform: translateY(2rem);
   }
 }
