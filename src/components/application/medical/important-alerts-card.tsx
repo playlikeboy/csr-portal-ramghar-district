@@ -192,7 +192,7 @@ export function ImportantAlertsCard({ className }: { className?: string } = {}) 
     return () => clearTimeout(timer);
   }, [week, shown]);
 
-  const { alerts, count } = useMemo(() => weekAlerts(shown), [shown]);
+  const { alerts } = useMemo(() => weekAlerts(shown), [shown]);
   const { count: weekCount } = useMemo(() => weekAlerts(week), [week]);
   const display = useCountUp(weekCount);
 

@@ -6,7 +6,6 @@ import {SuccessStoriesBoard, type ProjectStoryItem} from '@/components/public/su
 import {JsonLd} from '@/components/seo/json-ld';
 import {Skeleton} from '@/components/base/skeleton/skeleton';
 import {PageHeader} from '@/components/ui/common';
-import {DEFAULT_LOCALE} from '@/lib/i18n/config';
 import {getLocale, getT} from '@/lib/i18n/server';
 import {breadcrumbJsonLd, collectionPageJsonLd} from '@/lib/seo';
 import {publicPageMetadata} from '@/lib/seo-server';

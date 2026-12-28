@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useState, type ReactNode} from 'react';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {
@@ -68,7 +68,33 @@ export function PublicShell({
   const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
   const [dataMenuOpen, setDataMenuOpen] = useState(false);
+  const dataMenuCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dataMenuRef = useRef<HTMLDivElement>(null);
   const [fontStep, setFontStep] = useState<-1 | 0 | 1>(0);
+
+  const openDataMenu = () => {
+    if (dataMenuCloseTimer.current) clearTimeout(dataMenuCloseTimer.current);
+    dataMenuCloseTimer.current = null;
+    setDataMenuOpen(true);
+  };
+  const closeDataMenuSoon = () => {
+    if (dataMenuCloseTimer.current) clearTimeout(dataMenuCloseTimer.current);
+    dataMenuCloseTimer.current = setTimeout(() => setDataMenuOpen(false), 180);
+  };
+
+  useEffect(() => () => {
+    if (dataMenuCloseTimer.current) clearTimeout(dataMenuCloseTimer.current);
+  }, []);
+
+  useEffect(() => {
+    if (!dataMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!dataMenuRef.current?.contains(e.target as Node)) setDataMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [dataMenuOpen]);
+
   const {data: sessionData} = authClient.useSession();
   const sessionRole = (sessionData?.user as {role?: string} | undefined)?.role;
   const resolvedSignedInHref = signedInHref ?? (sessionRole ? homeForRole(sessionRole) : null);
@@ -174,7 +200,7 @@ export function PublicShell({
       </div>
 
       {/* Row 2: Institutional Masthead */}
-      <header className="relative z-10 border-b border-separator-border bg-background-primary-default">
+      <header className="relative z-40 border-b border-separator-border bg-background-primary-default">
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link
             href="/"
@@ -217,9 +243,14 @@ export function PublicShell({
                 return (
                   <div
                     key={item.href}
+                    ref={dataMenuRef}
                     className="relative flex items-stretch"
-                    onMouseEnter={() => setDataMenuOpen(true)}
-                    onMouseLeave={() => setDataMenuOpen(false)}
+                    onMouseEnter={openDataMenu}
+                    onMouseLeave={closeDataMenuSoon}
+                    onFocus={openDataMenu}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) closeDataMenuSoon();
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') setDataMenuOpen(false);
                     }}
@@ -229,7 +260,7 @@ export function PublicShell({
                       aria-expanded={dataMenuOpen}
                       aria-haspopup="true"
                       aria-controls="explore-data-menu"
-                      onClick={() => setDataMenuOpen((v) => !v)}
+                      onClick={(e) => (e.detail === 0 ? setDataMenuOpen((v) => !v) : openDataMenu())}
                       className={cx(
                         'inline-flex cursor-pointer items-center gap-1 px-2.5 py-3 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring xl:px-3.5 xl:text-body-2-medium',
                         active
@@ -240,8 +271,14 @@ export function PublicShell({
                       <span>{labelOf(item)}</span>
                       <RiArrowDownSLine className="size-4 shrink-0" aria-hidden="true" />
                     </button>
-                    {dataMenuOpen ? (
-                      <div id="explore-data-menu" className="absolute start-0 top-full z-50 min-w-[230px] border border-border-button-default bg-background-primary-default py-1.5 shadow-lg">
+                    <div
+                      id="explore-data-menu"
+                      className={cx(
+                        'absolute start-0 top-full z-50 min-w-[230px] pt-1 transition-[opacity,transform,visibility] duration-150 ease-out motion-reduce:transition-none',
+                        dataMenuOpen ? 'visible translate-y-0 opacity-100' : 'pointer-events-none invisible -translate-y-1 opacity-0',
+                      )}
+                    >
+                      <div className="border border-border-button-default bg-background-primary-default py-1.5 shadow-lg">
                         {item.children.map((sub) => (
                           <Link
                             key={sub.href}
@@ -259,7 +296,7 @@ export function PublicShell({
                           </Link>
                         ))}
                       </div>
-                    ) : null}
+                    </div>
                   </div>
                 );
               }

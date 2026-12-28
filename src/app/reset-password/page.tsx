@@ -56,7 +56,7 @@ function ResetForm() {
       <Input label={r.newPassword} type="password" value={pw} onChange={setPw} isRequired autoComplete="new-password" />
       <Input label={r.confirm} type="password" value={pw2} onChange={setPw2} isRequired autoComplete="new-password" />
       <Button type="submit" variant="primary" disabled={isLoading}>
-        {isLoading ? 'Saving…' : r.submit}
+        {isLoading ? r.submitting : r.submit}
       </Button>
     </form>
   );

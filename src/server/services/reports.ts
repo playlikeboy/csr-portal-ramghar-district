@@ -474,7 +474,6 @@ export async function renderPdf(t: ReportTable): Promise<Uint8Array> {
   const accent = rgb(0.055, 0.369, 0.31);
   const muted = rgb(0.38, 0.4, 0.39);
   const line = rgb(0.85, 0.86, 0.85);
-  const amberBg = rgb(1, 0.95, 0.85);
   const fs = 7.5;
   const rowH = 14;
   const totalWeight = t.columns.reduce((s, c) => s + (c.width ?? 1), 0);

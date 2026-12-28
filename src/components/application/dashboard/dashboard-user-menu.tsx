@@ -3,7 +3,7 @@
 import { useTemplateCopy, useTemplateLanguageSelector } from "@/components/foundations/template-copy/template-copy";
 
 import { useDirection } from "@/components/foundations/direction/direction";
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { RiAddFill, RiEqualizer3Line } from "@remixicon/react";
 import {
   Button as AriaButton,
@@ -28,6 +28,14 @@ import { cx } from "@/utils/cx";
  * rhythm, the buttons sit 6px in; rows (10px) and buttons (8px) both stay
  * concentric in the 14px panel.
  */
+
+const MOBILE_QUERY = "(max-width: 639px)";
+
+function subscribeMobileQuery(onChange: () => void) {
+  const mq = window.matchMedia(MOBILE_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
 
 type AvatarColor = "neutral" | "lime" | "pink";
 
@@ -141,14 +149,11 @@ export function DashboardUserMenu({
   // desktop) — on mobile the sidebar can span the full viewport, so the
   // 265px panel would render off-screen. Below sm, drop into a plain
   // dropdown under the trigger instead.
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 639px)");
-    setIsMobile(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
+  const isMobile = useSyncExternalStore(
+    subscribeMobileQuery,
+    () => window.matchMedia(MOBILE_QUERY).matches,
+    () => false,
+  );
 
   return localize((
     <AriaDialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>

@@ -1,6 +1,6 @@
 'use client';
 
-import {Children, useEffect, useMemo, useState, type ReactNode} from 'react';
+import {Children, useMemo, useState, type ReactNode} from 'react';
 import {Pagination} from '@/components/base/pagination/pagination';
 import {SimpleTable} from '@/components/ui/simple-table';
 import {paginateItems} from '@/lib/paginate';
@@ -25,16 +25,13 @@ function resetFingerprint<T>(items: T[], pageSize: number): string {
 export function usePagedList<T>(items: T[], pageSize = 12) {
   const [page, setPage] = useState(1);
   const fingerprint = resetFingerprint(items, pageSize);
-
-  useEffect(() => {
+  const [seenFingerprint, setSeenFingerprint] = useState(fingerprint);
+  if (seenFingerprint !== fingerprint) {
+    setSeenFingerprint(fingerprint);
     setPage(1);
-  }, [fingerprint]);
+  }
 
   const sliced = useMemo(() => paginateItems(items, page, pageSize), [items, page, pageSize]);
-
-  useEffect(() => {
-    if (page !== sliced.page) setPage(sliced.page);
-  }, [page, sliced.page]);
 
   return {
     items: sliced.items,

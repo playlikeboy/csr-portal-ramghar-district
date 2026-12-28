@@ -83,17 +83,17 @@ export function LoginForm({
           }}
         >
           <div className="flex flex-col gap-1">
-            <h2 className="text-title-2-semibold text-text-primary">{f.heading}</h2>
+            <h1 className="text-title-2-semibold text-text-primary">{f.heading}</h1>
             <p className="text-body-2-regular text-text-secondary">{f.subheading}</p>
           </div>
           {resetDone && !error ? (
-            <AlertBanner tone="success" title="Password updated. Sign in with your new password." />
+            <AlertBanner tone="success" title={f.resetDone} />
           ) : null}
           {error ? <AlertBanner tone="danger" title={error} /> : null}
           <Input label={f.email} type="email" value={email} onChange={setEmail} autoComplete="username" isRequired />
           <Input label={f.password} type="password" value={password} onChange={setPassword} autoComplete="current-password" isRequired />
           <Button type="submit" variant="primary" disabled={isLoading} className="w-full justify-center">
-            {isLoading ? 'Signing in…' : f.submit}
+            {isLoading ? f.submitting : f.submit}
           </Button>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-body-2-medium">
             <Link href="/forgot-password" className="text-accent-600 hover:underline">

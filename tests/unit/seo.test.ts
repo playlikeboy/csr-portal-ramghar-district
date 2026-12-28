@@ -119,7 +119,7 @@ describe('JSON-LD', () => {
 
   it('Organization identifies Ramgarh CSR Connect cleanly with no invented contact details', () => {
     const org = roundTrip(organizationJsonLd(en.seo.definition));
-    expect(org['@type']).toBe('Organization');
+    expect(org['@type']).toBe('GovernmentOrganization');
     expect(org.name).toBe('Ramgarh CSR Connect');
     expect(org.description).toMatch(/Ramgarh, Jharkhand/);
     expect(org.description).toMatch(/CSR/);
@@ -154,7 +154,7 @@ describe('JSON-LD', () => {
     const approx = roundTrip(projectPageJsonLd({slug: 'b', title: 'B', description: 'd', inLanguage: 'hi-IN', sector: 'Health', blockName: 'Mandu', lat: null, lng: null}));
     expect(approx.contentLocation).not.toHaveProperty('geo');
 
-    const allowed = new Set(['WebSite', 'Organization', 'BreadcrumbList', 'ListItem', 'ItemList', 'WebPage', 'Place', 'PostalAddress', 'AdministrativeArea', 'GeoCoordinates', 'Thing', 'SearchAction', 'EntryPoint']);
+    const allowed = new Set(['WebSite', 'Organization', 'GovernmentOrganization', 'BreadcrumbList', 'ListItem', 'ItemList', 'WebPage', 'Place', 'PostalAddress', 'AdministrativeArea', 'GeoCoordinates', 'Thing', 'SearchAction', 'EntryPoint']);
     const types: string[] = [];
     const walk = (v: unknown) => {
       if (Array.isArray(v)) v.forEach(walk);

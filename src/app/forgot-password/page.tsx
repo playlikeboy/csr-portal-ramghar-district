@@ -48,7 +48,7 @@ export default function ForgotPasswordPage() {
             {error ? <AlertBanner tone="danger" title={error} /> : null}
             <Input label={f.email} type="email" value={email} onChange={setEmail} isRequired autoComplete="email" />
             <Button type="submit" variant="primary" disabled={isLoading}>
-              {isLoading ? 'Sending…' : f.submit}
+              {isLoading ? f.submitting : f.submit}
             </Button>
             <Link href="/login" className="text-body-2-medium text-accent-600 hover:underline">
               {f.back}

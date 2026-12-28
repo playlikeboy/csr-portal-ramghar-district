@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
 import {createPortal} from 'react-dom';
 import {usePathname, useRouter} from 'next/navigation';
 import {RiArrowLeftLine, RiArrowRightLine} from '@remixicon/react';
@@ -15,6 +15,7 @@ import {markGuideSeen} from '@/server/actions/guide';
 
 const LOCAL_KEY = 'rcc.guide.seen';
 const PENDING_KEY = 'rcc.guide.pending';
+const subscribeNoop = () => () => {};
 
 function isTypingTarget(t: EventTarget | null) {
   if (!(t instanceof HTMLElement)) return false;
@@ -131,7 +132,7 @@ export function GuideHost({
   const [dontShow, setDontShow] = useState(true);
   const [targetEl, setTargetEl] = useState<HTMLElement | null>(null);
   const [spot, setSpot] = useState<DOMRect | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const triggerRef = useRef<HTMLElement | null>(null);
   const nextRef = useRef<HTMLButtonElement | null>(null);
   const total = guide.steps.length;
@@ -141,6 +142,8 @@ export function GuideHost({
 
   const startTour = useCallback(() => {
     setStep(0);
+    setTargetEl(null);
+    setSpot(null);
     if (homeHref && !isPublic && pathname !== homeHref) {
       window.sessionStorage.setItem(PENDING_KEY, '1');
       router.push(homeHref);
@@ -149,17 +152,26 @@ export function GuideHost({
     setIsOpen(true);
   }, [homeHref, isPublic, pathname, router]);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const persistSeen = useCallback(async () => {
+    if (!dontShow) return;
+    if (isPublic) window.localStorage.setItem(LOCAL_KEY, '1');
+    else await markGuideSeen(true);
+  }, [dontShow, isPublic]);
+
+  const closeTour = useCallback(async () => {
+    setIsOpen(false);
+    setTargetEl(null);
+    setSpot(null);
+    await persistSeen();
+  }, [persistSeen]);
 
   useEffect(() => {
     if (window.sessionStorage.getItem(PENDING_KEY) !== '1') return;
     if (homeHref && pathname !== homeHref) return;
     window.sessionStorage.removeItem(PENDING_KEY);
-    setStep(0);
-    setIsOpen(true);
-  }, [homeHref, pathname]);
+    const t = window.setTimeout(() => startTour(), 0);
+    return () => window.clearTimeout(t);
+  }, [homeHref, pathname, startTour]);
 
   useEffect(() => {
     if (!autoOpen) return;
@@ -200,16 +212,10 @@ export function GuideHost({
       window.removeEventListener(GUIDE_EVENT, open);
       window.removeEventListener('keydown', onKey);
     };
-    // closeTour is stable enough via dontShow/isPublic; rebind when those change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, startTour, total, dontShow, isPublic]);
+  }, [isOpen, startTour, closeTour, total]);
 
   useEffect(() => {
-    if (!isOpen) {
-      setTargetEl(null);
-      setSpot(null);
-      return;
-    }
+    if (!isOpen) return;
     let tries = 0;
     const locate = () => {
       const el = findTourTarget(current);
@@ -248,17 +254,6 @@ export function GuideHost({
     const t = window.setTimeout(() => nextRef.current?.focus(), 40);
     return () => window.clearTimeout(t);
   }, [isOpen, step]);
-
-  const persistSeen = useCallback(async () => {
-    if (!dontShow) return;
-    if (isPublic) window.localStorage.setItem(LOCAL_KEY, '1');
-    else await markGuideSeen(true);
-  }, [dontShow, isPublic]);
-
-  const closeTour = useCallback(async () => {
-    setIsOpen(false);
-    await persistSeen();
-  }, [persistSeen]);
 
   const goTo = useCallback(
     async (href: string) => {
