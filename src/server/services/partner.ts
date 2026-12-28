@@ -9,13 +9,14 @@ import 'server-only';
  * Discovery loads the (district-scale, a few hundred rows at most) public project set once and filters,
  * scores and counts facets in memory, so facet counts always match the active filters.
  */
-import {and, asc, desc, eq, inArray, isNull, or} from 'drizzle-orm';
+import {and, asc, desc, eq, inArray, isNull, ne, or} from 'drizzle-orm';
 import {getDb, schema} from '../db';
 import type {Actor} from '../authz';
 import type {ProjectStatus, Sector} from '../db/schema';
 import {ForbiddenError} from '../rbac';
 import {PUBLIC_STATUSES, isPubliclyVisible} from '../workflow';
 import {listProjectDocuments} from './documents';
+import {todayIST} from '@/lib/format';
 
 export type Organization = typeof schema.organization.$inferSelect;
 
@@ -35,7 +36,7 @@ export async function partnerProjectIds(organizationId: string): Promise<string[
     .selectDistinct({projectId: schema.partnership.projectId})
     .from(schema.partnership)
     .innerJoin(schema.partnershipParty, eq(schema.partnershipParty.partnershipId, schema.partnership.id))
-    .where(eq(schema.partnershipParty.organizationId, organizationId));
+    .where(and(eq(schema.partnershipParty.organizationId, organizationId), ne(schema.partnership.status, 'TERMINATED')));
   return rows.map((r) => r.projectId);
 }
 
@@ -508,7 +509,7 @@ export async function listOrgMembers(actor: Actor) {
 
 export async function agencyOverview(actor: Actor) {
   const mon = await partnerMonitoring(actor);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const soon = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
   const milestonesDue = mon.projects
     .flatMap((p) => p.milestones.map((m) => ({...m, projectTitle: p.title, projectId: p.id})))

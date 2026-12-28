@@ -13,7 +13,7 @@ import {LifecycleStepper, ReviewThread, StatusTimeline} from '@/components/workf
 import {getDepartmentReviewers, getReviewThread, getStatusHistory, getTransitionOptions} from '@/components/workflow/options';
 import {AssignReviewerForm, DepartmentReviewForm, InternalCommentForm} from '@/components/workflow/review-forms';
 import {TransitionPanel} from '@/components/workflow/transition-panel';
-import {FINANCIAL_CATEGORIES, INTEREST_LABEL, MILESTONE_LABEL, READINESS_LABEL, SECTOR_META, formatDate, formatDateTime, formatINR, formatINRCompact, formatNumber} from '@/lib/format';
+import {FINANCIAL_CATEGORIES, INTEREST_LABEL, MILESTONE_LABEL, READINESS_LABEL, SECTOR_META, formatDate, formatDateTime, formatINR, formatINRCompact, formatNumber, todayIST} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {can} from '@/server/rbac';
 import {listProjectDocuments} from '@/server/services/documents';
@@ -76,8 +76,13 @@ export default async function AdminProjectDetail({
   ]);
 
   const fin = data.financials;
-  const sumF = (k: 'csrCommitment' | 'fundsReleased' | 'expenditureReported' | 'expenditureVerified' | 'otherSchemeFunding') =>
-    fin.reduce((a, r) => a + Number(r.f[k] ?? 0), 0);
+  // Reports are cumulative to their period end (rows are newest first), so use the latest non-returned one.
+  const latestFin = fin.find((r) => r.f.status !== 'RETURNED')?.f ?? null;
+  const sumF = (k: 'csrCommitment' | 'fundsReleased' | 'expenditureReported' | 'expenditureVerified' | 'otherSchemeFunding') => {
+    if (!latestFin) return 0;
+    if (k === 'expenditureVerified' && latestFin.status !== 'VERIFIED') return 0;
+    return Number(latestFin[k] ?? 0);
+  };
   const moneyValue: Record<string, number | null> = {
     estimatedBudget: Number(p.estimatedBudget),
     approvedBudget: p.approvedBudget === null ? null : Number(p.approvedBudget),
@@ -305,7 +310,7 @@ export default async function AdminProjectDetail({
                 <div className="min-w-0 overflow-x-auto">
                 <SimpleTable headers={['Milestone', 'Due', 'Status', 'Progress']}>
                   {data.milestones.map((m) => {
-                    const overdue = m.status !== 'COMPLETED' && m.dueDate && m.dueDate < new Date().toISOString().slice(0, 10);
+                    const overdue = m.status !== 'COMPLETED' && m.dueDate && m.dueDate < todayIST();
                     return (
                       <SimpleRow key={m.id}>
                         <SimpleCell>

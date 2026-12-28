@@ -4,7 +4,7 @@ import {PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage} from 'pdf-l
 import * as XLSX from 'xlsx';
 import {getDb, schema} from '../db';
 import {STATUS_META} from '../workflow';
-import {SECTOR_META, MILESTONE_LABEL, READINESS_LABEL} from '@/lib/format';
+import {SECTOR_META, MILESTONE_LABEL, READINESS_LABEL, todayIST} from '@/lib/format';
 import {
   aggregate,
   applyFilters,
@@ -241,7 +241,7 @@ export async function buildReport(type: ReportType, filters: AnalyticsFilters, o
               .orderBy(desc(schema.progressUpdate.periodEnd)),
           ])
         : [[], []];
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayIST();
       let scope = facts.filter((f) => ms.some((m) => m.projectId === f.id) || f.status === 'DELAYED' || type === 'progress');
       if (type === 'delayed') scope = facts.filter((f) => f.status === 'DELAYED' || ms.some((m) => m.projectId === f.id && m.status !== 'COMPLETED' && (m.dueDate < today || m.status === 'DELAYED')));
       if (type === 'progress') scope = scope.filter((f) => ms.some((m) => m.projectId === f.id));
@@ -559,7 +559,7 @@ export type ExportFormat = 'csv' | 'xlsx' | 'pdf';
 export const isExportFormat = (f: string | null): f is ExportFormat => f === 'csv' || f === 'xlsx' || f === 'pdf';
 
 export async function renderReport(t: ReportTable, format: ExportFormat, baseName: string): Promise<Response> {
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = todayIST();
   const name = `${baseName}-${stamp}.${format}`;
   const body = format === 'csv' ? renderCsv(t) : format === 'xlsx' ? renderXlsx(t) : await renderPdf(t);
   const type = format === 'csv' ? 'text/csv; charset=utf-8' : format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf';
@@ -576,7 +576,7 @@ export async function renderReport(t: ReportTable, format: ExportFormat, baseNam
 /** Lightweight read of recent project statuses for the reports page (counts per report). */
 export async function reportCounts(filters: AnalyticsFilters) {
   const facts = applyFilters(await loadProjectFacts(), filters);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const ms = facts.length ? await getDb().select({projectId: schema.milestone.projectId, status: schema.milestone.status, due: schema.milestone.dueDate}).from(schema.milestone).where(inArray(schema.milestone.projectId, facts.map((f) => f.id))) : [];
   const delayed = facts.filter((f) => f.status === 'DELAYED' || ms.some((m) => m.projectId === f.id && m.status !== 'COMPLETED' && (m.due < today || m.status === 'DELAYED'))).length;
   return {projects: facts.length, delayed, withMilestones: new Set(ms.map((m) => m.projectId)).size, blocks: new Set(facts.map((f) => f.blockName)).size, sectors: new Set(facts.map((f) => f.sector)).size, departments: new Set(facts.map((f) => f.departmentId)).size, orgs: new Set(facts.flatMap((f) => [...f.funders, ...f.agencies].map((o) => o.id))).size};

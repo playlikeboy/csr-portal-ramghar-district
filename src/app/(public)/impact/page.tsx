@@ -44,7 +44,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
   const facets = facetDefs(t, res.facets, ['sector', 'block', 'panchayat', 'village', 'status', 'funding'], MORE_FACETS.filter((k) => k !== 'funding'));
 
   const crumbs: Array<{label: string; href?: string}> = [{label: t.common.home, href: '/'}, {label: c.crumb, href: a.level === 'district' ? undefined : '/impact'}];
-  if (a.level !== 'district') crumbs.push({label: fmt(tx.blockSuffix, {name: f.block[0]}), href: a.level === 'panchayat' ? `/impact?block=${encodeURIComponent(f.block[0])}` : undefined});
+  if (a.level !== 'district' && f.block[0]) crumbs.push({label: fmt(tx.blockSuffix, {name: f.block[0]}), href: a.level === 'panchayat' ? `/impact?block=${encodeURIComponent(f.block[0])}` : undefined});
   if (a.level === 'panchayat') crumbs.push({label: fmt(tx.panchayatSuffix, {name: f.panchayat[0]})});
   const geoTitle = a.level === 'district' ? c.geoByBlock : a.level === 'block' ? c.geoByPanchayat : c.geoByVillage;
   const geoHint = a.level === 'panchayat' ? c.geoHintVillage : a.level === 'district' ? c.geoHintBlock : c.geoHintPanchayat;
@@ -99,7 +99,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
 
       <ProjectFilters facets={facets} state={filterState(f, 'grid')} sorts={localizedSorts(t)} total={res.total} totalAll={res.totalAll} showView={false} />
 
-      <div className="flex flex-wrap items-center gap-2" aria-label={c.bySector}>
+      <div role="group" className="flex flex-wrap items-center gap-2" aria-label={c.bySector}>
         {(Object.keys(tx.sectors) as Array<keyof typeof tx.sectors>).map((sector) => (
           <Link
             key={sector}
@@ -207,7 +207,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
             </div>
             {a.finance.reported > 0 ? (
               <SurfaceCard className="max-w-xl">
-                <ProgressBar label={c.verifiedShare} value={Math.round((a.finance.verified / a.finance.reported) * 100)} hasValueLabel />
+                <ProgressBar label={c.verifiedShare} value={Math.min(100, Math.round((a.finance.verified / a.finance.reported) * 100))} hasValueLabel />
                 <p className="mt-1 text-caption-1-regular text-text-tertiary">{c.verifiedShareNote}</p>
               </SurfaceCard>
             ) : null}

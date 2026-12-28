@@ -6,6 +6,7 @@ import {PROJECT_STATUSES, SECTORS, READINESS} from '../db/schema';
 import type {Actor} from '../authz';
 import {ForbiddenError} from '../rbac';
 import {STATUS_META} from '../workflow';
+import {todayIST} from '@/lib/format';
 
 /** Department users only ever see their own department. */
 export function deptIdOf(actor: Actor): string {
@@ -173,7 +174,7 @@ export async function deptDashboard(actor: Actor) {
   const departmentId = deptScopeOf(actor);
   const db = getDb();
   const p = schema.project;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const deptCond = inDepartment(departmentId);
   const [byStatus, budgetBySector, returned, reviewQueue, overdue, recent, [inImpl]] = await Promise.all([
     db.select({status: p.status, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`}).from(p).where(and(deptCond, isNull(p.deletedAt))).groupBy(p.status),

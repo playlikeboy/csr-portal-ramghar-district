@@ -12,7 +12,7 @@ import {AlertBanner, EmptyStateCard, KpiTile, ProjectStatusBadge, SurfaceCard, T
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
+import {SECTOR_META, formatDate, formatINRCompact, todayIST} from '@/lib/format';
 import {dcSanctionDecisionAction} from '@/server/actions/dc';
 import type {DcExecutiveData} from '@/server/services/dc-dashboard';
 
@@ -47,7 +47,7 @@ export function MonitoringWorkspace({
   }
   const [decision, setDecision] = useState<'approve_for_listing' | 'request_changes'>('approve_for_listing');
   const [orderRef, setOrderRef] = useState('');
-  const [sanctionDate, setSanctionDate] = useState(new Date().toISOString().slice(0, 10));
+  const [sanctionDate, setSanctionDate] = useState(todayIST());
   const [reason, setReason] = useState('');
   const decisionCardRef = useRef<HTMLDivElement>(null);
 

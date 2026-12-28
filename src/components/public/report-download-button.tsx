@@ -5,6 +5,7 @@ import {RiDownload2Line} from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
 import {Spinner} from '@/components/base/spinner/spinner';
 import {toast} from '@/components/base/toast/toast';
+import {useLocale} from '@/lib/i18n/client';
 
 export function ReportDownloadButton({
   href,
@@ -16,6 +17,7 @@ export function ReportDownloadButton({
   variant?: 'primary' | 'secondary';
 }) {
   const [downloading, setDownloading] = useState(false);
+  const isHi = useLocale() === 'hi';
 
   const handleDownload = async () => {
     if (downloading) return;
@@ -34,10 +36,10 @@ export function ReportDownloadButton({
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      toast.error('Could not download report', {
-        description: err instanceof Error ? err.message : 'Please try again.',
+      toast.error(isHi ? 'रिपोर्ट डाउनलोड नहीं हो सकी' : 'Could not download report', {
+        description: isHi ? 'कृपया फिर प्रयास करें।' : err instanceof Error ? err.message : 'Please try again.',
       });
     } finally {
       setDownloading(false);
@@ -56,7 +58,7 @@ export function ReportDownloadButton({
       {downloading ? (
         <>
           <Spinner size="xs" aria-hidden className={variant === 'primary' ? 'text-white' : undefined} />
-          <span>Preparing {label}…</span>
+          <span>{isHi ? `${label} तैयार हो रही है…` : `Preparing ${label}…`}</span>
         </>
       ) : (
         <>

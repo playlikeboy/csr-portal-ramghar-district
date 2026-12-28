@@ -2,6 +2,7 @@ import 'server-only';
 import {and, asc, count, desc, eq, gte, isNull, lt, lte, ne, notInArray, sql, type SQL} from 'drizzle-orm';
 import {getDb, schema} from '@/server/db';
 import type {ProjectStatus, Sector} from '@/server/db/schema';
+import {todayIST} from '@/lib/format';
 
 export interface DashboardRange {
   from?: string;
@@ -21,9 +22,24 @@ export async function getDashboardData(r: DashboardRange, drill: {block?: string
   const db = getDb();
   const p = schema.project;
   const where = and(...projectRange(r));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
   const weekAgo = new Date(Date.now() - 7 * 86400000);
+  const fr = schema.financialReport;
+  // Reports are cumulative to their period end: only the latest non-returned report per project counts.
+  const latestFin = db
+    .selectDistinctOn([fr.projectId], {
+      projectId: fr.projectId,
+      csrCommitment: fr.csrCommitment,
+      fundsReleased: fr.fundsReleased,
+      expenditureReported: fr.expenditureReported,
+      expenditureVerified: sql<string>`case when ${fr.status} = 'VERIFIED' then ${fr.expenditureVerified} end`.as('latest_expenditure_verified'),
+      otherSchemeFunding: fr.otherSchemeFunding,
+    })
+    .from(fr)
+    .where(ne(fr.status, 'RETURNED'))
+    .orderBy(fr.projectId, desc(fr.periodEnd), desc(fr.createdAt))
+    .as('latest_fin');
 
   const [
     byStatus,
@@ -69,14 +85,14 @@ export async function getDashboardData(r: DashboardRange, drill: {block?: string
       .where(where),
     db
       .select({
-        commitment: sql<string>`coalesce(sum(${schema.financialReport.csrCommitment}),0)`,
-        released: sql<string>`coalesce(sum(${schema.financialReport.fundsReleased}),0)`,
-        reported: sql<string>`coalesce(sum(${schema.financialReport.expenditureReported}),0)`,
-        verified: sql<string>`coalesce(sum(${schema.financialReport.expenditureVerified}),0)`,
-        other: sql<string>`coalesce(sum(${schema.financialReport.otherSchemeFunding}),0)`,
+        commitment: sql<string>`coalesce(sum(${latestFin.csrCommitment}),0)`,
+        released: sql<string>`coalesce(sum(${latestFin.fundsReleased}),0)`,
+        reported: sql<string>`coalesce(sum(${latestFin.expenditureReported}),0)`,
+        verified: sql<string>`coalesce(sum(${latestFin.expenditureVerified}),0)`,
+        other: sql<string>`coalesce(sum(${latestFin.otherSchemeFunding}),0)`,
       })
-      .from(schema.financialReport)
-      .innerJoin(p, eq(p.id, schema.financialReport.projectId))
+      .from(latestFin)
+      .innerJoin(p, eq(p.id, latestFin.projectId))
       .where(where),
     db
       .select({n: count()})

@@ -11,6 +11,7 @@ import {getProjectById, transitionProject} from './projects';
 import {availableTransitions} from '../workflow';
 import {buildTransitionContext} from './projects';
 import {log} from '../log';
+import {todayIST} from '@/lib/format';
 
 export type InterestStatus = (typeof schema.interestStatusEnum.enumValues)[number];
 export type PartnershipStatus = (typeof schema.partnershipStatusEnum.enumValues)[number];
@@ -109,7 +110,7 @@ export async function assignInterest(actor: Actor, id: string, assignedUserId: s
       .update(schema.partnerInterest)
       .set({assignedUserId, nextAction: nextAction ?? i.nextAction, nextActionDue: nextActionDue ?? i.nextActionDue, status: i.status === 'NEW' ? 'ACKNOWLEDGED' : i.status})
       .where(eq(schema.partnerInterest.id, id));
-    await tx.insert(schema.interestActivity).values({interestId: id, activityType: 'STATUS', occurredOn: new Date().toISOString().slice(0, 10), summary: `Follow-up assigned to ${officer.name}.`, nextAction: nextAction ?? null, actorUserId: actor.id});
+    await tx.insert(schema.interestActivity).values({interestId: id, activityType: 'STATUS', occurredOn: todayIST(), summary: `Follow-up assigned to ${officer.name}.`, nextAction: nextAction ?? null, actorUserId: actor.id});
     await audit(actor, {action: 'interest.assign', targetType: 'partner_interest', targetId: id, summary: `Assigned to ${officer.name}`, before: {assignedUserId: i.assignedUserId}, after: {assignedUserId}}, tx);
   });
   if (assignedUserId !== actor.id) {
@@ -135,8 +136,8 @@ export async function logInterestActivity(
       actorUserId: actor.id,
     });
     const patch: Partial<typeof schema.partnerInterest.$inferInsert> = {};
-    if (input.nextAction !== undefined) patch.nextAction = input.nextAction;
-    if (input.nextActionDue !== undefined) patch.nextActionDue = input.nextActionDue;
+    if (input.nextAction != null) patch.nextAction = input.nextAction;
+    if (input.nextActionDue != null) patch.nextActionDue = input.nextActionDue;
     if (input.activityType === 'MEETING' && (i.status === 'NEW' || i.status === 'ACKNOWLEDGED')) patch.status = 'MEETING_SCHEDULED';
     if (Object.keys(patch).length) await tx.update(schema.partnerInterest).set(patch).where(eq(schema.partnerInterest.id, id));
     await audit(actor, {action: 'interest.activity', targetType: 'partner_interest', targetId: id, summary: `${input.activityType.toLowerCase()} on ${input.occurredOn}`}, tx);
@@ -163,7 +164,7 @@ export async function setInterestStatus(actor: Actor, id: string, status: Intere
   if (status === 'CLOSED' && !note.trim()) throw new UserFacingError('Give a reason for closing this interest.');
   await withTransaction(async (tx) => {
     await tx.update(schema.partnerInterest).set({status}).where(eq(schema.partnerInterest.id, id));
-    await tx.insert(schema.interestActivity).values({interestId: id, activityType: 'STATUS', occurredOn: new Date().toISOString().slice(0, 10), summary: `Status ${i.status} → ${status}${note.trim() ? `: ${note.trim()}` : ''}`, actorUserId: actor.id});
+    await tx.insert(schema.interestActivity).values({interestId: id, activityType: 'STATUS', occurredOn: todayIST(), summary: `Status ${i.status} → ${status}${note.trim() ? `: ${note.trim()}` : ''}`, actorUserId: actor.id});
     await audit(actor, {action: 'interest.status', targetType: 'partner_interest', targetId: id, summary: `${i.status} → ${status}`, before: {status: i.status}, after: {status, note}}, tx);
   });
   await notifyRoles(['CORPORATE_USER', 'IMPLEMENTING_AGENCY_USER'], {event: 'INTEREST_UPDATED', title: `Expression of interest: ${status.replace(/_/g, ' ').toLowerCase()}`, body: note || undefined}, {organizationId: i.organizationId});
@@ -319,7 +320,7 @@ export async function createPartnership(actor: Actor, input: CreatePartnershipIn
     ]);
     if (input.interestId) {
       await tx.update(schema.partnerInterest).set({status: 'CONVERTED', nextAction: null, nextActionDue: null}).where(eq(schema.partnerInterest.id, input.interestId));
-      await tx.insert(schema.interestActivity).values({interestId: input.interestId, activityType: 'STATUS', occurredOn: new Date().toISOString().slice(0, 10), summary: `Converted to partnership record ${input.agreementReference}.`, actorUserId: actor.id});
+      await tx.insert(schema.interestActivity).values({interestId: input.interestId, activityType: 'STATUS', occurredOn: todayIST(), summary: `Converted to partnership record ${input.agreementReference}.`, actorUserId: actor.id});
     }
     await audit(actor, {action: 'partnership.create', targetType: 'partnership', targetId: id, summary: `${p.referenceNumber}: ${input.agreementReference} (${input.status})`, after: {...input}}, tx);
   });

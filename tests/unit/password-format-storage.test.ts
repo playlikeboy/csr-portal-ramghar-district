@@ -3,7 +3,7 @@ import {describe, expect, it, vi} from 'vitest';
 vi.mock('@opennextjs/cloudflare', () => ({getCloudflareContext: async () => ({env: {}})}));
 
 import {hashPassword, verifyPassword, passwordPolicyError} from '@/server/password';
-import {formatINR, formatINRCompact, formatNumber, formatDate, FINANCIAL_CATEGORIES} from '@/lib/format';
+import {formatINR, formatINRCompact, formatNumber, formatDate, formatDateTime, todayIST, FINANCIAL_CATEGORIES} from '@/lib/format';
 import {validateUpload, sha256Hex, MAX_UPLOAD_BYTES} from '@/server/storage';
 
 describe('password hashing (PBKDF2)', () => {
@@ -43,6 +43,19 @@ describe('formatting', () => {
     expect(formatINR(null)).toBe('—');
     expect(formatINRCompact('')).toBe('—');
     expect(formatDate(null)).toBe('—');
+    expect(formatDate('not a date')).toBe('—');
+  });
+  it('formats dates in Indian time regardless of the runtime zone', () => {
+    expect(formatDate('2026-12-01')).toBe('01 Dec 2026');
+    // 20:00 UTC on 30 Nov is already 1 Dec in India.
+    expect(formatDate(new Date('2026-11-30T20:00:00Z'))).toBe('01 Dec 2026');
+    expect(formatDateTime('2026-11-30T20:00:00Z')).toMatch(/^01 Dec 2026/);
+  });
+  it('gives today as an IST calendar date', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-30T20:00:00Z'));
+    expect(todayIST()).toBe('2026-12-01');
+    vi.useRealTimers();
   });
   it('keeps the seven financial categories distinct', () => {
     expect(FINANCIAL_CATEGORIES.map((c) => c.key)).toEqual([

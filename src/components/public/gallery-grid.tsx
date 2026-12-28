@@ -155,7 +155,10 @@ export function GalleryGrid({items, locale: propLocale}: {items: PublicGalleryRe
   useEffect(() => {
     const rail = filmRailRef.current;
     const active = rail?.querySelector<HTMLElement>('[aria-current="true"]');
-    active?.scrollIntoView({behavior: reducedMotion ? 'auto' : 'smooth', inline: 'center', block: 'nearest'});
+    if (!rail || !active) return;
+    // Scroll only the thumbnail rail; scrollIntoView would also move the page under the reader.
+    const left = active.offsetLeft - (rail.clientWidth - active.clientWidth) / 2;
+    rail.scrollTo({left: Math.max(0, left), behavior: reducedMotion ? 'auto' : 'smooth'});
   }, [safeSlideIdx, reducedMotion]);
 
   const categoryRails = useMemo(() => {
@@ -364,7 +367,7 @@ export function GalleryGrid({items, locale: propLocale}: {items: PublicGalleryRe
                     }}
                   />
                 </div>
-                <div ref={filmRailRef} className="mt-3 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div ref={filmRailRef} className="relative mt-3 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {filtered.map((sl, idx) => (
                     <button
                       key={`rail-${sl.id}`}

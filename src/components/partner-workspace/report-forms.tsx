@@ -12,6 +12,7 @@ import {toast} from '@/components/base/toast/toast';
 import {DocumentUploader} from '@/components/documents/document-uploader';
 import {AlertBanner, SurfaceCard} from '@/components/ui/common';
 import {submitFinancialAction, submitImpactAction, submitProgressAction} from '@/server/actions/reporting';
+import {todayIST} from '@/lib/format';
 
 export interface ReportProject {
   id: string;
@@ -20,7 +21,7 @@ export interface ReportProject {
   milestones: Array<{id: string; title: string; progressPercent: number; status: string}>;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIST();
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 const NO_MILESTONE = '__none__';
 

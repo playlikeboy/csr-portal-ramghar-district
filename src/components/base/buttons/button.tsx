@@ -5,6 +5,7 @@ import type {
   ReactNode,
   Ref,
 } from "react";
+import { RiLoader4Line } from "@remixicon/react";
 import { cx, sortCx } from "@/utils/cx";
 import { directionalIconClass } from "@/utils/directional-icon";
 
@@ -79,6 +80,9 @@ export interface ButtonProps
   trailingIcon?: IconComponent;
   children?: ReactNode;
   ref?: Ref<HTMLButtonElement>;
+  /** Disables the button, marks it busy and swaps the leading icon for a spinner. */
+  isLoading?: boolean;
+  isDisabled?: boolean;
 }
 
 export interface ButtonLinkProps
@@ -173,8 +177,12 @@ export function Button<P extends ButtonProps>({
   className,
   type = "button",
   ref,
+  isLoading = false,
+  isDisabled = false,
+  disabled,
   ...props
 }: P & WithAccessibleName<P>) {
+  const Icon = isLoading ? RiLoader4Line : Leading;
   return (
     <button
       ref={ref}
@@ -187,8 +195,15 @@ export function Button<P extends ButtonProps>({
         className,
       )}
       {...props}
+      disabled={disabled || isDisabled || isLoading}
+      aria-busy={isLoading || undefined}
     >
-      {Leading ? <Leading className={cx(styles.icon[size], directionalIconClass(Leading))} aria-hidden /> : null}
+      {Icon ? (
+        <Icon
+          className={cx(styles.icon[size], isLoading ? "animate-spin motion-reduce:animate-none" : directionalIconClass(Icon))}
+          aria-hidden
+        />
+      ) : null}
       {!iconOnly && children !== undefined && children !== null && (
         <span className={styles.label[size]}>{children}</span>
       )}

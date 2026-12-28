@@ -54,7 +54,7 @@ export const DC_NAV: NavSection[] = [
   {
     title: 'Executive View',
     items: [
-      {label: 'Overview', href: '/dc', icon: 'dashboard'},
+      {label: 'Overview', href: '/dc', icon: 'dashboard', permission: 'fund.view'},
       {label: 'Funds & Sanctions', href: '/dc/funds', icon: 'finance', permission: 'fund.view'},
       {label: 'Monitoring', href: '/dc/monitoring', icon: 'monitoring', permission: 'project.view_internal'},
       {label: 'Master Register', href: '/dc/register', icon: 'projects', permission: 'project.view_internal'},

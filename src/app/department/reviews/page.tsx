@@ -67,7 +67,7 @@ export default async function DepartmentReviewsPage() {
                 </SimpleCell>
                 <SimpleCell>
                   <div className="flex flex-col">
-                    <span className="text-body-2-medium tabular-nums">{`${daysSince(r.updatedAt)} days`}</span>
+                    <span className="text-body-2-medium tabular-nums">{daysSince(r.updatedAt) === 1 ? '1 day' : `${daysSince(r.updatedAt)} days`}</span>
                     <span className="text-caption-1-regular text-text-secondary">since {formatDate(r.updatedAt)}</span>
                   </div>
                 </SimpleCell>

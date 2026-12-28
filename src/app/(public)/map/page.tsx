@@ -82,7 +82,10 @@ export default async function MapPage({searchParams}: {searchParams: Promise<Rec
           height={560}
         />
       </PortalPanel>
-      <PortalPanel tinted title="Ramgarh Blocks Overview (6 Blocks)">
+      <PortalPanel
+        tinted
+        title={locale === 'hi' ? `रामगढ़ प्रखंड अवलोकन (${perBlock.length} प्रखंड)` : `Ramgarh Blocks Overview (${perBlock.length} Blocks)`}
+      >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
           {perBlock.map((b) => (
             <Link

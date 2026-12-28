@@ -63,7 +63,7 @@ export async function POST(req: Request) {
     }
 
     const db = getDb();
-    let project: {id: string; slug: string; referenceNumber: string; departmentId: string; coverImageUrl: string | null} | null = null;
+    let project: {id: string; slug: string; referenceNumber: string; departmentId: string; coverImageUrl: string | null; status: string} | null = null;
 
     if (projectId) {
       if (!/^[0-9a-f-]{36}$/i.test(projectId)) {
@@ -76,6 +76,7 @@ export async function POST(req: Request) {
           referenceNumber: schema.project.referenceNumber,
           departmentId: schema.project.departmentId,
           coverImageUrl: schema.project.coverImageUrl,
+          status: schema.project.status,
         })
         .from(schema.project)
         .where(and(eq(schema.project.id, projectId), isNull(schema.project.deletedAt)));
@@ -84,17 +85,19 @@ export async function POST(req: Request) {
         return NextResponse.json({ok: false, error: 'Project not found.'}, {status: 404});
       }
       const allowedExisting =
-        can(actor.role, 'project.view_internal') ||
+        can(actor.role, 'project.publish') ||
         can(actor.role, 'content.manage') ||
         can(actor.role, 'legacy.manage') ||
-        (can(actor.role, 'project.edit_own_department') && actor.departmentId === found.departmentId);
+        (can(actor.role, 'project.edit_own_department') &&
+          actor.departmentId === found.departmentId &&
+          (found.status === 'DRAFT' || found.status === 'CHANGES_REQUESTED'));
       if (!allowedExisting) throw new ForbiddenError();
       project = found;
     } else {
       const allowedNew =
         can(actor.role, 'project.create') ||
         can(actor.role, 'legacy.manage') ||
-        can(actor.role, 'project.view_internal') ||
+        can(actor.role, 'project.publish') ||
         can(actor.role, 'content.manage');
       if (!allowedNew) throw new ForbiddenError();
     }

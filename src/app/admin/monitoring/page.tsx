@@ -11,7 +11,7 @@ import {DemoTag, EmptyStateCard, KpiTile, PageHeader, ProjectStatusBadge, Surfac
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {StatusDot} from '@/components/base/badges/status-dot';
-import {MILESTONE_LABEL, SECTOR_META, formatDate, formatNumber} from '@/lib/format';
+import {MILESTONE_LABEL, SECTOR_META, formatDate, formatNumber, todayIST} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 import {can} from '@/server/rbac';
@@ -39,7 +39,7 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
   const base = '/admin/monitoring';
   const view = (['milestones', 'timeline', 'updates', 'health'] as const).find((v) => v === getOne(sp, 'view')) ?? 'health';
   const [milestones, updates, health] = await Promise.all([listAllMilestones(), listProgressUpdates(), projectHealth()]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const soonSetting = await getDb()
     .select({value: schema.systemSetting.value})
     .from(schema.systemSetting)

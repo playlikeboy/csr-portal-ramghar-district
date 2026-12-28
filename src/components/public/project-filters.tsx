@@ -66,6 +66,11 @@ export function ProjectFilters({
   const params = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [q, setQ] = useState(state.q ?? '');
+  const [urlQ, setUrlQ] = useState(state.q ?? '');
+  if (urlQ !== (state.q ?? '')) {
+    setUrlQ(state.q ?? '');
+    setQ(state.q ?? '');
+  }
   const L = useT().explore.filters;
   const locale = useLocale();
 
@@ -285,7 +290,14 @@ export function ProjectFilters({
           </button>
         ))}
         {chips.length > 0 ? (
-          <Button variant="ghost" size="small" onClick={() => startTransition(() => router.push(pathname, {scroll: false}))}>
+          <Button
+            variant="ghost"
+            size="small"
+            onClick={() => {
+              const view = params.get('view');
+              startTransition(() => router.push(view ? `${pathname}?view=${encodeURIComponent(view)}` : pathname, {scroll: false}));
+            }}
+          >
             {L.clearAll}
           </Button>
         ) : null}

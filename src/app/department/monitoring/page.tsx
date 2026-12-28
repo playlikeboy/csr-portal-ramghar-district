@@ -5,14 +5,14 @@ import {DemoTag, EmptyStateCard, KpiTile, PageHeader, ProjectStatusBadge, Surfac
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {ClientPagedNodes, PagedTable} from '@/components/ui/list-pagination';
-import {MILESTONE_LABEL, formatDate, formatDateTime} from '@/lib/format';
+import {MILESTONE_LABEL, formatDate, formatDateTime, todayIST} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {can} from '@/server/rbac';
 import {deptMonitoring} from '@/server/services/department';
 
 export const metadata = {title: 'Monitoring'};
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIST();
 const in30 = () => new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
 export default async function DepartmentMonitoringPage({searchParams}: {searchParams: Promise<{view?: string}>}) {

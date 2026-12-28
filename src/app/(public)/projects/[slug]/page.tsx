@@ -127,7 +127,7 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
         breadcrumbs={[
           {label: t.common.home, href: '/'},
           {label: t.explore.projects.crumb, href: '/projects'},
-          {label: blockLabel(block?.name ?? ''), href: `/projects?block=${encodeURIComponent(block?.name ?? '')}`},
+          ...(block?.name ? [{label: blockLabel(block.name), href: `/projects?block=${encodeURIComponent(block.name)}`}] : []),
           {label: p.referenceNumber},
         ]}
         eyebrow={

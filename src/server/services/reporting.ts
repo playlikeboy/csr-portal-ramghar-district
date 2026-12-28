@@ -13,6 +13,7 @@ import {assertPermission, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
 import {getProjectById} from './projects';
 import {getOwnOrganization, partnerProjectIds} from './partner';
+import {todayIST} from '@/lib/format';
 
 const REPORTABLE = ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED'];
 
@@ -48,7 +49,7 @@ export async function submitProgress(actor: Actor, input: ProgressInput) {
   assertPermission(actor.role, 'progress.submit');
   const {org, p} = await assertPartnerProject(actor, input.projectId);
   if (input.periodEnd < input.periodStart) throw new UserFacingError('The period end must be on or after the period start.');
-  if (input.periodEnd > new Date().toISOString().slice(0, 10)) throw new UserFacingError('The reporting period cannot end in the future.');
+  if (input.periodEnd > todayIST()) throw new UserFacingError('The reporting period cannot end in the future.');
   if ((input.physicalProgressValue === null) !== (input.physicalProgressUnit === null)) {
     throw new UserFacingError('Give both a physical progress value and its unit, or neither.');
   }
@@ -59,6 +60,7 @@ export async function submitProgress(actor: Actor, input: ProgressInput) {
   if (input.replacesId) {
     const [prev] = await getDb().select().from(schema.progressUpdate).where(eq(schema.progressUpdate.id, input.replacesId));
     if (!prev || prev.organizationId !== org.id) throw new ForbiddenError('You can only correct your own organization’s reports.');
+    if (prev.projectId !== p.id) throw new UserFacingError('The report being corrected belongs to a different project.');
     if (prev.status !== 'RETURNED' && prev.status !== 'FLAGGED') throw new UserFacingError('Only returned or flagged reports can be corrected.');
   }
   const [row] = await getDb()

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
-import {INTEREST_LABEL, MILESTONE_LABEL, SECTOR_META, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
+import {INTEREST_LABEL, MILESTONE_LABEL, SECTOR_META, formatDate, formatINRCompact, formatNumber, todayIST} from '@/lib/format';
 import type {Actor} from '@/server/authz';
 import {agencyOverview, discoverProjects, listBookmarked, listOwnInterests, listOwnPartnerships, parseDiscoveryFilters, partnerMonitoring} from '@/server/services/partner';
 import {getPartnerFundWorkspace} from '@/server/services/partner-funds';
@@ -192,7 +192,7 @@ export async function CorporateDashboard({actor}: {actor: Actor}) {
 export async function AgencyDashboard({actor}: {actor: Actor}) {
   const ov = await agencyOverview(actor);
   const org = ov.org;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const firstName = actor.name.split(' ')[0];
 
   return (

@@ -66,6 +66,13 @@ export function ExpressInterest({
       return;
     }
     setIsOpen(false);
+    setScope('');
+    setSupport('');
+    setAmountLakh(null);
+    setContact(defaultContactId);
+    setAck(false);
+    setErrors({});
+    setFormError(null);
     toast.success(res.message ?? 'Expression of interest recorded.');
     router.refresh();
   };

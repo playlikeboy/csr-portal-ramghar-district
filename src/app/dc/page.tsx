@@ -20,7 +20,7 @@ import {getDcExecutiveData} from '@/server/services/dc-dashboard';
 export const metadata: Metadata = {title: 'DC Executive Dashboard'};
 
 export default async function DcOverviewPage() {
-  const actor = await requirePageActor({workspace: 'dc', next: '/dc'});
+  const actor = await requirePageActor({workspace: 'dc', permission: 'fund.view', next: '/dc'});
   const data = await getDcExecutiveData();
   const canManageFunds = can(actor.role, 'fund.manage');
   const pendingDecisions = data.preSanctionPipeline.filter((p) => p.status === 'RECOMMENDED');

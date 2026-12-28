@@ -80,7 +80,7 @@ export default async function ProjectsPage({searchParams}: {searchParams: Promis
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" aria-label={c.colSector}>
+      <div role="group" className="flex flex-wrap items-center gap-2" aria-label={c.colSector}>
         {PROJECT_SECTORS.map((sector) => (
           <span key={sector} className="inline-flex items-center border border-border-button-default bg-background-primary-default px-2 py-1">
             <IllustrationSectorBadge

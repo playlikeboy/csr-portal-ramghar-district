@@ -90,13 +90,19 @@ export function ContactForm({defaultSubject}: {defaultSubject?: string}) {
       noValidate
       onSubmit={async (e) => {
         e.preventDefault();
+        if (isLoading) return;
         setIsLoading(true);
-        const res = await submitContact(v);
-        setIsLoading(false);
-        if (res.ok) setResult({ok: true, text: res.message ?? f.sentFallback});
-        else {
-          setErrors(res.fieldErrors ?? {});
-          setResult({ok: false, text: res.error});
+        try {
+          const res = await submitContact(v);
+          if (res.ok) setResult({ok: true, text: res.message ?? f.sentFallback});
+          else {
+            setErrors(res.fieldErrors ?? {});
+            setResult({ok: false, text: res.error});
+          }
+        } catch {
+          setResult({ok: false, text: f.sendFailed});
+        } finally {
+          setIsLoading(false);
         }
       }}
     >

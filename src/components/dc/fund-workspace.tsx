@@ -23,7 +23,7 @@ import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {formatDate, formatINR, formatINRCompact} from '@/lib/format';
+import {formatDate, formatINR, formatINRCompact, todayIST} from '@/lib/format';
 import {
   allocateFundAction,
   createFundAccountAction,
@@ -92,7 +92,7 @@ export function FundWorkspace({
     comment: string;
   } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = todayIST();
 
   // Account setup state
   const [accountName, setAccountName] = useState('District CSR Nodal Bank Account');

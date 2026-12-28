@@ -78,7 +78,7 @@ export default async function FinancialsPage({searchParams}: {searchParams: Prom
   };
   const varianceBand = (r: FinancialRow) => {
     const v = variance(r);
-    return v === null ? 'UNVERIFIED' : v === 0 ? 'NONE' : v <= 10 ? 'LOW' : 'HIGH';
+    return v === null ? 'UNVERIFIED' : v <= 0 ? 'NONE' : v <= 10 ? 'LOW' : 'HIGH';
   };
   const pass = (r: FinancialRow, skip?: keyof typeof f) =>
     (skip === 'q' || textMatch(f.q, r.projectTitle, r.projectRef, r.organizationName, r.otherSchemeName)) &&
@@ -271,7 +271,10 @@ export default async function FinancialsPage({searchParams}: {searchParams: Prom
                     <div className="flex flex-col items-start gap-1">
                       <span className="tabular-nums">{r.status === 'VERIFIED' ? formatINR(r.expenditureVerified) : '—'}</span>
                       {v !== null ? (
-                        <ToneChip tone={v === 0 ? 'success' : v <= 10 ? 'warning' : 'danger'} label={v === 0 ? 'No variance' : `${v}% unverified`} />
+                        <ToneChip
+                          tone={v === 0 ? 'success' : v <= 10 ? 'warning' : 'danger'}
+                          label={v === 0 ? 'No variance' : v < 0 ? `Verified ${-v}% above reported` : `${v}% unverified`}
+                        />
                       ) : null}
                     </div>
                   </SimpleCell>

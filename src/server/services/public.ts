@@ -5,6 +5,7 @@ import {getDb, schema} from '../db';
 import type {ProjectStatus, Sector} from '../db/schema';
 import {SECTORS, READINESS} from '../db/schema';
 import {PUBLIC_STATUSES} from '../workflow';
+import {todayIST} from '@/lib/format';
 
 /**
  * Read models for the public website. Only projects in PUBLIC_STATUSES are ever returned,
@@ -306,7 +307,7 @@ async function getPublicProjectRowsUncached(): Promise<PublicProjectRow[]> {
           .where(inArray(schema.financialReport.projectId, ids)),
       ])
     : [[], [], []];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const num = (v: string | null) => (v === null ? 0 : Number(v));
 
   return rows.map((r) => {

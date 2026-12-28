@@ -20,7 +20,7 @@ import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {formatDate, formatINR, formatINRCompact} from '@/lib/format';
+import {formatDate, formatINR, formatINRCompact, todayIST} from '@/lib/format';
 import {
   submitPartnerFundAction,
   updatePartnerFundAction,
@@ -72,7 +72,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
   const {run, isPending, error, setError} = useActionRunner();
   const formRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = todayIST();
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [amount, setAmount] = useState('');

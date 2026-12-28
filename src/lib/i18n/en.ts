@@ -560,6 +560,7 @@ export const en = {
       GRIEVANCE: 'Grievance',
     },
     sentFallback: 'Message sent.',
+    sendFailed: 'Your message could not be sent. Check your connection and try again.',
     sentText: 'The District CSR Cell usually replies within five working days.',
     sendAnother: 'Send another message',
     name: 'Your name',

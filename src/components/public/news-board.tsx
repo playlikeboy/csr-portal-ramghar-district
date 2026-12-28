@@ -84,7 +84,8 @@ export function NewsBoard({items}: {items: PublicNewsRow[]}) {
   const locale = useLocale();
   const isHi = locale === 'hi';
   const sp = useSearchParams();
-  const initialCat = sp.get('category')?.trim().toUpperCase() || 'ALL';
+  const rawCat = sp.get('category')?.trim().toUpperCase() ?? '';
+  const initialCat = (ALL_CATEGORIES as readonly string[]).includes(rawCat) ? rawCat : 'ALL';
   const [activeCat, setActiveCat] = useState<string>(initialCat);
   const [query, setQuery] = useState('');
   const [withMediaOnly, setWithMediaOnly] = useState(false);
@@ -132,6 +133,7 @@ export function NewsBoard({items}: {items: PublicNewsRow[]}) {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              aria-pressed={withMediaOnly}
               onClick={() => setWithMediaOnly((v) => !v)}
               className={cx(
                 'inline-flex cursor-pointer items-center gap-1.5 border px-3 py-2 text-caption-1-semibold transition-colors',
@@ -172,6 +174,7 @@ export function NewsBoard({items}: {items: PublicNewsRow[]}) {
               <button
                 key={cat}
                 type="button"
+                aria-pressed={selected}
                 onClick={() => setActiveCat(cat)}
                 className={cx(
                   'cursor-pointer border px-3 py-1.5 text-caption-1-semibold transition-all',

@@ -1300,7 +1300,7 @@ export function CsrPortalDashboard({
 
                 {/* Map Stage with Floating Hover Tooltip Card */}
                 <div className="relative mx-auto w-full max-w-[460px]">
-                  <svg viewBox="0 0 420 290" className="w-full" role="img" aria-label="Ramgarh district 6-block interactive map">
+                  <svg viewBox="0 0 420 290" className="w-full" role="group" aria-label="Ramgarh district 6-block interactive map">
                     <defs>
                       <filter id="ramgarh-block-shadow" x="-12%" y="-12%" width="124%" height="124%">
                         <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#1b5e3b" floodOpacity="0.28" />

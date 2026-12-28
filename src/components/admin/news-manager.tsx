@@ -30,7 +30,7 @@ import {
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {AlertBanner, EmptyStateCard, ToneChip} from '@/components/ui/common';
-import {formatDate} from '@/lib/format';
+import {formatDate, todayIST} from '@/lib/format';
 import {deleteNewsItemAction} from '@/server/actions/content';
 import type {NewsCategory} from '@/server/db/schema';
 
@@ -87,7 +87,7 @@ export function NewsManager({items}: {items: AdminNewsRow[]}) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<NewsFilter>('ALL');
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = todayIST();
   const [title, setTitle] = useState('');
   const [titleHi, setTitleHi] = useState('');
   const [category, setCategory] = useState<NewsCategory>('ANNOUNCEMENT');

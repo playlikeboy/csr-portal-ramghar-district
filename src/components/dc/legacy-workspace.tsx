@@ -12,7 +12,7 @@ import {AlertBanner, EmptyStateCard, ProjectStatusBadge, SurfaceCard, ToneChip} 
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {ProjectCoverEditor} from '@/components/projects/project-cover-editor';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
+import {SECTOR_META, formatDate, formatINRCompact, todayIST} from '@/lib/format';
 import {createHistoricalProjectAction} from '@/server/actions/dc';
 import type {Sector} from '@/server/db/schema';
 import type {DcExecutiveData, MasterRegisterBucket} from '@/server/services/dc-dashboard';
@@ -37,7 +37,7 @@ export function LegacyWorkspace({data}: {data: DcExecutiveData}) {
   const [isUploading, setIsUploading] = useState(false);
   const [showForm, setShowForm] = useState(data.historicalProjects.length === 0);
   const opts = data.masterOptions;
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = todayIST();
 
   const [financialYear, setFinancialYear] = useState('2024-25');
   const [title, setTitle] = useState('');

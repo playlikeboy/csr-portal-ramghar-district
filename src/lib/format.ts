@@ -25,16 +25,39 @@ export function formatNumber(value: string | number | null | undefined): string 
   return num.format(Number(value));
 }
 
+/** Portal dates are Indian dates; pinning the zone keeps server and browser output identical. */
+export const PORTAL_TIME_ZONE = 'Asia/Kolkata';
+
 export function formatDate(value: string | Date | null | undefined): string {
   if (!value) return '—';
-  const d = typeof value === 'string' ? new Date(value.length === 10 ? `${value}T00:00:00` : value) : value;
-  return d.toLocaleDateString('en-IN', {day: '2-digit', month: 'short', year: 'numeric'});
+  const dateOnly = typeof value === 'string' && value.length === 10;
+  const d = typeof value === 'string' ? new Date(dateOnly ? `${value}T00:00:00Z` : value) : value;
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: dateOnly ? 'UTC' : PORTAL_TIME_ZONE,
+  });
 }
 
 export function formatDateTime(value: string | Date | null | undefined): string {
   if (!value) return '—';
   const d = typeof value === 'string' ? new Date(value) : value;
-  return d.toLocaleString('en-IN', {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: PORTAL_TIME_ZONE,
+  });
+}
+
+/** Today's date (YYYY-MM-DD) in India, regardless of the server's zone. */
+export function todayIST(): string {
+  return new Intl.DateTimeFormat('en-CA', {timeZone: PORTAL_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
 }
 
 export const SECTOR_META: Record<Sector, {label: string; hi: string; description: string; color: 'blue' | 'cyan' | 'green' | 'orange' | 'pink' | 'purple' | 'red' | 'teal' | 'yellow'}> = {

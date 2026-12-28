@@ -8,6 +8,7 @@ import {can, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
 import {notifyRoles, notifyUsers} from '../notifications';
 import {getProjectById} from './projects';
+import {todayIST} from '@/lib/format';
 
 const projectCols = {
   projectId: schema.project.id,
@@ -45,7 +46,7 @@ export async function listAllMilestones() {
 export type MilestoneRow = Awaited<ReturnType<typeof listAllMilestones>>[number];
 
 /** Derived timing bucket shown in monitoring filters. */
-export function milestoneTiming(m: {status: string; dueDate: string}, today = new Date().toISOString().slice(0, 10), soonDays = 14): 'DONE' | 'OVERDUE' | 'DUE_SOON' | 'UPCOMING' {
+export function milestoneTiming(m: {status: string; dueDate: string}, today = todayIST(), soonDays = 14): 'DONE' | 'OVERDUE' | 'DUE_SOON' | 'UPCOMING' {
   if (m.status === 'COMPLETED') return 'DONE';
   if (m.dueDate < today) return 'OVERDUE';
   const soon = new Date(Date.now() + soonDays * 86400000).toISOString().slice(0, 10);
@@ -332,7 +333,7 @@ export async function projectHealth() {
     db.select({projectId: schema.milestone.projectId, status: schema.milestone.status, dueDate: schema.milestone.dueDate, progressPercent: schema.milestone.progressPercent}).from(schema.milestone).where(inArray(schema.milestone.projectId, ids)),
     db.select({projectId: schema.progressUpdate.projectId, periodEnd: schema.progressUpdate.periodEnd, status: schema.progressUpdate.status, createdAt: schema.progressUpdate.createdAt}).from(schema.progressUpdate).where(inArray(schema.progressUpdate.projectId, ids)),
   ]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   return projects.map((p) => {
     const ms = milestones.filter((m) => m.projectId === p.projectId);
     const ups = updates.filter((u) => u.projectId === p.projectId).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));

@@ -14,7 +14,7 @@ import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/com
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {SECTOR_META, formatDate, formatINRCompact} from '@/lib/format';
+import {SECTOR_META, formatDate, formatINRCompact, todayIST} from '@/lib/format';
 import {recordIndustryFinancialsAction} from '@/server/actions/dc';
 import type {DcExecutiveData, MasterRegisterBucket} from '@/server/services/dc-dashboard';
 import {cx} from '@/utils/cx';
@@ -178,7 +178,7 @@ export function RegisterWorkspace({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ramgarh-csr-master-register-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `ramgarh-csr-master-register-${todayIST()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

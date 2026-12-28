@@ -127,7 +127,9 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
         expenditureVerified: schema.financialReport.expenditureVerified,
         status: schema.financialReport.status,
       })
-      .from(schema.financialReport),
+      .from(schema.financialReport)
+      .where(ne(schema.financialReport.status, 'RETURNED'))
+      .orderBy(desc(schema.financialReport.periodEnd), desc(schema.financialReport.createdAt)),
     db
       .select({
         id: schema.document.id,
@@ -214,22 +216,33 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
     {commitment: number; released: number; reported: number; verified: number}
   >();
   const finByOrg = new Map<string, {commitment: number; released: number; reported: number; verified: number}>();
+  // Reports are cumulative to their period end, so only the latest one per project (and per
+  // project + organization) counts. Rows arrive newest first.
+  const latestFinByProject = new Map<string, (typeof financialRows)[number]>();
+  const latestFinByProjectOrg = new Map<string, (typeof financialRows)[number]>();
   for (const f of financialRows) {
-    const cur = finByProject.get(f.projectId) ?? {commitment: 0, released: 0, reported: 0, verified: 0};
-    cur.commitment += n(f.csrCommitment);
-    cur.released += n(f.fundsReleased);
-    cur.reported += n(f.expenditureReported);
-    cur.verified += n(f.expenditureVerified);
-    finByProject.set(f.projectId, cur);
+    if (!latestFinByProject.has(f.projectId)) latestFinByProject.set(f.projectId, f);
+    const key = `${f.projectId}:${f.organizationId ?? ''}`;
+    if (f.organizationId && !latestFinByProjectOrg.has(key)) latestFinByProjectOrg.set(key, f);
+  }
+  const verifiedOf = (f: (typeof financialRows)[number]) => (f.status === 'VERIFIED' ? n(f.expenditureVerified) : 0);
+  const latestFinancials = [...latestFinByProject.values()];
 
-    if (f.organizationId) {
-      const o = finByOrg.get(f.organizationId) ?? {commitment: 0, released: 0, reported: 0, verified: 0};
-      o.commitment += n(f.csrCommitment);
-      o.released += n(f.fundsReleased);
-      o.reported += n(f.expenditureReported);
-      o.verified += n(f.expenditureVerified);
-      finByOrg.set(f.organizationId, o);
-    }
+  for (const f of latestFinancials) {
+    finByProject.set(f.projectId, {
+      commitment: n(f.csrCommitment),
+      released: n(f.fundsReleased),
+      reported: n(f.expenditureReported),
+      verified: verifiedOf(f),
+    });
+  }
+  for (const f of latestFinByProjectOrg.values()) {
+    const o = finByOrg.get(f.organizationId!) ?? {commitment: 0, released: 0, reported: 0, verified: 0};
+    o.commitment += n(f.csrCommitment);
+    o.released += n(f.fundsReleased);
+    o.reported += n(f.expenditureReported);
+    o.verified += verifiedOf(f);
+    finByOrg.set(f.organizationId!, o);
   }
 
   const evidenceMap = new Map<string, {id: string; title: string; documentType: string}[]>();
@@ -380,10 +393,10 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
   // Portfolio commitments tracked separately from District CSR Bank Ledger receipts
   const portfolioSummary = {
     totalApprovedSanctions: postSanctionSchemes.reduce((s, r) => s + r.approvedBudget, 0),
-    totalCorporateCommitments: financialRows.reduce((s, f) => s + n(f.csrCommitment), 0),
-    totalFundsReleasedToProjects: financialRows.reduce((s, f) => s + n(f.fundsReleased), 0),
-    totalExpenditureReported: financialRows.reduce((s, f) => s + n(f.expenditureReported), 0),
-    totalExpenditureVerified: financialRows.reduce((s, f) => s + n(f.expenditureVerified), 0),
+    totalCorporateCommitments: latestFinancials.reduce((s, f) => s + n(f.csrCommitment), 0),
+    totalFundsReleasedToProjects: latestFinancials.reduce((s, f) => s + n(f.fundsReleased), 0),
+    totalExpenditureReported: latestFinancials.reduce((s, f) => s + n(f.expenditureReported), 0),
+    totalExpenditureVerified: latestFinancials.reduce((s, f) => s + verifiedOf(f), 0),
   };
 
   // Block-level health snapshot
@@ -634,10 +647,20 @@ export async function createHistoricalProject(
     });
 
     if (input.documentId) {
-      await tx
+      const attached = await tx
         .update(schema.document)
         .set({projectId: proj.id})
-        .where(eq(schema.document.id, input.documentId));
+        .where(
+          and(
+            eq(schema.document.id, input.documentId),
+            isNull(schema.document.projectId),
+            isNull(schema.document.organizationId),
+            isNull(schema.document.deletedAt),
+            eq(schema.document.uploadedBy, actor.id),
+          ),
+        )
+        .returning({id: schema.document.id});
+      if (attached.length === 0) throw new UserFacingError('The sanction document was not found or is already attached to another record.');
     }
 
     await audit(

@@ -6,7 +6,7 @@ import {Paginator} from '@/components/partners/paginator';
 import {facetCounts, getMany, getOne, getPage, matchesAny, paginate, PAGE_SIZE, textMatch, withParams, type SearchParams} from '@/components/partners/params';
 import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {INTEREST_LABEL, SECTOR_META, formatDate, formatINR, formatINRCompact} from '@/lib/format';
+import {INTEREST_LABEL, SECTOR_META, formatDate, formatINR, formatINRCompact, todayIST} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import type {Sector} from '@/server/db/schema';
 import {listInterests} from '@/server/services/partnerships';
@@ -15,7 +15,7 @@ export const metadata: Metadata = {title: 'Partner interests'};
 
 const STAGES = ['NEW', 'ACKNOWLEDGED', 'MEETING_SCHEDULED', 'DUE_DILIGENCE', 'CONVERTED', 'CLOSED'] as const;
 const STAGE_TONE = {NEW: 'blue', ACKNOWLEDGED: 'cyan', MEETING_SCHEDULED: 'purple', DUE_DILIGENCE: 'orange', CONVERTED: 'success', CLOSED: 'neutral'} as const;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIST();
 
 export default async function PartnerInterestsPage({searchParams}: {searchParams: Promise<SearchParams>}) {
   await requirePageActor({workspace: 'admin', permission: 'interest.view_all'});

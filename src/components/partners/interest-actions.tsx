@@ -8,10 +8,10 @@ import {Select, SelectItem} from '@/components/base/select/select';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {AlertBanner, SurfaceCard} from '@/components/ui/common';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
-import {INTEREST_LABEL} from '@/lib/format';
+import {INTEREST_LABEL, todayIST} from '@/lib/format';
 import {assignInterestAction, logInterestActivityAction, setInterestStatusAction} from '@/server/actions/interests-admin';
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const todayISO = () => todayIST();
 
 export function AssignFollowUp({
   interestId,

@@ -8,6 +8,7 @@ import {assertPermission, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
 import {getProjectById} from './projects';
 import {getOwnOrganization} from './partner';
+import {todayIST} from '@/lib/format';
 
 /** Only these listing states accept new expressions of interest. */
 const OPEN_FOR_INTEREST = ['PUBLISHED', 'INTEREST_RECEIVED', 'PARTNERSHIP_IN_PROGRESS'] as const;
@@ -70,7 +71,7 @@ export async function expressInterest(actor: Actor, input: ExpressInterestInput)
     await tx.insert(schema.interestActivity).values({
       interestId: id,
       activityType: 'STATUS',
-      occurredOn: new Date().toISOString().slice(0, 10),
+      occurredOn: todayIST(),
       summary: `Expression of interest submitted by ${actor.name}. Non-binding; not a CSR commitment.`,
       actorUserId: actor.id,
     });
@@ -112,7 +113,7 @@ export async function withdrawInterest(actor: Actor, interestId: string, reason:
   if (i.status === 'CONVERTED' || i.status === 'CLOSED') throw new UserFacingError('This interest is already closed.');
   await withTransaction(async (tx) => {
     await tx.update(schema.partnerInterest).set({status: 'CLOSED', nextAction: null, nextActionDue: null}).where(eq(schema.partnerInterest.id, interestId));
-    await tx.insert(schema.interestActivity).values({interestId, activityType: 'STATUS', occurredOn: new Date().toISOString().slice(0, 10), summary: `Withdrawn by the organization: ${reason}`, actorUserId: actor.id});
+    await tx.insert(schema.interestActivity).values({interestId, activityType: 'STATUS', occurredOn: todayIST(), summary: `Withdrawn by the organization: ${reason}`, actorUserId: actor.id});
     await audit(actor, {action: 'interest.withdraw', targetType: 'partner_interest', targetId: interestId, summary: reason}, tx);
   });
   if (i.assignedUserId) await notifyUsers([i.assignedUserId], {event: 'INTEREST_UPDATED', title: 'An expression of interest was withdrawn', body: reason, href: '/admin/partner-interests'});

@@ -34,7 +34,7 @@ import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {EmptyStateCard, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {SECTOR_META, formatDate, formatINRCompact, formatNumber} from '@/lib/format';
+import {SECTOR_META, formatDate, formatINRCompact, formatNumber, todayIST} from '@/lib/format';
 import type {DcExecutiveData, MasterRegisterBucket} from '@/server/services/dc-dashboard';
 import {cx} from '@/utils/cx';
 
@@ -280,7 +280,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
               leadingIcon={RiDownloadLine}
               onClick={() =>
                 downloadCsv(
-                  `ramgarh-csr-projects-${new Date().toISOString().slice(0, 10)}.csv`,
+                  `ramgarh-csr-projects-${todayIST()}.csv`,
                   ['Ref #', 'Title', 'Company', 'Block', 'Sector', 'FY', 'Status', 'Sanctioned INR', 'Committed INR', 'Released INR', 'Verified INR', 'Progress %'],
                   filteredProjects.map((r) => [
                     r.referenceNumber,

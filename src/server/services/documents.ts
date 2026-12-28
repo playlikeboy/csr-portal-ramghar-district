@@ -1,5 +1,5 @@
 import 'server-only';
-import {and, desc, eq, isNull} from 'drizzle-orm';
+import {and, desc, eq, isNull, ne} from 'drizzle-orm';
 import {getDb, schema} from '../db';
 import type {Actor} from '../authz';
 import {audit} from '../audit';
@@ -19,7 +19,13 @@ export async function isProjectPartner(actor: Actor, projectId: string): Promise
     .select({id: schema.partnership.id})
     .from(schema.partnership)
     .innerJoin(schema.partnershipParty, eq(schema.partnershipParty.partnershipId, schema.partnership.id))
-    .where(and(eq(schema.partnership.projectId, projectId), eq(schema.partnershipParty.organizationId, actor.organizationId)))
+    .where(
+      and(
+        eq(schema.partnership.projectId, projectId),
+        eq(schema.partnershipParty.organizationId, actor.organizationId),
+        ne(schema.partnership.status, 'TERMINATED'),
+      ),
+    )
     .limit(1);
   return rows.length > 0;
 }
@@ -84,7 +90,14 @@ export async function uploadDocument(
   let version = 1;
   if (input.supersedesId) {
     const [prev] = await getDb().select().from(schema.document).where(eq(schema.document.id, input.supersedesId));
-    if (!prev || (prev.projectId ?? null) !== (input.projectId ?? null)) throw new UserFacingError('The previous version was not found.');
+    if (
+      !prev ||
+      prev.deletedAt ||
+      (prev.projectId ?? null) !== (input.projectId ?? null) ||
+      (prev.organizationId ?? null) !== (input.organizationId ?? null)
+    ) {
+      throw new UserFacingError('The previous version was not found.');
+    }
     version = prev.version + 1;
   }
   const id = crypto.randomUUID();
