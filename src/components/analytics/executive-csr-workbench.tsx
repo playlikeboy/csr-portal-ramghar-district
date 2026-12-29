@@ -380,6 +380,17 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
 
       {/* 6 High-Signal Financial & Fund KPI Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Total CSR Fund Till Date</span>
+            <RiBuilding2Line className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
+          </div>
+          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
+            {formatINRCompact(totals.committed > 0 ? totals.committed : totals.bankReceived)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">{filteredCompanies.length} CSR entities</span>
+        </div>
+
         <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-portal-active bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between gap-2">
             <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Remaining Fund</span>
@@ -391,17 +402,6 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
           <span className="truncate text-caption-1-regular text-text-secondary">
             {data.fundDashboard.position ? `Interest: ${formatINRCompact(totals.interestAdded)}` : 'Unspent commitment'}
           </span>
-        </div>
-
-        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">CSR Given</span>
-            <RiBuilding2Line className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
-          </div>
-          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
-            {formatINRCompact(totals.committed > 0 ? totals.committed : totals.bankReceived)}
-          </span>
-          <span className="truncate text-caption-1-regular text-text-secondary">{filteredCompanies.length} CSR entities</span>
         </div>
 
         <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
