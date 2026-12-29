@@ -42,6 +42,23 @@ export async function balanceInTx(tx: Tx, account: typeof schema.csrFundAccount.
   return n(account.openingBalance) + n(t?.credits) - n(t?.debits);
 }
 
+/** All CSR money received so far: the opening balance and every credit, before any release. Null until a bank account exists. */
+export async function getFundTillDate(): Promise<number | null> {
+  const db = getDb();
+  const [account] = await db
+    .select({id: schema.csrFundAccount.id, openingBalance: schema.csrFundAccount.openingBalance})
+    .from(schema.csrFundAccount)
+    .where(eq(schema.csrFundAccount.isActive, true))
+    .orderBy(desc(schema.csrFundAccount.createdAt))
+    .limit(1);
+  if (!account) return null;
+  const [credits] = await db
+    .select({total: sql<string>`coalesce(sum(${schema.csrFundEntry.amount}),0)`})
+    .from(schema.csrFundEntry)
+    .where(and(eq(schema.csrFundEntry.accountId, account.id), eq(schema.csrFundEntry.direction, 'CREDIT')));
+  return n(account.openingBalance) + n(credits?.total);
+}
+
 export async function reservedInTx(tx: Tx, accountId: string) {
   const [a] = await tx
     .select({v: sql<string>`coalesce(sum(${schema.csrFundAllocation.amount}),0)`})

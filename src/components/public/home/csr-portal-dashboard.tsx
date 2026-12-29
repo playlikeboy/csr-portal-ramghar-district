@@ -794,7 +794,7 @@ export function CsrPortalDashboard({
       {/* Interactive 6-Column KPI Strip with Rich Hover Breakdown */}
       <div className="relative z-20 overflow-visible border-b border-separator-border bg-background-primary-default">
         <div className="mx-auto grid w-full max-w-[1280px] grid-cols-2 divide-y divide-separator-border overflow-visible px-4 py-3 sm:grid-cols-3 sm:divide-y-0 sm:px-6 lg:grid-cols-6 lg:divide-x">
-          {/* KPI 1: Total CSR Amount */}
+          {/* KPI 1: all CSR money received so far. It belongs to the whole district, so the filters do not change it. */}
           <Link
             href="/impact"
             className="group relative flex min-w-0 flex-col items-center justify-center gap-1 px-2.5 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
@@ -804,11 +804,11 @@ export function CsrPortalDashboard({
               <RiFundsLine className="size-3.5 shrink-0" aria-hidden="true" />
               <span>{isHi ? 'कुल CSR राशि' : 'Total CSR Amount'}</span>
             </span>
-            <strong key={`ta-${animKey}`} className="animate-number-fade whitespace-nowrap font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums">
-              {formatINRCompact(kpis.estimated > 0 ? kpis.estimated : kpis.committed)}
+            <strong className="animate-number-fade whitespace-nowrap font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums">
+              {formatINRCompact(stats.fundTillDate ?? kpis.committed)}
             </strong>
             <span className="text-caption-1-medium text-text-secondary">
-              {isHi ? 'कुल अनुमानित राशि' : 'Total Outlay (INR)'}
+              {stats.fundTillDate === null ? (isHi ? BASIS_LABEL.commit.noteHi : BASIS_LABEL.commit.noteEn) : isHi ? 'अब तक प्राप्त' : 'Received till date'}
             </span>
             <div className="pointer-events-none invisible absolute top-full left-0 z-30 mt-1 w-60 max-w-[min(15rem,calc(100vw-2rem))] border border-border-button-default bg-background-primary-default p-2.5 text-start opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100 sm:left-1/2 sm:-translate-x-1/2">
               <div className="text-caption-1-semibold text-text-primary">{isHi ? 'अलग-अलग वित्तीय श्रेणियाँ' : 'Separate Financial Measures'}</div>

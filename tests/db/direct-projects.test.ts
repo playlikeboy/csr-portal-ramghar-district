@@ -10,7 +10,7 @@ import {deleteFundEntry, freezeFundRecord, unfreezeFundRecord, updateFundEntry} 
 import {allocateFund, createFundAccount, getFundDashboard, recordFundCredit, releaseFund} from '@/server/services/funds';
 import {approveProjectNow, deleteProject, freezeProject, saveFinanceRecord, unfreezeProject} from '@/server/services/project-admin';
 import {getProjectById} from '@/server/services/projects';
-import {getPublicProjectRows} from '@/server/services/public';
+import {getPublicProjectRows, getPublicStats} from '@/server/services/public';
 import {actorFor, directProject} from './fixtures';
 
 // Outside a Next.js request there is no cache to read through.
@@ -116,6 +116,16 @@ describe('adding a project directly', () => {
     expect(dashboard.masterRegister.find((r) => r.id === id)).toMatchObject({sanctionedAmount: 500_000, fundsReleased: 200_000, targetBeneficiaries: 1_250});
     expect(projects.find((r) => r.id === id)).toMatchObject({sanctioned: 500_000, released: 200_000});
     expect(landing.some((r) => r.id === id)).toBe(true);
+  });
+
+  it('shows the landing page the money received so far, not the sanctioned amount', async () => {
+    const accountId = await newAccount(1_000_000);
+    await add('landing total', {sanctionedAmount: 700_000, releasedAmount: 300_000});
+    expect((await getPublicStats()).fundTillDate).toBe(1_000_000);
+    await recordFundCredit(nodal, {accountId, entryType: 'COMPANY_RECEIPT', amount: 250_000, transactionDate: '2024-07-01', bankReference: '000124', sourceName: `${TAG} company`, narration: 'x'});
+    const {position} = await getFundDashboard(accountId);
+    expect((await getPublicStats()).fundTillDate).toBe(1_250_000);
+    expect(position!.cumulativeReceived).toBe(1_250_000);
   });
 
   it('refuses more than the fund holds, and saves nothing', async () => {

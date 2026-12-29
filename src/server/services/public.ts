@@ -7,6 +7,7 @@ import {SECTORS, READINESS} from '../db/schema';
 import {PUBLIC_STATUSES} from '../workflow';
 import {todayIST} from '@/lib/format';
 import {NO_FINANCE, latestFinanceByProject, withLedgerReleases} from '@/lib/latest-finance';
+import {getFundTillDate} from './funds';
 import {getLedgerReleases} from './ledger-releases';
 
 /**
@@ -728,7 +729,7 @@ async function getPublicIndicatorsUncached(projectIds?: string[]) {
 /** District-level public statistics, each with a definition. */
 export async function getPublicStats() {
   return cachedQuery(
-    ['public-stats'],
+    ['public-stats', 'fund-till-date'],
     [CSR_CACHE_TAGS.stats, CSR_CACHE_TAGS.projects, CSR_CACHE_TAGS.partners, CSR_CACHE_TAGS.blocks],
     300,
     getPublicStatsUncached,
@@ -736,7 +737,7 @@ export async function getPublicStats() {
 }
 
 async function getPublicStatsUncached() {
-  const [rows, orgs, blocks] = await Promise.all([getPublicProjectRows(), getVerifiedPartnerOrgs(), getBlocks()]);
+  const [rows, orgs, blocks, fundTillDate] = await Promise.all([getPublicProjectRows(), getVerifiedPartnerOrgs(), getBlocks(), getFundTillDate()]);
   const sum = (k: keyof PublicProjectRow['fin']) => rows.reduce((total, r) => total + r.fin[k], 0);
   const participating = new Set(rows.flatMap((r) => r.partnerOrgIds));
   const implementing: ProjectStatus[] = ['IMPLEMENTATION', 'DELAYED'];
@@ -770,6 +771,8 @@ async function getPublicStatsUncached() {
 
   return {
     anyDemo,
+    /** The same figure as "Total CSR Fund Till Date" on the DC dashboard. */
+    fundTillDate,
     publishedProjects: rows.length,
     openForPartnership: rows.filter((r) => r.status === 'PUBLISHED' || r.status === 'INTEREST_RECEIVED').length,
     inPartnership: rows.filter((r) => partnershipStages.includes(r.status)).length,
