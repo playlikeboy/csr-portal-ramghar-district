@@ -11,7 +11,7 @@ import {READINESS_LABEL, SECTOR_META, formatINRCompact, formatNumber} from '@/li
 import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 import type {ProjectStatus} from '@/server/db/schema';
-import {can} from '@/server/rbac';
+import {can, projectPowers} from '@/server/rbac';
 import {PROJECT_SORTS, activeFilterChips, filtersToQuery, listProjects, parseProjectFilters} from '@/server/services/project-queries';
 import {STATUS_META} from '@/server/workflow';
 
@@ -136,7 +136,7 @@ export default async function AdminProjectsPage({
 
       <SurfaceCard padding="none" className="min-w-0 overflow-hidden">
         <div className="min-w-0 overflow-x-auto">
-          <ProjectTable rows={result.rows} hrefFor="/admin/projects/" />
+          <ProjectTable rows={result.rows} hrefFor="/admin/projects/" powers={projectPowers(actor.role)} />
         </div>
       </SurfaceCard>
 

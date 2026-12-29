@@ -11,7 +11,7 @@ import {audit} from '../audit';
 import {notifyRoles} from '../notifications';
 import {assertPermission, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
-import {getProjectById} from './projects';
+import {getWritableProject} from './projects';
 import {getOwnOrganization, partnerProjectIds} from './partner';
 import {todayIST} from '@/lib/format';
 
@@ -21,7 +21,7 @@ async function assertPartnerProject(actor: Actor, projectId: string) {
   const org = await getOwnOrganization(actor);
   const ids = await partnerProjectIds(org.id);
   if (!ids.includes(projectId)) throw new ForbiddenError('Your organization is not a partner on this project.');
-  const p = await getProjectById(projectId);
+  const p = await getWritableProject(projectId);
   if (!p) throw new UserFacingError('Project not found.');
   if (!REPORTABLE.includes(p.status)) throw new UserFacingError('Reports can be submitted once the partnership is formalized and until the project is completed.');
   return {org, p};

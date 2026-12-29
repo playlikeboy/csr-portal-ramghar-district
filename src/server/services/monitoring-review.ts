@@ -1,5 +1,5 @@
 import 'server-only';
-import {and, desc, eq, inArray} from 'drizzle-orm';
+import {and, desc, eq, inArray, isNull} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/pg-core';
 import {getDb, schema, withTransaction} from '../db';
 import type {Actor} from '../authz';
@@ -7,7 +7,7 @@ import {audit} from '../audit';
 import {can, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
 import {notifyRoles, notifyUsers} from '../notifications';
-import {getProjectById} from './projects';
+import {getWritableProject} from './projects';
 import {todayIST} from '@/lib/format';
 
 const projectCols = {
@@ -41,6 +41,7 @@ export async function listAllMilestones() {
     .innerJoin(schema.department, eq(schema.department.id, schema.project.departmentId))
     .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, schema.project.blockId))
     .leftJoin(schema.organization, eq(schema.organization.id, schema.milestone.ownerOrganizationId))
+    .where(isNull(schema.project.deletedAt))
     .orderBy(schema.milestone.dueDate);
 }
 export type MilestoneRow = Awaited<ReturnType<typeof listAllMilestones>>[number];
@@ -88,6 +89,7 @@ export async function listProgressUpdates() {
     .leftJoin(schema.organization, eq(schema.organization.id, schema.progressUpdate.organizationId))
     .leftJoin(submitter, eq(submitter.id, schema.progressUpdate.submittedBy))
     .leftJoin(reviewer, eq(reviewer.id, schema.progressUpdate.reviewedBy))
+    .where(isNull(schema.project.deletedAt))
     .orderBy(desc(schema.progressUpdate.createdAt));
 }
 export type ProgressRow = Awaited<ReturnType<typeof listProgressUpdates>>[number];
@@ -111,7 +113,7 @@ export async function reviewProgressUpdate(actor: Actor, id: string, decision: '
   if (!u) throw new UserFacingError('Progress update not found.');
   if (u.status !== 'SUBMITTED' && u.status !== 'FLAGGED') throw new UserFacingError('This update has already been reviewed.');
   if (decision !== 'ACCEPTED' && !comment.trim()) throw new UserFacingError('Explain what needs to be corrected or why it is flagged.');
-  const p = await getProjectById(u.projectId);
+  const p = await getWritableProject(u.projectId);
   if (!p) throw new UserFacingError('Project not found.');
   if ((actor.role === 'DEPARTMENT_REVIEWER' || actor.role === 'DEPARTMENT_SUBMITTER') && actor.departmentId !== p.departmentId) throw new ForbiddenError();
 
@@ -165,6 +167,7 @@ export async function listFinancialReports() {
     .innerJoin(schema.department, eq(schema.department.id, schema.project.departmentId))
     .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, schema.project.blockId))
     .leftJoin(schema.organization, eq(schema.organization.id, schema.financialReport.organizationId))
+    .where(isNull(schema.project.deletedAt))
     .orderBy(desc(schema.financialReport.periodEnd));
 }
 export type FinancialRow = Awaited<ReturnType<typeof listFinancialReports>>[number];
@@ -183,7 +186,8 @@ export async function reviewFinancialReport(actor: Actor, id: string, input: {de
     if (input.expenditureVerified == null || !Number.isFinite(input.expenditureVerified) || input.expenditureVerified < 0) throw new UserFacingError('Enter the expenditure amount you verified against evidence.');
     if (r.expenditureReported != null && input.expenditureVerified > Number(r.expenditureReported)) throw new UserFacingError('Verified expenditure cannot exceed the reported expenditure.');
   }
-  const p = await getProjectById(r.projectId);
+  const p = await getWritableProject(r.projectId);
+  if (!p) throw new UserFacingError('Project not found.');
   await withTransaction(async (tx) => {
     await tx
       .update(schema.financialReport)
@@ -195,10 +199,10 @@ export async function reviewFinancialReport(actor: Actor, id: string, input: {de
         reviewComment: input.comment.trim() || null,
       })
       .where(eq(schema.financialReport.id, id));
-    await audit(actor, {action: `financial.${input.decision.toLowerCase()}`, targetType: 'financial_report', targetId: id, summary: `${p?.referenceNumber ?? ''}: financial report ${r.periodStart}–${r.periodEnd} ${input.decision.toLowerCase()}`, before: {status: r.status, expenditureVerified: r.expenditureVerified}, after: input}, tx);
+    await audit(actor, {action: `financial.${input.decision.toLowerCase()}`, targetType: 'financial_report', targetId: id, summary: `${p.referenceNumber}: financial report ${r.periodStart}–${r.periodEnd} ${input.decision.toLowerCase()}`, before: {status: r.status, expenditureVerified: r.expenditureVerified}, after: input}, tx);
   });
   if (r.submittedBy) {
-    await notifyUsers([r.submittedBy], {event: 'FINANCIAL_SUBMITTED', title: `Financial report ${input.decision === 'VERIFIED' ? 'verified' : 'returned'}: ${p?.referenceNumber ?? ''}`, body: input.comment || undefined, href: '/agency/financials'});
+    await notifyUsers([r.submittedBy], {event: 'FINANCIAL_SUBMITTED', title: `Financial report ${input.decision === 'VERIFIED' ? 'verified' : 'returned'}: ${p.referenceNumber}`, body: input.comment || undefined, href: '/agency/financials'});
   }
 }
 
@@ -224,6 +228,7 @@ export async function listIndicatorsWithObservations() {
     .innerJoin(schema.project, eq(schema.project.id, schema.impactIndicator.projectId))
     .innerJoin(schema.department, eq(schema.department.id, schema.project.departmentId))
     .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, schema.project.blockId))
+    .where(isNull(schema.project.deletedAt))
     .orderBy(schema.project.referenceNumber, schema.impactIndicator.name);
   const ids = indicators.map((i) => i.id);
   const reporter = alias(schema.user, 'reporter');
@@ -261,6 +266,8 @@ export async function reviewImpactObservation(actor: Actor, id: string, decision
   if (!can(actor.role, 'impact.manage')) throw new ForbiddenError();
   const [o] = await getDb().select().from(schema.impactObservation).where(eq(schema.impactObservation.id, id));
   if (!o) throw new UserFacingError('Observation not found.');
+  const [indicator] = await getDb().select({projectId: schema.impactIndicator.projectId}).from(schema.impactIndicator).where(eq(schema.impactIndicator.id, o.indicatorId));
+  if (!indicator || !(await getWritableProject(indicator.projectId))) throw new UserFacingError('Project not found.');
   if (o.reviewStatus === 'ACCEPTED') throw new UserFacingError('This observation is already accepted.');
   if (decision !== 'ACCEPTED' && !comment.trim()) throw new UserFacingError('Explain what needs to be corrected.');
   await withTransaction(async (tx) => {
@@ -277,7 +284,7 @@ export async function createImpactIndicator(
   input: {projectId: string; name: string; definition: string; unit: string; baseline?: number | null; target?: number | null; methodology: string; frequency: string; disaggregation?: string | null; source?: string | null},
 ) {
   if (!can(actor.role, 'impact.manage')) throw new ForbiddenError();
-  const p = await getProjectById(input.projectId);
+  const p = await getWritableProject(input.projectId);
   if (!p) throw new UserFacingError('Project not found.');
   const id = crypto.randomUUID();
   await withTransaction(async (tx) => {
@@ -313,7 +320,7 @@ export async function listMonitorableProjects() {
   return getDb()
     .select({id: schema.project.id, title: schema.project.title, ref: schema.project.referenceNumber, status: schema.project.status})
     .from(schema.project)
-    .where(inArray(schema.project.status, ['PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED', 'CLOSED', 'PUBLISHED', 'INTEREST_RECEIVED']))
+    .where(and(isNull(schema.project.deletedAt), inArray(schema.project.status, ['PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED', 'CLOSED', 'PUBLISHED', 'INTEREST_RECEIVED'])))
     .orderBy(schema.project.referenceNumber);
 }
 
@@ -326,7 +333,7 @@ export async function projectHealth() {
     .from(schema.project)
     .innerJoin(schema.department, eq(schema.department.id, schema.project.departmentId))
     .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, schema.project.blockId))
-    .where(inArray(schema.project.status, ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED']));
+    .where(and(isNull(schema.project.deletedAt), inArray(schema.project.status, ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED'])));
   const ids = projects.map((p) => p.projectId);
   if (ids.length === 0) return [];
   const [milestones, updates] = await Promise.all([

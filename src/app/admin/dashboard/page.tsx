@@ -21,11 +21,14 @@ import {
 } from '@remixicon/react';
 import {ExecutiveCsrWorkbench} from '@/components/analytics/executive-csr-workbench';
 import {CollapsibleSection} from '@/components/admin/collapsible-section';
+import {ManageFunds, ManageProjects} from '@/components/admin/manage-records';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {EmptyStateCard, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {MILESTONE_LABEL, formatDate} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
+import {can, projectPowers} from '@/server/rbac';
 import {getDcExecutiveData} from '@/server/services/dc-dashboard';
+import {listRecentProjects} from '@/server/services/project-admin';
 import {getDashboardData} from './data';
 
 export const metadata: Metadata = {title: 'Control Panel'};
@@ -118,8 +121,10 @@ export default async function CommandCentre({
   }
 
   // Unified Superuser Panel for District CSR Nodal Officer (and executive views)
-  const [dcData, d] = await Promise.all([
+  const powers = projectPowers(actor.role);
+  const [dcData, recentProjects, d] = await Promise.all([
     getDcExecutiveData(),
+    powers ? listRecentProjects(6) : Promise.resolve([]),
     getDashboardData({from: sp.from, to: sp.to}, {block: sp.dBlock, panchayat: sp.dPanchayat}),
   ]);
 
@@ -198,6 +203,9 @@ export default async function CommandCentre({
           </Link>
         ))}
       </div>
+
+      {powers ? <ManageProjects projects={recentProjects} powers={powers} /> : null}
+      {can(actor.role, 'fund.manage') ? <ManageFunds funds={dcData.fundDashboard} /> : null}
 
       {/* Compact Attention & Milestones */}
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">

@@ -121,7 +121,7 @@ export function PageHeader({
       ) : null}
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
         <div className="flex min-w-0 w-full flex-1 flex-col gap-1 sm:w-auto">
-          {eyebrow}
+          {eyebrow ? <div className="flex min-w-0 max-w-full">{eyebrow}</div> : null}
           <h1 className="break-words text-title-2-medium text-text-primary">{title}</h1>
           {formattedDesc ? <p className="max-w-3xl break-words text-body-regular text-text-secondary">{formattedDesc}</p> : null}
         </div>

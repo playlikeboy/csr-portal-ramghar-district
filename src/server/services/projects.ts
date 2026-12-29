@@ -1,5 +1,5 @@
 import 'server-only';
-import {and, count, desc, eq, inArray, isNull} from 'drizzle-orm';
+import {and, count, desc, eq, inArray, isNull, like} from 'drizzle-orm';
 import {getDb, schema, withTransaction} from '../db';
 import type {ProjectStatus} from '../db/schema';
 import type {Actor} from '../authz';
@@ -8,6 +8,7 @@ import {audit} from '../audit';
 import {notifyRoles, notifyUsers} from '../notifications';
 import {WorkflowError, validateTransition, PUBLIC_STATUSES, type TransitionKey, type TransitionContext} from '../workflow';
 import {can, ForbiddenError} from '../rbac';
+import {assertNotFrozen} from './freeze';
 
 export async function getProjectById(id: string) {
   const [p] = await getDb()
@@ -15,6 +16,13 @@ export async function getProjectById(id: string) {
     .from(schema.project)
     .where(and(eq(schema.project.id, id), isNull(schema.project.deletedAt)));
   return p ?? null;
+}
+
+/** For every service that writes project data: the project, or null when missing. Throws when it is frozen. */
+export async function getWritableProject(id: string) {
+  const p = await getProjectById(id);
+  if (p) await assertNotFrozen('project', p.id);
+  return p;
 }
 
 /** Can this actor read this (possibly unpublished) project? Server-side read guard. */
@@ -74,7 +82,7 @@ export async function transitionProject(
   key: TransitionKey,
   input: {reason?: string | null; reference?: string | null},
 ) {
-  const p = await getProjectById(projectId);
+  const p = await getWritableProject(projectId);
   if (!p) throw new WorkflowError('Project not found.');
   if (key === 'submit' || key === 'resubmit' || key === 'start_review') assertOwnDepartment(actor, p.departmentId);
   const ctx = await buildTransitionContext(actor, p);
@@ -173,7 +181,7 @@ async function notifyForTransition(p: typeof schema.project.$inferSelect, key: T
 /** Department-level verification record (does not change status; enables nodal recommendation). */
 export async function recordDepartmentReview(actor: Actor, projectId: string, decision: 'RECOMMEND' | 'COMMENT', comments: string) {
   if (!can(actor.role, 'project.review_department')) throw new ForbiddenError();
-  const p = await getProjectById(projectId);
+  const p = await getWritableProject(projectId);
   if (!p) throw new WorkflowError('Project not found.');
   assertOwnDepartment(actor, p.departmentId);
   if (p.status !== 'UNDER_REVIEW') throw new WorkflowError('Department verification is recorded while the proposal is under review.');
@@ -190,7 +198,7 @@ export async function recordDepartmentReview(actor: Actor, projectId: string, de
 /** Nodal officer assigns a department reviewer. */
 export async function assignReviewer(actor: Actor, projectId: string, reviewerUserId: string) {
   if (!can(actor.role, 'project.assign_reviewer')) throw new ForbiddenError();
-  const p = await getProjectById(projectId);
+  const p = await getWritableProject(projectId);
   if (!p) throw new WorkflowError('Project not found.');
   const [r] = await getDb().select().from(schema.user).where(eq(schema.user.id, reviewerUserId));
   if (!r || r.role !== 'DEPARTMENT_REVIEWER' || r.departmentId !== p.departmentId || !r.isActive) {
@@ -204,7 +212,7 @@ export async function assignReviewer(actor: Actor, projectId: string, reviewerUs
 /** Internal comment visible only to internal roles. */
 export async function addInternalComment(actor: Actor, projectId: string, comments: string) {
   if (!can(actor.role, 'project.comment_internal')) throw new ForbiddenError();
-  const p = await getProjectById(projectId);
+  const p = await getWritableProject(projectId);
   if (!p) throw new WorkflowError('Project not found.');
   assertOwnDepartment(actor, p.departmentId);
   const level = actor.role.startsWith('DEPARTMENT_') ? 'DEPARTMENT' : actor.role === 'COMPETENT_AUTHORITY' ? 'COMPETENT_AUTHORITY' : 'NODAL';
@@ -227,4 +235,17 @@ export function slugify(s: string) {
     .trim()
     .replace(/[\s_-]+/g, '-')
     .slice(0, 80);
+}
+
+/** A web address for this title that no other project uses. */
+export async function uniqueSlug(title: string, excludeId?: string | null) {
+  const base = slugify(title) || 'project';
+  const rows = await getDb()
+    .select({slug: schema.project.slug, id: schema.project.id})
+    .from(schema.project)
+    .where(like(schema.project.slug, `${base}%`));
+  const taken = new Set(rows.filter((r) => r.id !== excludeId).map((r) => r.slug));
+  if (!taken.has(base)) return base;
+  for (let i = 2; i < 500; i++) if (!taken.has(`${base}-${i}`)) return `${base}-${i}`;
+  return `${base}-${crypto.randomUUID().slice(0, 6)}`;
 }

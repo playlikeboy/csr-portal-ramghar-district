@@ -14,6 +14,7 @@ import {getDb, schema} from '../db';
 import type {Actor} from '../authz';
 import type {ProjectStatus, Sector} from '../db/schema';
 import {ForbiddenError} from '../rbac';
+import {projectIsFrozen} from './freeze';
 import {PUBLIC_STATUSES, isPubliclyVisible} from '../workflow';
 import {listProjectDocuments} from './documents';
 import {todayIST} from '@/lib/format';
@@ -37,7 +38,8 @@ export async function partnerProjectIds(organizationId: string): Promise<string[
     .selectDistinct({projectId: schema.partnership.projectId})
     .from(schema.partnership)
     .innerJoin(schema.partnershipParty, eq(schema.partnershipParty.partnershipId, schema.partnership.id))
-    .where(and(eq(schema.partnershipParty.organizationId, organizationId), ne(schema.partnership.status, 'TERMINATED')));
+    .innerJoin(schema.project, eq(schema.project.id, schema.partnership.projectId))
+    .where(and(eq(schema.partnershipParty.organizationId, organizationId), ne(schema.partnership.status, 'TERMINATED'), isNull(schema.project.deletedAt)));
   return rows.map((r) => r.projectId);
 }
 
@@ -343,7 +345,7 @@ export async function listOwnInterests(actor: Actor) {
     .from(schema.partnerInterest)
     .innerJoin(schema.project, eq(schema.project.id, schema.partnerInterest.projectId))
     .leftJoin(schema.user, eq(schema.user.id, schema.partnerInterest.assignedUserId))
-    .where(eq(schema.partnerInterest.organizationId, org.id))
+    .where(and(eq(schema.partnerInterest.organizationId, org.id), isNull(schema.project.deletedAt)))
     .orderBy(desc(schema.partnerInterest.createdAt));
   const ids = rows.map((r) => r.interest.id);
   const activities = ids.length
@@ -388,7 +390,7 @@ export async function listOwnPartnerships(actor: Actor) {
       .from(schema.partnership)
       .innerJoin(schema.project, eq(schema.project.id, schema.partnership.projectId))
       .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, schema.project.blockId))
-      .where(inArray(schema.partnership.id, ids))
+      .where(and(inArray(schema.partnership.id, ids), isNull(schema.project.deletedAt)))
       .orderBy(desc(schema.partnership.effectiveDate)),
     db
       .select({
@@ -430,6 +432,7 @@ export async function partnerMonitoring(actor: Actor) {
         startDate: schema.project.startDate,
         expectedCompletionDate: schema.project.expectedCompletionDate,
         isDemo: schema.project.isDemo,
+        isFrozen: projectIsFrozen,
       })
       .from(schema.project)
       .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, schema.project.blockId))

@@ -1,10 +1,11 @@
 import 'server-only';
-import {and, desc, eq, inArray, isNull, lte, sql} from 'drizzle-orm';
+import {and, desc, eq, inArray, isNotNull, isNull, lte, sql} from 'drizzle-orm';
 import {UserFacingError} from '../action';
 import {audit} from '../audit';
 import type {Actor} from '../authz';
 import {getDb, schema, withTransaction, type Tx} from '../db';
 import {can, ForbiddenError} from '../rbac';
+import {assertNotFrozen, getFreeze, holdOpenProject, listFrozenIds} from './freeze';
 import {listPartnerSubmissionsForNodal} from './partner-funds';
 
 const n = (v: unknown) => Number(v ?? 0);
@@ -21,13 +22,15 @@ const ALLOCATABLE = [
   'CLOSED',
 ] as const;
 
-async function lockAccount(tx: Tx, id: string) {
+/** Locks the ledger for a change. Throws when it is missing or frozen. */
+export async function lockAccount(tx: Tx, id: string) {
   const [account] = await tx.select().from(schema.csrFundAccount).where(eq(schema.csrFundAccount.id, id)).for('update');
   if (!account || !account.isActive) throw new UserFacingError('Active district CSR account not found.');
+  await assertNotFrozen('fund_account', id, tx);
   return account;
 }
 
-async function balanceInTx(tx: Tx, account: typeof schema.csrFundAccount.$inferSelect) {
+export async function balanceInTx(tx: Tx, account: typeof schema.csrFundAccount.$inferSelect) {
   const [t] = await tx
     .select({
       credits: sql<string>`coalesce(sum(case when ${schema.csrFundEntry.direction}='CREDIT' then ${schema.csrFundEntry.amount} else 0 end),0)`,
@@ -38,7 +41,7 @@ async function balanceInTx(tx: Tx, account: typeof schema.csrFundAccount.$inferS
   return n(account.openingBalance) + n(t?.credits) - n(t?.debits);
 }
 
-async function reservedInTx(tx: Tx, accountId: string) {
+export async function reservedInTx(tx: Tx, accountId: string) {
   const [a] = await tx
     .select({v: sql<string>`coalesce(sum(${schema.csrFundAllocation.amount}),0)`})
     .from(schema.csrFundAllocation)
@@ -213,10 +216,12 @@ export async function allocateFund(
     const [project] = await tx
       .select()
       .from(schema.project)
-      .where(and(eq(schema.project.id, input.projectId), isNull(schema.project.deletedAt)));
+      .where(and(eq(schema.project.id, input.projectId), isNull(schema.project.deletedAt)))
+      .for('share');
     if (!project || !ALLOCATABLE.includes(project.status as (typeof ALLOCATABLE)[number])) {
       throw new UserFacingError('Only an administratively sanctioned / approved project can receive fund allocation.');
     }
+    await assertNotFrozen('project', project.id, tx);
     const [used] = await tx
       .select({v: sql<string>`coalesce(sum(${schema.csrFundAllocation.amount}),0)`})
       .from(schema.csrFundAllocation)
@@ -288,6 +293,7 @@ export async function releaseFund(
       .where(and(eq(schema.csrFundAllocation.id, input.allocationId), eq(schema.csrFundAllocation.accountId, account.id)))
       .for('update');
     if (!allocation || allocation.status !== 'ACTIVE') throw new UserFacingError('Active project allocation not found.');
+    await holdOpenProject(tx, allocation.projectId);
     const [released] = await tx
       .select({v: sql<string>`coalesce(sum(${schema.csrFundEntry.amount}),0)`})
       .from(schema.csrFundRelease)
@@ -441,6 +447,7 @@ export async function getFundDashboard(requestedAccountId?: string) {
     return {
       accounts,
       account: null,
+      accountFreeze: null,
       position: null,
       entries: [],
       allocations: [],
@@ -454,7 +461,7 @@ export async function getFundDashboard(requestedAccountId?: string) {
     };
   }
 
-  const [entries, allocations, releases, reconciliations] = await Promise.all([
+  const [ledger, allocations, releases, reconciliations, frozenEntryIds, accountFreeze, submissionEntries] = await Promise.all([
     db
       .select({
         id: schema.csrFundEntry.id,
@@ -466,6 +473,7 @@ export async function getFundDashboard(requestedAccountId?: string) {
         sourceName: schema.csrFundEntry.sourceName,
         narration: schema.csrFundEntry.narration,
         sourceDocumentId: schema.csrFundEntry.sourceDocumentId,
+        organizationId: schema.csrFundEntry.organizationId,
         createdAt: schema.csrFundEntry.createdAt,
         organizationName: schema.organization.legalName,
         projectReference: schema.project.referenceNumber,
@@ -524,7 +532,20 @@ export async function getFundDashboard(requestedAccountId?: string) {
       .where(eq(schema.csrFundReconciliation.accountId, account.id))
       .orderBy(desc(schema.csrFundReconciliation.statementDate))
       .limit(30),
+    listFrozenIds('fund_entry'),
+    getFreeze('fund_account', account.id),
+    db
+      .select({entryId: schema.csrFundSubmission.ledgerEntryId})
+      .from(schema.csrFundSubmission)
+      .where(and(eq(schema.csrFundSubmission.accountId, account.id), isNotNull(schema.csrFundSubmission.ledgerEntryId))),
   ]);
+  const submittedIds = new Set(submissionEntries.map((s) => s.entryId));
+  const entries = ledger.map((e) => ({
+    ...e,
+    isFrozen: frozenEntryIds.has(e.id),
+    /** Came from a company submission: it can be sent back for review, but not edited here. */
+    isFromSubmission: submittedIds.has(e.id),
+  }));
 
   const credits = entries.filter((e) => e.direction === 'CREDIT').reduce((s, e) => s + n(e.amount), 0);
   const debits = entries.filter((e) => e.direction === 'DEBIT').reduce((s, e) => s + n(e.amount), 0);
@@ -558,6 +579,7 @@ export async function getFundDashboard(requestedAccountId?: string) {
   return {
     accounts,
     account,
+    accountFreeze,
     position: {
       openingBalance: opening,
       credits,

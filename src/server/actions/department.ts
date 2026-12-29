@@ -2,79 +2,23 @@
 
 import {revalidatePath, updateTag} from 'next/cache';
 import {CSR_CACHE_TAGS} from '../cache';
-import {and, eq, isNull, like} from 'drizzle-orm';
+import {and, eq, isNull} from 'drizzle-orm';
 import {z} from 'zod';
 import {getDb, schema} from '../db';
-import {READINESS, SECTORS} from '../db/schema';
 import {requireActor, assertOwnDepartment} from '../authz';
 import {audit} from '../audit';
-import {runAction, UserFacingError, zOptDate, zOptText, zRequired, type ActionResult} from '../action';
-import {getProjectById, nextReferenceNumber, slugify, transitionProject} from '../services/projects';
+import {runAction, UserFacingError, zOptText, type ActionResult} from '../action';
+import {ProposalSchema, type ProposalInput} from '../project-input';
+import {getProjectById, getWritableProject, nextReferenceNumber, transitionProject, uniqueSlug} from '../services/projects';
 import {proposalGaps} from '../services/department';
 import type {TransitionKey} from '../workflow';
-
-const optNum = (max: number) =>
-  z
-    .union([z.literal(''), z.null(), z.undefined(), z.coerce.number().min(0).max(max)])
-    .transform((v) => (v === '' || v === null || v === undefined ? null : Number(v)));
-
-/** All proposal fields. departmentId is never accepted from input — it comes from the signed-in user. */
-const ProposalSchema = z.object({
-  id: z.string().uuid().optional().nullable(),
-  departmentId: z.string().uuid().optional().nullable(),
-  title: zRequired('Project title', 200).refine((v) => v.length >= 8, 'Use a descriptive title (at least 8 characters)'),
-  sector: z.enum(SECTORS, {message: 'Choose a sector'}),
-  subsector: zOptText(120),
-  readinessStatus: z.enum(READINESS).default('CONCEPT'),
-  needStatement: zRequired('Need statement', 5000),
-  objectives: zOptText(5000),
-  proposedIntervention: zOptText(5000),
-  description: zOptText(8000),
-  blockId: z.string().uuid({message: 'Choose a block'}),
-  panchayat: zOptText(120),
-  village: zOptText(120),
-  locationDescription: zOptText(500),
-  latitude: optNum(90).refine((v) => v === null || (v >= 23 && v <= 24.2), 'Latitude must be within Ramgarh district (≈23.3–24.0)'),
-  longitude: optNum(180).refine((v) => v === null || (v >= 85 && v <= 86.2), 'Longitude must be within Ramgarh district (≈85.1–86.0)'),
-  isLocationSensitive: z.coerce.boolean().default(false),
-  targetBeneficiaries: optNum(10_000_000),
-  beneficiaryDefinition: zOptText(1000),
-  beneficiaryMethodology: zOptText(2000),
-  estimatedBudget: z.coerce.number({message: 'Enter the estimated cost'}).min(1000, 'Estimated cost must be at least ₹1,000').max(1e11),
-  estimateDate: zOptDate,
-  durationMonths: optNum(120),
-  startDate: zOptDate,
-  expectedCompletionDate: zOptDate,
-  expectedOutputs: zOptText(4000),
-  expectedOutcomes: zOptText(4000),
-  environmentalConsiderations: zOptText(4000),
-  operationMaintenancePlan: zOptText(4000),
-  schemeConvergence: zOptText(4000),
-  coverImageUrl: zOptText(500).refine(
-    (v) => v === null || v.startsWith('/') || v.startsWith('https://'),
-    'Cover image URL must start with / or https://',
-  ),
-});
-export type ProposalInput = z.input<typeof ProposalSchema>;
-
-async function uniqueSlug(title: string, excludeId?: string | null) {
-  const base = slugify(title) || 'project';
-  const rows = await getDb()
-    .select({slug: schema.project.slug, id: schema.project.id})
-    .from(schema.project)
-    .where(like(schema.project.slug, `${base}%`));
-  const taken = new Set(rows.filter((r) => r.id !== excludeId).map((r) => r.slug));
-  if (!taken.has(base)) return base;
-  for (let i = 2; i < 500; i++) if (!taken.has(`${base}-${i}`)) return `${base}-${i}`;
-  return `${base}-${crypto.randomUUID().slice(0, 6)}`;
-}
 
 /** Create or update a draft proposal. Returns the project id. */
 export async function saveProposalAction(input: ProposalInput): Promise<ActionResult<{id: string}>> {
   return runAction(ProposalSchema, input, async (data) => {
     const actor = await requireActor('project.create');
     const {id, departmentId: requestedDepartmentId, ...fields} = data;
-    const existing = id ? await getProjectById(id) : null;
+    const existing = id ? await getWritableProject(id) : null;
     if (id && !existing) throw new UserFacingError('Project not found.');
     const targetDepartmentId =
       actor.role === 'DISTRICT_CSR_NODAL_OFFICER'

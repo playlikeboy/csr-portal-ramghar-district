@@ -14,6 +14,7 @@ import {getDb, schema} from '../db';
 import {PROJECT_STATUSES, READINESS, SECTORS, type ProjectStatus, type Sector} from '../db/schema';
 import type {Actor} from '../authz';
 import {can} from '../rbac';
+import {projectIsFrozen} from './freeze';
 import {PUBLIC_STATUSES} from '../workflow';
 
 export const PROJECT_SORTS = {
@@ -219,6 +220,7 @@ export const projectListColumns = {
   createdAt: schema.project.createdAt,
   updatedAt: schema.project.updatedAt,
   publishedAt: schema.project.publishedAt,
+  isFrozen: projectIsFrozen,
 };
 
 export type ProjectListRow = {
@@ -246,6 +248,7 @@ export type ProjectListRow = {
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
+  isFrozen: boolean;
 };
 
 export interface FacetValue {

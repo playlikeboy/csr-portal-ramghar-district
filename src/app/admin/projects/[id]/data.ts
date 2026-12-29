@@ -1,5 +1,5 @@
 import 'server-only';
-import {and, desc, eq, inArray, isNull} from 'drizzle-orm';
+import {and, desc, eq, inArray, isNull, sql} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/pg-core';
 import {getDb, schema} from '@/server/db';
 
@@ -93,4 +93,17 @@ export async function loadProjectWorkItem(id: string) {
     audits,
     uploaderNames: Object.fromEntries(docUploaders.map((d) => [d.id, d.uploaderName])),
   };
+}
+
+/** Companies and agencies that can own a milestone or report money. */
+export async function listPartnerOrganisations() {
+  return getDb()
+    .select({
+      id: schema.organization.id,
+      kind: schema.organization.kind,
+      name: sql<string>`coalesce(${schema.organization.displayName}, ${schema.organization.legalName})`,
+    })
+    .from(schema.organization)
+    .where(isNull(schema.organization.deletedAt))
+    .orderBy(schema.organization.legalName);
 }

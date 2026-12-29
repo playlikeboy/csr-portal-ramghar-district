@@ -6,6 +6,7 @@ import {requireActor} from '@/server/authz';
 import {CSR_CACHE_TAGS} from '@/server/cache';
 import {getDb, schema} from '@/server/db';
 import {can, ForbiddenError, UnauthenticatedError} from '@/server/rbac';
+import {assertNotFrozen} from '@/server/services/freeze';
 import {deleteObject, putObject, validateUpload} from '@/server/storage';
 
 const IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -92,6 +93,7 @@ export async function POST(req: Request) {
           actor.departmentId === found.departmentId &&
           (found.status === 'DRAFT' || found.status === 'CHANGES_REQUESTED'));
       if (!allowedExisting) throw new ForbiddenError();
+      await assertNotFrozen('project', found.id);
       project = found;
     } else {
       const allowedNew =
@@ -132,8 +134,10 @@ export async function POST(req: Request) {
         .set({coverImageUrl: nextUrl, updatedAt: new Date()})
         .where(eq(schema.project.id, project.id));
 
-      if (oldManagedKey && nextUrl !== project.coverImageUrl) {
-        await deleteObject(oldManagedKey).catch(() => undefined);
+      if (oldManagedKey && project.coverImageUrl && nextUrl !== project.coverImageUrl) {
+        // Another project may show the same photo, so the file goes only when nobody uses it.
+        const [user] = await db.select({id: schema.project.id}).from(schema.project).where(eq(schema.project.coverImageUrl, project.coverImageUrl)).limit(1);
+        if (!user) await deleteObject(oldManagedKey).catch(() => undefined);
       }
 
       await audit(actor, {

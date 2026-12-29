@@ -25,12 +25,17 @@ export async function listOrganizationsWithStats(kind: OrgKind) {
   if (orgs.length === 0) return [];
   const ids = orgs.map((o) => o.id);
   const [interests, parties, members] = await Promise.all([
-    db.select({orgId: schema.partnerInterest.organizationId, status: schema.partnerInterest.status}).from(schema.partnerInterest).where(inArray(schema.partnerInterest.organizationId, ids)),
+    db
+      .select({orgId: schema.partnerInterest.organizationId, status: schema.partnerInterest.status})
+      .from(schema.partnerInterest)
+      .innerJoin(schema.project, eq(schema.project.id, schema.partnerInterest.projectId))
+      .where(and(inArray(schema.partnerInterest.organizationId, ids), isNull(schema.project.deletedAt))),
     db
       .select({orgId: schema.partnershipParty.organizationId, status: schema.partnership.status})
       .from(schema.partnershipParty)
       .innerJoin(schema.partnership, eq(schema.partnership.id, schema.partnershipParty.partnershipId))
-      .where(inArray(schema.partnershipParty.organizationId, ids)),
+      .innerJoin(schema.project, eq(schema.project.id, schema.partnership.projectId))
+      .where(and(inArray(schema.partnershipParty.organizationId, ids), isNull(schema.project.deletedAt))),
     db.select({orgId: schema.organizationMember.organizationId}).from(schema.organizationMember).where(inArray(schema.organizationMember.organizationId, ids)),
   ]);
   return orgs.map((o) => ({
@@ -78,7 +83,7 @@ export async function getOrganizationDetail(id: string) {
       })
       .from(schema.partnerInterest)
       .innerJoin(schema.project, eq(schema.project.id, schema.partnerInterest.projectId))
-      .where(eq(schema.partnerInterest.organizationId, id))
+      .where(and(eq(schema.partnerInterest.organizationId, id), isNull(schema.project.deletedAt)))
       .orderBy(desc(schema.partnerInterest.createdAt)),
     db
       .select({
@@ -95,7 +100,7 @@ export async function getOrganizationDetail(id: string) {
       .from(schema.partnershipParty)
       .innerJoin(schema.partnership, eq(schema.partnership.id, schema.partnershipParty.partnershipId))
       .innerJoin(schema.project, eq(schema.project.id, schema.partnership.projectId))
-      .where(eq(schema.partnershipParty.organizationId, id)),
+      .where(and(eq(schema.partnershipParty.organizationId, id), isNull(schema.project.deletedAt))),
     org.verifiedBy ? db.select({name: schema.user.name}).from(schema.user).where(eq(schema.user.id, org.verifiedBy)) : Promise.resolve([]),
     db
       .select({

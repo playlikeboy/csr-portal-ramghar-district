@@ -26,6 +26,9 @@ export const PERMISSIONS = {
   'project.publish': 'Publish an approved project to the public directory',
   'project.manage_lifecycle': 'Move projects through implementation, delay, completion and closure',
   'project.archive': 'Archive a project',
+  'project.edit_any': 'Edit any project and its records at every stage',
+  'project.delete': 'Delete a project and its records',
+  'project.freeze': 'Freeze or unfreeze a project so its data cannot be changed',
   'project.comment_internal': 'Add internal review comments',
   'org.view_all': 'View all organization profiles',
   'org.manage_own': "Manage own organization's profile",
@@ -129,6 +132,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'project.decide',
     'project.comment_internal',
     'project.archive',
+    'project.freeze',
     'fund.manage',
     'legacy.manage',
     'org.verify',
@@ -158,6 +162,19 @@ export const ROLE_LABELS: Record<Role, {label: string; description: string}> = {
 export function can(role: Role | null | undefined, permission: Permission): boolean {
   if (!role) return permission === 'project.view_public';
   return ROLE_PERMISSIONS[role].includes(permission);
+}
+
+/** Which corrections a role may make to projects. */
+export interface ProjectPowers {
+  canEdit: boolean;
+  canFreeze: boolean;
+  canDelete: boolean;
+}
+
+/** Undefined when the role may make none, so callers can leave the controls out. */
+export function projectPowers(role: Role): ProjectPowers | undefined {
+  const powers = {canEdit: can(role, 'project.edit_any'), canFreeze: can(role, 'project.freeze'), canDelete: can(role, 'project.delete')};
+  return Object.values(powers).some(Boolean) ? powers : undefined;
 }
 
 export class ForbiddenError extends Error {

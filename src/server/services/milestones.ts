@@ -6,13 +6,13 @@ import {assertOwnDepartment} from '../authz';
 import {audit} from '../audit';
 import {can, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
-import {getProjectById} from './projects';
+import {getWritableProject} from './projects';
 
 export type MilestoneStatus = (typeof schema.milestoneStatusEnum.enumValues)[number];
 
 async function assertCanManage(actor: Actor, projectId: string) {
   if (!can(actor.role, 'milestone.manage')) throw new ForbiddenError();
-  const p = await getProjectById(projectId);
+  const p = await getWritableProject(projectId);
   if (!p) throw new UserFacingError('Project not found.');
   assertOwnDepartment(actor, p.departmentId);
   return p;
@@ -54,12 +54,29 @@ export async function updateMilestone(
   const next = {...patch} as Partial<typeof schema.milestone.$inferInsert>;
   if (patch.progressPercent !== undefined) next.progressPercent = Math.max(0, Math.min(100, Math.round(patch.progressPercent)));
   if (patch.status === 'COMPLETED') {
-    next.completedAt = new Date();
+    next.completedAt = m.completedAt ?? new Date();
     next.progressPercent = 100;
+  } else if (patch.status) {
+    next.completedAt = null;
   }
   await getDb()
     .update(schema.milestone)
     .set(next)
     .where(and(eq(schema.milestone.id, id), eq(schema.milestone.projectId, p.id)));
   await audit(actor, {action: 'milestone.update', targetType: 'project', targetId: p.id, summary: `${p.referenceNumber}: milestone “${m.title}” updated`, before: m, after: next});
+}
+
+/** Removes a milestone entered by mistake. One that partners have reported against must stay. */
+export async function deleteMilestone(actor: Actor, id: string): Promise<{projectId: string}> {
+  if (!can(actor.role, 'project.edit_any')) throw new ForbiddenError();
+  const [m] = await getDb().select().from(schema.milestone).where(eq(schema.milestone.id, id));
+  if (!m) throw new UserFacingError('Milestone not found.');
+  const p = await assertCanManage(actor, m.projectId);
+  const [report] = await getDb().select({id: schema.progressUpdate.id}).from(schema.progressUpdate).where(eq(schema.progressUpdate.milestoneId, id)).limit(1);
+  if (report) throw new UserFacingError('Progress reports are linked to this milestone, so it cannot be deleted. Edit it instead.');
+  await getDb()
+    .delete(schema.milestone)
+    .where(and(eq(schema.milestone.id, id), eq(schema.milestone.projectId, p.id)));
+  await audit(actor, {action: 'milestone.delete', targetType: 'project', targetId: p.id, summary: `${p.referenceNumber}: milestone “${m.title}” deleted`, before: m});
+  return {projectId: p.id};
 }

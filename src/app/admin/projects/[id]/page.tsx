@@ -1,10 +1,14 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
+import {FinanceRecords} from '@/components/admin/finance-records';
+import {FrozenBanner} from '@/components/admin/frozen';
+import {ProjectActions} from '@/components/admin/project-actions';
 import {ViewTabs} from '@/components/admin/view-tabs';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {DocumentList} from '@/components/documents/document-list';
 import {DocumentUploader} from '@/components/documents/document-uploader';
+import {MilestoneManager} from '@/components/monitoring/milestone-manager';
 import {ProjectCoverEditor} from '@/components/projects/project-cover-editor';
 import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
@@ -13,11 +17,12 @@ import {LifecycleStepper, ReviewThread, StatusTimeline} from '@/components/workf
 import {getDepartmentReviewers, getReviewThread, getStatusHistory, getTransitionOptions} from '@/components/workflow/options';
 import {AssignReviewerForm, DepartmentReviewForm, InternalCommentForm} from '@/components/workflow/review-forms';
 import {TransitionPanel} from '@/components/workflow/transition-panel';
-import {FINANCIAL_CATEGORIES, INTEREST_LABEL, MILESTONE_LABEL, READINESS_LABEL, SECTOR_META, formatDate, formatDateTime, formatINR, formatINRCompact, formatNumber, todayIST} from '@/lib/format';
+import {FINANCIAL_CATEGORIES, INTEREST_LABEL, READINESS_LABEL, SECTOR_META, formatDate, formatDateTime, formatINR, formatINRCompact, formatNumber} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
-import {can} from '@/server/rbac';
+import {can, projectPowers} from '@/server/rbac';
 import {listProjectDocuments} from '@/server/services/documents';
-import {loadProjectWorkItem} from './data';
+import {getFreeze} from '@/server/services/freeze';
+import {listPartnerOrganisations, loadProjectWorkItem} from './data';
 
 export const metadata: Metadata = {title: 'Project work item'};
 
@@ -32,6 +37,9 @@ const TABS = [
   {value: 'history', label: 'History'},
 ] as const;
 type TabKey = (typeof TABS)[number]['value'];
+
+/** The same rule as /api/projects/image. */
+const COVER_PERMISSIONS = ['project.publish', 'content.manage', 'legacy.manage'] as const;
 
 const SUBMISSION_BADGE: Record<string, 'info' | 'success' | 'warning' | 'danger'> = {
   SUBMITTED: 'info',
@@ -67,13 +75,20 @@ export default async function AdminProjectDetail({
   const p = data.project;
   const tab: TabKey = (TABS.find((t) => t.value === sp.tab)?.value ?? 'overview') as TabKey;
 
-  const [transitions, history, thread, reviewers, documents] = await Promise.all([
+  const [freeze, organisations, transitions, history, thread, reviewers, documents] = await Promise.all([
+    getFreeze('project', p.id),
+    tab === 'milestones' || tab === 'financials' ? listPartnerOrganisations() : Promise.resolve([]),
     getTransitionOptions(actor, {id: p.id, departmentId: p.departmentId, status: p.status}),
     tab === 'history' || tab === 'review' ? getStatusHistory(p.id) : Promise.resolve([]),
     tab === 'review' ? getReviewThread(actor, p.id) : Promise.resolve([]),
     tab === 'review' && can(actor.role, 'project.assign_reviewer') ? getDepartmentReviewers(p.departmentId) : Promise.resolve([]),
     tab === 'documents' ? listProjectDocuments(actor, p.id) : Promise.resolve([]),
   ]);
+
+  const powers = projectPowers(actor.role);
+  const isOpen = freeze === null;
+  const canCorrect = isOpen && can(actor.role, 'project.edit_any');
+  const orgOptions = (kind?: string) => organisations.filter((o) => !kind || o.kind === kind).map((o) => ({id: o.id, name: o.name}));
 
   const fin = data.financials;
   // Reports are cumulative to their period end (rows are newest first), so use the latest non-returned one.
@@ -118,13 +133,18 @@ export default async function AdminProjectDetail({
         description={`${data.departmentName} · ${data.blockName} block${p.panchayat ? ` · ${p.panchayat}` : ''}${p.village ? ` · ${p.village}` : ''}`}
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Projects', href: '/admin/projects'}, {label: p.referenceNumber}]}
         actions={
-          ['PUBLISHED', 'INTEREST_RECEIVED', 'PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED', 'CLOSED'].includes(p.status) ? (
-            <ButtonLink href={`/projects/${p.slug}`} variant="secondary">
-              View public page
-            </ButtonLink>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {['PUBLISHED', 'INTEREST_RECEIVED', 'PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED', 'CLOSED'].includes(p.status) ? (
+              <ButtonLink href={`/projects/${p.slug}`} size="small" variant="secondary">
+                View public page
+              </ButtonLink>
+            ) : null}
+            {powers ? <ProjectActions id={p.id} name={p.title} isFrozen={!isOpen} powers={powers} leaveTo="/admin/projects" /> : null}
+          </div>
         }
       />
+
+      {freeze ? <FrozenBanner info={freeze} /> : null}
 
       <SurfaceCard tone="muted" padding="sm" className="min-w-0 overflow-x-auto">
         <LifecycleStepper status={p.status} />
@@ -161,7 +181,7 @@ export default async function AdminProjectDetail({
               className="min-w-0"
               subtitle="Shown on the public /projects showcase card and project detail header."
             >
-              <ProjectCoverEditor projectId={p.id} initialUrl={p.coverImageUrl} />
+              <ProjectCoverEditor projectId={p.id} initialUrl={p.coverImageUrl} canEdit={isOpen && COVER_PERMISSIONS.some((permission) => can(actor.role, permission))} />
             </SurfaceCard>
             <SurfaceCard title="Key facts">
               <MetadataGrid
@@ -224,9 +244,9 @@ export default async function AdminProjectDetail({
               className="min-w-0"
               subtitle={`Only the moves your role may make from “${p.status.replaceAll('_', ' ').toLowerCase()}” are offered. Disabled moves explain what is missing.`}
             >
-              <TransitionPanel projectId={p.id} transitions={transitions} emptyText="No workflow action is available to your role at this stage." />
+              <TransitionPanel projectId={p.id} transitions={transitions} emptyText={isOpen ? 'No workflow action is available to your role at this stage.' : 'This project is frozen. Unfreeze it to move it on.'} />
             </SurfaceCard>
-            {can(actor.role, 'project.assign_reviewer') ? (
+            {isOpen && can(actor.role, 'project.assign_reviewer') ? (
               <SurfaceCard title="Department reviewer">
                 {reviewers.length === 0 ? (
                   <AlertBanner
@@ -243,12 +263,12 @@ export default async function AdminProjectDetail({
                 )}
               </SurfaceCard>
             ) : null}
-            {can(actor.role, 'project.review_department') && (actor.role !== 'DEPARTMENT_REVIEWER' || actor.departmentId === p.departmentId) ? (
+            {isOpen && can(actor.role, 'project.review_department') && (actor.role !== 'DEPARTMENT_REVIEWER' || actor.departmentId === p.departmentId) ? (
               <SurfaceCard title="Department verification">
                 <DepartmentReviewForm projectId={p.id} />
               </SurfaceCard>
             ) : null}
-            {can(actor.role, 'project.comment_internal') ? (
+            {isOpen && can(actor.role, 'project.comment_internal') ? (
               <SurfaceCard
                 title="Internal note"
                 subtitle="Visible to district officials and department reviewers only. Never shown to partners or the public."
@@ -286,9 +306,11 @@ export default async function AdminProjectDetail({
               }))}
             />
           </SurfaceCard>
-          <SurfaceCard title="Upload a document">
-            <DocumentUploader projectId={p.id} supersedes={documents.map((d) => ({id: d.id, title: `${d.title} (v${d.version})`}))} />
-          </SurfaceCard>
+          {isOpen ? (
+            <SurfaceCard title="Upload a document">
+              <DocumentUploader projectId={p.id} supersedes={documents.map((d) => ({id: d.id, title: `${d.title} (v${d.version})`}))} />
+            </SurfaceCard>
+          ) : null}
         </div>
       ) : null}
 
@@ -304,41 +326,22 @@ export default async function AdminProjectDetail({
           >
             <div className="flex flex-col gap-3">
               {msDone !== null ? <ProgressBar label="Average milestone progress" value={msDone} showValue /> : null}
-              {data.milestones.length === 0 ? (
-                <EmptyStateCard title="No milestones yet" description="Milestones are agreed when a partnership is formalised." />
-              ) : (
-                <div className="min-w-0 overflow-x-auto">
-                <SimpleTable headers={['Milestone', 'Due', 'Status', 'Progress']}>
-                  {data.milestones.map((m) => {
-                    const overdue = m.status !== 'COMPLETED' && m.dueDate && m.dueDate < todayIST();
-                    return (
-                      <SimpleRow key={m.id}>
-                        <SimpleCell>
-                          <div className="flex flex-col">
-                            <span className="text-body-2-medium text-text-primary">{m.title}</span>
-                            {m.deliverable ? <span className="text-caption-1-regular text-text-secondary">{m.deliverable}</span> : null}
-                          </div>
-                        </SimpleCell>
-                        <SimpleCell>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span>{formatDate(m.dueDate)}</span>
-                            {overdue ? <ToneChip tone="danger" label="Overdue" /> : null}
-                          </div>
-                        </SimpleCell>
-                        <SimpleCell>
-                          <ToneChip tone={MILESTONE_LABEL[m.status].tone} label={MILESTONE_LABEL[m.status].label} />
-                        </SimpleCell>
-                        <SimpleCell>
-                          <div className="min-w-28">
-                            <ProgressBar label={`${m.title} progress`} value={m.progressPercent} showValue />
-                          </div>
-                        </SimpleCell>
-                      </SimpleRow>
-                    );
-                  })}
-                </SimpleTable>
-                </div>
-              )}
+              <MilestoneManager
+                projectId={p.id}
+                canManage={isOpen && can(actor.role, 'milestone.manage')}
+                canDelete={canCorrect}
+                organizations={orgOptions('IMPLEMENTING_AGENCY')}
+                milestones={data.milestones.map((m) => ({
+                  id: m.id,
+                  title: m.title,
+                  deliverable: m.deliverable,
+                  dueDate: m.dueDate,
+                  status: m.status,
+                  progressPercent: m.progressPercent,
+                  ownerOrganizationId: m.ownerOrganizationId,
+                  ownerName: organisations.find((o) => o.id === m.ownerOrganizationId)?.name ?? null,
+                }))}
+              />
             </div>
           </SurfaceCard>
 
@@ -481,35 +484,26 @@ export default async function AdminProjectDetail({
               />
             ))}
           </div>
-          <SurfaceCard padding="none" className="min-w-0 overflow-hidden">
-            {fin.length === 0 ? (
-              <div className="p-4">
-                <EmptyStateCard title="No financial reports yet" description="Implementing partners submit periodic reports from their workspace." />
-              </div>
-            ) : (
-              <div className="min-w-0 overflow-x-auto">
-              <SimpleTable headers={['Period', 'Reported by', 'CSR commitment', 'Released', 'Exp. reported', 'Exp. verified', 'Other scheme', 'Status']}>
-                {fin.map(({f, orgName}) => (
-                  <SimpleRow key={f.id}>
-                    <SimpleCell>{`${formatDate(f.periodStart)} – ${formatDate(f.periodEnd)}`}</SimpleCell>
-                    <SimpleCell>{orgName ?? '—'}</SimpleCell>
-                    <SimpleCell className="tabular-nums">{formatINRCompact(f.csrCommitment)}</SimpleCell>
-                    <SimpleCell className="tabular-nums">{formatINRCompact(f.fundsReleased)}</SimpleCell>
-                    <SimpleCell className="tabular-nums">{formatINRCompact(f.expenditureReported)}</SimpleCell>
-                    <SimpleCell className="tabular-nums">{formatINRCompact(f.expenditureVerified)}</SimpleCell>
-                    <SimpleCell className="tabular-nums">
-                      {f.otherSchemeFunding ? `${formatINRCompact(f.otherSchemeFunding)}${f.otherSchemeName ? ` (${f.otherSchemeName})` : ''}` : '—'}
-                    </SimpleCell>
-                    <SimpleCell>
-                      <div className="flex items-center gap-1.5">
-                        <ToneChip tone={SUBMISSION_BADGE[f.status] ?? 'neutral'} label={f.status.charAt(0) + f.status.slice(1).toLowerCase()} />
-                      </div>
-                    </SimpleCell>
-                  </SimpleRow>
-                ))}
-              </SimpleTable>
-              </div>
-            )}
+          <SurfaceCard title="Money records" className="min-w-0">
+            <FinanceRecords
+              projectId={p.id}
+              canEdit={canCorrect}
+              organisations={orgOptions()}
+              rows={fin.map(({f, orgName}) => ({
+                id: f.id,
+                organizationId: f.organizationId,
+                organizationName: orgName,
+                periodStart: f.periodStart,
+                periodEnd: f.periodEnd,
+                csrCommitment: f.csrCommitment,
+                fundsReleased: f.fundsReleased,
+                expenditureReported: f.expenditureReported,
+                expenditureVerified: f.expenditureVerified,
+                otherSchemeFunding: f.otherSchemeFunding,
+                otherSchemeName: f.otherSchemeName,
+                status: f.status,
+              }))}
+            />
           </SurfaceCard>
         </div>
       ) : null}

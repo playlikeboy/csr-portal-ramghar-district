@@ -10,7 +10,7 @@ const REPORTABLE = ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMP
 export default async function Page() {
   const actor = await requirePageActor({workspace: 'corporate', permission: 'partnership.view_own', next: '/corporate/monitoring'});
   const {projects} = await partnerMonitoring(actor);
-  const reportable = projects.filter((p) => REPORTABLE.includes(p.status));
+  const reportable = projects.filter((p) => REPORTABLE.includes(p.status) && !p.isFrozen);
   return (
     <div className="flex flex-col">
       <MonitoringView

@@ -13,7 +13,7 @@ const REPORTABLE = ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMP
 export default async function Page() {
   const actor = await requirePageActor({workspace: 'agency', permission: 'financial.submit', next: '/agency/financials'});
   const {org, projects} = await partnerMonitoring(actor);
-  const reportable = projects.filter((p) => REPORTABLE.includes(p.status));
+  const reportable = projects.filter((p) => REPORTABLE.includes(p.status) && !p.isFrozen);
   const rows = projects.flatMap((p) => p.financials.map((f) => ({...f, projectTitle: p.title, isOwn: f.organizationId === org.id})));
 
   return (

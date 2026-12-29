@@ -14,7 +14,9 @@ import {toast} from '@/components/base/toast/toast';
 import {AlertBanner, MetadataGrid, SurfaceCard} from '@/components/ui/common';
 import {ProjectCoverEditor} from '@/components/projects/project-cover-editor';
 import {READINESS_LABEL, SECTOR_META, formatINR, formatINRCompact} from '@/lib/format';
-import {deptTransitionAction, saveProposalAction, type ProposalInput} from '@/server/actions/department';
+import {deptTransitionAction, saveProposalAction} from '@/server/actions/department';
+import {updateProjectRecordAction} from '@/server/actions/project-admin';
+import type {ProposalInput} from '@/server/project-input';
 import {cx} from '@/utils/cx';
 
 export interface WizardValues {
@@ -83,9 +85,26 @@ export const EMPTY_WIZARD: WizardValues = {
   coverImageUrl: '',
 };
 
-type Key = keyof WizardValues;
+/** What an officer may correct on an approved project. Proposals never carry these. */
+export interface ApprovalValues {
+  approvedBudget: number | null;
+  approvalReference: string;
+  sanctionLetterDate: string;
+  financialYear: string;
+}
 
-const STEPS: Array<{label: string; description: string; fields: Key[]}> = [
+/** Six decimals is about 10 cm. The field would otherwise round to three. */
+const COORDINATE_FORMAT: Intl.NumberFormatOptions = {maximumFractionDigits: 6};
+
+type Key = keyof WizardValues;
+type FieldKey = Key | keyof ApprovalValues;
+interface Step {
+  label: string;
+  description: string;
+  fields: FieldKey[];
+}
+
+const PROPOSAL_STEPS: Step[] = [
   {label: 'Basics', description: 'Title, sector, readiness, photo', fields: ['title', 'sector', 'subsector', 'readinessStatus', 'coverImageUrl']},
   {label: 'Need', description: 'Problem and objectives', fields: ['needStatement', 'objectives', 'proposedIntervention', 'description']},
   {label: 'Location', description: 'Block, panchayat, village', fields: ['blockId', 'panchayat', 'village', 'locationDescription', 'latitude', 'longitude', 'isLocationSensitive']},
@@ -94,6 +113,11 @@ const STEPS: Array<{label: string; description: string; fields: Key[]}> = [
   {label: 'Results & sustainability', description: 'Outputs, outcomes, O&M', fields: ['expectedOutputs', 'expectedOutcomes', 'environmentalConsiderations', 'operationMaintenancePlan', 'schemeConvergence']},
   {label: 'Review', description: 'Check and submit', fields: []},
 ];
+
+/** Editing a saved project: the same steps without the submission review, plus the approval details. */
+const RECORD_STEPS: Step[] = PROPOSAL_STEPS.slice(0, -1).map((s) =>
+  s.fields.includes('estimatedBudget') ? {...s, fields: [...s.fields, 'approvedBudget', 'approvalReference', 'sanctionLetterDate', 'financialYear']} : s,
+);
 
 /** Completeness checklist — mirrors the server-side submission gate. */
 const CHECKS: Array<{label: string; ok: (v: WizardValues) => boolean; step: number}> = [
@@ -117,6 +141,8 @@ export function ProposalWizard({
   adminBase = false,
   status,
   referenceNumber,
+  approval,
+  loadedAt = '',
 }: {
   projectId?: string;
   initial: WizardValues;
@@ -125,13 +151,18 @@ export function ProposalWizard({
   adminBase?: boolean;
   status?: string;
   referenceNumber?: string;
+  /** Pass this, with `loadedAt`, to correct a saved project at any stage and not only a draft. */
+  approval?: ApprovalValues;
+  loadedAt?: string;
 }) {
   const router = useRouter();
   const [v, setV] = useState<WizardValues>(initial);
+  const [a, setA] = useState<ApprovalValues | undefined>(approval);
+  const STEPS = approval ? RECORD_STEPS : PROPOSAL_STEPS;
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState<'draft' | 'submit' | null>(null);
+  const [saving, setSaving] = useState<'draft' | 'submit' | 'record' | null>(null);
   const [changeNote, setChangeNote] = useState('');
   const [isDirty, setIsDirty] = useState(false);
   const isReturned = status === 'CHANGES_REQUESTED';
@@ -141,31 +172,56 @@ export function ProposalWizard({
     setIsDirty(true);
     if (errors[k]) setErrors((e) => ({...e, [k]: ''}));
   };
-  const err = (k: Key) => errors[k] || undefined;
+  const setApproval = <K extends keyof ApprovalValues>(k: K, val: ApprovalValues[K]) => {
+    setA((p) => (p ? {...p, [k]: val} : p));
+    setIsDirty(true);
+    if (errors[k]) setErrors((e) => ({...e, [k]: ''}));
+  };
+  const err = (k: FieldKey) => errors[k] || undefined;
   const stepHasError = (i: number) => STEPS[i].fields.some((f) => Boolean(errors[f]));
   const checks = useMemo(() => CHECKS.map((c) => ({...c, done: c.ok(v)})), [v]);
   const ready = checks.every((c) => c.done);
 
+  /** Shows what the server rejected and opens the first step that needs a correction. */
+  const showErrors = (res: {error: string; fieldErrors?: Record<string, string>}) => {
+    setErrors(res.fieldErrors ?? {});
+    setFormError(res.error);
+    const first = STEPS.findIndex((s) => s.fields.some((f) => res.fieldErrors?.[f]));
+    if (first >= 0) setStep(first);
+  };
+
+  const toPayload = (): ProposalInput => ({
+    ...v,
+    id: projectId ?? null,
+    departmentId: v.departmentId || null,
+    sector: v.sector as ProposalInput['sector'],
+    readinessStatus: v.readinessStatus as ProposalInput['readinessStatus'],
+    latitude: v.latitude ?? '',
+    longitude: v.longitude ?? '',
+    targetBeneficiaries: v.targetBeneficiaries ?? '',
+    durationMonths: v.durationMonths ?? '',
+    estimatedBudget: v.estimatedBudget ?? ('' as unknown as number),
+  });
+
+  const saveRecord = async () => {
+    if (!projectId || !a) return;
+    setSaving('record');
+    setFormError(null);
+    const res = await updateProjectRecordAction({...toPayload(), ...a, loadedAt, id: projectId, departmentId: v.departmentId ?? '', approvedBudget: a.approvedBudget ?? ''});
+    setSaving(null);
+    if (!res.ok) {
+      showErrors(res);
+      return;
+    }
+    toast.success(res.message ?? 'Project saved.');
+    router.push(`/admin/projects/${projectId}`);
+  };
+
   const save = async (): Promise<string | null> => {
     setFormError(null);
-    const payload: ProposalInput = {
-      ...v,
-      id: projectId ?? null,
-      departmentId: v.departmentId || null,
-      sector: v.sector as ProposalInput['sector'],
-      readinessStatus: v.readinessStatus as ProposalInput['readinessStatus'],
-      latitude: v.latitude ?? '',
-      longitude: v.longitude ?? '',
-      targetBeneficiaries: v.targetBeneficiaries ?? '',
-      durationMonths: v.durationMonths ?? '',
-      estimatedBudget: v.estimatedBudget ?? ('' as unknown as number),
-    };
-    const res = await saveProposalAction(payload);
+    const res = await saveProposalAction(toPayload());
     if (!res.ok) {
-      setErrors(res.fieldErrors ?? {});
-      setFormError(res.error);
-      const first = STEPS.findIndex((s) => s.fields.some((f) => res.fieldErrors?.[f]));
-      if (first >= 0) setStep(first);
+      showErrors(res);
       return null;
     }
     setErrors({});
@@ -213,7 +269,7 @@ export function ProposalWizard({
   return (
     <div className="flex flex-col gap-5">
       <nav aria-label="Proposal steps" className="rounded-none border border-border-button-default bg-background-primary-default p-2.5 sm:p-3">
-        <ol className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2 lg:grid-cols-7">
+        <ol className={cx('grid grid-cols-2 gap-1.5 sm:gap-2', a ? 'sm:grid-cols-3 lg:grid-cols-6' : 'sm:grid-cols-4 lg:grid-cols-7')}>
           {STEPS.map((s, i) => {
             const active = i === step;
             const hasErr = stepHasError(i);
@@ -412,7 +468,7 @@ export function ProposalWizard({
                   hint={err('latitude') ?? 'Optional, decimal degrees'}
                   value={v.latitude ?? NaN}
                   onChange={(x) => set('latitude', Number.isFinite(x) ? x : null)}
-                  step={0.0001}
+                  formatOptions={COORDINATE_FORMAT}
                   isInvalid={Boolean(err('latitude'))}
                 />
                 <NumberField
@@ -420,7 +476,7 @@ export function ProposalWizard({
                   hint={err('longitude') ?? 'Optional, decimal degrees'}
                   value={v.longitude ?? NaN}
                   onChange={(x) => set('longitude', Number.isFinite(x) ? x : null)}
-                  step={0.0001}
+                  formatOptions={COORDINATE_FORMAT}
                   isInvalid={Boolean(err('longitude'))}
                 />
               </div>
@@ -493,8 +549,38 @@ export function ProposalWizard({
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Input label="Proposed start date" type="date" value={v.startDate} onChange={(x) => set('startDate', x)} />
-                <Input label="Expected completion date" type="date" value={v.expectedCompletionDate} onChange={(x) => set('expectedCompletionDate', x)} />
+                <Input
+                  label="Expected completion date"
+                  type="date"
+                  value={v.expectedCompletionDate}
+                  onChange={(x) => set('expectedCompletionDate', x)}
+                  isInvalid={Boolean(err('expectedCompletionDate'))}
+                  errorMessage={err('expectedCompletionDate')}
+                />
               </div>
+              {a ? (
+                <fieldset className="grid grid-cols-1 gap-4 border-t border-separator-border pt-4 sm:grid-cols-2">
+                  <legend className="sr-only">Approval</legend>
+                  <NumberField
+                    label="Approved cost (₹)"
+                    hint={err('approvedBudget') ?? (a.approvedBudget ? formatINRCompact(a.approvedBudget) : 'Leave empty until it is approved')}
+                    value={a.approvedBudget ?? NaN}
+                    onChange={(x) => setApproval('approvedBudget', Number.isFinite(x) ? x : null)}
+                    minValue={0}
+                    isInvalid={Boolean(err('approvedBudget'))}
+                  />
+                  <Input label="Sanction order number" value={a.approvalReference} onChange={(x) => setApproval('approvalReference', x)} />
+                  <Input label="Sanction letter date" type="date" value={a.sanctionLetterDate} onChange={(x) => setApproval('sanctionLetterDate', x)} />
+                  <Input
+                    label="Financial year"
+                    placeholder="2026-27"
+                    value={a.financialYear}
+                    onChange={(x) => setApproval('financialYear', x)}
+                    isInvalid={Boolean(err('financialYear'))}
+                    errorMessage={err('financialYear')}
+                  />
+                </fieldset>
+              ) : null}
               <AlertBanner
                 status="info"
                 title="The portal does not collect or transfer money"
@@ -602,10 +688,16 @@ export function ProposalWizard({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isDirty ? <span className="text-caption-1-regular text-text-secondary">Unsaved changes</span> : null}
-          <Button variant="secondary" onClick={() => void saveDraft()} isLoading={saving === 'draft'} isDisabled={saving !== null}>
-            {projectId ? 'Save draft' : 'Create draft'}
-          </Button>
-          {step === STEPS.length - 1 ? (
+          {a ? (
+            <Button variant="primary" onClick={() => void saveRecord()} isLoading={saving === 'record'} isDisabled={saving !== null || !isDirty}>
+              Save changes
+            </Button>
+          ) : (
+            <Button variant="secondary" onClick={() => void saveDraft()} isLoading={saving === 'draft'} isDisabled={saving !== null}>
+              {projectId ? 'Save draft' : 'Create draft'}
+            </Button>
+          )}
+          {!a && step === STEPS.length - 1 ? (
             <Button
               variant="primary"
               onClick={() => void saveAndSubmit()}

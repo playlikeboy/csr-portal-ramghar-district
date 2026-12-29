@@ -13,6 +13,8 @@ import {
   RiPercentLine,
   RiUploadCloud2Line,
 } from '@remixicon/react';
+import {FrozenBanner, FrozenChip} from '@/components/admin/frozen';
+import {FundAccountActions, FundEntryActions, SanctionDeleteButton} from '@/components/admin/fund-record-actions';
 import {Button} from '@/components/base/buttons/button';
 import {Input} from '@/components/base/input/input';
 import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
@@ -24,6 +26,7 @@ import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/com
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {formatDate, formatINR, formatINRCompact, todayIST} from '@/lib/format';
+import {ENTRY_TYPE_LABEL} from '@/lib/fund-labels';
 import {
   allocateFundAction,
   createFundAccountAction,
@@ -49,15 +52,6 @@ async function uploadSupportingDoc(file: File, title: string, organizationId?: s
   }
   return json.data.id;
 }
-
-const ENTRY_TYPE_LABEL: Record<string, string> = {
-  COMPANY_RECEIPT: 'Direct CSR deposit',
-  INTEREST_CREDIT: 'Monthly bank interest',
-  LEGACY_RECEIPT: 'Prior-year corpus receipt',
-  OTHER_RECEIPT: 'Other receipt',
-  PROJECT_RELEASE: 'Project release',
-  REVERSAL: 'Reversal',
-};
 
 export function FundWorkspace({
   data,
@@ -143,6 +137,8 @@ export function FundWorkspace({
 
   const a = data.account;
   const p = data.position;
+  /** A frozen ledger is read-only: the forms go away and only Unfreeze stays. */
+  const isEditable = canManage && data.accountFreeze === null;
 
   async function handleAccountCreate() {
     await run(
@@ -315,7 +311,9 @@ export function FundWorkspace({
         <span className="font-mono text-caption-1-medium text-text-secondary tabular-nums">
           Opening {formatINR(p.openingBalance)} ({formatDate(a.openingBalanceDate)})
         </span>
+        {canManage ? <FundAccountActions account={a} isFrozen={!isEditable} /> : null}
       </div>
+      {data.accountFreeze ? <FrozenBanner info={data.accountFreeze} /> : null}
 
       {/* Top 4 core fund availability tiles */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -341,7 +339,7 @@ export function FundWorkspace({
         />
       </div>
 
-      {canManage && data.pendingPartnerSubmissionsCount > 0 && selectedTab !== 'submissions' ? (
+      {isEditable && data.pendingPartnerSubmissionsCount > 0 && selectedTab !== 'submissions' ? (
         <AlertBanner
           tone="warning"
           title={`${data.pendingPartnerSubmissionsCount} CSR partner fund remittance(s) awaiting Nodal approval`}
@@ -356,22 +354,22 @@ export function FundWorkspace({
 
       {canManage ? (
         <Tabs
-          selectedKey={selectedTab}
+          selectedKey={isEditable ? selectedTab : 'submissions'}
           onSelectionChange={(k) => setSelectedTab(String(k) as 'receipts' | 'submissions' | 'sanctions' | 'reconcile')}
         >
           <TabList
             aria-label="District CSR Fund Actions"
             className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            <Tab id="receipts">Direct Fund & Bank Interest</Tab>
+            {isEditable ? <Tab id="receipts">Direct Fund & Bank Interest</Tab> : null}
             <Tab
               id="submissions"
               count={data.pendingPartnerSubmissionsCount > 0 ? `${data.pendingPartnerSubmissionsCount} pending` : data.partnerSubmissions.length}
             >
               Partner Fund Approvals
             </Tab>
-            <Tab id="sanctions">Sanction & Release</Tab>
-            <Tab id="reconcile">Bank Reconciliation</Tab>
+            {isEditable ? <Tab id="sanctions">Sanction & Release</Tab> : null}
+            {isEditable ? <Tab id="reconcile">Bank Reconciliation</Tab> : null}
           </TabList>
 
           <TabPanel id="receipts">
@@ -758,7 +756,7 @@ export function FundWorkspace({
                                   size="small"
                                   variant="primary"
                                   leadingIcon={RiCheckLine}
-                                  disabled={isPending}
+                                  disabled={isPending || !isEditable}
                                   onClick={() =>
                                     setReviewModal({
                                       id: s.id,
@@ -924,7 +922,7 @@ export function FundWorkspace({
           {data.entries.length === 0 ? (
             <EmptyStateCard title="No ledger transactions yet" description="Post a direct corporate deposit or bank interest credit above to begin tracking." />
           ) : (
-            <SimpleTable ariaLabel="Fund ledger transactions" headers={['Date', 'Type', 'Source / Narration', 'Reference', 'Document', 'Amount']}>
+            <SimpleTable ariaLabel="Fund ledger transactions" headers={['Date', 'Type', 'Source / Narration', 'Reference', 'Document', 'Amount', ...(isEditable ? ['Actions'] : [])]}>
               {pagedEntries.items.map((e) => (
                 <SimpleRow key={e.id}>
                   <SimpleCell>{formatDate(e.transactionDate)}</SimpleCell>
@@ -933,6 +931,7 @@ export function FundWorkspace({
                       tone={e.direction === 'DEBIT' ? 'warning' : e.entryType === 'INTEREST_CREDIT' ? 'success' : 'info'}
                       label={ENTRY_TYPE_LABEL[e.entryType] ?? e.entryType}
                     />
+                    {e.isFrozen ? <FrozenChip /> : null}
                   </SimpleCell>
                   <SimpleCell>
                     <div className="font-medium text-text-primary">{e.sourceName ?? e.organizationName ?? '—'}</div>
@@ -962,6 +961,11 @@ export function FundWorkspace({
                       {formatINR(Number(e.amount))}
                     </span>
                   </SimpleCell>
+                  {isEditable ? (
+                    <SimpleCell>
+                      <FundEntryActions entry={e} companies={data.corporates} isLedgerFrozen={false} isCompact />
+                    </SimpleCell>
+                  ) : null}
                 </SimpleRow>
               ))}
             </SimpleTable>
@@ -979,7 +983,7 @@ export function FundWorkspace({
 
         {data.allocations.length > 0 ? (
           <SurfaceCard title="Project Sanction Allocations" subtitle="Tracked strictly against real district cash receipts.">
-            <SimpleTable ariaLabel="Project fund allocations" headers={['Project', 'Order Ref', 'Source', 'Sanctioned', 'Released', 'Remaining']}>
+            <SimpleTable ariaLabel="Project fund allocations" headers={['Project', 'Order Ref', 'Source', 'Sanctioned', 'Released', 'Remaining', ...(isEditable ? ['Actions'] : [])]}>
               {pagedAllocations.items.map((al) => (
                 <SimpleRow key={al.id}>
                   <SimpleCell>
@@ -997,6 +1001,7 @@ export function FundWorkspace({
                   <SimpleCell align="end">{formatINR(Number(al.amount))}</SimpleCell>
                   <SimpleCell align="end">{formatINR(al.released)}</SimpleCell>
                   <SimpleCell align="end">{formatINR(al.remaining)}</SimpleCell>
+                  {isEditable ? <SimpleCell>{al.released === 0 ? <SanctionDeleteButton id={al.id} reference={al.allocationReference} /> : null}</SimpleCell> : null}
                 </SimpleRow>
               ))}
             </SimpleTable>

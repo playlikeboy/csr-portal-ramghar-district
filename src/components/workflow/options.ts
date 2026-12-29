@@ -3,6 +3,7 @@ import {and, asc, desc, eq} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/pg-core';
 import {getDb, schema} from '@/server/db';
 import type {Actor} from '@/server/authz';
+import {getFreeze} from '@/server/services/freeze';
 import {buildTransitionContext} from '@/server/services/projects';
 import {availableTransitions, STATUS_META} from '@/server/workflow';
 import type {TransitionOption} from './transition-panel';
@@ -11,6 +12,7 @@ import {can} from '@/server/rbac';
 
 /** Workflow actions the actor may see for this project (computed server-side, re-validated on submit). */
 export async function getTransitionOptions(actor: Actor, p: {id: string; departmentId: string; status: (typeof schema.project.$inferSelect)['status']}): Promise<TransitionOption[]> {
+  if (await getFreeze('project', p.id)) return [];
   const ctx = await buildTransitionContext(actor, p);
   return availableTransitions(p.status, ctx).map((t) => ({
     key: t.key,

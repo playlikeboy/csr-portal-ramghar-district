@@ -132,7 +132,8 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
         createdAt: schema.financialReport.createdAt,
       })
       .from(schema.financialReport)
-      .where(ne(schema.financialReport.status, 'RETURNED'))
+      .innerJoin(p, eq(p.id, schema.financialReport.projectId))
+      .where(and(isNull(p.deletedAt), ne(schema.financialReport.status, 'RETURNED')))
       .orderBy(desc(schema.financialReport.periodEnd), desc(schema.financialReport.createdAt)),
     db
       .select({
@@ -144,8 +145,10 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
         createdAt: schema.document.createdAt,
       })
       .from(schema.document)
+      .innerJoin(p, eq(p.id, schema.document.projectId))
       .where(
         and(
+          isNull(p.deletedAt),
           isNull(schema.document.deletedAt),
           inArray(schema.document.documentType, ['PHOTOGRAPH', 'PROGRESS_EVIDENCE', 'APPROVAL_ORDER', 'FINANCIAL_STATEMENT']),
         ),
@@ -156,7 +159,8 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
         projectId: schema.financialReport.projectId,
       })
       .from(schema.financialReport)
-      .where(inArray(schema.financialReport.status, ['SUBMITTED', 'RETURNED'])),
+      .innerJoin(p, eq(p.id, schema.financialReport.projectId))
+      .where(and(isNull(p.deletedAt), inArray(schema.financialReport.status, ['SUBMITTED', 'RETURNED']))),
     db
       .select()
       .from(schema.organization)
@@ -204,7 +208,8 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
       .from(schema.partnershipParty)
       .innerJoin(schema.partnership, eq(schema.partnership.id, schema.partnershipParty.partnershipId))
       .innerJoin(schema.organization, eq(schema.organization.id, schema.partnershipParty.organizationId))
-      .where(and(eq(schema.partnershipParty.partyRole, 'CSR_FUNDER'), inArray(schema.partnership.status, ['ACTIVE', 'COMPLETED']))),
+      .innerJoin(p, eq(p.id, schema.partnership.projectId))
+      .where(and(isNull(p.deletedAt), eq(schema.partnershipParty.partyRole, 'CSR_FUNDER'), inArray(schema.partnership.status, ['ACTIVE', 'COMPLETED']))),
   ]);
 
   // Index milestones, financial summaries & evidence docs by project

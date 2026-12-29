@@ -1,5 +1,5 @@
 import 'server-only';
-import {and, asc, desc, eq, inArray, ne} from 'drizzle-orm';
+import {and, asc, desc, eq, inArray, isNull, ne} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/pg-core';
 import {getDb, schema, withTransaction} from '../db';
 import type {Actor} from '../authz';
@@ -7,7 +7,8 @@ import {audit} from '../audit';
 import {can, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
 import {notifyRoles, notifyUsers} from '../notifications';
-import {getProjectById, transitionProject} from './projects';
+import {assertNotFrozen} from './freeze';
+import {getProjectById, getWritableProject, transitionProject} from './projects';
 import {availableTransitions} from '../workflow';
 import {buildTransitionContext} from './projects';
 import {log} from '../log';
@@ -49,6 +50,7 @@ export async function listInterests() {
     .innerJoin(schema.organization, eq(schema.organization.id, schema.partnerInterest.organizationId))
     .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, schema.project.blockId))
     .leftJoin(assignee, eq(assignee.id, schema.partnerInterest.assignedUserId))
+    .where(isNull(schema.project.deletedAt))
     .orderBy(desc(schema.partnerInterest.createdAt));
 }
 export type InterestListRow = Awaited<ReturnType<typeof listInterests>>[number];
@@ -94,9 +96,11 @@ export async function listFollowUpOfficers() {
     .orderBy(schema.user.name);
 }
 
+/** Loads an interest that is about to be changed. Throws when its project is frozen. */
 async function loadInterest(id: string) {
   const [i] = await getDb().select().from(schema.partnerInterest).where(eq(schema.partnerInterest.id, id));
   if (!i) throw new UserFacingError('Interest record not found.');
+  await assertNotFrozen('project', i.projectId);
   return i;
 }
 
@@ -209,6 +213,7 @@ export async function listPartnerships() {
     .from(schema.partnership)
     .innerJoin(schema.project, eq(schema.project.id, schema.partnership.projectId))
     .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, schema.project.blockId))
+    .where(isNull(schema.project.deletedAt))
     .orderBy(desc(schema.partnership.effectiveDate));
   const ids = rows.map((r) => r.id);
   const parties = ids.length
@@ -252,7 +257,7 @@ export async function listPartnershipEligibleProjects() {
   return getDb()
     .select({id: schema.project.id, title: schema.project.title, ref: schema.project.referenceNumber, status: schema.project.status})
     .from(schema.project)
-    .where(inArray(schema.project.status, ['PUBLISHED', 'INTEREST_RECEIVED', 'PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED']))
+    .where(and(isNull(schema.project.deletedAt), inArray(schema.project.status, ['PUBLISHED', 'INTEREST_RECEIVED', 'PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED'])))
     .orderBy(schema.project.referenceNumber);
 }
 
@@ -285,7 +290,7 @@ export interface CreatePartnershipInput {
  */
 export async function createPartnership(actor: Actor, input: CreatePartnershipInput) {
   if (!can(actor.role, 'partnership.manage')) throw new ForbiddenError();
-  const p = await getProjectById(input.projectId);
+  const p = await getWritableProject(input.projectId);
   if (!p) throw new UserFacingError('Project not found.');
   if (input.funderOrganizationIds.length === 0) throw new UserFacingError('Add at least one CSR funding organization.');
   if (input.endDate && input.endDate < input.effectiveDate) throw new UserFacingError('The end date must be after the effective date.');
@@ -356,6 +361,7 @@ export async function updatePartnershipStatus(actor: Actor, id: string, status: 
   if (!can(actor.role, 'partnership.manage')) throw new ForbiddenError();
   const [ps] = await getDb().select().from(schema.partnership).where(eq(schema.partnership.id, id));
   if (!ps) throw new UserFacingError('Partnership not found.');
+  await assertNotFrozen('project', ps.projectId);
   const allowed: Record<PartnershipStatus, PartnershipStatus[]> = {DRAFT: ['ACTIVE', 'TERMINATED'], ACTIVE: ['COMPLETED', 'TERMINATED'], COMPLETED: [], TERMINATED: []};
   if (!allowed[ps.status].includes(status)) throw new UserFacingError(`Cannot move a ${ps.status.toLowerCase()} partnership to ${status.toLowerCase()}.`);
   if (status === 'TERMINATED' && !reason.trim()) throw new UserFacingError('Give a reason for termination.');

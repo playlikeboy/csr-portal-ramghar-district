@@ -15,7 +15,7 @@ export default async function Page() {
   const {projects} = await partnerMonitoring(actor);
   const indicators = projects
     .filter((p) => REPORTABLE.includes(p.status))
-    .flatMap((p) => p.indicators.map((i) => ({...i, projectTitle: p.title})));
+    .flatMap((p) => p.indicators.map((i) => ({...i, projectTitle: p.title, isFrozen: p.isFrozen})));
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
@@ -24,7 +24,7 @@ export default async function Page() {
         description="Report measured values against the indicators agreed with the district. Each indicator has a definition, baseline, target and measurement method."
       />
       <ImpactForm
-        indicators={indicators.map((i) => ({
+        indicators={indicators.filter((i) => !i.isFrozen).map((i) => ({
           id: i.id,
           name: i.name,
           unit: i.unit,

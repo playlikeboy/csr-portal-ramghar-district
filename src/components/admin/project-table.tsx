@@ -2,6 +2,9 @@ import Link from 'next/link';
 import {EmptyStateCard, ProjectStatusBadge} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SectorBadge} from '@/components/public/blocks';
+import {FrozenChip} from './frozen';
+import {ProjectActions} from './project-actions';
+import type {ProjectPowers} from '@/server/rbac';
 import type {ProjectListRow} from '@/server/services/project-queries';
 import {formatDate, formatINRCompact, formatNumber, READINESS_LABEL} from '@/lib/format';
 
@@ -11,16 +14,19 @@ export function ProjectTable({
   emptyTitle = 'No projects match these filters',
   emptyDescription = 'Try removing a filter or widening the budget range.',
   showDepartment = true,
+  powers,
 }: {
   rows: ProjectListRow[];
   hrefFor: string;
   emptyTitle?: string;
   emptyDescription?: string;
   showDepartment?: boolean;
+  /** Adds edit, freeze and delete to each row. */
+  powers?: ProjectPowers;
 }) {
   if (rows.length === 0) return <EmptyStateCard title={emptyTitle} description={emptyDescription} />;
 
-  const headers = ['Project', 'Sector', 'Location', ...(showDepartment ? ['Department'] : []), 'Status', 'Est. cost', 'Beneficiaries', 'Updated'];
+  const headers = ['Project', ...(powers ? ['Actions'] : []), 'Sector', 'Location', ...(showDepartment ? ['Department'] : []), 'Status', 'Est. cost', 'Beneficiaries', 'Updated'];
 
   return (
     <SimpleTable headers={headers}>
@@ -34,9 +40,15 @@ export function ProjectTable({
               <div className="flex flex-wrap items-center gap-1.5 text-caption-1-regular text-text-tertiary">
                 <span className="font-mono tabular-nums">{r.referenceNumber}</span>
                 <span>· {READINESS_LABEL[r.readinessStatus] ?? r.readinessStatus}</span>
+                {r.isFrozen ? <FrozenChip /> : null}
               </div>
             </div>
           </SimpleCell>
+          {powers ? (
+            <SimpleCell>
+              <ProjectActions id={r.id} name={r.title} isFrozen={r.isFrozen} powers={powers} isCompact />
+            </SimpleCell>
+          ) : null}
           <SimpleCell>
             <SectorBadge sector={r.sector} />
           </SimpleCell>

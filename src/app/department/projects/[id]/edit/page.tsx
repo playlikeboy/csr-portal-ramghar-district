@@ -1,9 +1,12 @@
 import {notFound} from 'next/navigation';
 import {ButtonLink} from '@/components/base/buttons/button';
-import {ProposalWizard, type WizardValues} from '@/components/department/proposal-wizard';
+import {FrozenBanner} from '@/components/admin/frozen';
+import {ProposalWizard} from '@/components/department/proposal-wizard';
 import {AlertBanner, PageHeader, ProjectStatusBadge} from '@/components/ui/common';
+import {toWizardValues} from '@/lib/wizard-values';
 import {requirePageActor} from '@/server/authz';
 import {getDeptProjectDetail, getEditableProject, listActiveDepartments, listBlocks} from '@/server/services/department';
+import {getFreeze} from '@/server/services/freeze';
 
 export const metadata = {title: 'Edit proposal'};
 
@@ -15,51 +18,14 @@ export default async function EditProposalPage({params}: {params: Promise<{id: s
   if (!p) notFound();
   const editable = p.status === 'DRAFT' || p.status === 'CHANGES_REQUESTED';
   const needsDepartmentPicker = !actor.departmentId;
-  const [blocks, detail, departments] = await Promise.all([
+  const [freeze, blocks, detail, departments] = await Promise.all([
+    getFreeze('project', p.id),
     listBlocks(),
     p.status === 'CHANGES_REQUESTED' ? getDeptProjectDetail(actor, id) : Promise.resolve(null),
     needsDepartmentPicker ? listActiveDepartments() : Promise.resolve(undefined),
   ]);
-  const asDateInput = (value: string | Date | null | undefined) => {
-    if (!value) return '';
-    if (typeof value === 'string') return value.slice(0, 10);
-    return value.toISOString().slice(0, 10);
-  };
-  const initial: WizardValues = {
-    departmentId: p.departmentId,
-    title: p.title,
-    sector: p.sector,
-    subsector: p.subsector ?? '',
-    readinessStatus: p.readinessStatus,
-    needStatement: p.needStatement,
-    objectives: p.objectives ?? '',
-    proposedIntervention: p.proposedIntervention ?? '',
-    description: p.description ?? '',
-    blockId: p.blockId,
-    panchayat: p.panchayat ?? '',
-    village: p.village ?? '',
-    locationDescription: p.locationDescription ?? '',
-    latitude: p.latitude,
-    longitude: p.longitude,
-    isLocationSensitive: p.isLocationSensitive,
-    targetBeneficiaries: p.targetBeneficiaries,
-    beneficiaryDefinition: p.beneficiaryDefinition ?? '',
-    beneficiaryMethodology: p.beneficiaryMethodology ?? '',
-    estimatedBudget: Number(p.estimatedBudget),
-    estimateDate: asDateInput(p.estimateDate),
-    durationMonths: p.durationMonths,
-    startDate: asDateInput(p.startDate),
-    expectedCompletionDate: asDateInput(p.expectedCompletionDate),
-    expectedOutputs: p.expectedOutputs ?? '',
-    expectedOutcomes: p.expectedOutcomes ?? '',
-    environmentalConsiderations: p.environmentalConsiderations ?? '',
-    operationMaintenancePlan: p.operationMaintenancePlan ?? '',
-    schemeConvergence: p.schemeConvergence ?? '',
-    coverImageUrl: p.coverImageUrl ?? '',
-  };
-
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 p-4 sm:p-6">
       <PageHeader
         title={`Edit · ${p.title}`}
         eyebrow={<ProjectStatusBadge status={p.status} />}
@@ -82,8 +48,10 @@ export default async function EditProposalPage({params}: {params: Promise<{id: s
           description={detail.latestReturn.comments ?? 'See the review thread on the project page.'}
         />
       ) : null}
-      {editable ? (
-        <ProposalWizard projectId={p.id} initial={initial} blocks={blocks} departments={departments} status={p.status} referenceNumber={p.referenceNumber} />
+      {freeze ? (
+        <FrozenBanner info={freeze} />
+      ) : editable ? (
+        <ProposalWizard projectId={p.id} initial={toWizardValues(p)} blocks={blocks} departments={departments} status={p.status} referenceNumber={p.referenceNumber} />
       ) : (
         <AlertBanner
           tone="info"

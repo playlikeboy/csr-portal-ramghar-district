@@ -1,5 +1,6 @@
 import {notFound} from 'next/navigation';
 import {eq} from 'drizzle-orm';
+import {FrozenBanner} from '@/components/admin/frozen';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {SubmitCard} from '@/components/department/submit-card';
 import {LinkTabs} from '@/components/department/url-tabs-pagination';
@@ -18,6 +19,7 @@ import {getDb, schema} from '@/server/db';
 import {can} from '@/server/rbac';
 import {getDeptProjectDetail, proposalGaps} from '@/server/services/department';
 import {listProjectDocuments} from '@/server/services/documents';
+import {getFreeze} from '@/server/services/freeze';
 import {listMilestones} from '@/server/services/milestones';
 
 const MONITORED = ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED', 'CLOSED'];
@@ -36,7 +38,8 @@ export default async function DepartmentProjectPage({
   if (!detail) notFound();
   const p = detail.project;
 
-  const [transitions, history, reviews, documents, milestones, orgs] = await Promise.all([
+  const [freeze, transitions, history, reviews, documents, milestones, orgs] = await Promise.all([
+    getFreeze('project', p.id),
     getTransitionOptions(actor, p),
     getStatusHistory(p.id),
     getReviewThread(actor, p.id),
@@ -49,7 +52,8 @@ export default async function DepartmentProjectPage({
   ]);
   const isSubmitter = can(actor.role, 'project.submit');
   const isReviewer = can(actor.role, 'project.review_department');
-  const editable = isSubmitter && (p.status === 'DRAFT' || p.status === 'CHANGES_REQUESTED');
+  const isOpen = freeze === null;
+  const editable = isOpen && isSubmitter && (p.status === 'DRAFT' || p.status === 'CHANGES_REQUESTED');
   const panelTransitions = transitions.filter((t) => t.key !== 'submit' && t.key !== 'resubmit');
   const monitored = MONITORED.includes(p.status);
   const view = ['overview', 'documents', 'milestones', 'review', 'history'].includes(viewRaw ?? '') ? viewRaw! : 'overview';
@@ -85,6 +89,8 @@ export default async function DepartmentProjectPage({
           </div>
         }
       />
+
+      {freeze ? <FrozenBanner info={freeze} /> : null}
 
       <SurfaceCard>
         <LifecycleStepper status={p.status} />
@@ -148,7 +154,7 @@ export default async function DepartmentProjectPage({
                 <ProjectCoverEditor
                   projectId={p.id}
                   initialUrl={p.coverImageUrl}
-                  canEdit={editable || can(actor.role, 'project.view_internal')}
+                  canEdit={isOpen && (editable || can(actor.role, 'project.view_internal'))}
                 />
               </SurfaceCard>
 
@@ -184,7 +190,7 @@ export default async function DepartmentProjectPage({
                 }))}
                 emptyText="No documents attached yet"
               />
-              {can(actor.role, 'document.upload') && !['CLOSED', 'ARCHIVED'].includes(p.status) ? (
+              {isOpen && can(actor.role, 'document.upload') && !['CLOSED', 'ARCHIVED'].includes(p.status) ? (
                 <SurfaceCard title="Attach a document" subtitle="Upload the DPR, technical estimate or supporting evidence. Choose who may see it.">
                   <DocumentUploader
                     projectId={p.id}
@@ -211,7 +217,7 @@ export default async function DepartmentProjectPage({
                   ownerOrganizationId: m.ownerOrganizationId,
                   ownerName: orgs.find((o) => o.id === m.ownerOrganizationId)?.name ?? null,
                 }))}
-                canManage={can(actor.role, 'milestone.manage') && p.status !== 'CLOSED'}
+                canManage={isOpen && can(actor.role, 'milestone.manage') && p.status !== 'CLOSED'}
                 organizations={orgs.map((o) => ({id: o.id, name: o.name ?? 'Organization'}))}
               />
             ) : (
@@ -226,12 +232,12 @@ export default async function DepartmentProjectPage({
           {view === 'review' ? (
             <div className="flex flex-col gap-4">
               <ReviewThread rows={reviews} />
-              {isReviewer && p.status === 'UNDER_REVIEW' ? (
+              {isOpen && isReviewer && p.status === 'UNDER_REVIEW' ? (
                 <SurfaceCard title="Department verification">
                   <DepartmentReviewForm projectId={p.id} />
                 </SurfaceCard>
               ) : null}
-              {can(actor.role, 'project.comment_internal') ? (
+              {isOpen && can(actor.role, 'project.comment_internal') ? (
                 <SurfaceCard title="Internal comment">
                   <InternalCommentForm projectId={p.id} />
                 </SurfaceCard>
@@ -249,7 +255,7 @@ export default async function DepartmentProjectPage({
               <TransitionPanel projectId={p.id} transitions={panelTransitions} />
             </SurfaceCard>
           ) : null}
-          {isReviewer && p.status === 'UNDER_REVIEW' && view !== 'review' ? (
+          {isOpen && isReviewer && p.status === 'UNDER_REVIEW' && view !== 'review' ? (
             <AlertBanner
               tone="info"
               title="Verification pending"

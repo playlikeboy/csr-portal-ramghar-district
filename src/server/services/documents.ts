@@ -7,6 +7,7 @@ import {can, ForbiddenError} from '../rbac';
 import {putObject, sha256Hex, validateUpload} from '../storage';
 import {UserFacingError} from '../action';
 import {getProjectById, canReadProject} from './projects';
+import {assertNotFrozen} from './freeze';
 
 export type DocumentType = (typeof schema.docTypeEnum.enumValues)[number];
 export type DocumentClassification = (typeof schema.docClassEnum.enumValues)[number];
@@ -75,6 +76,7 @@ export async function uploadDocument(
 ) {
   if (!input.projectId && !input.organizationId) throw new UserFacingError('A document must belong to a project or an organization.');
   if (input.projectId && !(await canUploadToProject(actor, input.projectId))) throw new ForbiddenError('You cannot attach documents to this project.');
+  if (input.projectId) await assertNotFrozen('project', input.projectId);
   if (input.organizationId) {
     const own = actor.organizationId === input.organizationId;
     if (!own && !can(actor.role, 'org.verify')) throw new ForbiddenError('You cannot attach documents to this organization.');

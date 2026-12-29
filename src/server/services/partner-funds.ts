@@ -8,6 +8,7 @@ import {getDb, schema, withTransaction} from '../db';
 import type {PaymentMode} from '../db/schema';
 import {notifyUsers} from '../notifications';
 import {assertPermission, can, ForbiddenError} from '../rbac';
+import {assertNotFrozen, holdOpenProject} from './freeze';
 import {getOwnOrganization} from './partner';
 
 const n = (v: unknown) => Number(v ?? 0);
@@ -229,6 +230,7 @@ async function validateSubmissionScope(
       .from(schema.project)
       .where(and(eq(schema.project.id, projectId), isNull(schema.project.deletedAt)));
     if (!p) throw new UserFacingError('Selected project could not be found.');
+    await assertNotFrozen('project', p.id);
   }
   if (sourceDocumentId) {
     const [doc] = await db
@@ -356,6 +358,7 @@ export async function updatePartnerFund(
     if (existing.status !== 'PENDING' && existing.status !== 'RETURNED') {
       throw new UserFacingError('Approved or withdrawn fund entries cannot be edited.');
     }
+    if (existing.projectId) await holdOpenProject(tx, existing.projectId);
 
     const [row] = await tx
       .update(schema.csrFundSubmission)
@@ -413,6 +416,7 @@ export async function withdrawPartnerFund(actor: Actor, submissionId: string) {
     if (existing.status !== 'PENDING' && existing.status !== 'RETURNED') {
       throw new UserFacingError('Only pending or returned fund submissions can be withdrawn.');
     }
+    if (existing.projectId) await holdOpenProject(tx, existing.projectId);
     const [row] = await tx
       .update(schema.csrFundSubmission)
       .set({status: 'WITHDRAWN', updatedAt: new Date()})
@@ -462,6 +466,8 @@ export async function reviewPartnerFundSubmission(
 
     const [org] = await tx.select().from(schema.organization).where(eq(schema.organization.id, sub.organizationId));
     if (!org) throw new UserFacingError('Partner organization record not found.');
+    // Money for a project that has since been deleted is still real: credit it without the project.
+    const projectId = sub.projectId && (await holdOpenProject(tx, sub.projectId)) ? sub.projectId : null;
 
     if (input.decision === 'RETURN') {
       const comment = input.comment!.trim();
@@ -514,6 +520,7 @@ export async function reviewPartnerFundSubmission(
     if (!account) {
       throw new UserFacingError('Initialise the District CSR Bank Account under Funds & Sanctions before approving deposits.');
     }
+    await assertNotFrozen('fund_account', account.id, tx);
     if (verifiedDate < account.openingBalanceDate) {
       throw new UserFacingError(`Credit date cannot be earlier than bank ledger opening date (${account.openingBalanceDate}).`);
     }
@@ -530,7 +537,7 @@ export async function reviewPartnerFundSubmission(
         bankReference: verifiedRef,
         sourceName: org.legalName,
         organizationId: org.id,
-        projectId: sub.projectId,
+        projectId,
         narration: `${sub.narration}${sub.remitterBank ? ` (Remitted via ${sub.remitterBank})` : ''}`,
         sourceDocumentId: sub.sourceDocumentId,
         createdBy: actor.id,
@@ -541,6 +548,7 @@ export async function reviewPartnerFundSubmission(
       .update(schema.csrFundSubmission)
       .set({
         accountId: account.id,
+        projectId,
         amount: String(verifiedAmount),
         transactionDate: verifiedDate,
         bankReference: verifiedRef,

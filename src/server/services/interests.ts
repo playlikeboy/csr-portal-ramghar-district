@@ -6,6 +6,7 @@ import {audit} from '../audit';
 import {notifyRoles, notifyUsers} from '../notifications';
 import {assertPermission, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
+import {assertNotFrozen} from './freeze';
 import {getProjectById} from './projects';
 import {getOwnOrganization} from './partner';
 import {todayIST} from '@/lib/format';
@@ -35,6 +36,7 @@ export async function expressInterest(actor: Actor, input: ExpressInterestInput)
   }
   const p = await getProjectById(input.projectId);
   if (!p || !(OPEN_FOR_INTEREST as readonly string[]).includes(p.status)) throw new UserFacingError('This project is not currently open for expressions of interest.');
+  await assertNotFrozen('project', p.id);
 
   // The named contact must be an active member of the same organization.
   const [contact] = await getDb()
@@ -111,6 +113,7 @@ export async function withdrawInterest(actor: Actor, interestId: string, reason:
   const [i] = await getDb().select().from(schema.partnerInterest).where(eq(schema.partnerInterest.id, interestId));
   if (!i || i.organizationId !== org.id) throw new ForbiddenError('This interest belongs to another organization.');
   if (i.status === 'CONVERTED' || i.status === 'CLOSED') throw new UserFacingError('This interest is already closed.');
+  await assertNotFrozen('project', i.projectId);
   await withTransaction(async (tx) => {
     await tx.update(schema.partnerInterest).set({status: 'CLOSED', nextAction: null, nextActionDue: null}).where(eq(schema.partnerInterest.id, interestId));
     await tx.insert(schema.interestActivity).values({interestId, activityType: 'STATUS', occurredOn: todayIST(), summary: `Withdrawn by the organization: ${reason}`, actorUserId: actor.id});

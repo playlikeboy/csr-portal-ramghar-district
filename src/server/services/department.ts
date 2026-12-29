@@ -37,11 +37,12 @@ export async function getDepartment(id: string) {
   return d ?? null;
 }
 
-export async function listActiveDepartments() {
+/** `keepId` also lists that department when it is closed, so an older project keeps its value in the form. */
+export async function listActiveDepartments(keepId?: string) {
   return getDb()
     .select({id: schema.department.id, name: schema.department.name})
     .from(schema.department)
-    .where(eq(schema.department.active, true))
+    .where(keepId ? or(eq(schema.department.active, true), eq(schema.department.id, keepId)) : eq(schema.department.active, true))
     .orderBy(asc(schema.department.name));
 }
 
@@ -199,7 +200,7 @@ export async function deptDashboard(actor: Actor) {
       .select({id: schema.milestone.id, title: schema.milestone.title, dueDate: schema.milestone.dueDate, status: schema.milestone.status, projectId: p.id, projectTitle: p.title, referenceNumber: p.referenceNumber})
       .from(schema.milestone)
       .innerJoin(p, eq(p.id, schema.milestone.projectId))
-      .where(and(deptCond, lt(schema.milestone.dueDate, today), ne(schema.milestone.status, 'COMPLETED')))
+      .where(and(deptCond, isNull(p.deletedAt), lt(schema.milestone.dueDate, today), ne(schema.milestone.status, 'COMPLETED')))
       .orderBy(asc(schema.milestone.dueDate))
       .limit(8),
     db
@@ -217,13 +218,13 @@ export async function deptDashboard(actor: Actor) {
       .from(schema.projectStatusHistory)
       .innerJoin(p, eq(p.id, schema.projectStatusHistory.projectId))
       .leftJoin(schema.user, eq(schema.user.id, schema.projectStatusHistory.actorUserId))
-      .where(and(deptCond, inArray(schema.projectStatusHistory.toStatus, ['CHANGES_REQUESTED', 'RECOMMENDED', 'APPROVED_FOR_LISTING', 'REJECTED', 'PUBLISHED', 'PARTNERSHIP_FORMALIZED', 'COMPLETED'])))
+      .where(and(deptCond, isNull(p.deletedAt), inArray(schema.projectStatusHistory.toStatus, ['CHANGES_REQUESTED', 'RECOMMENDED', 'APPROVED_FOR_LISTING', 'REJECTED', 'PUBLISHED', 'PARTNERSHIP_FORMALIZED', 'COMPLETED'])))
       .orderBy(desc(schema.projectStatusHistory.createdAt))
       .limit(10),
     db
       .select({n: count()})
       .from(p)
-      .where(and(deptCond, inArray(p.status, ['IMPLEMENTATION', 'DELAYED']))),
+      .where(and(deptCond, isNull(p.deletedAt), inArray(p.status, ['IMPLEMENTATION', 'DELAYED']))),
   ]);
   const s = Object.fromEntries(byStatus.map((r) => [r.status, r.n])) as Partial<Record<ProjectStatus, number>>;
   const sum = (keys: ProjectStatus[]) => keys.reduce((a, k) => a + (s[k] ?? 0), 0);

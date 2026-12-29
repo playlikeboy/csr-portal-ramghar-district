@@ -19,7 +19,7 @@ export default async function Page({
   const actor = await requirePageActor({workspace: 'agency', permission: 'progress.submit', next: '/agency/progress'});
   const sp = await searchParams;
   const {org, projects} = await partnerMonitoring(actor);
-  const reportable = projects.filter((p) => REPORTABLE.includes(p.status));
+  const reportable = projects.filter((p) => REPORTABLE.includes(p.status) && !p.isFrozen);
   const mine = projects.flatMap((p) => p.updates.filter((u) => u.organizationId === org.id).map((u) => ({...u, projectTitle: p.title})));
   const replaceId = typeof sp.replace === 'string' ? sp.replace : null;
   const toReplace = replaceId ? mine.find((u) => u.id === replaceId && (u.status === 'RETURNED' || u.status === 'FLAGGED')) : null;

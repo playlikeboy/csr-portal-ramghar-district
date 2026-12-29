@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import {RiDeleteBinLine} from '@remixicon/react';
 import {Chip, type ChipColor} from '@/components/base/badges/chip';
 import {Button} from '@/components/base/buttons/button';
 import {Input} from '@/components/base/input/input';
@@ -13,6 +14,7 @@ import {AlertBanner, EmptyStateCard} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {MILESTONE_LABEL, formatDate, todayIST} from '@/lib/format';
 import {createMilestoneAction, updateMilestoneAction} from '@/server/actions/milestones';
+import {deleteMilestoneAction} from '@/server/actions/project-admin';
 import {useActionRunner} from './use-action-runner';
 
 export interface MilestoneItem {
@@ -34,11 +36,14 @@ export function MilestoneManager({
   projectId,
   milestones,
   canManage,
+  canDelete = false,
   organizations = [],
 }: {
   projectId: string;
   milestones: MilestoneItem[];
   canManage: boolean;
+  /** Lets a district officer remove a milestone entered by mistake. */
+  canDelete?: boolean;
   organizations?: Array<{id: string; name: string}>;
 }) {
   const [editing, setEditing] = useState<MilestoneItem | 'new' | null>(null);
@@ -117,6 +122,7 @@ export function MilestoneManager({
           projectId={projectId}
           milestone={editing === 'new' ? null : editing}
           organizations={organizations}
+          canDelete={canDelete}
           onClose={() => setEditing(null)}
         />
       ) : null}
@@ -128,11 +134,13 @@ function MilestoneDialog({
   projectId,
   milestone,
   organizations,
+  canDelete,
   onClose,
 }: {
   projectId: string;
   milestone: MilestoneItem | null;
   organizations: Array<{id: string; name: string}>;
+  canDelete: boolean;
   onClose: () => void;
 }) {
   const {run, isPending, error, fieldErrors} = useActionRunner();
@@ -142,11 +150,18 @@ function MilestoneDialog({
   const [status, setStatus] = useState<MilestoneItem['status']>(milestone?.status ?? 'NOT_STARTED');
   const [progress, setProgress] = useState<number>(milestone?.progressPercent ?? 0);
   const [owner, setOwner] = useState<string>(milestone?.ownerOrganizationId ?? '');
+  const [isConfirming, setIsConfirming] = useState(false);
 
   const save = async () => {
     const res = milestone
       ? await run(() => updateMilestoneAction({milestoneId: milestone.id, projectId, title, deliverable, dueDate, status, progressPercent: progress}))
       : await run(() => createMilestoneAction({projectId, title, deliverable, dueDate, ownerOrganizationId: owner}));
+    if (res.ok) onClose();
+  };
+
+  const remove = async () => {
+    if (!milestone) return;
+    const res = await run(() => deleteMilestoneAction({id: milestone.id}));
     if (res.ok) onClose();
   };
 
@@ -189,6 +204,18 @@ function MilestoneDialog({
         ) : null}
       </ModalBody>
       <ModalFooter>
+        {milestone && canDelete ? (
+          <Button
+            variant="ghost"
+            size="small"
+            className="me-auto text-text-error-primary"
+            leadingIcon={RiDeleteBinLine}
+            disabled={isPending}
+            onClick={() => (isConfirming ? void remove() : setIsConfirming(true))}
+          >
+            {isConfirming ? 'Delete for good?' : 'Delete'}
+          </Button>
+        ) : null}
         <Button variant="ghost" size="small" onClick={onClose}>
           Cancel
         </Button>

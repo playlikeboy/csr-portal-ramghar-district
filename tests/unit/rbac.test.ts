@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {ROLE_PERMISSIONS, PERMISSIONS, WORKSPACE_ROLES, can, assertPermission, homeForRole, ForbiddenError, type Permission} from '@/server/rbac';
+import {ROLE_PERMISSIONS, PERMISSIONS, WORKSPACE_ROLES, can, assertPermission, homeForRole, projectPowers, ForbiddenError, type Permission} from '@/server/rbac';
 import {ROLES} from '@/server/db/schema';
 
 const WRITE_PERMISSIONS = (Object.keys(PERMISSIONS) as Permission[]).filter(
@@ -21,6 +21,17 @@ describe('rbac matrix', () => {
     for (const p of Object.keys(PERMISSIONS) as Permission[]) {
       expect(can('DISTRICT_CSR_NODAL_OFFICER', p), p).toBe(true);
     }
+  });
+
+  it('only the nodal officer edits or deletes any project; the collector can also freeze', () => {
+    for (const r of ROLES) {
+      const isNodal = r === 'DISTRICT_CSR_NODAL_OFFICER';
+      expect(can(r, 'project.edit_any'), r).toBe(isNodal);
+      expect(can(r, 'project.delete'), r).toBe(isNodal);
+      expect(can(r, 'project.freeze'), r).toBe(isNodal || r === 'COMPETENT_AUTHORITY');
+    }
+    expect(projectPowers('COMPETENT_AUTHORITY')).toEqual({canEdit: false, canFreeze: true, canDelete: false});
+    expect(projectPowers('AUDITOR_READ_ONLY')).toBeUndefined();
   });
 
   it('system admin has no approval, review or publication authority', () => {
