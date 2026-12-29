@@ -31,6 +31,7 @@ export default async function SiteMapPage() {
         {href: '/awards', label: 'District CSR Awards'},
         {href: '/news', label: 'News & Updates'},
         {href: '/gallery', label: 'Photo Gallery'},
+        {href: '/suggest', label: 'Suggest a Need'},
         {href: '/contact', label: 'Contact Us'},
       ],
     },
@@ -42,6 +43,7 @@ export default async function SiteMapPage() {
         {href: '/map', label: 'District Block Map'},
         {href: '/partners', label: 'Verified CSR Partners'},
         {href: '/reports', label: 'Reports & Downloads'},
+        {href: '/csr-calculator', label: 'CSR Calculator'},
       ],
     },
     {

@@ -25,6 +25,7 @@ import {ProjectGlance} from '@/components/public/project-glance';
 import {relatedProjects} from '@/lib/related-projects';
 import {PageHeader, PortalPanel, ProjectStatusBadge} from '@/components/ui/common';
 import {ProjectInterestHeaderButton, ProjectInterestPanel} from '@/components/public/project-interest-cta';
+import {QrButton} from '@/components/public/qr-button';
 import {ShareButton} from '@/components/public/share-button';
 import {coverSrc} from '@/components/illustrations';
 import {DistrictMap} from '@/components/map/district-map';
@@ -148,6 +149,7 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ShareButton />
+            <QrButton fileName={p.referenceNumber} />
             {openForInterest ? (
               <ProjectInterestHeaderButton projectId={p.id} referenceNumber={p.referenceNumber} label={d.expressInterest} />
             ) : null}

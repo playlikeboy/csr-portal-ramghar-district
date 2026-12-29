@@ -43,6 +43,14 @@ export const enSeo = {
     title: 'CSR in India: Section 135 and the National CSR Portal',
     description: 'Alignment of Ramgarh CSR Connect with Section 135, Schedule VII of the Companies Act, 2013 and csr.gov.in.',
   },
+  csrCalculator: {
+    title: 'CSR calculator: Section 135, two per cent rule',
+    description: 'Enter your company’s profit and see the minimum CSR it must spend this year under Section 135 of the Companies Act, 2013.',
+  },
+  suggest: {
+    title: 'Suggest a development need in Ramgarh',
+    description: 'Tell the District CSR Cell what your village or ward in Ramgarh needs. Pick your block, pick the kind of need, and send.',
+  },
   contact: {
     title: 'Contact District CSR Cell, Ramgarh',
     description: 'Write to the District CSR Cell, Ramgarh about projects, partnerships, wrong figures, accessibility, or a grievance.',

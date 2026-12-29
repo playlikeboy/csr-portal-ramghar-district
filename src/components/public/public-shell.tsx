@@ -20,6 +20,7 @@ import {homeForRole} from '@/lib/role-home';
 import {PageDecor} from '@/components/illustrations';
 import {useStoredChoice} from '@/lib/use-stored-choice';
 import {BackToTop} from './back-to-top';
+import {ListenButton} from './listen-button';
 import {MAIN_NAV, navLabel, type PublicNavEntry, type PublicNavLink} from './public-nav';
 import {PublicSearch} from './public-search';
 import {cx} from '@/utils/cx';
@@ -28,7 +29,7 @@ const FONT_SIZES = {small: '92%', normal: '100%', large: '110%'} as const;
 type FontSize = keyof typeof FONT_SIZES;
 const FONT_SIZE_CHOICES: readonly FontSize[] = ['small', 'normal', 'large'];
 
-const DATA_PATHS = new Set(['/projects', '/impact', '/map', '/partners', '/reports']);
+const DATA_PATHS = new Set(['/projects', '/impact', '/map', '/partners', '/reports', '/csr-calculator']);
 
 export function PublicShell({
   children,
@@ -139,6 +140,7 @@ export function PublicShell({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <ListenButton locale={locale} />
             <div className="hidden items-center gap-1 sm:flex" role="group" aria-label={isHi ? 'फ़ॉन्ट आकार' : 'Font size'}>
               <span className="me-1 text-portal-navy-foreground/75">{isHi ? 'फ़ॉन्ट' : 'Font size'}</span>
               <button

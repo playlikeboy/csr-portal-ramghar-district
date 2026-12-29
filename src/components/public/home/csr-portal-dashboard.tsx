@@ -641,6 +641,12 @@ export function CsrPortalDashboard({
     [blockBarData],
   );
 
+  /** Without a single partner on any project, the partner chart has nothing to show under any filter. */
+  const hasPartnerProjects = useMemo(() => {
+    const known = new Set(partners.map((p) => p.id));
+    return rows.some((r) => r.partnerOrgIds.some((id) => known.has(id)));
+  }, [rows, partners]);
+
   const partnerBarData = useMemo(() => {
     const nameMap = new Map(partners.map((p) => [p.id, p.name]));
     const totals = new Map<string, {id: string; name: string; value: number; projects: number; beneficiaries: number}>();
@@ -1611,7 +1617,12 @@ export function CsrPortalDashboard({
             </div>
 
             {/* Panel 3: Top Blocks Vertical Bar Chart with Interactive Hover Highlighting */}
-            <div className="flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs transition-shadow hover:shadow-sm">
+            <div
+              className={cx(
+                'flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs transition-shadow hover:shadow-sm',
+                !hasPartnerProjects && 'lg:col-span-2',
+              )}
+            >
               <div className="flex items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
                 <h2 className="text-body-medium font-semibold">
                   {isHi ? `प्रखंड-वार ${basisLabel}` : `Ramgarh Blocks by ${basisLabel}`}
@@ -1692,6 +1703,7 @@ export function CsrPortalDashboard({
             </div>
 
             {/* Panel 4: Top CSR Partners Horizontal Bar Chart with Interactive Hover Highlighting */}
+            {hasPartnerProjects ? (
             <div className="flex flex-col overflow-hidden border border-border-button-default bg-background-primary-default shadow-xs transition-shadow hover:shadow-sm">
               <div className="flex items-center justify-between gap-2 bg-portal-panel-header px-5 py-3 text-portal-panel-header-text">
                 <h2 className="text-body-medium font-semibold">
@@ -1772,6 +1784,7 @@ export function CsrPortalDashboard({
                 )}
               </div>
             </div>
+            ) : null}
           </div>
 
           {/* Interactive Live Project Spotlight (hover highlights block on map & sector hexagon!) */}

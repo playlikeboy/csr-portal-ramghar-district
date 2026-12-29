@@ -17,6 +17,8 @@ const STATIC_PAGES: Array<{path: string; priority: number; changeFrequency: Meta
   {path: '/news', priority: 0.7, changeFrequency: 'daily'},
   {path: '/gallery', priority: 0.7, changeFrequency: 'weekly'},
   {path: '/about', priority: 0.7, changeFrequency: 'monthly'},
+  {path: '/csr-calculator', priority: 0.7, changeFrequency: 'monthly'},
+  {path: '/suggest', priority: 0.6, changeFrequency: 'monthly'},
   {path: '/contact', priority: 0.4, changeFrequency: 'yearly'},
   {path: '/sitemap', priority: 0.4, changeFrequency: 'monthly'},
   {path: '/accessibility', priority: 0.3, changeFrequency: 'yearly'},

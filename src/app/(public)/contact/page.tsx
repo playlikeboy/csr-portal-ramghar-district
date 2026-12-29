@@ -1,5 +1,7 @@
 import {Suspense} from 'react';
 import type {Metadata} from 'next';
+import Link from 'next/link';
+import {RiArrowRightLine, RiMapPinAddLine} from '@remixicon/react';
 import {Band} from '@/components/public/blocks';
 import {Illustration, PageDecor} from '@/components/illustrations';
 import {PageHeader, PortalPanel} from '@/components/ui/common';
@@ -51,7 +53,17 @@ export default async function ContactPage() {
           />
         </div>
       </div>
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+        <Link
+          href="/suggest"
+          className="group flex items-center justify-between gap-4 border border-border-button-default bg-portal-surface-tint p-4 outline-none transition-colors hover:border-portal-active focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <RiMapPinAddLine className="size-6 shrink-0 text-portal-kpi-accent" aria-hidden="true" />
+            <span className="text-body-medium text-text-primary">{locale === 'hi' ? 'अपने गाँव की ज़रूरत बताएँ' : 'Suggest a need for your village'}</span>
+          </span>
+          <RiArrowRightLine className="size-5 shrink-0 text-text-secondary transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:-scale-x-100" aria-hidden="true" />
+        </Link>
         <PortalPanel title={c.formTitle} padding="lg">
           <Suspense
             fallback={

@@ -921,7 +921,7 @@ export const contactMessage = pgTable('contact_message', {
   name: text('name').notNull(),
   email: text('email').notNull(),
   organization: text('organization'),
-  subject: varchar('subject', {length: 40}).notNull(), // GENERAL | PARTNERSHIP | DATA_CORRECTION | ACCESSIBILITY | GRIEVANCE
+  subject: varchar('subject', {length: 40}).notNull(), // GENERAL | PARTNERSHIP | DATA_CORRECTION | ACCESSIBILITY | GRIEVANCE | SUGGESTION
   message: text('message').notNull(),
   status: varchar('status', {length: 20}).notNull().default('NEW'),
   createdAt: ts('created_at').notNull().defaultNow(),

@@ -7,15 +7,17 @@ export interface DistrictOutlineMapProps {
   label: string;
   /** Block name shown on the map, by English name. */
   names: Readonly<Record<string, string>>;
+  /** Page each block opens, with the block in its address. */
+  basePath?: string;
 }
 
-/** Still map of the district and its blocks. Each block opens the project map zoomed to it. Needs no script. */
-export function DistrictOutlineMap({label, names}: DistrictOutlineMapProps) {
+/** Still map of the district and its blocks. Each block opens the project map zoomed to it, or `basePath`. Needs no script. */
+export function DistrictOutlineMap({label, names, basePath = '/map'}: DistrictOutlineMapProps) {
   return (
     <svg viewBox={`0 0 ${SHAPE.width} ${SHAPE.height}`} className="h-auto w-full" role="group" aria-label={label}>
       <path d={SHAPE.outline} transform="translate(0 7)" fill="var(--color-portal-navy)" opacity="0.22" />
       {SHAPE.blocks.map((block) => (
-        <a key={block.name} href={`/map?block=${encodeURIComponent(block.name)}`} className="group outline-none" aria-label={names[block.name] ?? block.name}>
+        <a key={block.name} href={`${basePath}?block=${encodeURIComponent(block.name)}`} className="group outline-none" aria-label={names[block.name] ?? block.name}>
           <path
             d={block.path}
             fill={BLOCK_COLOR_VAR[block.name]}

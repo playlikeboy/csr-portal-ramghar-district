@@ -22,6 +22,7 @@ export const MAIN_NAV: readonly PublicNavEntry[] = [
       {href: '/map', labelEn: 'District Block Map', labelHi: 'ज़िला प्रखंड नक्शा'},
       {href: '/partners', labelEn: 'CSR Partners', labelHi: 'CSR साझेदार'},
       {href: '/reports', labelEn: 'Reports & Downloads', labelHi: 'रिपोर्ट और डाउनलोड'},
+      {href: '/csr-calculator', labelEn: 'CSR Calculator', labelHi: 'CSR कैलकुलेटर'},
     ],
   },
   {href: '/success-stories', labelEn: 'Success Stories', labelHi: 'सफलता की कहानियाँ'},
@@ -34,6 +35,7 @@ export const MAIN_NAV: readonly PublicNavEntry[] = [
 /** Every page the quick search lists: the menu with its groups opened up, plus footer pages. */
 export const SEARCH_PAGES: readonly PublicNavLink[] = [
   ...MAIN_NAV.flatMap((entry): readonly PublicNavLink[] => entry.children ?? [entry]),
+  {href: '/suggest', labelEn: 'Suggest a Need', labelHi: 'ज़रूरत बताएँ'},
   {href: '/sitemap', labelEn: 'Site Map', labelHi: 'साइट मैप'},
   {href: '/accessibility', labelEn: 'Accessibility', labelHi: 'सुगम्यता'},
   {href: '/privacy', labelEn: 'Privacy', labelHi: 'गोपनीयता'},

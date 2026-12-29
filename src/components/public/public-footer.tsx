@@ -23,6 +23,7 @@ function buildFooterGroups(t: Dict, isHi: boolean): FooterGroup[] {
         {label: f.explore.impact, href: '/impact'},
         {label: f.explore.map, href: '/map'},
         {label: f.explore.reports, href: '/reports'},
+        {label: isHi ? 'CSR कैलकुलेटर' : 'CSR calculator', href: '/csr-calculator'},
       ],
     },
     {
@@ -34,6 +35,7 @@ function buildFooterGroups(t: Dict, isHi: boolean): FooterGroup[] {
         {label: isHi ? 'समाचार एवं अपडेट' : 'News & Updates', href: '/news'},
         {label: isHi ? 'फ़ोटो गैलरी' : 'Photo Gallery', href: '/gallery'},
         {label: f.explore.partners, href: '/partners'},
+        {label: isHi ? 'ज़रूरत बताएँ' : 'Suggest a need', href: '/suggest'},
         {label: f.initiative.contact, href: '/contact'},
       ],
     },

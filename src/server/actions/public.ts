@@ -2,13 +2,15 @@
 
 import {z} from 'zod';
 import {and, eq, gte, sql} from 'drizzle-orm';
-import {headers} from 'next/headers';
 import {getDb, withTransaction, schema} from '@/server/db';
 import {runAction, UserFacingError, zRequired, zOptText, type ActionResult} from '@/server/action';
 import {hashPassword, passwordPolicyError} from '@/server/password';
 import {notifyRoles} from '@/server/notifications';
 import {SECTORS} from '@/server/db/schema';
+import {limitPerHour} from '@/server/ip-limit';
 import {log} from '@/server/log';
+import {sectorLabel} from '@/lib/format';
+import {isSuggestionBlock, suggestionMessage, SUGGESTION_SUBJECT} from '@/lib/suggestion';
 
 const CONTACT_SUBJECTS = ['GENERAL', 'PARTNERSHIP', 'DATA_CORRECTION', 'ACCESSIBILITY', 'GRIEVANCE'] as const;
 
@@ -22,23 +24,60 @@ const contactSchema = z.object({
   website: z.string().max(0).optional().or(z.literal('')),
 });
 
-/** Public contact form. Stores the message for the District CSR Cell; at most 3 per email per hour. */
+const MAX_MESSAGES_PER_HOUR = 3;
+/** Higher than the limit per person: a whole village may share one connection. */
+const MAX_MESSAGES_PER_NETWORK = 20;
+
+type ContactMessage = Pick<typeof schema.contactMessage.$inferInsert, 'name' | 'email' | 'organization' | 'subject' | 'message'>;
+
+/** Stores a message for the District CSR Cell, within the hourly limits per network and per email. */
+async function storeContactMessage(message: ContactMessage): Promise<void> {
+  await limitPerHour('contact', MAX_MESSAGES_PER_NETWORK, 'Too many messages from this network in the last hour. Please try again later.');
+  const db = getDb();
+  const since = new Date(Date.now() - 60 * 60 * 1000);
+  const [{n}] = await db
+    .select({n: sql<number>`count(*)::int`})
+    .from(schema.contactMessage)
+    .where(and(eq(schema.contactMessage.email, message.email), gte(schema.contactMessage.createdAt, since)));
+  if (n >= MAX_MESSAGES_PER_HOUR) throw new UserFacingError('You have sent several messages in the last hour. Please wait before sending another.');
+  await db.insert(schema.contactMessage).values(message);
+}
+
+/** Public contact form. */
 export async function submitContact(input: unknown): Promise<ActionResult> {
   return runAction(
     contactSchema,
     input,
     async (d) => {
-      const db = getDb();
-      const since = new Date(Date.now() - 60 * 60 * 1000);
-      const [{n}] = await db
-        .select({n: sql<number>`count(*)::int`})
-        .from(schema.contactMessage)
-        .where(and(eq(schema.contactMessage.email, d.email), gte(schema.contactMessage.createdAt, since)));
-      if (n >= 3) throw new UserFacingError('You have sent several messages in the last hour. Please wait before sending another.');
-      await db.insert(schema.contactMessage).values({name: d.name, email: d.email, organization: d.organization ?? null, subject: d.subject, message: d.message});
+      await storeContactMessage({name: d.name, email: d.email, organization: d.organization ?? null, subject: d.subject, message: d.message});
       return undefined;
     },
     'Thank you. Your message has reached the District CSR Cell.',
+  );
+}
+
+const suggestionSchema = z.object({
+  block: z.string().refine(isSuggestionBlock, 'Choose a block'),
+  sector: z.enum(SECTORS, {message: 'Choose a sector'}),
+  village: zOptText(120),
+  need: zRequired('Need', 2000).refine((m) => m.length >= 10, 'Please write at least 10 characters'),
+  name: zRequired('Name', 120),
+  email: z.string().trim().toLowerCase().email('Enter a valid email address').max(200),
+  // Honeypot: real users never fill this hidden field.
+  website: z.string().max(0).optional().or(z.literal('')),
+});
+
+/** A citizen's suggestion for their block. It arrives in the contact inbox under its own subject. */
+export async function submitSuggestion(input: unknown): Promise<ActionResult> {
+  return runAction(
+    suggestionSchema,
+    input,
+    async (d) => {
+      const message = suggestionMessage({block: d.block, sector: sectorLabel(d.sector), village: d.village, need: d.need});
+      await storeContactMessage({name: d.name, email: d.email, organization: null, subject: SUGGESTION_SUBJECT, message});
+      return undefined;
+    },
+    'Thank you. Your suggestion has reached the District CSR Cell.',
   );
 }
 
@@ -78,23 +117,7 @@ export async function registerOrganization(input: unknown): Promise<ActionResult
     input,
     async (d) => {
       const db = getDb();
-      // Light abuse control: max 5 registrations per IP per hour (best effort, IP from proxy header).
-      const h = await headers();
-      const ip = (h.get('cf-connecting-ip') ?? h.get('x-forwarded-for') ?? '').split(',')[0].trim();
-      if (ip) {
-        const key = `register:${ip}`;
-        const [row] = await db.select().from(schema.rateLimit).where(eq(schema.rateLimit.key, key));
-        const now = Date.now();
-        if (row && now - Number(row.lastRequest) < 3600_000 && row.count >= 5) throw new UserFacingError('Too many registrations from this network. Please try again later.');
-        if (row) {
-          await db
-            .update(schema.rateLimit)
-            .set(now - Number(row.lastRequest) < 3600_000 ? {count: row.count + 1} : {count: 1, lastRequest: now})
-            .where(eq(schema.rateLimit.key, key));
-        } else {
-          await db.insert(schema.rateLimit).values({key, count: 1, lastRequest: now});
-        }
-      }
+      await limitPerHour('register', 5, 'Too many registrations from this network. Please try again later.');
       const [exists] = await db.select({id: schema.user.id}).from(schema.user).where(eq(schema.user.email, d.email));
       if (exists) throw new UserFacingError('An account with this email already exists. Sign in, or use “Forgot password”.');
       const passwordHash = await hashPassword(d.password);

@@ -1230,3 +1230,27 @@ input[type="search"]::-webkit-search-cancel-button {
     transform: translateY(2rem);
   }
 }
+
+/* The paragraph being read aloud by the Listen button. */
+[data-reading] {
+  background-color: color-mix(in oklab, var(--color-portal-active) 16%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-portal-active) 16%, transparent);
+  transition: background-color 200ms ease;
+}
+
+/* The two CSR squares in the two-per-cent picture. */
+@media (prefers-reduced-motion: no-preference) {
+  .two-percent-lit {
+    animation: two-percent-lit 2.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes two-percent-lit {
+  from {
+    opacity: 0.75;
+    scale: 0.92;
+  }
+  to {
+    opacity: 1;
+    scale: 1.12;
+  }
+}

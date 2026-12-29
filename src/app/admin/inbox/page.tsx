@@ -15,6 +15,7 @@ const SUBJECTS: Record<string, string> = {
   DATA_CORRECTION: 'Data correction',
   ACCESSIBILITY: 'Accessibility',
   GRIEVANCE: 'Grievance',
+  SUGGESTION: 'Citizen suggestion',
 };
 const STATUSES: Record<string, string> = {NEW: 'New', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', SPAM: 'Spam'};
 const PAGE_SIZE = 20;
@@ -88,7 +89,7 @@ export default async function InboxPage({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="break-words text-body-medium text-text-primary">{m.name}</span>
                       <ToneChip
-                        tone={m.subject === 'GRIEVANCE' || m.subject === 'DATA_CORRECTION' ? 'orange' : m.subject === 'PARTNERSHIP' ? 'blue' : 'neutral'}
+                        tone={m.subject === 'GRIEVANCE' || m.subject === 'DATA_CORRECTION' ? 'orange' : m.subject === 'PARTNERSHIP' || m.subject === 'SUGGESTION' ? 'blue' : 'neutral'}
                         label={SUBJECTS[m.subject] ?? m.subject}
                       />
                       {m.status === 'NEW' ? <ToneChip tone="cyan" label="New" /> : null}
@@ -104,7 +105,7 @@ export default async function InboxPage({
                     <ContactStatusSelect id={m.id} status={m.status} />
                   </div>
                 </div>
-                <p className="break-words text-body-2-regular text-text-primary">{m.message}</p>
+                <p className="whitespace-pre-line break-words text-body-2-regular text-text-primary">{m.message}</p>
               </div>
             </SurfaceCard>
           ))}
