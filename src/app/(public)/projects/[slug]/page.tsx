@@ -163,7 +163,6 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
         t={t}
         estimatedBudget={Number(p.estimatedBudget)}
         targetBeneficiaries={p.targetBeneficiaries}
-        durationMonths={p.durationMonths}
         progressPct={milestones.length > 0 ? msAvg : null}
       />
 
@@ -255,19 +254,13 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
                 {sectorName}
                 {p.subsector ? ` · ${p.subsector}` : ''}
               </Fact>
-              <Fact label={d.facts.department}>{department?.name ?? '—'}</Fact>
+              {department ? <Fact label={d.facts.department}>{department.name}</Fact> : null}
               <Fact label={d.facts.location}>
                 {[p.village, p.panchayat, block?.name ? blockLabel(block.name) : null, locale === 'hi' ? 'रामगढ़' : 'Ramgarh'].filter(Boolean).join(', ')}
               </Fact>
-              <Fact label={d.facts.beneficiaries}>{formatNumber(p.targetBeneficiaries)}</Fact>
-              <Fact label={d.facts.whoCounts}>{p.beneficiaryDefinition ?? '—'}</Fact>
-              <Fact label={d.facts.method}>{p.beneficiaryMethodology ?? '—'}</Fact>
-              <Fact label={d.facts.duration}>{p.durationMonths ? fmt(d.facts.durationMonths, {n: p.durationMonths}) : '—'}</Fact>
-              <Fact label={d.facts.dates}>
-                {formatDate(p.startDate)} – {formatDate(p.expectedCompletionDate)}
-              </Fact>
-              <Fact label={d.facts.approvalRef}>{p.approvalReference ?? '—'}</Fact>
-              <Fact label={d.facts.published}>{formatDate(p.publishedAt)}</Fact>
+              {p.targetBeneficiaries ? <Fact label={d.facts.beneficiaries}>{formatNumber(p.targetBeneficiaries)}</Fact> : null}
+              {p.approvalReference ? <Fact label={d.facts.approvalRef}>{p.approvalReference}</Fact> : null}
+              {p.publishedAt ? <Fact label={d.facts.published}>{formatDate(p.publishedAt)}</Fact> : null}
             </dl>
           </PortalPanel>
 
@@ -277,7 +270,7 @@ export default async function ProjectDetailPage({params}: {params: Promise<{slug
               <Fact label={d.estimated}>
                 {formatINR(p.estimatedBudget)} {p.estimateDate ? fmt(d.asOf, {date: formatDate(p.estimateDate)}) : ''}
               </Fact>
-              <Fact label={d.approved}>{formatINR(p.approvedBudget)}</Fact>
+              {p.approvedBudget ? <Fact label={d.approved}>{formatINR(p.approvedBudget)}</Fact> : null}
             </dl>
             <p className="mt-2 text-caption-1-regular text-text-tertiary">{d.costNote}</p>
           </PortalPanel>

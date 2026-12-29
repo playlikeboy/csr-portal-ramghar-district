@@ -1,5 +1,4 @@
-import {RiFundsLine, RiGroupLine, RiProgress4Line, RiTimeLine, type RemixiconComponentType} from '@remixicon/react';
-import {fmt} from '@/lib/i18n/config';
+import {RiFundsLine, RiGroupLine, RiProgress4Line, type RemixiconComponentType} from '@remixicon/react';
 import type {Dict} from '@/lib/i18n/dictionaries';
 import {formatINRCompact, formatNumber} from '@/lib/format';
 
@@ -7,7 +6,6 @@ type Props = {
   t: Dict;
   estimatedBudget: number;
   targetBeneficiaries: number | null;
-  durationMonths: number | null;
   /** Average milestone progress, or null when no milestones are recorded. */
   progressPct: number | null;
 };
@@ -19,13 +17,12 @@ interface GlanceItem {
   value: string;
 }
 
-/** The four numbers most people open a project page for. Unknown ones are left out. */
-export function ProjectGlance({t, estimatedBudget, targetBeneficiaries, durationMonths, progressPct}: Props) {
+/** The three numbers most people open a project page for. Unknown ones are left out. */
+export function ProjectGlance({t, estimatedBudget, targetBeneficiaries, progressPct}: Props) {
   const d = t.explore.detail;
   const items: GlanceItem[] = [
     ...(estimatedBudget > 0 ? [{key: 'cost', icon: RiFundsLine, label: d.estimated, value: formatINRCompact(estimatedBudget)}] : []),
     ...(targetBeneficiaries ? [{key: 'people', icon: RiGroupLine, label: d.facts.beneficiaries, value: formatNumber(targetBeneficiaries)}] : []),
-    ...(durationMonths ? [{key: 'duration', icon: RiTimeLine, label: d.facts.duration, value: fmt(d.facts.durationMonths, {n: durationMonths})}] : []),
     ...(progressPct === null ? [] : [{key: 'progress', icon: RiProgress4Line, label: d.progressTitle, value: `${progressPct}%`}]),
   ];
   if (items.length === 0) return null;
