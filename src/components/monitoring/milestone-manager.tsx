@@ -11,7 +11,8 @@ import {ProgressBar} from '@/components/base/progress/progress';
 import {Select, SelectItem} from '@/components/base/select/select';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {AlertBanner, EmptyStateCard} from '@/components/ui/common';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {MILESTONE_LABEL, formatDate, todayIST} from '@/lib/format';
 import {createMilestoneAction, updateMilestoneAction} from '@/server/actions/milestones';
 import {deleteMilestoneAction} from '@/server/actions/project-admin';
@@ -64,7 +65,7 @@ export function MilestoneManager({
         />
       ) : (
         <>
-          <SimpleTable headers={['Milestone', 'Due', 'Status', 'Progress', ...(canManage ? ['Action'] : [])]}>
+          <PagedTable pageSize={10} headers={['Milestone', 'Due', 'Status', 'Progress', ...(canManage ? ['Action'] : [])]}>
             {milestones.map((m) => {
               const overdue = m.status !== 'COMPLETED' && m.dueDate < today();
               const meta = MILESTONE_LABEL[m.status];
@@ -107,7 +108,7 @@ export function MilestoneManager({
                 </SimpleRow>
               );
             })}
-          </SimpleTable>
+          </PagedTable>
           {canManage ? (
             <div>
               <Button variant="secondary" size="small" onClick={() => setEditing('new')}>

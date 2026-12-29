@@ -2,6 +2,7 @@ import 'server-only';
 import Link from 'next/link';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ClientPagedNodes} from '@/components/ui/list-pagination';
 import {ProgressBar} from '@/components/ui/progress';
 import {INTEREST_LABEL, MILESTONE_LABEL, SECTOR_META, formatDate, formatINRCompact, formatNumber, todayIST} from '@/lib/format';
 import type {Actor} from '@/server/authz';
@@ -162,7 +163,7 @@ export async function CorporateDashboard({actor}: {actor: Actor}) {
         {mon.projects.length === 0 ? (
           <EmptyStateCard title="No partnered projects yet" description="Projects appear here once a partnership is recorded." />
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <ClientPagedNodes pageSize={6} className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
             {mon.projects.map((p) => (
               <SurfaceCard key={p.id} tone="muted" padding="sm">
                 <div className="flex flex-col gap-2">
@@ -182,7 +183,7 @@ export async function CorporateDashboard({actor}: {actor: Actor}) {
                 </div>
               </SurfaceCard>
             ))}
-          </div>
+          </ClientPagedNodes>
         )}
       </SurfaceCard>
     </div>
@@ -307,7 +308,7 @@ export async function AgencyDashboard({actor}: {actor: Actor}) {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <ClientPagedNodes pageSize={6} className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
             {ov.projects.map((p) => (
               <SurfaceCard key={p.id} tone="muted" padding="sm">
                 <div className="flex flex-col gap-2">
@@ -325,7 +326,7 @@ export async function AgencyDashboard({actor}: {actor: Actor}) {
                 </div>
               </SurfaceCard>
             ))}
-          </div>
+          </ClientPagedNodes>
         )}
       </SurfaceCard>
     </div>

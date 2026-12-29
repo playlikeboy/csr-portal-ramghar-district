@@ -6,6 +6,7 @@ import {FilterBar} from '@/components/partners/filter-bar';
 import {Paginator} from '@/components/partners/paginator';
 import {facetCounts, getMany, getOne, getPage, matchesAny, paginate, textMatch, withParams, type SearchParams} from '@/components/partners/params';
 import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, MetadataGrid, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ClientPagedNodes} from '@/components/ui/list-pagination';
 import {ProgressBar} from '@/components/ui/progress';
 import {SECTOR_META, formatDate, formatNumber} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
@@ -197,37 +198,39 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                 {i.observations.length ? (
                   <div className="flex flex-col gap-2.5 border-t border-separator-border pt-3">
                     <span className="text-body-2-medium text-text-primary">Observations</span>
-                    {i.observations.map((o) => (
-                      <div key={o.id} className="flex flex-col gap-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-body-2-medium text-text-primary tabular-nums">
-                            {formatNumber(Number(o.actualValue))} {unit}
-                          </span>
+                    <ClientPagedNodes pageSize={5} className="flex flex-col gap-2.5">
+                      {i.observations.map((o) => (
+                        <div key={o.id} className="flex flex-col gap-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-body-2-medium text-text-primary tabular-nums">
+                              {formatNumber(Number(o.actualValue))} {unit}
+                            </span>
+                            <span className="text-caption-1-regular text-text-secondary">
+                              {formatDate(o.periodStart)} – {formatDate(o.periodEnd)} · reported by {o.reporterName ?? '—'}
+                            </span>
+                            <ToneChip tone={REVIEW_TONE[o.reviewStatus]} label={REVIEW_LABEL[o.reviewStatus]} />
+                            {o.isDemo ? <DemoTag compact /> : null}
+                          </div>
                           <span className="text-caption-1-regular text-text-secondary">
-                            {formatDate(o.periodStart)} – {formatDate(o.periodEnd)} · reported by {o.reporterName ?? '—'}
+                            Method: {o.measurementMethod ?? '—'} · Evidence: {o.evidenceSource ?? '—'}
+                            {o.evidenceDocumentId ? (
+                              <>
+                                {' · '}
+                                <Link href={`/api/documents/${o.evidenceDocumentId}`} className="text-text-brand hover:underline">
+                                  evidence file
+                                </Link>
+                              </>
+                            ) : null}
                           </span>
-                          <ToneChip tone={REVIEW_TONE[o.reviewStatus]} label={REVIEW_LABEL[o.reviewStatus]} />
-                          {o.isDemo ? <DemoTag compact /> : null}
-                        </div>
-                        <span className="text-caption-1-regular text-text-secondary">
-                          Method: {o.measurementMethod ?? '—'} · Evidence: {o.evidenceSource ?? '—'}
-                          {o.evidenceDocumentId ? (
-                            <>
-                              {' · '}
-                              <Link href={`/api/documents/${o.evidenceDocumentId}`} className="text-text-brand hover:underline">
-                                evidence file
-                              </Link>
-                            </>
+                          {canManage && (o.reviewStatus === 'SUBMITTED' || o.reviewStatus === 'FLAGGED') ? (
+                            <ObservationReviewButtons
+                              observationId={o.id}
+                              context={`${i.name}: ${formatNumber(Number(o.actualValue))} ${unit}`}
+                            />
                           ) : null}
-                        </span>
-                        {canManage && (o.reviewStatus === 'SUBMITTED' || o.reviewStatus === 'FLAGGED') ? (
-                          <ObservationReviewButtons
-                            observationId={o.id}
-                            context={`${i.name}: ${formatNumber(Number(o.actualValue))} ${unit}`}
-                          />
-                        ) : null}
-                      </div>
-                    ))}
+                        </div>
+                      ))}
+                    </ClientPagedNodes>
                   </div>
                 ) : null}
               </div>

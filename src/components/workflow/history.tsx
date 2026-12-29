@@ -1,6 +1,7 @@
 import {Chip, type ChipColor} from '@/components/base/badges/chip';
 import {StatusDot} from '@/components/base/badges/status-dot';
 import {EmptyStateCard, ProjectStatusBadge} from '@/components/ui/common';
+import {ClientPagedNodes} from '@/components/ui/list-pagination';
 import type {ProjectStatus} from '@/server/db/schema';
 import {LIFECYCLE_STAGES, STATUS_META} from '@/server/workflow';
 import {formatDateTime} from '@/lib/format';
@@ -57,7 +58,7 @@ export interface HistoryRow {
 export function StatusTimeline({rows}: {rows: HistoryRow[]}) {
   if (rows.length === 0) return <EmptyStateCard title="No status changes yet" />;
   return (
-    <ul className="divide-y divide-separator-border">
+    <ClientPagedNodes as="ul" pageSize={10} className="divide-y divide-separator-border">
       {rows.map((r) => (
         <li key={r.id} className="flex flex-col gap-1.5 py-3 first:pt-1 last:pb-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -77,7 +78,7 @@ export function StatusTimeline({rows}: {rows: HistoryRow[]}) {
           {r.reference ? <p className="font-mono text-caption-1-semibold text-text-secondary">Reference: {r.reference}</p> : null}
         </li>
       ))}
-    </ul>
+    </ClientPagedNodes>
   );
 }
 
@@ -105,7 +106,7 @@ const LEVEL_LABEL: Record<string, string> = {DEPARTMENT: 'Department', NODAL: 'D
 export function ReviewThread({rows}: {rows: ReviewRow[]}) {
   if (rows.length === 0) return <EmptyStateCard title="No reviews or comments yet" />;
   return (
-    <ul className="divide-y divide-separator-border">
+    <ClientPagedNodes as="ul" pageSize={10} className="divide-y divide-separator-border">
       {rows.map((r) => {
         const d = DECISION_CHIP[r.decision] ?? DECISION_CHIP.COMMENT;
         return (
@@ -132,6 +133,6 @@ export function ReviewThread({rows}: {rows: ReviewRow[]}) {
           </li>
         );
       })}
-    </ul>
+    </ClientPagedNodes>
   );
 }

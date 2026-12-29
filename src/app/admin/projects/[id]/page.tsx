@@ -12,6 +12,7 @@ import {DocumentUploader} from '@/components/documents/document-uploader';
 import {MilestoneManager} from '@/components/monitoring/milestone-manager';
 import {ProjectCoverEditor} from '@/components/projects/project-cover-editor';
 import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ClientPagedNodes} from '@/components/ui/list-pagination';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {LifecycleStepper, ReviewThread, StatusTimeline} from '@/components/workflow/history';
@@ -355,7 +356,7 @@ export default async function AdminProjectDetail({
             {data.updates.length === 0 ? (
               <EmptyStateCard title="No progress reports submitted" />
             ) : (
-              <div className="flex flex-col divide-y divide-separator-border">
+              <ClientPagedNodes pageSize={10} className="flex flex-col divide-y divide-separator-border">
                 {data.updates.map(({u, submitterName, orgName}) => (
                   <div key={u.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div className="min-w-0 flex-1">
@@ -375,7 +376,7 @@ export default async function AdminProjectDetail({
                     </div>
                   </div>
                 ))}
-              </div>
+              </ClientPagedNodes>
             )}
           </SurfaceCard>
         </div>
@@ -396,7 +397,7 @@ export default async function AdminProjectDetail({
             {data.interests.length === 0 ? (
               <EmptyStateCard title="No interest received yet" />
             ) : (
-              <div className="flex flex-col divide-y divide-separator-border">
+              <ClientPagedNodes pageSize={10} className="flex flex-col divide-y divide-separator-border">
                 {data.interests.map(({i, orgName, legalName, contactName}) => (
                   <div key={i.id} className="flex flex-wrap items-start justify-between gap-2 py-3 first:pt-0 last:pb-0">
                     <div className="min-w-0 flex-1">
@@ -421,7 +422,7 @@ export default async function AdminProjectDetail({
                     </div>
                   </div>
                 ))}
-              </div>
+              </ClientPagedNodes>
             )}
           </SurfaceCard>
 
@@ -437,7 +438,7 @@ export default async function AdminProjectDetail({
             {data.partnerships.length === 0 ? (
               <EmptyStateCard title="No partnership recorded" />
             ) : (
-              <div className="flex flex-col gap-3">
+              <ClientPagedNodes pageSize={5} className="flex flex-col gap-3">
                 {data.partnerships.map((ps) => (
                   <SurfaceCard key={ps.id} tone="muted" padding="sm">
                     <div className="flex flex-col gap-2">
@@ -467,7 +468,7 @@ export default async function AdminProjectDetail({
                     </div>
                   </SurfaceCard>
                 ))}
-              </div>
+              </ClientPagedNodes>
             )}
           </SurfaceCard>
         </div>
@@ -587,7 +588,7 @@ export default async function AdminProjectDetail({
             className="min-w-0"
             action={
               can(actor.role, 'audit.view') ? (
-                <Link href={`/admin/audit?target=${p.id}`} className="text-body-2-medium text-text-brand hover:underline">
+                <Link href={`/admin/audit-logs?targetId=${p.id}`} className="text-body-2-medium text-text-brand hover:underline">
                   Full audit log →
                 </Link>
               ) : undefined
@@ -596,7 +597,7 @@ export default async function AdminProjectDetail({
             {data.audits.length === 0 ? (
               <EmptyStateCard title="No audit events recorded" />
             ) : (
-              <div className="flex flex-col divide-y divide-separator-border">
+              <ClientPagedNodes pageSize={10} className="flex flex-col divide-y divide-separator-border">
                 {data.audits.map(({a, actorName}) => (
                   <div key={a.id} className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0">
                     <span className="text-body-2-medium text-text-primary">{a.summary ?? a.action}</span>
@@ -606,7 +607,7 @@ export default async function AdminProjectDetail({
                     </span>
                   </div>
                 ))}
-              </div>
+              </ClientPagedNodes>
             )}
           </SurfaceCard>
         </div>

@@ -8,7 +8,8 @@ import {NumberField} from '@/components/base/number-field/number-field';
 import {Select, SelectItem} from '@/components/base/select/select';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {EmptyStateCard, ToneChip} from '@/components/ui/common';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {formatDate, formatINRCompact} from '@/lib/format';
 import {deleteFinanceRecordAction, saveFinanceRecordAction} from '@/server/actions/project-admin';
 import {EditDialog} from './fund-edit-dialogs';
@@ -60,7 +61,8 @@ export function FinanceRecords({
         <EmptyStateCard title="No money records yet" action={addButton} />
       ) : (
         <>
-          <SimpleTable
+          <PagedTable
+            pageSize={10}
             ariaLabel="Money records"
             headers={['Period', 'Reported by', 'CSR commitment', 'Released', 'Spent (reported)', 'Spent (verified)', 'Other scheme', 'Status', ...(canEdit ? ['Actions'] : [])]}
           >
@@ -97,7 +99,7 @@ export function FinanceRecords({
                 ) : null}
               </SimpleRow>
             ))}
-          </SimpleTable>
+          </PagedTable>
           {addButton ? <div>{addButton}</div> : null}
         </>
       )}

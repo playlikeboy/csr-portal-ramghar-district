@@ -9,7 +9,8 @@ import {Paginator} from '@/components/partners/paginator';
 import {facetCounts, getMany, getOne, getPage, matchesAny, paginate, PAGE_SIZE, textMatch, withParams, type SearchParams} from '@/components/partners/params';
 import {DemoTag, EmptyStateCard, KpiTile, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {StatusDot} from '@/components/base/badges/status-dot';
 import {MILESTONE_LABEL, SECTOR_META, formatDate, formatNumber, todayIST} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
@@ -19,6 +20,7 @@ import {listAllMilestones, listEvidenceByProject, listProgressUpdates, milestone
 
 export const metadata: Metadata = {title: 'Monitoring'};
 
+const HEALTH_PAGE_SIZE = 12;
 const TIMING_LABEL_BASE = {OVERDUE: 'Overdue', DUE_SOON: 'Due in 14 days', UPCOMING: 'Upcoming', DONE: 'Completed'} as const;
 const TIMING_TONE = {OVERDUE: 'danger', DUE_SOON: 'warning', UPCOMING: 'neutral', DONE: 'success'} as const;
 const UPDATE_TONE = {SUBMITTED: 'info', ACCEPTED: 'success', RETURNED: 'warning', FLAGGED: 'danger'} as const;
@@ -112,7 +114,8 @@ async function HealthView({rows: all, sp}: {rows: Awaited<ReturnType<typeof proj
   const dC = fc('dept', (r) => r.departmentId);
   const depts = [...new Map(all.map((r) => [r.departmentId, r.departmentName])).entries()];
   const blocks = [...new Set(all.map((r) => r.blockName))].sort();
-  const evidence = await listEvidenceByProject(rows.map((r) => r.projectId));
+  const {items, page, totalItems} = paginate(rows, getPage(sp), HEALTH_PAGE_SIZE);
+  const evidence = await listEvidenceByProject(items.map((r) => r.projectId));
   const byBlock = Object.entries(
     facetCounts(
       rows.filter((r) => r.health !== 'ON_TRACK'),
@@ -135,7 +138,7 @@ async function HealthView({rows: all, sp}: {rows: Awaited<ReturnType<typeof proj
         <EmptyStateCard title="No projects under implementation match" description="Projects appear here once a partnership is formalized." />
       ) : (
         <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {rows.map((r) => {
+          {items.map((r) => {
             const ev = evidence.filter((e) => e.projectId === r.projectId);
             return (
               <SurfaceCard key={r.projectId} className="min-w-0">
@@ -193,6 +196,7 @@ async function HealthView({rows: all, sp}: {rows: Awaited<ReturnType<typeof proj
           })}
         </div>
       )}
+      <Paginator page={page} totalItems={totalItems} pageSize={HEALTH_PAGE_SIZE} />
       <SurfaceCard title="Projects needing attention, by block" subtitle="Watch or critical projects. Click a bar to filter." className="min-w-0">
         <div className="w-full min-w-0 overflow-x-auto">
           <RankedBars data={byBlock} />
@@ -249,8 +253,7 @@ function MilestonesView({
   ];
 
   const renderRows = (list: (typeof all)[number][]) => (
-    <div className="min-w-0 overflow-x-auto">
-    <SimpleTable headers={['Milestone', 'Project', 'Due', 'Status', 'Progress']}>
+    <PagedTable pageSize={PAGE_SIZE} headers={['Milestone', 'Project', 'Due', 'Status', 'Progress']}>
       {list.map((m) => {
         const t = timing(m);
         const meta = MILESTONE_LABEL[m.status];
@@ -292,8 +295,7 @@ function MilestonesView({
           </SimpleRow>
         );
       })}
-    </SimpleTable>
-    </div>
+    </PagedTable>
   );
 
   if (timeline) {

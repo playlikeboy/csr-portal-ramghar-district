@@ -14,6 +14,7 @@ import {listInterests} from '@/server/services/partnerships';
 export const metadata: Metadata = {title: 'Partner interests'};
 
 const STAGES = ['NEW', 'ACKNOWLEDGED', 'MEETING_SCHEDULED', 'DUE_DILIGENCE', 'CONVERTED', 'CLOSED'] as const;
+const CARDS_PER_STAGE = 5;
 const STAGE_TONE = {NEW: 'blue', ACKNOWLEDGED: 'cyan', MEETING_SCHEDULED: 'purple', DUE_DILIGENCE: 'orange', CONVERTED: 'success', CLOSED: 'neutral'} as const;
 const today = () => todayIST();
 
@@ -131,7 +132,7 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
                     <span className="text-caption-1-medium text-text-secondary tabular-nums">{col.length}</span>
                   </div>
                   {col.length === 0 ? <p className="text-caption-1-regular text-text-tertiary">None</p> : null}
-                  {col.map((r) => (
+                  {col.slice(0, CARDS_PER_STAGE).map((r) => (
                     <SurfaceCard key={r.id} padding="sm">
                       <div className="flex flex-col gap-1">
                         <Link href={`${base}/${r.id}`} className="text-body-2-medium text-text-brand hover:underline">
@@ -151,6 +152,11 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
                       </div>
                     </SurfaceCard>
                   ))}
+                  {col.length > CARDS_PER_STAGE ? (
+                    <Link href={withParams(base, sp, {view: undefined, status: s})} className="text-caption-1-medium text-text-brand hover:underline">
+                      See all {col.length}
+                    </Link>
+                  ) : null}
                 </div>
               </SurfaceCard>
             );

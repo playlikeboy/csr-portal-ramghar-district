@@ -4,6 +4,7 @@ import {notFound} from 'next/navigation';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {AssignFollowUp, InterestStatusControl, LogActivity} from '@/components/partners/interest-actions';
 import {DemoTag, EmptyStateCard, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {ClientPagedNodes} from '@/components/ui/list-pagination';
 import {INTEREST_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatINR} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import type {Sector} from '@/server/db/schema';
@@ -123,7 +124,7 @@ export default async function InterestDetailPage({params}: {params: Promise<{id:
             {i.activities.length === 0 ? (
               <EmptyStateCard title="No activity yet" description="Log the first call or meeting to start the follow-up trail." />
             ) : (
-              <div className="flex flex-col divide-y divide-separator-border">
+              <ClientPagedNodes pageSize={10} className="flex flex-col divide-y divide-separator-border">
                 {i.activities.map((a) => (
                   <div key={a.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -136,7 +137,7 @@ export default async function InterestDetailPage({params}: {params: Promise<{id:
                     {a.nextAction ? <span className="text-caption-1-regular text-text-secondary">Next: {a.nextAction}</span> : null}
                   </div>
                 ))}
-              </div>
+              </ClientPagedNodes>
             )}
           </SurfaceCard>
 

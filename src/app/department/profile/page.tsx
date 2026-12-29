@@ -1,6 +1,7 @@
 import {ButtonLink} from '@/components/base/buttons/button';
 import {MetadataGrid, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {formatDateTime} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {ROLE_LABELS, ROLE_PERMISSIONS} from '@/server/rbac';
@@ -66,8 +67,8 @@ export default async function DepartmentProfilePage() {
         </SurfaceCard>
       </div>
 
-      <SurfaceCard title="Department team" padding="none">
-        <SimpleTable headers={['Name', 'Designation', 'Role', 'Email', 'Last sign-in']}>
+      <SurfaceCard title="Department team">
+        <PagedTable pageSize={10} headers={['Name', 'Designation', 'Role', 'Email', 'Last sign-in']}>
           {users.map((u) => (
             <SimpleRow key={u.id}>
               <SimpleCell>
@@ -83,7 +84,7 @@ export default async function DepartmentProfilePage() {
               <SimpleCell>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Never'}</SimpleCell>
             </SimpleRow>
           ))}
-        </SimpleTable>
+        </PagedTable>
       </SurfaceCard>
 
       <p className="text-caption-1-regular text-text-secondary">

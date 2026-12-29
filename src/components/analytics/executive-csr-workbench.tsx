@@ -34,12 +34,15 @@ import {Select, SelectItem} from '@/components/base/select/select';
 import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {EmptyStateCard, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {PagedTable} from '@/components/ui/list-pagination';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact, formatINRDifference, formatNumber, todayIST} from '@/lib/format';
 import {DIRECT_RELEASE} from '@/lib/fund-labels';
 import {anyText, oneOf, useUrlChoice} from '@/lib/use-url-choice';
 import type {DcExecutiveData, MasterRegisterBucket} from '@/server/services/dc-dashboard';
 import {cx} from '@/utils/cx';
+
+const ROWS_PER_PAGE = 10;
 
 const CHART_COLORS = [
   'var(--color-chart-6)',
@@ -740,7 +743,8 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
               {filteredCompanies.length === 0 ? (
                 <EmptyStateCard title="No CSR companies match filter" />
               ) : (
-                <SimpleTable
+                <PagedTable
+                  pageSize={ROWS_PER_PAGE}
                   ariaLabel="Company CSR funds ledger"
                   headers={['CSR Company', 'Bank Deposit', 'Committed', 'Released', 'Verified Spent', 'Remaining', '2% Obligation', 'Works']}
                 >
@@ -779,7 +783,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
                       </SimpleCell>
                     </SimpleRow>
                   ))}
-                </SimpleTable>
+                </PagedTable>
               )}
             </div>
           </TabPanel>
@@ -813,14 +817,15 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
                   ))}
                 </div>
                 <span className="text-caption-1-regular text-text-tertiary">
-                  Showing {filteredProjects.length} scheme(s)
+                  {filteredProjects.length} scheme(s)
                 </span>
               </div>
 
               {filteredProjects.length === 0 ? (
                 <EmptyStateCard title="No projects match filters" />
               ) : (
-                <SimpleTable
+                <PagedTable
+                  pageSize={ROWS_PER_PAGE}
                   ariaLabel="Filtered CSR projects"
                   headers={['Project & Ref #', 'CSR Company', 'Block / FY', 'Status', 'Sanctioned', 'Released', 'Yet to release', 'Verified', 'Progress']}
                 >
@@ -866,7 +871,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
                       </SimpleCell>
                     </SimpleRow>
                   ))}
-                </SimpleTable>
+                </PagedTable>
               )}
             </div>
           </TabPanel>
@@ -881,7 +886,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
               {ledgerEntries.length === 0 ? (
                 <EmptyStateCard title="No bank entries yet" />
               ) : (
-                <SimpleTable ariaLabel="Bank ledger passbook" headers={['Date', 'Source / Company', 'Type', 'Order / UTR', 'Credit (+)', 'Debit (-)', 'Project']}>
+                <PagedTable pageSize={ROWS_PER_PAGE} ariaLabel="Bank ledger passbook" headers={['Date', 'Source / Company', 'Type', 'Order / UTR', 'Credit (+)', 'Debit (-)', 'Project']}>
                   {ledgerEntries.map((e) => (
                     <SimpleRow key={e.id}>
                       <SimpleCell className="whitespace-nowrap">{formatDate(e.transactionDate)}</SimpleCell>
@@ -899,7 +904,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
                       <SimpleCell>{e.projectReference ?? '—'}</SimpleCell>
                     </SimpleRow>
                   ))}
-                </SimpleTable>
+                </PagedTable>
               )}
             </div>
           </TabPanel>

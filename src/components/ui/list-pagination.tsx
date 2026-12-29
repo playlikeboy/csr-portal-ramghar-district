@@ -88,18 +88,21 @@ export function ClientPagedNodes({
   pageSize = 12,
   isHi = false,
   className,
+  as: Wrapper = 'div',
 }: {
   children: ReactNode;
   pageSize?: number;
   isHi?: boolean;
   className?: string;
+  /** Use `ul` when the children are list items. */
+  as?: 'div' | 'ul';
 }) {
   const nodes = Children.toArray(children);
   const paged = usePagedList(nodes, pageSize);
   if (nodes.length === 0) return null;
   return (
     <>
-      <div className={cx('min-w-0 max-w-full', className)}>{paged.items}</div>
+      <Wrapper className={cx('min-w-0 max-w-full', className)}>{paged.items}</Wrapper>
       <ListPagination
         page={paged.page}
         totalPages={paged.totalPages}

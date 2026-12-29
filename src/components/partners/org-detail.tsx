@@ -3,7 +3,8 @@ import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {DocumentList} from '@/components/documents/document-list';
 import {AlertBanner, DemoTag, EmptyStateCard, MetadataGrid, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
-import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
+import {ClientPagedNodes, PagedTable} from '@/components/ui/list-pagination';
+import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {INTEREST_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatDateTime, formatINR} from '@/lib/format';
 import type {Actor} from '@/server/authz';
 import type {Sector} from '@/server/db/schema';
@@ -122,8 +123,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
             {interests.length === 0 ? (
               <EmptyStateCard title="No expressions of interest yet" />
             ) : (
-              <div className="w-full min-w-0 overflow-x-auto">
-              <SimpleTable headers={['Project', 'Status', 'Indicative', 'Received']}>
+              <PagedTable pageSize={10} headers={['Project', 'Status', 'Indicative', 'Received']}>
                 {interests.map((i) => (
                   <SimpleRow key={i.id}>
                     <SimpleCell>
@@ -139,8 +139,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                     <SimpleCell>{formatDate(i.createdAt)}</SimpleCell>
                   </SimpleRow>
                 ))}
-              </SimpleTable>
-              </div>
+              </PagedTable>
             )}
           </SurfaceCard>
 
@@ -148,8 +147,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
             {partnerships.length === 0 ? (
               <EmptyStateCard title="No partnership records" />
             ) : (
-              <div className="w-full min-w-0 overflow-x-auto">
-              <SimpleTable headers={['Agreement', 'Project', 'Role', 'Status']}>
+              <PagedTable pageSize={10} headers={['Agreement', 'Project', 'Role', 'Status']}>
                 {partnerships.map((p) => (
                   <SimpleRow key={p.id}>
                     <SimpleCell>
@@ -171,8 +169,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                     </SimpleCell>
                   </SimpleRow>
                 ))}
-              </SimpleTable>
-              </div>
+              </PagedTable>
             )}
           </SurfaceCard>
 
@@ -209,7 +206,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
             {members.length === 0 ? (
               <p className="text-body-2-regular text-text-secondary">No user accounts linked.</p>
             ) : (
-              <div className="flex flex-col divide-y divide-separator-border">
+              <ClientPagedNodes pageSize={10} className="flex flex-col divide-y divide-separator-border">
                 {members.map((m) => (
                   <div key={m.id} className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -222,7 +219,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                     </span>
                   </div>
                 ))}
-              </div>
+              </ClientPagedNodes>
             )}
           </SurfaceCard>
 
@@ -230,7 +227,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
             {history.length === 0 ? (
               <p className="text-body-2-regular text-text-secondary">No recorded changes.</p>
             ) : (
-              <div className="flex flex-col divide-y divide-separator-border">
+              <ClientPagedNodes pageSize={10} className="flex flex-col divide-y divide-separator-border">
                 {history.map((h) => (
                   <div key={h.id} className="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0">
                     <span className="text-body-2-regular text-text-primary">{h.summary ?? h.action}</span>
@@ -239,7 +236,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                     </span>
                   </div>
                 ))}
-              </div>
+              </ClientPagedNodes>
             )}
           </SurfaceCard>
         </div>
