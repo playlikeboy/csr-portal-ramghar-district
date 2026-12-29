@@ -9,7 +9,7 @@ import {SearchField} from '@/components/base/search-field/search-field';
 import {EmptyStateCard, ProjectStatusBadge} from '@/components/ui/common';
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {formatINRCompact, formatINRDifference, formatNumber} from '@/lib/format';
+import {formatDate, formatINRCompact, formatINRDifference, formatNumber} from '@/lib/format';
 import type {ProjectPowers} from '@/server/rbac';
 import type {ProjectRow} from '@/server/services/direct-projects';
 
@@ -65,6 +65,7 @@ export function ProjectsTable({projects, powers}: {projects: ProjectRow[]; power
               </SimpleCell>
               <SimpleCell align="end" className={MONEY}>
                 {p.isSanctioned ? formatINRCompact(p.released) : '—'}
+                {p.isSanctioned && p.releasedDate ? <p className="text-caption-1-regular text-text-tertiary">{formatDate(p.releasedDate)}</p> : null}
               </SimpleCell>
               <SimpleCell align="end" className={`${MONEY} font-semibold text-portal-kpi-accent`}>
                 {p.isSanctioned ? formatINRDifference(p.sanctioned, p.released) : '—'}

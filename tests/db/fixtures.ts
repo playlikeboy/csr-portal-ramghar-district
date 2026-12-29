@@ -25,6 +25,7 @@ export const directProject = (patch: Partial<DirectProject> & Pick<DirectProject
   sanctionLetterDate: '2024-06-01',
   sanctionedAmount: 500_000,
   releasedAmount: 200_000,
+  releasedDate: null,
   expenditureVerified: 100_000,
   targetBeneficiaries: null,
   progressBucket: 'IN_PROGRESS',

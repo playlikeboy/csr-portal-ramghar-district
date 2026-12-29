@@ -3,7 +3,7 @@ import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest';
 import {DIRECT_RELEASE} from '@/lib/fund-labels';
 import type {Actor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
-import type {DirectProject} from '@/server/direct-project-input';
+import {DirectProjectSchema, type DirectProject} from '@/server/direct-project-input';
 import {getDcExecutiveData} from '@/server/services/dc-dashboard';
 import {createDirectProject, getDirectProject, listAllProjects, updateDirectProject} from '@/server/services/direct-projects';
 import {deleteFundEntry, freezeFundRecord, unfreezeFundRecord, updateFundEntry} from '@/server/services/fund-admin';
@@ -237,6 +237,65 @@ describe('correcting a project added directly', () => {
     await unfreezeFundRecord(nodal, 'fund_account', accountId);
     expect(await getProjectById(id)).toMatchObject({village: 'Dulmi'});
     expect(await balance(accountId)).toBe(800_000);
+  });
+});
+
+describe('the day the money was released', () => {
+  const listed = async (id: string) => (await listAllProjects()).find((r) => r.id === id);
+
+  it('is the date of the debit, and shows in the form and the projects list', async () => {
+    await newAccount(1_000_000);
+    const id = await add('dated', {releasedDate: '2024-08-15'});
+    expect(await debits(id)).toMatchObject([{transactionDate: '2024-08-15'}]);
+    expect(await reportOf(id)).toMatchObject({periodStart: '2024-06-01', periodEnd: '2024-08-15'});
+    expect(await getDirectProject(id)).toMatchObject({releasedDate: '2024-08-15'});
+    expect(await listed(id)).toMatchObject({releasedDate: '2024-08-15'});
+
+    await save(id, 'dated', {releasedDate: '2024-09-20'});
+    expect(await debits(id)).toMatchObject([{transactionDate: '2024-09-20', amount: '200000.00'}]);
+    expect(await reportOf(id)).toMatchObject({periodEnd: '2024-09-20'});
+  });
+
+  it('is the sanction date when left blank, and unknown when nothing was released', async () => {
+    await newAccount(1_000_000);
+    const blank = await add('blank date');
+    expect(await debits(blank)).toMatchObject([{transactionDate: '2024-06-01'}]);
+    expect(await listed(blank)).toMatchObject({releasedDate: '2024-06-01'});
+    // The officer never typed a date, so correcting the sanction date moves the release with it.
+    const {releasedDate} = (await getDirectProject(blank))!;
+    expect(releasedDate).toBe('');
+    await save(blank, 'blank date', {sanctionLetterDate: '2024-06-10'});
+    expect(await debits(blank)).toMatchObject([{transactionDate: '2024-06-10'}]);
+    expect(await reportOf(blank)).toMatchObject({periodStart: '2024-06-10', periodEnd: '2024-06-10'});
+    const unpaid = await add('unpaid', {releasedAmount: 0, releasedDate: '2024-08-15'});
+    expect(await getDirectProject(unpaid)).toMatchObject({releasedDate: ''});
+    expect(await listed(unpaid)).toMatchObject({released: 0, releasedDate: null});
+  });
+
+  it('is not guessed from the period of an older money record', async () => {
+    await newAccount(1_000);
+    const id = await add('older dates', {releasedAmount: 0});
+    await getDb().update(schema.financialReport).set({fundsReleased: '400000', periodStart: '2024-06-01', periodEnd: '2024-12-18'}).where(eq(schema.financialReport.projectId, id));
+    expect(await getDirectProject(id)).toMatchObject({releasedAmount: 400_000, releasedDate: '', deducted: 0});
+    expect(await listed(id)).toMatchObject({released: 400_000, releasedDate: null});
+    await save(id, 'older dates', {releasedAmount: 400_000, village: 'Dulmi'});
+    expect(await reportOf(id)).toMatchObject({periodEnd: '2024-12-18'});
+    expect(await debits(id)).toHaveLength(0);
+  });
+
+  it('stays when the amount is corrected on the project page', async () => {
+    await newAccount(1_000_000);
+    const id = await add('kept date', {releasedDate: '2024-08-15'});
+    await correctRelease(id, 260_000);
+    expect(await debits(id)).toMatchObject([{amount: '260000.00', transactionDate: '2024-08-15'}]);
+  });
+
+  it('cannot be before the sanction or in the future', () => {
+    const errorsFor = (patch: Partial<DirectProject>) => DirectProjectSchema.safeParse(form('dates', patch)).error?.issues.map((i) => [i.path.join('.'), i.message]) ?? [];
+    expect(errorsFor({releasedDate: '2024-05-31'})).toEqual([['releasedDate', 'This is before the sanction date']]);
+    expect(errorsFor({releasedDate: '2999-01-01'})).toEqual([['releasedDate', 'This date has not come yet']]);
+    expect(errorsFor({releasedDate: '2024-06-01'})).toEqual([]);
+    expect(errorsFor({releasedDate: '2024-05-31', releasedAmount: 0})).toEqual([]);
   });
 });
 

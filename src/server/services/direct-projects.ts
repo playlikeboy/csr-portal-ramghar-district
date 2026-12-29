@@ -14,7 +14,7 @@ import {bucketForStatus, type MasterRegisterBucket} from './dc-dashboard';
 import {listActiveDepartments, listBlocks} from './department';
 import {lockDirectLedger, releasedInLedger, settleDirectRelease} from './direct-release';
 import {getFreeze, projectIsFrozen} from './freeze';
-import {getLedgerReleases} from './ledger-releases';
+import {getLastReleaseDates, getLedgerReleases} from './ledger-releases';
 import {lockWritableProject, type ProjectRef} from './project-admin';
 import {uniqueSlug} from './projects';
 
@@ -44,6 +44,9 @@ const refOf = (p: ProjectRef): ProjectRef => ({id: p.id, slug: p.slug, reference
 /** Changes with every save of the project, its money records or its milestones. */
 const versionOf = (p: Project, reports: Report[], milestones: Milestone[]): string =>
   `${Math.max(...[p, ...reports, ...milestones].map((row) => row.updatedAt.getTime()))}/${reports.length}/${milestones.length}`;
+/** The release day the officer entered. Null when it was left blank, so that it keeps following the sanction date. */
+const enteredReleaseDate = (debitDate: string | undefined, sanctionDate: string | null): string | null => (debitDate && debitDate !== sanctionDate ? debitDate : null);
+const releaseDateOf = (d: DirectProject): string => (d.releasedAmount > 0 && d.releasedDate ? d.releasedDate : d.sanctionLetterDate);
 const startOfDay = (date: string) => new Date(`${date}T00:00:00Z`);
 
 /** RGH-CSR-2024-25-K7QX: the financial year, then four random characters. */
@@ -78,7 +81,7 @@ const milestoneFields = (d: DirectProject, completedAt: Date | null = null) => (
 const reportFields = (d: DirectProject) => ({
   organizationId: d.corporateId ?? d.agencyId,
   periodStart: d.sanctionLetterDate,
-  periodEnd: d.sanctionLetterDate,
+  periodEnd: releaseDateOf(d),
   csrCommitment: String(d.sanctionedAmount),
   fundsReleased: String(d.releasedAmount),
   expenditureReported: String(d.expenditureVerified),
@@ -159,7 +162,7 @@ export async function createDirectProject(actor: Actor, d: DirectProject): Promi
     await addMilestone(tx, p.id, d);
     await addReport(tx, actor, p.id, d);
     if (d.documentId) await attachDocument(tx, actor, d.documentId, p.id);
-    await settleDirectRelease(tx, actor, ledger, p, {from: 0, to: d.releasedAmount});
+    await settleDirectRelease(tx, actor, ledger, p, {from: 0, to: d.releasedAmount, on: releaseDateOf(d)});
     await audit(
       actor,
       {action: 'project.direct.create', targetType: 'project', targetId: p.id, summary: `${p.referenceNumber}: “${p.title}” added`, after: {...d}},
@@ -195,8 +198,9 @@ export async function updateDirectProject(actor: Actor, input: DirectProjectUpda
       await tx.insert(schema.projectStatusHistory).values({projectId: p.id, fromStatus: p.status, toStatus: status, actorUserId: actor.id, actorRole: actor.role, reason: 'Corrected by the district office.'});
     }
     await saveProgress(tx, p.id, milestones, d, isMoved);
-    const released = {from: await releasedSoFar(tx, p.id, reports), to: d.releasedAmount};
-    const money = await saveMoney(tx, actor, p, reports, d, released.from);
+    const released = {from: await releasedSoFar(tx, p.id, reports), to: d.releasedAmount, on: releaseDateOf(d)};
+    const before = {amount: released.from, date: enteredReleaseDate(ledger.entry?.transactionDate, p.sanctionLetterDate)};
+    const money = await saveMoney(tx, actor, p, reports, d, before);
     if (money) await settleDirectRelease(tx, actor, ledger, saved, released);
     if (d.documentId) await attachDocument(tx, actor, d.documentId, p.id);
     await audit(
@@ -231,28 +235,42 @@ async function saveProgress(tx: Tx, projectId: string, milestones: Milestone[], 
   await tx.update(schema.milestone).set(next).where(eq(schema.milestone.id, current.id));
 }
 
+/** The release the form was opened with. */
+interface ReleaseBefore {
+  amount: number;
+  date: string | null;
+}
+
+/** The period runs from the sanction to the release. A period entered by hand stays until the release date changes. */
+function periodPatch(p: Project, current: Report, d: DirectProject, before: ReleaseBefore) {
+  const next = reportFields(d);
+  const periodEnd = current.periodEnd === p.sanctionLetterDate || d.releasedDate !== before.date ? next.periodEnd : current.periodEnd;
+  const periodStart = current.periodStart === p.sanctionLetterDate ? next.periodStart : current.periodStart;
+  return {periodStart: periodStart > periodEnd ? periodEnd : periodStart, periodEnd};
+}
+
 /** Only the figures the officer changed, so other details of an older record stay as they were. */
-function moneyPatch(p: Project, current: Report, d: DirectProject, releasedBefore: number) {
+function moneyPatch(p: Project, current: Report, d: DirectProject, before: ReleaseBefore) {
   const next = reportFields(d);
   const isVerifiedChanged = d.expenditureVerified !== Number(current.expenditureVerified ?? 0);
   return {
     organizationId: next.organizationId,
     ...(d.sanctionedAmount === Number(p.approvedBudget ?? p.estimatedBudget) ? {} : {csrCommitment: next.csrCommitment}),
-    ...(d.releasedAmount === releasedBefore ? {} : {fundsReleased: next.fundsReleased}),
+    ...(d.releasedAmount === before.amount ? {} : {fundsReleased: next.fundsReleased}),
     ...(isVerifiedChanged ? {expenditureVerified: next.expenditureVerified, expenditureReported: String(Math.max(d.expenditureVerified, Number(current.expenditureReported ?? 0))), status: 'VERIFIED' as const} : {}),
-    ...(current.periodEnd === p.sanctionLetterDate ? {periodStart: next.periodStart, periodEnd: next.periodEnd} : {}),
+    ...periodPatch(p, current, d, before),
   };
 }
 
 /** Null when partners have filed records too: those are corrected on the project page. */
-async function saveMoney(tx: Tx, actor: Actor, p: Project, reports: Report[], d: DirectProject, releasedBefore: number) {
+async function saveMoney(tx: Tx, actor: Actor, p: Project, reports: Report[], d: DirectProject, before: ReleaseBefore) {
   if (reports.length > 1) return null;
   const [current] = reports;
   if (!current) {
     await addReport(tx, actor, p.id, d);
     return diffRecord({}, reportFields(d));
   }
-  const next = moneyPatch(p, current, d, releasedBefore);
+  const next = moneyPatch(p, current, d, before);
   const changes = diffRecord(current, next);
   if (changes.fields.length > 0 || d.documentId) {
     await tx
@@ -292,12 +310,13 @@ export async function getDirectProject(id: string) {
   const [reports, milestones, entries, sanctions, freeze] = await Promise.all([
     db.select().from(schema.financialReport).where(eq(schema.financialReport.projectId, id)),
     db.select().from(schema.milestone).where(eq(schema.milestone.projectId, id)),
-    db.select({type: schema.csrFundEntry.entryType, amount: schema.csrFundEntry.amount}).from(schema.csrFundEntry).where(and(eq(schema.csrFundEntry.projectId, id), inArray(schema.csrFundEntry.entryType, [...RELEASE_TYPES]))),
+    db.select({type: schema.csrFundEntry.entryType, amount: schema.csrFundEntry.amount, date: schema.csrFundEntry.transactionDate}).from(schema.csrFundEntry).where(and(eq(schema.csrFundEntry.projectId, id), inArray(schema.csrFundEntry.entryType, [...RELEASE_TYPES]))),
     db.select({id: schema.csrFundAllocation.id}).from(schema.csrFundAllocation).where(eq(schema.csrFundAllocation.projectId, id)).limit(1),
     getFreeze('project', id),
   ]);
   const money = latestFinanceByProject(reports).get(id) ?? NO_FINANCE;
   const total = (rows: typeof entries) => rows.reduce((sum, e) => sum + Number(e.amount), 0);
+  const own = entries.filter((e) => e.type === DIRECT_RELEASE);
   return {
     id: p.id,
     version: versionOf(p, reports, milestones),
@@ -314,6 +333,7 @@ export async function getDirectProject(id: string) {
     sanctionLetterDate: p.sanctionLetterDate ?? '',
     sanctionedAmount: Number(p.approvedBudget ?? p.estimatedBudget),
     releasedAmount: Math.max(money.released, total(entries)),
+    releasedDate: enteredReleaseDate(own[0]?.date, p.sanctionLetterDate) ?? '',
     expenditureVerified: money.verified,
     targetBeneficiaries: p.targetBeneficiaries,
     progressBucket: bucketForStatus(p.status) ?? ('SANCTIONED_NOT_STARTED' as const),
@@ -326,7 +346,7 @@ export async function getDirectProject(id: string) {
     hasOwnMoney: reports.length <= 1,
     hasOwnProgress: milestones.length <= 1,
     /** What this project's own debit takes from the fund. */
-    deducted: total(entries.filter((e) => e.type === DIRECT_RELEASE)),
+    deducted: total(own),
     /** Money sanctioned under Funds is also released there. */
     hasSanction: sanctions.length > 0,
   };
@@ -338,7 +358,7 @@ export async function listAllProjects() {
   const db = getDb();
   const p = schema.project;
   const isShown = and(isNull(p.deletedAt), ne(p.status, 'ARCHIVED'));
-  const [rows, reports, ledgerReleases] = await Promise.all([
+  const [rows, reports, ledgerReleases, releaseDates] = await Promise.all([
     db
       .select({
         id: p.id,
@@ -374,6 +394,7 @@ export async function listAllProjects() {
       .innerJoin(p, eq(p.id, schema.financialReport.projectId))
       .where(isShown),
     getLedgerReleases(),
+    getLastReleaseDates(),
   ]);
   const money = withLedgerReleases(latestFinanceByProject(reports), ledgerReleases);
   return rows.map(({approvedBudget, estimatedBudget, ...row}) => ({
@@ -382,6 +403,8 @@ export async function listAllProjects() {
     isSanctioned: bucketForStatus(row.status) !== null,
     sanctioned: Number(approvedBudget ?? estimatedBudget),
     released: (money.get(row.id) ?? NO_FINANCE).released,
+    /** The latest release in the passbook. Null when the passbook has none: a report's period is not a release day. */
+    releasedDate: releaseDates.get(row.id) ?? null,
   }));
 }
 export type ProjectRow = Awaited<ReturnType<typeof listAllProjects>>[number];

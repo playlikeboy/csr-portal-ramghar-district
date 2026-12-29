@@ -76,9 +76,10 @@ async function assertFundCovers(tx: Tx, account: NonNullable<DirectLedger['accou
 
 /**
  * Moves the project's debit by the change in its released money. Money released before the project was entered
- * here has no debit, so correcting other details of such a project never touches the fund.
+ * here has no debit, so correcting other details of such a project never touches the fund. `on` is the day the
+ * money was released; without it the debit keeps its date.
  */
-export async function settleDirectRelease(tx: Tx, actor: Actor, {account, entry}: DirectLedger, project: Project, change: {from: number; to: number}): Promise<void> {
+export async function settleDirectRelease(tx: Tx, actor: Actor, {account, entry}: DirectLedger, project: Project, change: {from: number; to: number; on?: string}): Promise<void> {
   const current = Number(entry?.amount ?? 0);
   const due = toPaise(Math.max(0, current + change.to - change.from));
   if (due === 0 && !entry) return;
@@ -86,7 +87,7 @@ export async function settleDirectRelease(tx: Tx, actor: Actor, {account, entry}
 
   const next = {
     amount: due.toFixed(2),
-    transactionDate: project.sanctionLetterDate ?? todayIST(),
+    transactionDate: change.on ?? entry?.transactionDate ?? project.sanctionLetterDate ?? todayIST(),
     bankReference: project.approvalReference?.slice(0, 120) ?? null,
   };
   const changes = diffRecord(entry ?? {}, next);

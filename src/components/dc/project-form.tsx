@@ -50,6 +50,7 @@ function initialValues(options: DirectProjectOptions, project?: DirectProjectRec
     departmentId: project?.departmentId ?? options.departments[0]?.id ?? '',
     sanctionedAmount: project ? String(project.sanctionedAmount) : '',
     releasedAmount: project ? String(project.releasedAmount) : '',
+    releasedDate: project?.releasedDate ?? '',
     targetBeneficiaries: project?.targetBeneficiaries?.toString() ?? '',
     progressBucket: project?.progressBucket ?? ('COMPLETED' as MasterRegisterBucket),
     physicalPercent: project ? String(project.physicalPercent) : '100',
@@ -132,6 +133,8 @@ export function ProjectForm({options, fundLeft, project}: {options: DirectProjec
   const text = (key: keyof Values) => ({value: values[key], onChange: set(key) as (value: string) => void, isInvalid: Boolean(fieldError(key)), errorMessage: fieldError(key)});
   const hasOwnMoney = project?.hasOwnMoney ?? true;
   const hasOwnProgress = project?.hasOwnProgress ?? true;
+  // Money released before this form existed, or under Funds, has no debit here that could carry the date.
+  const hasOwnRelease = !project || project.releasedAmount === 0 || project.deducted > 0;
   const isUnderway = values.progressBucket === 'IN_PROGRESS' || values.progressBucket === 'DELAYED';
   const note = fundNote(values.releasedAmount, fundLeft, project);
   const isBusy = isPending || isUploading;
@@ -204,7 +207,7 @@ export function ProjectForm({options, fundLeft, project}: {options: DirectProjec
             <Choice label="Department" value={values.departmentId} options={options.departments} onChange={set('departmentId')} isRequired />
           </Row>
           {hasOwnMoney ? (
-            <Row>
+            <Row className={hasOwnRelease ? 'lg:grid-cols-3' : undefined}>
               <Input label="Sanctioned amount (₹)" type="number" inputMode="decimal" {...text('sanctionedAmount')} isRequired />
               <Input
                 label="Funds released (₹)"
@@ -216,6 +219,7 @@ export function ProjectForm({options, fundLeft, project}: {options: DirectProjec
                 hint={note.text}
                 isRequired
               />
+              {hasOwnRelease ? <Input label="Funds released date" type="date" {...text('releasedDate')} hint="Left blank, the sanction date is used." /> : null}
             </Row>
           ) : (
             <>
