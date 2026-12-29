@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {eq} from 'drizzle-orm';
 import {ViewTabs} from '@/components/admin/view-tabs';
 import {RankedBars} from '@/components/monitoring/charts';
+import {AddProgressButton, DeleteProgressButton} from '@/components/monitoring/progress-record-actions';
 import {ProgressReviewButtons} from '@/components/monitoring/review-actions';
 import {FilterBar, type FacetDef} from '@/components/partners/filter-bar';
 import {Paginator} from '@/components/partners/paginator';
@@ -16,7 +17,7 @@ import {MILESTONE_LABEL, SECTOR_META, formatDate, formatNumber, todayIST} from '
 import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 import {can} from '@/server/rbac';
-import {listAllMilestones, listEvidenceByProject, listProgressUpdates, milestoneTiming, projectHealth} from '@/server/services/monitoring-review';
+import {listAllMilestones, listEvidenceByProject, listMonitorableProjects, listProgressUpdates, milestoneTiming, projectHealth} from '@/server/services/monitoring-review';
 
 export const metadata: Metadata = {title: 'Monitoring'};
 
@@ -40,7 +41,8 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
   const sp = await searchParams;
   const base = '/admin/monitoring';
   const view = (['milestones', 'timeline', 'updates', 'health'] as const).find((v) => v === getOne(sp, 'view')) ?? 'health';
-  const [milestones, updates, health] = await Promise.all([listAllMilestones(), listProgressUpdates(), projectHealth()]);
+  const canRecord = can(actor.role, 'project.edit_any');
+  const [milestones, updates, health, projects] = await Promise.all([listAllMilestones(), listProgressUpdates(), projectHealth(), canRecord ? listMonitorableProjects() : []]);
   const today = todayIST();
   const soonSetting = await getDb()
     .select({value: schema.systemSetting.value})
@@ -68,6 +70,14 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
         title="Monitoring"
         description="Implementation health across all partnered projects: milestones, progress reports awaiting review, and projects that need attention."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Monitoring'}]}
+        actions={
+          projects.length ? (
+            <AddProgressButton
+              projects={projects.map((p) => ({id: p.id, label: `${p.ref} · ${p.title}`}))}
+              milestones={milestones.map((m) => ({id: m.id, projectId: m.projectId, title: m.title}))}
+            />
+          ) : undefined
+        }
       />
       <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <KpiTile label="Projects monitored" value={health.length} definition="Partnership formalized, under implementation or delayed." />
@@ -85,7 +95,7 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
       {view === 'milestones' || view === 'timeline' ? (
         <MilestonesView rows={milestones} sp={sp} today={today} soonDays={soonDays} timeline={view === 'timeline'} />
       ) : null}
-      {view === 'updates' ? <UpdatesView rows={updates} sp={sp} canReview={can(actor.role, 'progress.review')} /> : null}
+      {view === 'updates' ? <UpdatesView rows={updates} sp={sp} canReview={can(actor.role, 'progress.review')} canRecord={canRecord} /> : null}
     </div>
   );
 }
@@ -355,10 +365,12 @@ function UpdatesView({
   rows: all,
   sp,
   canReview,
+  canRecord,
 }: {
   rows: Awaited<ReturnType<typeof listProgressUpdates>>;
   sp: SearchParams;
   canReview: boolean;
+  canRecord: boolean;
 }) {
   const f = {q: getOne(sp, 'q'), status: getMany(sp, 'status'), sector: getMany(sp, 'sector'), block: getMany(sp, 'block'), org: getMany(sp, 'org'), project: getMany(sp, 'project')};
   const pass = (u: (typeof all)[number], skip?: keyof typeof f) =>
@@ -417,13 +429,14 @@ function UpdatesView({
                   {u.projectRef} · {u.projectTitle}
                 </Link>
                 <span className="text-caption-1-regular text-text-secondary">
-                  {u.organizationName ?? 'Organization'} · period {formatDate(u.periodStart)} – {formatDate(u.periodEnd)} · submitted{' '}
+                  {u.organizationName ?? 'District office'} · period {formatDate(u.periodStart)} – {formatDate(u.periodEnd)} · submitted{' '}
                   {formatDate(u.createdAt)} by {u.submitterName ?? '—'}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <ToneChip tone={UPDATE_TONE[u.status]} label={UPDATE_LABEL[u.status]} />
                 {u.isDemo ? <DemoTag compact /> : null}
+                {canRecord ? <DeleteProgressButton id={u.id} name={`${u.projectRef}, ${formatDate(u.periodStart)} – ${formatDate(u.periodEnd)}`} /> : null}
               </div>
             </div>
             <p className="break-words text-body-2-regular text-text-primary">{u.narrative}</p>

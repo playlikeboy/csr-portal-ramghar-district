@@ -62,7 +62,7 @@ export interface RecordActionsProps {
   noun: string;
   /** The record itself, for the dialogs and for screen readers. */
   name: string;
-  isFrozen: boolean;
+  isFrozen?: boolean;
   /** Icons without text, for table rows. */
   isCompact?: boolean;
   editHref?: string;
@@ -71,7 +71,7 @@ export interface RecordActionsProps {
   onUnfreeze?: () => Outcome;
   onDelete?: (reason: string) => Outcome;
   onDeleted?: () => void;
-  freezeNote: string;
+  freezeNote?: string;
   deleteNote: string;
 }
 
@@ -79,7 +79,7 @@ export interface RecordActionsProps {
 export function RecordActions({
   noun,
   name,
-  isFrozen,
+  isFrozen = false,
   isCompact = false,
   editHref,
   onEdit,
@@ -87,7 +87,7 @@ export function RecordActions({
   onUnfreeze,
   onDelete,
   onDeleted,
-  freezeNote,
+  freezeNote = '',
   deleteNote,
 }: RecordActionsProps) {
   const {run, isPending} = useActionRunner();

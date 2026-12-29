@@ -2,15 +2,19 @@ import 'server-only';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {DocumentList} from '@/components/documents/document-list';
+import {DocumentUploader} from '@/components/documents/document-uploader';
 import {AlertBanner, DemoTag, EmptyStateCard, MetadataGrid, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ClientPagedNodes, PagedTable} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {INTEREST_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatDateTime, formatINR} from '@/lib/format';
+import {ORG_TYPE_LABEL, toEditableOrganization} from '@/lib/org-types';
 import type {Actor} from '@/server/authz';
 import type {Sector} from '@/server/db/schema';
 import {can} from '@/server/rbac';
+import {listBlocks} from '@/server/services/department';
 import {listOrganizationDocuments} from '@/server/services/documents';
 import {getOrganizationDetail, type OrgKind} from '@/server/services/org-admin';
+import {OrganizationActions} from './org-record-form';
 import {VerifyPanel} from './verify-panel';
 
 const PARTNERSHIP_TONE = {DRAFT: 'neutral', ACTIVE: 'success', COMPLETED: 'info', TERMINATED: 'danger'} as const;
@@ -19,7 +23,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
   const detail = await getOrganizationDetail(id);
   if (!detail || detail.org.kind !== kind) notFound();
   const {org, members, interests, partnerships, verifierName, history} = detail;
-  const documents = await listOrganizationDocuments(actor, id);
+  const [documents, blocks] = await Promise.all([listOrganizationDocuments(actor, id), listBlocks()]);
   const base = kind === 'CORPORATE' ? '/admin/corporates' : '/admin/implementing-agencies';
   const v = VERIFICATION_LABEL[org.verificationStatus];
 
@@ -39,6 +43,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
             {org.isDemo ? <DemoTag /> : null}
           </div>
         }
+        actions={can(actor.role, 'org.manage') ? <OrganizationActions kind={kind} org={toEditableOrganization(org)} blocks={blocks.map((b) => b.name)} /> : undefined}
       />
 
       {org.verificationStatus !== 'VERIFIED' ? (
@@ -56,52 +61,42 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
               <MetadataGrid
                 className="w-full min-w-0 [&_dd]:min-w-0 [&_dd]:break-words"
                 items={[
-                  {label: 'Organization type', value: org.organizationType.replace(/_/g, ' ').toLowerCase()},
-                  {label: 'CIN', value: org.cin ?? '—'},
-                  {label: 'CSR-1 registration (CRN)', value: org.crn ?? '—'},
-                  {label: 'Other registration', value: org.registrationReference ?? '—'},
+                  {label: 'Type', value: ORG_TYPE_LABEL[org.organizationType]},
+                  {label: 'CIN', value: org.cin},
+                  {label: 'CSR-1 registration (CRN)', value: org.crn},
+                  {label: 'Other registration', value: org.registrationReference},
+                  {label: 'Address', value: org.registeredAddress},
                   {
                     label: 'Website',
                     value: org.website ? (
                       <a href={org.website} target="_blank" rel="noopener noreferrer" className="break-all text-text-brand hover:underline">
                         {org.website}
                       </a>
-                    ) : (
-                      '—'
-                    ),
+                    ) : null,
                   },
-                  {label: 'Year established', value: org.yearEstablished ?? '—'},
-                  {
-                    label: 'CSR contact',
-                    value: org.csrContactName ? `${org.csrContactName}${org.csrContactEmail ? ` · ${org.csrContactEmail}` : ''}` : '—',
-                  },
-                  {label: 'Registered on portal', value: formatDate(org.createdAt)},
-                ]}
+                  {label: 'Year established', value: org.yearEstablished},
+                  {label: 'CSR contact', value: [org.csrContactName, org.csrContactPhone, org.csrContactEmail].filter(Boolean).join(' · ')},
+                  {label: 'Added on', value: formatDate(org.createdAt)},
+                ].filter((item) => item.value)}
               />
 
-              <div className="flex flex-col gap-1.5">
-                <span className="text-body-2-medium text-text-primary">Sectors of interest</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {org.sectorsOfInterest.length ? (
-                    org.sectorsOfInterest.map((s) => (
-                      <ToneChip
-                        key={s}
-                        tone={SECTOR_META[s as Sector]?.color ?? 'neutral'}
-                        label={SECTOR_META[s as Sector]?.label ?? s}
-                      />
-                    ))
-                  ) : (
-                    <span className="text-body-2-regular text-text-secondary">Not specified</span>
-                  )}
+              {org.sectorsOfInterest.length ? (
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-body-2-medium text-text-primary">Sectors of interest</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {org.sectorsOfInterest.map((s) => (
+                      <ToneChip key={s} tone={SECTOR_META[s as Sector]?.color ?? 'neutral'} label={SECTOR_META[s as Sector]?.label ?? s} />
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ) : null}
 
-              <div className="flex flex-col gap-1">
-                <span className="text-body-2-medium text-text-primary">Block preferences</span>
-                <p className="text-body-2-regular text-text-secondary">
-                  {org.blockPreferences.length ? org.blockPreferences.join(', ') : 'Any block'}
-                </p>
-              </div>
+              {org.blockPreferences.length ? (
+                <div className="flex flex-col gap-1">
+                  <span className="text-body-2-medium text-text-primary">Block preferences</span>
+                  <p className="text-body-2-regular text-text-secondary">{org.blockPreferences.join(', ')}</p>
+                </div>
+              ) : null}
 
               {org.annualCsrProgramme ? (
                 <div className="flex flex-col gap-1">
@@ -114,6 +109,13 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                 <div className="flex flex-col gap-1">
                   <span className="text-body-2-medium text-text-primary">Experience</span>
                   <p className="text-body-2-regular text-text-secondary">{org.experienceSummary}</p>
+                </div>
+              ) : null}
+
+              {org.pastProjects ? (
+                <div className="flex flex-col gap-1">
+                  <span className="text-body-2-medium text-text-primary">Past projects</span>
+                  <p className="whitespace-pre-line text-body-2-regular text-text-secondary">{org.pastProjects}</p>
                 </div>
               ) : null}
             </div>
@@ -174,8 +176,13 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
           </SurfaceCard>
 
           <SurfaceCard title="Documents">
-            <DocumentList documents={documents} emptyText="No registration or verification documents uploaded" />
+            <DocumentList documents={documents} emptyText="No registration or verification documents uploaded" canManage={can(actor.role, 'document.manage')} allowPublic={false} />
           </SurfaceCard>
+          {can(actor.role, 'document.manage') ? (
+            <SurfaceCard title="Upload a document">
+              <DocumentUploader organizationId={org.id} allowPublic={false} defaultType="REGISTRATION_CERTIFICATE" supersedes={documents.map((d) => ({id: d.id, title: `${d.title} (v${d.version})`}))} />
+            </SurfaceCard>
+          ) : null}
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">

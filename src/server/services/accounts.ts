@@ -1,5 +1,6 @@
 import 'server-only';
-import {and, eq} from 'drizzle-orm';
+import {and, eq, isNull, like, notLike, sql} from 'drizzle-orm';
+import {diffRecord} from '@/lib/record-diff';
 import {getDb, schema, withTransaction} from '../db';
 import type {Role} from '../db/schema';
 import type {Actor} from '../authz';
@@ -28,7 +29,7 @@ async function validateScope(role: Role, departmentId: string | null, organizati
   }
   if (ORG_ROLES.includes(role)) {
     if (!organizationId) throw new UserFacingError('Company and agency users must belong to an organization.');
-    const [o] = await db.select({kind: schema.organization.kind}).from(schema.organization).where(eq(schema.organization.id, organizationId));
+    const [o] = await db.select({kind: schema.organization.kind}).from(schema.organization).where(and(eq(schema.organization.id, organizationId), isNull(schema.organization.deletedAt)));
     if (!o) throw new UserFacingError('Organization not found.');
     if (role === 'CORPORATE_USER' && o.kind !== 'CORPORATE') throw new UserFacingError('Corporate users must belong to a corporate organization.');
     if (role === 'IMPLEMENTING_AGENCY_USER' && o.kind !== 'IMPLEMENTING_AGENCY') throw new UserFacingError('Agency users must belong to an implementing agency.');
@@ -124,12 +125,57 @@ export async function changeUserRole(
   });
 }
 
-export async function updateUserProfile(actor: Actor, userId: string, input: {name: string; designation?: string | null; phone?: string | null}) {
+export async function updateUserProfile(actor: Actor, userId: string, input: {name: string; email: string; designation: string | null; phone: string | null}): Promise<void> {
   assertPermission(actor.role, 'user.manage');
-  const [u] = await getDb().select().from(schema.user).where(eq(schema.user.id, userId));
-  if (!u) throw new UserFacingError('User not found.');
-  await getDb().update(schema.user).set({name: input.name.trim(), designation: input.designation ?? null, phone: input.phone ?? null}).where(eq(schema.user.id, userId));
-  await audit(actor, {action: 'user.update', targetType: 'user', targetId: userId, summary: `Profile updated for ${u.email}`, before: {name: u.name, designation: u.designation, phone: u.phone}, after: input});
+  await withTransaction(async (tx) => {
+    const [u] = await tx.select().from(schema.user).where(eq(schema.user.id, userId)).for('update');
+    if (!u) throw new UserFacingError('User not found.');
+    const values = {...input, email: input.email.toLowerCase()};
+    const changes = diffRecord(u, values);
+    if (changes.fields.length === 0) return;
+    if (changes.fields.includes('email')) {
+      // An own change asks for the password, so that a device left open is not enough.
+      if (userId === actor.id) throw new UserFacingError('Change your own sign-in email on your account page.');
+      const [taken] = await tx.select({id: schema.user.id}).from(schema.user).where(eq(schema.user.email, values.email));
+      if (taken) throw new UserFacingError('An account with this email already exists.');
+      // Reset links that went to the old address must stop working.
+      await tx.delete(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, 'reset-password:%')));
+      await tx.delete(schema.session).where(eq(schema.session.userId, userId));
+    }
+    await tx.update(schema.user).set({...values, updatedAt: new Date()}).where(eq(schema.user.id, userId));
+    await audit(actor, {action: 'user.update', targetType: 'user', targetId: userId, summary: `Profile updated for ${values.email}`, before: changes.before, after: changes.after}, tx);
+  });
+}
+
+const FOREIGN_KEY_VIOLATION = '23503';
+const isForeignKeyViolation = (err: unknown): boolean => {
+  const e = err as {code?: string; cause?: {code?: string}} | null;
+  return e?.code === FOREIGN_KEY_VIOLATION || e?.cause?.code === FOREIGN_KEY_VIOLATION;
+};
+
+/** Deletes a login that has done no work yet. One with work on record can only be deactivated, so its name stays on that work. */
+export async function deleteUser(actor: Actor, userId: string, reason: string): Promise<void> {
+  assertPermission(actor.role, 'user.manage');
+  if (userId === actor.id) throw new UserFacingError('You cannot delete your own account.');
+  const inUse = new UserFacingError('This person has work on record. Deactivate the account instead.');
+  try {
+    await withTransaction(async (tx) => {
+      const [u] = await tx.select().from(schema.user).where(eq(schema.user.id, userId)).for('update');
+      if (!u) throw new UserFacingError('User not found.');
+      // The audit trail finds names by user id. Setting up one's own login is not work.
+      const [work] = await tx
+        .select({id: schema.auditEvent.id})
+        .from(schema.auditEvent)
+        .where(and(eq(schema.auditEvent.actorUserId, userId), notLike(schema.auditEvent.action, 'mfa.%'), sql`${schema.auditEvent.targetId} is distinct from ${userId}`))
+        .limit(1);
+      if (work) throw inUse;
+      await tx.delete(schema.user).where(eq(schema.user.id, userId));
+      await audit(actor, {action: 'user.delete', targetType: 'user', targetId: userId, summary: `${u.name} <${u.email}> deleted. ${reason}`, before: {name: u.name, email: u.email, role: u.role, departmentId: u.departmentId, organizationId: u.organizationId}, after: {reason}}, tx);
+    });
+  } catch (err) {
+    if (isForeignKeyViolation(err)) throw inUse;
+    throw err;
+  }
 }
 
 export async function resetUserMfa(actor: Actor, userId: string, reason: string) {

@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
+import {DeleteValueButton, IndicatorActions} from '@/components/monitoring/impact-record-actions';
 import {NewIndicatorButton} from '@/components/monitoring/indicator-form';
 import {ObservationReviewButtons} from '@/components/monitoring/review-actions';
 import {FilterBar} from '@/components/partners/filter-bar';
@@ -133,7 +134,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
       {items.length === 0 ? (
         <EmptyStateCard
           title="No indicators match these filters"
-          description={canManage ? 'Define an indicator for a partnered project to start tracking impact.' : undefined}
+          description={canManage ? 'Add an indicator to start tracking impact.' : undefined}
         />
       ) : (
         items.map((i) => {
@@ -161,6 +162,11 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                       label={SECTOR_META[i.sector as Sector]?.label ?? i.sector}
                     />
                     {i.pendingCount ? <ToneChip tone="info" label={`${i.pendingCount} to review`} /> : null}
+                    {canManage ? (
+                      <IndicatorActions
+                        indicator={{id: i.id, name: i.name, definition: i.definition, unit, baseline: i.baseline, target: i.target, methodology: i.methodology, frequency: i.frequency, disaggregation: i.disaggregation, source: i.source, updatedAt: i.updatedAt}}
+                      />
+                    ) : null}
                   </div>
                 </div>
 
@@ -210,6 +216,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                             </span>
                             <ToneChip tone={REVIEW_TONE[o.reviewStatus]} label={REVIEW_LABEL[o.reviewStatus]} />
                             {o.isDemo ? <DemoTag compact /> : null}
+                            {canManage ? <DeleteValueButton id={o.id} name={`${formatNumber(Number(o.actualValue))} ${unit}, to ${formatDate(o.periodEnd)}`} /> : null}
                           </div>
                           <span className="text-caption-1-regular text-text-secondary">
                             Method: {o.measurementMethod ?? '—'} · Evidence: {o.evidenceSource ?? '—'}

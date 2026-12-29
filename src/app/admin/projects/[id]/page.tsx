@@ -299,6 +299,7 @@ export default async function AdminProjectDetail({
         <div className="flex flex-col gap-4">
           <SurfaceCard padding="none" className="min-w-0 overflow-x-auto">
             <DocumentList
+              canManage={isOpen && can(actor.role, 'document.manage')}
               documents={documents.map((d) => ({
                 id: d.id,
                 title: d.title,

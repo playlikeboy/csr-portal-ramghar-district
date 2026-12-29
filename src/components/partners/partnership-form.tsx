@@ -254,19 +254,13 @@ export function PartnershipStatusControl({
       {value: 'COMPLETED', label: 'Mark completed'},
       {value: 'TERMINATED', label: 'Terminate'},
     ],
-    COMPLETED: [],
-    TERMINATED: [],
+    COMPLETED: [{value: 'ACTIVE', label: 'Open again'}],
+    TERMINATED: [{value: 'ACTIVE', label: 'Open again'}],
   };
   const [status, setStatus] = useState<string | null>(null);
   const [reason, setReason] = useState('');
 
-  if (options[current].length === 0) {
-    return (
-      <p className="text-body-2-regular text-text-secondary">
-        This partnership record is {current.toLowerCase()}. No further changes.
-      </p>
-    );
-  }
+  const needsReason = status === 'TERMINATED' || current === 'COMPLETED' || current === 'TERMINATED';
 
   return (
     <div className="flex flex-col gap-3">
@@ -288,16 +282,18 @@ export function PartnershipStatusControl({
         value={reason}
         onChange={setReason}
         rows={2}
-        isRequired={status === 'TERMINATED'}
+        isRequired={needsReason}
       />
       <div className="flex justify-end">
         <Button
           variant="primary"
           isLoading={isPending}
-          isDisabled={!status || (status === 'TERMINATED' && !reason.trim())}
+          isDisabled={!status || (needsReason && !reason.trim())}
           onClick={async () => {
             const res = await run(() => updatePartnershipStatusAction({partnershipId, status: status as 'ACTIVE', reason}));
-            if (res.ok) setStatus(null);
+            if (!res.ok) return;
+            setStatus(null);
+            setReason('');
           }}
         >
           Update

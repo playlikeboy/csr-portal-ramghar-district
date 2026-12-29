@@ -151,7 +151,7 @@ export async function recordFundCredit(
     let registeredSourceName: string | null = null;
     if (input.organizationId) {
       const [org] = await tx.select().from(schema.organization).where(eq(schema.organization.id, input.organizationId));
-      if (!org || org.kind !== 'CORPORATE') throw new UserFacingError('Choose a valid corporate organization.');
+      if (!org || org.deletedAt || org.kind !== 'CORPORATE') throw new UserFacingError('Choose a valid corporate organization.');
       registeredSourceName = org.legalName;
     }
     if (input.sourceDocumentId) {

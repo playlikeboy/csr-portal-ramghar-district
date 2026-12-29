@@ -1,5 +1,5 @@
 import {notFound} from 'next/navigation';
-import {eq} from 'drizzle-orm';
+import {and, eq, isNull} from 'drizzle-orm';
 import {FrozenBanner} from '@/components/admin/frozen';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {SubmitCard} from '@/components/department/submit-card';
@@ -48,7 +48,7 @@ export default async function DepartmentProjectPage({
     getDb()
       .select({id: schema.organization.id, name: schema.organization.displayName})
       .from(schema.organization)
-      .where(eq(schema.organization.kind, 'IMPLEMENTING_AGENCY')),
+      .where(and(eq(schema.organization.kind, 'IMPLEMENTING_AGENCY'), isNull(schema.organization.deletedAt))),
   ]);
   const isSubmitter = can(actor.role, 'project.submit');
   const isReviewer = can(actor.role, 'project.review_department');

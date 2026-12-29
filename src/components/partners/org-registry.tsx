@@ -4,27 +4,23 @@ import {RankedBars} from '@/components/monitoring/charts';
 import {DemoTag, EmptyStateCard, KpiTile, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, VERIFICATION_LABEL, formatDate} from '@/lib/format';
+import {ORG_TYPE_LABEL, ORG_TYPES_BY_KIND, toEditableOrganization} from '@/lib/org-types';
+import type {Actor} from '@/server/authz';
 import type {Sector} from '@/server/db/schema';
+import {can} from '@/server/rbac';
+import {listBlocks} from '@/server/services/department';
 import {listOrganizationsWithStats, type OrgKind} from '@/server/services/org-admin';
 import {FilterBar} from './filter-bar';
+import {AddOrganizationButton, OrganizationActions} from './org-record-form';
 import {Paginator} from './paginator';
 import {facetCounts, getMany, getOne, getPage, matchesAny, overlaps, paginate, PAGE_SIZE, textMatch, withParams, type SearchParams} from './params';
 
-const BLOCKS = ['Ramgarh', 'Patratu', 'Gola', 'Mandu', 'Chitarpur', 'Dulmi'];
-const ORG_TYPE_LABEL: Record<string, string> = {
-  CORPORATE: 'Company',
-  PSU: 'Public sector undertaking',
-  FOUNDATION: 'Corporate foundation',
-  NGO: 'NGO / society',
-  TRUST: 'Trust',
-  SECTION_8_COMPANY: 'Section 8 company',
-  OTHER: 'Other',
-};
-
 /** Organization registry with deep URL filters, facet counts, KPIs and drill-down. Shared by corporates and agencies. */
-export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams}) {
+export async function OrgRegistry({actor, kind, sp}: {actor: Actor; kind: OrgKind; sp: SearchParams}) {
   const base = kind === 'CORPORATE' ? '/admin/corporates' : '/admin/implementing-agencies';
-  const all = await listOrganizationsWithStats(kind);
+  const [all, blockRows] = await Promise.all([listOrganizationsWithStats(kind), listBlocks()]);
+  const blocks = blockRows.map((b) => b.name);
+  const canManage = can(actor.role, 'org.manage');
   const f = {
     q: getOne(sp, 'q'),
     verification: getMany(sp, 'verification'),
@@ -75,11 +71,8 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
     <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title={kind === 'CORPORATE' ? 'Corporate partners' : 'Implementing agencies'}
-        description={
-          kind === 'CORPORATE'
-            ? 'Companies, PSUs and corporate foundations registered on the portal. Registration does not mean verification — due diligence is recorded by the District CSR Cell.'
-            : 'NGOs, trusts and Section 8 companies that may implement CSR projects. Portal registration never certifies an agency; check CSR-1 registration and track record.'
-        }
+        description={kind === 'CORPORATE' ? 'Companies, PSUs and foundations that give CSR.' : 'NGOs, trusts and Section 8 companies that carry out CSR projects.'}
+        actions={canManage ? <AddOrganizationButton kind={kind} blocks={blocks} /> : undefined}
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: kind === 'CORPORATE' ? 'Corporates' : 'Implementing agencies'}]}
       />
 
@@ -103,7 +96,7 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
             key: 'type',
             label: 'Organization type',
             options: Object.entries(ORG_TYPE_LABEL)
-              .filter(([k]) => (kind === 'CORPORATE' ? ['CORPORATE', 'PSU', 'FOUNDATION', 'OTHER'] : ['NGO', 'TRUST', 'SECTION_8_COMPANY', 'OTHER']).includes(k))
+              .filter(([k]) => (ORG_TYPES_BY_KIND[kind] as readonly string[]).includes(k))
               .map(([value, label]) => ({value, label, count: tCounts[value] ?? 0})),
           },
           {
@@ -114,7 +107,7 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
           {
             key: 'block',
             label: 'Block preference',
-            options: BLOCKS.map((b) => ({value: b, label: b, count: bCounts[b] ?? 0})),
+            options: blocks.map((b) => ({value: b, label: b, count: bCounts[b] ?? 0})),
           },
           {
             key: 'engagement',
@@ -136,9 +129,7 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
               title={all.length === 0 ? `No ${noun} registered yet` : `No ${noun} match these filters`}
               description={
                 all.length === 0
-                  ? kind === 'CORPORATE'
-                    ? 'Companies appear here after they register or are added by the District CSR Cell.'
-                    : 'Implementing agencies appear here after they register or are added by the District CSR Cell.'
+                  ? 'They appear here once they register or are added.'
                   : filtersActive
                     ? 'Clear a filter to see more organizations.'
                     : 'Try another page of results.'
@@ -147,7 +138,7 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
           </div>
         ) : (
           <div className="w-full min-w-0 overflow-x-auto">
-          <SimpleTable headers={['Organization', 'Verification', 'Sectors', 'Interests', 'Partnerships']}>
+          <SimpleTable headers={['Organization', 'Verification', 'Sectors', 'Interests', 'Partnerships', ...(canManage ? ['Actions'] : [])]}>
             {items.map((o) => {
               const v = VERIFICATION_LABEL[o.verificationStatus];
               return (
@@ -195,6 +186,11 @@ export async function OrgRegistry({kind, sp}: {kind: OrgKind; sp: SearchParams})
                       {o.partnershipCount} ({o.activePartnershipCount} active)
                     </Link>
                   </SimpleCell>
+                  {canManage ? (
+                    <SimpleCell>
+                      <OrganizationActions kind={kind} org={toEditableOrganization(o)} blocks={blocks} isCompact />
+                    </SimpleCell>
+                  ) : null}
                 </SimpleRow>
               );
             })}

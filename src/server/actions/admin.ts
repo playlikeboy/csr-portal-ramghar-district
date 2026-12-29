@@ -5,9 +5,12 @@ import {CSR_CACHE_TAGS} from '../cache';
 import {count, eq} from 'drizzle-orm';
 import {z} from 'zod';
 import {requireActor} from '../authz';
-import {runAction, UserFacingError, zOptText, zRequired} from '../action';
+import {runAction, UserFacingError, zOptText, zRequired, zUuid} from '../action';
 import {getDb, schema} from '../db';
 import {audit} from '../audit';
+import {deleteContactMessage, deleteDepartment} from '../services/master-records';
+
+const DeleteInput = z.object({id: zUuid, reason: zRequired('Reason', 500)});
 
 /* ───────────── Departments (master.manage) ───────────── */
 
@@ -41,6 +44,19 @@ export async function saveDepartmentAction(input: unknown) {
     revalidatePath('/admin/departments');
     return null;
   }, 'Department saved.');
+}
+
+export async function deleteDepartmentAction(input: z.input<typeof DeleteInput>) {
+  return runAction(
+    DeleteInput,
+    input,
+    async (d): Promise<undefined> => {
+      const actor = await requireActor('master.manage');
+      await deleteDepartment(actor, d.id, d.reason);
+      revalidatePath('/admin/departments');
+    },
+    'Department deleted.',
+  );
 }
 
 /* ───────────── Administrative units (master.manage) ───────────── */
@@ -121,6 +137,19 @@ export async function setContactStatusAction(input: unknown) {
     revalidatePath('/admin/inbox');
     return null;
   });
+}
+
+export async function deleteContactMessageAction(input: z.input<typeof DeleteInput>) {
+  return runAction(
+    DeleteInput,
+    input,
+    async (d): Promise<undefined> => {
+      const actor = await requireActor('contact.view');
+      await deleteContactMessage(actor, d.id, d.reason);
+      revalidatePath('/admin/inbox');
+    },
+    'Message deleted.',
+  );
 }
 
 /* ───────────── System settings (settings.manage) ───────────── */

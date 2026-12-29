@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {ViewTabs} from '@/components/admin/view-tabs';
 import {FilterBar} from '@/components/partners/filter-bar';
+import {AddInterestButton, InterestRecordActions} from '@/components/partners/interest-record-form';
 import {Paginator} from '@/components/partners/paginator';
 import {facetCounts, getMany, getOne, getPage, matchesAny, paginate, PAGE_SIZE, textMatch, withParams, type SearchParams} from '@/components/partners/params';
 import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
@@ -9,7 +10,8 @@ import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {INTEREST_LABEL, SECTOR_META, formatDate, formatINR, formatINRCompact, todayIST} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import type {Sector} from '@/server/db/schema';
-import {listInterests} from '@/server/services/partnerships';
+import {can} from '@/server/rbac';
+import {listActiveOrganizations, listInterests, listPartnershipEligibleProjects, toEditableInterest} from '@/server/services/partnerships';
 
 export const metadata: Metadata = {title: 'Partner interests'};
 
@@ -19,11 +21,12 @@ const STAGE_TONE = {NEW: 'blue', ACKNOWLEDGED: 'cyan', MEETING_SCHEDULED: 'purpl
 const today = () => todayIST();
 
 export default async function PartnerInterestsPage({searchParams}: {searchParams: Promise<SearchParams>}) {
-  await requirePageActor({workspace: 'admin', permission: 'interest.view_all'});
+  const actor = await requirePageActor({workspace: 'admin', permission: 'interest.view_all'});
+  const canManage = can(actor.role, 'interest.manage');
   const sp = await searchParams;
   const base = '/admin/partner-interests';
   const view = getOne(sp, 'view') === 'board' ? 'board' : 'table';
-  const all = await listInterests();
+  const [all, companies, projects] = await Promise.all([listInterests(), canManage ? listActiveOrganizations() : [], canManage ? listPartnershipEligibleProjects() : []]);
   const f = {
     q: getOne(sp, 'q'),
     status: getMany(sp, 'status'),
@@ -71,7 +74,15 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
     <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Partner interests"
-        description="Expressions of interest from companies against published projects. An interest is an intention to explore — it is not a CSR commitment. Convert only once an agreement is reached."
+        description="Companies that want to support a project. An interest is not a commitment."
+        actions={
+          canManage ? (
+            <AddInterestButton
+              companies={companies.filter((c) => c.kind === 'CORPORATE').map((c) => ({id: c.id, label: c.name}))}
+              projects={projects.map((p) => ({id: p.id, label: `${p.ref} · ${p.title}`}))}
+            />
+          ) : undefined
+        }
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Partner interests'}]}
       />
 
@@ -170,7 +181,7 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
                 title={all.length === 0 ? 'No partner interests yet' : 'No interests match these filters'}
                 description={
                   all.length === 0
-                    ? 'When a company expresses interest in a published project, it will appear here for follow-up.'
+                    ? 'They appear here when a company shows interest or you add one.'
                     : filtersActive
                       ? 'Clear a filter to see more interests.'
                       : 'Try another page of results.'
@@ -179,7 +190,7 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
             </div>
           ) : (
             <div className="w-full min-w-0 overflow-x-auto">
-            <SimpleTable headers={['Company', 'Project', 'Stage', 'Follow-up', 'Next action', 'Indicative']}>
+            <SimpleTable headers={['Company', 'Project', 'Stage', 'Follow-up', 'Next action', 'Indicative', ...(canManage ? ['Actions'] : [])]}>
               {items.map((r) => (
                 <SimpleRow key={r.id}>
                   <SimpleCell>
@@ -224,6 +235,11 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
                     </div>
                   </SimpleCell>
                   <SimpleCell className="tabular-nums">{formatINR(r.indicativeAmount)}</SimpleCell>
+                  {canManage ? (
+                    <SimpleCell>
+                      <InterestRecordActions interest={toEditableInterest(r)} isCompact />
+                    </SimpleCell>
+                  ) : null}
                 </SimpleRow>
               ))}
             </SimpleTable>

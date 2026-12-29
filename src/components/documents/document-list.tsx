@@ -3,6 +3,7 @@ import {EmptyStateCard} from '@/components/ui/common';
 import {PagedTable} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {formatDate} from '@/lib/format';
+import {DocumentActions} from './document-actions';
 
 export interface DocumentListItem {
   id: string;
@@ -33,12 +34,21 @@ const CLASS_CHIP: Record<string, ChipColor> = {PUBLIC: 'lime', INTERNAL: 'blue',
 
 const size = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
-export function DocumentList({documents, emptyText}: {documents: DocumentListItem[]; emptyText?: string}) {
+interface DocumentListProps {
+  documents: DocumentListItem[];
+  emptyText?: string;
+  /** Shows edit and delete on every row. */
+  canManage?: boolean;
+  /** Only a project's documents can be made public. */
+  allowPublic?: boolean;
+}
+
+export function DocumentList({documents, emptyText, canManage = false, allowPublic = true}: DocumentListProps) {
   if (documents.length === 0) {
     return <EmptyStateCard title={emptyText ?? 'No documents yet'} description="Uploaded DPRs, estimates, orders and evidence appear here." />;
   }
   return (
-    <PagedTable headers={['Document', 'Type', 'Access', 'Version', 'Uploaded']} pageSize={10}>
+    <PagedTable headers={['Document', 'Type', 'Access', 'Version', 'Uploaded', ...(canManage ? ['Actions'] : [])]} pageSize={10}>
       {documents.map((d) => (
         <SimpleRow key={d.id}>
           <SimpleCell>
@@ -66,6 +76,11 @@ export function DocumentList({documents, emptyText}: {documents: DocumentListIte
               {d.uploaderName ? <span className="text-caption-1-regular text-text-tertiary">{d.uploaderName}</span> : null}
             </div>
           </SimpleCell>
+          {canManage ? (
+            <SimpleCell align="end">
+              <DocumentActions document={{id: d.id, title: d.title, documentType: d.documentType, classification: d.classification}} allowPublic={allowPublic} />
+            </SimpleCell>
+          ) : null}
         </SimpleRow>
       ))}
     </PagedTable>

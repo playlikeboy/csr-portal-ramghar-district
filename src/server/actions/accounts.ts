@@ -5,7 +5,7 @@ import {z} from 'zod';
 import {requireActor} from '../authz';
 import {runAction, zOptText, zRequired} from '../action';
 import {ROLES} from '../db/schema';
-import {changeUserRole, createUser, generateTempPassword, resetUserMfa, resetUserPassword, setUserActive, updateUserProfile} from '../services/accounts';
+import {changeUserRole, createUser, deleteUser, generateTempPassword, resetUserMfa, resetUserPassword, setUserActive, updateUserProfile} from '../services/accounts';
 
 const zOptUuid = z
   .union([z.literal(''), z.null(), z.undefined(), z.string().uuid()])
@@ -67,13 +67,32 @@ export async function changeRoleAction(input: unknown) {
   );
 }
 
-export async function updateUserProfileAction(input: unknown) {
-  return runAction(z.object({userId: z.string().min(1), name: zRequired('Name', 120), designation: zOptText(120), phone: zOptText(30)}), input, async (d) => {
-    const actor = await requireActor('user.manage');
-    await updateUserProfile(actor, d.userId, d);
-    revalidatePath('/admin/users');
-    return null;
-  });
+const ProfileInput = z.object({userId: z.string().min(1), name: zRequired('Name', 120), email: z.string().trim().email('Enter a valid email address').max(200), designation: zOptText(120), phone: zOptText(30)});
+export async function updateUserProfileAction(input: z.input<typeof ProfileInput>) {
+  return runAction(
+    ProfileInput,
+    input,
+    async ({userId, ...profile}): Promise<undefined> => {
+      const actor = await requireActor('user.manage');
+      await updateUserProfile(actor, userId, profile);
+      revalidatePath('/admin/users');
+    },
+    'Changes saved.',
+  );
+}
+
+const DeleteInput = z.object({userId: z.string().min(1), reason: zRequired('Reason', 500)});
+export async function deleteUserAction(input: z.input<typeof DeleteInput>) {
+  return runAction(
+    DeleteInput,
+    input,
+    async (d): Promise<undefined> => {
+      const actor = await requireActor('user.manage');
+      await deleteUser(actor, d.userId, d.reason);
+      revalidatePath('/admin/users');
+    },
+    'Account deleted.',
+  );
 }
 
 export async function resetUserMfaAction(input: unknown) {

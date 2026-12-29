@@ -474,7 +474,7 @@ export async function recordIndustryFinancials(
   if (!can(actor.role, 'org.verify') && !can(actor.role, 'fund.manage')) throw new ForbiddenError();
   const db = getDb();
   const [org] = await db.select().from(schema.organization).where(eq(schema.organization.id, input.organizationId));
-  if (!org || org.kind !== 'CORPORATE') throw new UserFacingError('Corporate organization not found.');
+  if (!org || org.deletedAt || org.kind !== 'CORPORATE') throw new UserFacingError('Corporate organization not found.');
 
   // Statutory 2% CSR liability under Section 135 uses net profit basis, not turnover alone.
   const calculatedObligation =

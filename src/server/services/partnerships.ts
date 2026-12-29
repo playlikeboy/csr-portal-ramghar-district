@@ -1,5 +1,5 @@
 import 'server-only';
-import {and, asc, desc, eq, inArray, isNull, ne} from 'drizzle-orm';
+import {and, asc, desc, eq, inArray, isNull, ne, sql} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/pg-core';
 import {getDb, schema, withTransaction} from '../db';
 import type {Actor} from '../authz';
@@ -26,6 +26,7 @@ export async function listInterests() {
       id: schema.partnerInterest.id,
       status: schema.partnerInterest.status,
       interestScope: schema.partnerInterest.interestScope,
+      proposedSupport: schema.partnerInterest.proposedSupport,
       indicativeAmount: schema.partnerInterest.indicativeAmount,
       nextAction: schema.partnerInterest.nextAction,
       nextActionDue: schema.partnerInterest.nextActionDue,
@@ -55,6 +56,18 @@ export async function listInterests() {
 }
 export type InterestListRow = Awaited<ReturnType<typeof listInterests>>[number];
 
+/** What the officer's edit form needs from an interest. */
+export const toEditableInterest = (r: InterestListRow) => ({
+  id: r.id,
+  name: `${r.organizationName} → ${r.projectRef}`,
+  interestScope: r.interestScope,
+  proposedSupport: r.proposedSupport,
+  indicativeAmount: r.indicativeAmount,
+  nextAction: r.nextAction,
+  nextActionDue: r.nextActionDue,
+  updatedAt: r.updatedAt,
+});
+
 export async function getInterestDetail(id: string) {
   const db = getDb();
   const rows = (await listInterests()).filter((r) => r.id === id);
@@ -63,9 +76,15 @@ export async function getInterestDetail(id: string) {
   const contact = alias(schema.user, 'contact');
   const [[extra], activities, partnerships] = await Promise.all([
     db
-      .select({proposedSupport: schema.partnerInterest.proposedSupport, contactName: contact.name, contactEmail: contact.email, contactDesignation: contact.designation})
+      .select({
+        // An interest that the office recorded for a company without a login names the officer. Show the company's own contact.
+        contactName: sql<string | null>`case when ${contact.organizationId} = ${schema.organization.id} then ${contact.name} else ${schema.organization.csrContactName} end`,
+        contactEmail: sql<string | null>`case when ${contact.organizationId} = ${schema.organization.id} then ${contact.email} else ${schema.organization.csrContactEmail} end`,
+        contactDesignation: sql<string | null>`case when ${contact.organizationId} = ${schema.organization.id} then ${contact.designation} end`,
+      })
       .from(schema.partnerInterest)
       .innerJoin(contact, eq(contact.id, schema.partnerInterest.contactUserId))
+      .innerJoin(schema.organization, eq(schema.organization.id, schema.partnerInterest.organizationId))
       .where(eq(schema.partnerInterest.id, id)),
     db
       .select({
@@ -243,7 +262,7 @@ export async function getPartnershipDetail(id: string) {
   const db = getDb();
   const [[extra], milestones] = await Promise.all([
     db
-      .select({responsibilities: schema.partnership.responsibilities, interestId: schema.partnership.interestId, recordedByName: schema.user.name})
+      .select({responsibilities: schema.partnership.responsibilities, updatedAt: schema.partnership.updatedAt, interestId: schema.partnership.interestId, recordedByName: schema.user.name})
       .from(schema.partnership)
       .leftJoin(schema.user, eq(schema.user.id, schema.partnership.recordedBy))
       .where(eq(schema.partnership.id, id)),
@@ -252,12 +271,14 @@ export async function getPartnershipDetail(id: string) {
   return {...row, ...extra, milestones};
 }
 
-/** Projects eligible for a partnership record: published and later, but not closed/archived. */
+/** Stages at which a project can take a partner: published and later, but not closed or archived. */
+export const PARTNERSHIP_STAGES = ['PUBLISHED', 'INTEREST_RECEIVED', 'PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED'] as const;
+
 export async function listPartnershipEligibleProjects() {
   return getDb()
     .select({id: schema.project.id, title: schema.project.title, ref: schema.project.referenceNumber, status: schema.project.status})
     .from(schema.project)
-    .where(and(isNull(schema.project.deletedAt), inArray(schema.project.status, ['PUBLISHED', 'INTEREST_RECEIVED', 'PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED'])))
+    .where(and(isNull(schema.project.deletedAt), inArray(schema.project.status, [...PARTNERSHIP_STAGES])))
     .orderBy(schema.project.referenceNumber);
 }
 
@@ -265,7 +286,7 @@ export async function listActiveOrganizations() {
   return getDb()
     .select({id: schema.organization.id, name: schema.organization.legalName, kind: schema.organization.kind, verificationStatus: schema.organization.verificationStatus})
     .from(schema.organization)
-    .where(ne(schema.organization.verificationStatus, 'REJECTED'))
+    .where(and(ne(schema.organization.verificationStatus, 'REJECTED'), isNull(schema.organization.deletedAt)))
     .orderBy(schema.organization.legalName);
 }
 
@@ -295,7 +316,7 @@ export async function createPartnership(actor: Actor, input: CreatePartnershipIn
   if (input.funderOrganizationIds.length === 0) throw new UserFacingError('Add at least one CSR funding organization.');
   if (input.endDate && input.endDate < input.effectiveDate) throw new UserFacingError('The end date must be after the effective date.');
   const orgIds = [...new Set([...input.funderOrganizationIds, ...input.agencyOrganizationIds])];
-  const orgs = await getDb().select().from(schema.organization).where(inArray(schema.organization.id, orgIds));
+  const orgs = await getDb().select().from(schema.organization).where(and(inArray(schema.organization.id, orgIds), isNull(schema.organization.deletedAt)));
   if (orgs.length !== orgIds.length) throw new UserFacingError('One of the selected organizations was not found.');
   for (const id of input.agencyOrganizationIds) {
     if (orgs.find((o) => o.id === id)?.kind !== 'IMPLEMENTING_AGENCY') throw new UserFacingError('Implementing parties must be implementing-agency organizations.');
@@ -362,9 +383,10 @@ export async function updatePartnershipStatus(actor: Actor, id: string, status: 
   const [ps] = await getDb().select().from(schema.partnership).where(eq(schema.partnership.id, id));
   if (!ps) throw new UserFacingError('Partnership not found.');
   await assertNotFrozen('project', ps.projectId);
-  const allowed: Record<PartnershipStatus, PartnershipStatus[]> = {DRAFT: ['ACTIVE', 'TERMINATED'], ACTIVE: ['COMPLETED', 'TERMINATED'], COMPLETED: [], TERMINATED: []};
+  const allowed: Record<PartnershipStatus, PartnershipStatus[]> = {DRAFT: ['ACTIVE', 'TERMINATED'], ACTIVE: ['COMPLETED', 'TERMINATED'], COMPLETED: ['ACTIVE'], TERMINATED: ['ACTIVE']};
   if (!allowed[ps.status].includes(status)) throw new UserFacingError(`Cannot move a ${ps.status.toLowerCase()} partnership to ${status.toLowerCase()}.`);
-  if (status === 'TERMINATED' && !reason.trim()) throw new UserFacingError('Give a reason for termination.');
+  const isReopened = ps.status === 'COMPLETED' || ps.status === 'TERMINATED';
+  if ((status === 'TERMINATED' || isReopened) && !reason.trim()) throw new UserFacingError(isReopened ? 'Give a reason for opening it again.' : 'Give a reason for termination.');
   await withTransaction(async (tx) => {
     await tx.update(schema.partnership).set({status}).where(eq(schema.partnership.id, id));
     await audit(actor, {action: 'partnership.status', targetType: 'partnership', targetId: id, summary: `${ps.agreementReference}: ${ps.status} → ${status}`, before: {status: ps.status}, after: {status, reason}}, tx);

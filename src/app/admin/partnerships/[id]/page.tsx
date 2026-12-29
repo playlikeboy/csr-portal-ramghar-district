@@ -4,12 +4,13 @@ import {notFound} from 'next/navigation';
 import {DocumentList} from '@/components/documents/document-list';
 import {MilestoneManager} from '@/components/monitoring/milestone-manager';
 import {PartnershipStatusControl} from '@/components/partners/partnership-form';
+import {PartnershipRecordActions} from '@/components/partners/partnership-record-form';
 import {AlertBanner, DemoTag, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {formatDate, formatINR} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {can} from '@/server/rbac';
 import {listProjectDocuments} from '@/server/services/documents';
-import {getPartnershipDetail} from '@/server/services/partnerships';
+import {getPartnershipDetail, listActiveOrganizations} from '@/server/services/partnerships';
 
 export const metadata: Metadata = {title: 'Partnership'};
 
@@ -23,6 +24,16 @@ export default async function PartnershipDetailPage({params}: {params: Promise<{
   const p = await getPartnershipDetail(id);
   if (!p) notFound();
   const docs = (await listProjectDocuments(actor, p.projectId)).filter((d) => d.documentType === 'MOU' || d.documentType === 'APPROVAL_ORDER');
+  const canManage = can(actor.role, 'partnership.manage');
+  const organizations = canManage ? await listActiveOrganizations() : [];
+  /** Everyone who can be chosen, plus the present parties, who may have left the list since. */
+  const partyOptions = (role: string, isAllowed: (kind: string) => boolean) => [
+    ...new Map([
+      ...organizations.filter((o) => isAllowed(o.kind)).map((o) => [o.id, o.name] as const),
+      ...p.parties.filter((x) => x.partyRole === role).map((x) => [x.orgId, x.orgName] as const),
+    ]),
+  ].map(([value, label]) => ({value, label}));
+  const idsOf = (role: string) => p.parties.filter((x) => x.partyRole === role).map((x) => x.orgId);
   const agencies = p.parties.filter((x) => x.partyRole === 'IMPLEMENTING_AGENCY').map((x) => ({id: x.orgId, name: x.orgName}));
 
   return (
@@ -36,6 +47,25 @@ export default async function PartnershipDetailPage({params}: {params: Promise<{
             <ToneChip tone={TONE[p.status]} label={p.status.toLowerCase()} />
             {p.isDemo ? <DemoTag /> : null}
           </div>
+        }
+        actions={
+          canManage ? (
+            <PartnershipRecordActions
+              partnership={{
+                id: p.id,
+                agreementReference: p.agreementReference,
+                effectiveDate: p.effectiveDate,
+                endDate: p.endDate,
+                responsibilities: p.responsibilities ?? null,
+                reportingSchedule: p.reportingSchedule,
+                funderIds: idsOf('CSR_FUNDER'),
+                agencyIds: idsOf('IMPLEMENTING_AGENCY'),
+                updatedAt: p.updatedAt,
+              }}
+              funders={partyOptions('CSR_FUNDER', (kind) => kind === 'CORPORATE')}
+              agencies={partyOptions('IMPLEMENTING_AGENCY', (kind) => kind === 'IMPLEMENTING_AGENCY')}
+            />
+          ) : undefined
         }
       />
 
@@ -142,7 +172,7 @@ export default async function PartnershipDetailPage({params}: {params: Promise<{
             </div>
           </SurfaceCard>
 
-          {can(actor.role, 'partnership.manage') ? (
+          {canManage ? (
             <SurfaceCard title="Record status">
               <PartnershipStatusControl partnershipId={p.id} current={p.status} />
             </SurfaceCard>

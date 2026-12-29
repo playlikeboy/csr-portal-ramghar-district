@@ -1,11 +1,12 @@
 import 'server-only';
 import {and, desc, eq, isNull, ne} from 'drizzle-orm';
-import {getDb, schema} from '../db';
+import {getDb, schema, withTransaction, type Tx} from '../db';
 import type {Actor} from '../authz';
 import {audit} from '../audit';
-import {can, ForbiddenError} from '../rbac';
+import {assertPermission, can, ForbiddenError} from '../rbac';
 import {putObject, sha256Hex, validateUpload} from '../storage';
 import {UserFacingError} from '../action';
+import {diffRecord} from '@/lib/record-diff';
 import {getProjectById, canReadProject} from './projects';
 import {assertNotFrozen} from './freeze';
 
@@ -148,4 +149,55 @@ export async function listOrganizationDocuments(actor: Actor, organizationId: st
     .from(schema.document)
     .where(and(eq(schema.document.organizationId, organizationId), isNull(schema.document.deletedAt)))
     .orderBy(desc(schema.document.createdAt));
+}
+
+/* ───────────── Corrections by the district office ───────────── */
+
+export interface DocumentDetails {
+  title: string;
+  documentType: DocumentType;
+  classification: DocumentClassification;
+}
+
+async function lockDocument(tx: Tx, id: string): Promise<DocumentRow> {
+  const [doc] = await tx
+    .select()
+    .from(schema.document)
+    .where(and(eq(schema.document.id, id), isNull(schema.document.deletedAt)))
+    .for('update');
+  if (!doc) throw new UserFacingError('This document is no longer in the list. Refresh the page.');
+  if (doc.projectId) await assertNotFrozen('project', doc.projectId, tx);
+  return doc;
+}
+
+export async function editDocument(actor: Actor, id: string, details: DocumentDetails): Promise<void> {
+  assertPermission(actor.role, 'document.manage');
+  await withTransaction(async (tx) => {
+    const doc = await lockDocument(tx, id);
+    if (details.classification === 'PUBLIC' && !doc.projectId) throw new UserFacingError('Only a project document can be public.');
+    const changes = diffRecord(doc, {...details});
+    if (changes.fields.length === 0) return;
+    await tx.update(schema.document).set(details).where(eq(schema.document.id, id));
+    await audit(actor, {action: 'document.edit', targetType: 'document', targetId: id, summary: `${details.title}: ${changes.fields.length} field(s) edited`, before: changes.before, after: changes.after}, tx);
+  });
+}
+
+/** Takes a document out of every list and download. One that proves a money or impact entry must stay. */
+export async function deleteDocument(actor: Actor, id: string, reason: string): Promise<void> {
+  assertPermission(actor.role, 'document.manage');
+  await withTransaction(async (tx) => {
+    const doc = await lockDocument(tx, id);
+    const uses = [
+      () => tx.select({id: schema.csrFundEntry.id}).from(schema.csrFundEntry).where(eq(schema.csrFundEntry.sourceDocumentId, id)).limit(1),
+      () => tx.select({id: schema.csrFundSubmission.id}).from(schema.csrFundSubmission).where(eq(schema.csrFundSubmission.sourceDocumentId, id)).limit(1),
+      () => tx.select({id: schema.financialReport.id}).from(schema.financialReport).where(eq(schema.financialReport.sourceDocumentId, id)).limit(1),
+      () => tx.select({id: schema.impactObservation.id}).from(schema.impactObservation).where(eq(schema.impactObservation.evidenceDocumentId, id)).limit(1),
+    ];
+    // One after the other: a transaction has a single connection.
+    for (const find of uses) {
+      if ((await find()).length) throw new UserFacingError('This document is the proof for a fund or impact entry, so it cannot be deleted.');
+    }
+    await tx.update(schema.document).set({deletedAt: new Date()}).where(eq(schema.document.id, id));
+    await audit(actor, {action: 'document.delete', targetType: 'document', targetId: id, summary: `${doc.title} deleted. ${reason}`, before: {title: doc.title, fileName: doc.fileName, classification: doc.classification}, after: {reason}}, tx);
+  });
 }

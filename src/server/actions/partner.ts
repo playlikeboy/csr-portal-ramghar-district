@@ -7,44 +7,15 @@ import {requireActor, assertOwnOrganization} from '../authz';
 import {getDb, schema, withTransaction} from '../db';
 import {audit} from '../audit';
 import {notifyRoles} from '../notifications';
-import {runAction, zOptText, zRequired, zUuid, UserFacingError} from '../action';
+import {runAction, zUuid, UserFacingError} from '../action';
+import {OrganizationProfileSchema} from '../organization-input';
 import {getOwnOrganization} from '../services/partner';
-
-const optUrl = z
-  .union([z.literal(''), z.null(), z.undefined(), z.string().trim().url('Enter a full URL, e.g. https://example.org').max(300)])
-  .transform((v) => (v ? v : null));
-const optEmail = z
-  .union([z.literal(''), z.null(), z.undefined(), z.string().trim().email('Enter a valid email').max(200)])
-  .transform((v) => (v ? v : null));
-const optYear = z
-  .union([z.literal(''), z.null(), z.undefined(), z.coerce.number().int().min(1850).max(new Date().getFullYear())])
-  .transform((v) => (v === '' || v === null || v === undefined ? null : v));
-
-const ProfileSchema = z.object({
-  legalName: zRequired('Legal name', 300),
-  displayName: zOptText(200),
-  cin: zOptText(30),
-  crn: zOptText(30),
-  registrationReference: zOptText(200),
-  pan: zOptText(12),
-  registeredAddress: zOptText(1000),
-  website: optUrl,
-  csrContactName: zOptText(200),
-  csrContactEmail: optEmail,
-  csrContactPhone: zOptText(30),
-  sectorsOfInterest: z.array(z.enum(schema.SECTORS)).max(9),
-  blockPreferences: z.array(z.string().max(60)).max(10),
-  annualCsrProgramme: zOptText(3000),
-  experienceSummary: zOptText(3000),
-  pastProjects: zOptText(5000),
-  yearEstablished: optYear,
-});
 
 /** Fields that identify the legal entity. Changing any of them on a VERIFIED org re-opens verification. */
 const LEGAL_FIELDS = ['legalName', 'cin', 'crn', 'registrationReference', 'pan'] as const;
 
 export async function updateOrganizationProfileAction(input: unknown) {
-  return runAction(ProfileSchema, input, async (d) => {
+  return runAction(OrganizationProfileSchema, input, async (d) => {
     const actor = await requireActor('org.manage_own');
     const org = await getOwnOrganization(actor);
     assertOwnOrganization(actor, org.id);
@@ -54,11 +25,7 @@ export async function updateOrganizationProfileAction(input: unknown) {
 
     const legalChanged = LEGAL_FIELDS.some((k) => (org[k] ?? null) !== (d[k] ?? null));
     const resetVerification = legalChanged && (org.verificationStatus === 'VERIFIED' || org.verificationStatus === 'IN_REVIEW');
-    const patch: Partial<typeof schema.organization.$inferInsert> = {
-      ...d,
-      pan: d.pan ? d.pan.toUpperCase() : null,
-      cin: d.cin ? d.cin.toUpperCase() : null,
-    };
+    const patch: Partial<typeof schema.organization.$inferInsert> = {...d};
     if (resetVerification) {
       patch.verificationStatus = 'PENDING';
       patch.verifiedAt = null;

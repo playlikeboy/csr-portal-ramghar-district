@@ -7,6 +7,7 @@ import {audit} from '../audit';
 import {can, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
 import {notifyRoles, notifyUsers} from '../notifications';
+import {applyMilestoneProgress} from './progress-records';
 import {getWritableProject} from './projects';
 import {todayIST} from '@/lib/format';
 
@@ -120,11 +121,7 @@ export async function reviewProgressUpdate(actor: Actor, id: string, decision: '
   await withTransaction(async (tx) => {
     await tx.update(schema.progressUpdate).set({status: decision, reviewedBy: actor.id, reviewedAt: new Date(), reviewComment: comment.trim() || null}).where(eq(schema.progressUpdate.id, id));
     if (decision === 'ACCEPTED' && u.milestoneId && u.milestoneProgressPercent != null) {
-      const pct = Math.max(0, Math.min(100, u.milestoneProgressPercent));
-      await tx
-        .update(schema.milestone)
-        .set({progressPercent: pct, ...(pct >= 100 ? {status: 'COMPLETED' as const, completedAt: new Date()} : {status: 'IN_PROGRESS' as const})})
-        .where(eq(schema.milestone.id, u.milestoneId));
+      await applyMilestoneProgress(tx, u.milestoneId, u.milestoneProgressPercent);
     }
     await audit(actor, {action: `progress.${decision.toLowerCase()}`, targetType: 'progress_update', targetId: id, summary: `${p.referenceNumber}: progress ${u.periodStart}–${u.periodEnd} ${decision.toLowerCase()}`, before: {status: u.status}, after: {status: decision, comment}}, tx);
   });
@@ -222,6 +219,7 @@ export async function listIndicatorsWithObservations() {
       frequency: schema.impactIndicator.frequency,
       disaggregation: schema.impactIndicator.disaggregation,
       source: schema.impactIndicator.source,
+      updatedAt: schema.impactIndicator.updatedAt,
       ...projectCols,
     })
     .from(schema.impactIndicator)

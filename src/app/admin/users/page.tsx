@@ -1,5 +1,5 @@
 import type {Metadata} from 'next';
-import {and, asc, count, eq, ilike, or, sql, type SQL} from 'drizzle-orm';
+import {and, asc, count, eq, ilike, isNull, or, sql, type SQL} from 'drizzle-orm';
 import {UrlPagination} from '@/components/admin/url-pagination';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {UrlFilters, type FilterField} from '@/components/reports/url-filters';
@@ -56,6 +56,7 @@ export default async function UsersPage({
         isActive: u.isActive,
         mfaEnabled: u.mfaEnabled,
         designation: u.designation,
+        phone: u.phone,
         departmentId: u.departmentId,
         organizationId: u.organizationId,
         lastLoginAt: u.lastLoginAt,
@@ -71,7 +72,7 @@ export default async function UsersPage({
       .offset((page - 1) * PAGE_SIZE),
     db.select({n: count()}).from(u).where(where),
     db.select({id: schema.department.id, name: schema.department.name}).from(schema.department).where(eq(schema.department.active, true)).orderBy(asc(schema.department.name)),
-    db.select({id: schema.organization.id, name: sql<string>`coalesce(${schema.organization.displayName}, ${schema.organization.legalName})`, kind: schema.organization.kind}).from(schema.organization).orderBy(asc(schema.organization.legalName)),
+    db.select({id: schema.organization.id, name: sql<string>`coalesce(${schema.organization.displayName}, ${schema.organization.legalName})`, kind: schema.organization.kind}).from(schema.organization).where(isNull(schema.organization.deletedAt)).orderBy(asc(schema.organization.legalName)),
     db.select({role: u.role, n: count()}).from(u).groupBy(u.role),
   ]);
   const rc = new Map(roleCounts.map((r) => [r.role, r.n]));
@@ -176,6 +177,8 @@ export default async function UsersPage({
                       mfaEnabled: r.mfaEnabled,
                       departmentId: r.departmentId,
                       organizationId: r.organizationId,
+                      designation: r.designation,
+                      phone: r.phone,
                     }}
                     opts={opts}
                     isSelf={r.id === actor.id}

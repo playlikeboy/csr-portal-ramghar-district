@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {and, asc, count, eq, isNull} from 'drizzle-orm';
-import {DepartmentEditor} from '@/components/reports/master-data';
+import {DeleteDepartmentButton, DepartmentEditor} from '@/components/reports/master-data';
 import {PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {PagedTable} from '@/components/ui/list-pagination';
@@ -25,7 +25,7 @@ export default async function DepartmentsPage() {
     <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Departments"
-        description="Line departments that submit and review CSR proposals. Deactivate instead of deleting: past projects keep their department."
+        description="Line departments that submit and review CSR proposals. One with projects or logins cannot be deleted, only switched to inactive."
         breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Departments'}]}
         actions={
           <div className="flex max-w-full flex-wrap gap-2">
@@ -57,9 +57,12 @@ export default async function DepartmentsPage() {
               </SimpleCell>
               <SimpleCell>{d.active ? <ToneChip tone="green" label="Active" /> : <ToneChip tone="neutral" label="Inactive" />}</SimpleCell>
               <SimpleCell align="end">
+                <div className="flex items-center justify-end gap-1.5">
                 <DepartmentEditor
                   value={{id: d.id, name: d.name, shortName: d.shortName, officialCode: d.officialCode, description: d.description, active: d.active}}
                 />
+                {pc.has(d.id) || uc.has(d.id) ? null : <DeleteDepartmentButton id={d.id} name={d.name} />}
+                </div>
               </SimpleCell>
             </SimpleRow>
           ))}

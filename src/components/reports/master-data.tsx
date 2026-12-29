@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import {RecordActions} from '@/components/admin/record-actions';
 import {Button} from '@/components/base/buttons/button';
 import {Input} from '@/components/base/input/input';
 import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/modal/modal';
@@ -10,7 +11,7 @@ import {Switch} from '@/components/base/switch/switch';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {AlertBanner} from '@/components/ui/common';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
-import {deleteAdminUnitAction, saveAdminUnitAction, saveDepartmentAction, saveSettingAction, setContactStatusAction} from '@/server/actions/admin';
+import {deleteAdminUnitAction, deleteContactMessageAction, deleteDepartmentAction, saveAdminUnitAction, saveDepartmentAction, saveSettingAction, setContactStatusAction} from '@/server/actions/admin';
 
 /* ───────────── Department ───────────── */
 
@@ -92,6 +93,10 @@ export function DepartmentEditor({
       </Modal>
     </>
   );
+}
+
+export function DeleteDepartmentButton({id, name}: {id: string; name: string}) {
+  return <RecordActions noun="department" name={name} isCompact onDelete={(reason) => deleteDepartmentAction({id, reason})} deleteNote="This cannot be undone." />;
 }
 
 /* ───────────── Administrative unit ───────────── */
@@ -304,6 +309,10 @@ export function ContactStatusSelect({id, status}: {id: string; status: string}) 
       </Select>
     </div>
   );
+}
+
+export function DeleteMessageButton({id, name}: {id: string; name: string}) {
+  return <RecordActions noun="message" name={name} isCompact onDelete={(reason) => deleteContactMessageAction({id, reason})} deleteNote="The message cannot be recovered." />;
 }
 
 /* ───────────── Settings ───────────── */

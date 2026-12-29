@@ -2,7 +2,8 @@
 
 import {useRouter} from 'next/navigation';
 import {useState} from 'react';
-import {RiCheckLine, RiFileCopyLine, RiMore2Fill} from '@remixicon/react';
+import {RiCheckLine, RiDeleteBinLine, RiFileCopyLine, RiMore2Fill} from '@remixicon/react';
+import {ReasonDialog} from '@/components/admin/record-actions';
 import {Button} from '@/components/base/buttons/button';
 import {Dropdown, DropdownDivider, DropdownItem, DropdownPopover, DropdownTrigger} from '@/components/base/dropdown/dropdown';
 import {Input} from '@/components/base/input/input';
@@ -11,7 +12,7 @@ import {Select, SelectItem} from '@/components/base/select/select';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {AlertBanner} from '@/components/ui/common';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
-import {changeRoleAction, createUserAction, resetPasswordAction, resetUserMfaAction, setUserActiveAction, suggestPasswordAction} from '@/server/actions/accounts';
+import {changeRoleAction, createUserAction, deleteUserAction, resetPasswordAction, resetUserMfaAction, setUserActiveAction, suggestPasswordAction, updateUserProfileAction} from '@/server/actions/accounts';
 
 export interface Opt {
   value: string;
@@ -284,26 +285,70 @@ export function CreateUserButton({opts}: {opts: ScopeOptions}) {
   );
 }
 
-export function UserRowActions({
-  user,
-  opts,
-  isSelf,
-}: {
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-    isActive: boolean;
-    mfaEnabled?: boolean;
-    departmentId: string | null;
-    organizationId: string | null;
+interface UserRow {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  mfaEnabled?: boolean;
+  departmentId: string | null;
+  organizationId: string | null;
+  designation: string | null;
+  phone: string | null;
+}
+
+function EditUserDialog({user, isSelf, onClose}: {user: UserRow; isSelf: boolean; onClose: () => void}) {
+  const {run, isPending, error, fieldError} = useActionRunner();
+  const [name, setName] = useState(user.name);
+  const [email, setEmail] = useState(user.email);
+  const [designation, setDesignation] = useState(user.designation ?? '');
+  const [phone, setPhone] = useState(user.phone ?? '');
+  const isNewEmail = email.trim().toLowerCase() !== user.email.toLowerCase();
+
+  const save = async () => {
+    const res = await run(() => updateUserProfileAction({userId: user.id, name, email, designation, phone}));
+    if (res.ok) onClose();
   };
-  opts: ScopeOptions;
-  isSelf: boolean;
-}) {
+
+  return (
+    <Modal isOpen onOpenChange={(open) => !open && !isPending && onClose()} size="md" isDismissable={!isPending}>
+      <ModalHeader title="Edit details" description={user.name} />
+      <ModalBody className="flex flex-col gap-4">
+        {error ? <AlertBanner status="error" title={error} /> : null}
+        <Input label="Full name" value={name} onChange={setName} maxLength={120} isRequired isInvalid={Boolean(fieldError('name'))} errorMessage={fieldError('name')} />
+        <Input
+          label="Sign-in email"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          isRequired
+          isDisabled={isSelf}
+          hint={isSelf ? 'Change your own email on your account page.' : isNewEmail ? 'The user is signed out and must sign in with the new email.' : undefined}
+          isInvalid={Boolean(fieldError('email'))}
+          errorMessage={fieldError('email')}
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Input label="Designation" value={designation} onChange={setDesignation} maxLength={120} />
+          <Input label="Phone" type="tel" value={phone} onChange={setPhone} maxLength={30} />
+        </div>
+      </ModalBody>
+      <ModalFooter>
+        <Button variant="ghost" onClick={onClose} disabled={isPending}>
+          Cancel
+        </Button>
+        <Button variant="primary" isLoading={isPending} disabled={isPending || !name.trim() || !email.trim()} onClick={() => void save()}>
+          Save
+        </Button>
+      </ModalFooter>
+    </Modal>
+  );
+}
+
+export function UserRowActions({user, opts, isSelf}: {user: UserRow; opts: ScopeOptions; isSelf: boolean}) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dialog, setDialog] = useState<null | 'edit' | 'delete'>(null);
   const [mode, setMode] = useState<null | 'role' | 'password' | 'mfa' | 'active'>(null);
   const {run, isPending, error, fieldError} = useActionRunner();
   const [role, setRole] = useState<string | null>(user.role);
@@ -325,6 +370,14 @@ export function UserRowActions({
           <RiMore2Fill className="size-4 text-foreground-icon-secondary" aria-hidden />
         </DropdownTrigger>
         <DropdownPopover aria-label={`Actions for ${user.name}`} placement="bottom end" variant="compact">
+          <DropdownItem
+            onSelect={() => {
+              setMenuOpen(false);
+              setDialog('edit');
+            }}
+          >
+            Edit details
+          </DropdownItem>
           <DropdownItem
             className={isSelf ? 'pointer-events-none opacity-50' : undefined}
             onSelect={() => {
@@ -373,8 +426,32 @@ export function UserRowActions({
           >
             {user.isActive ? 'Deactivate' : 'Reactivate'}
           </DropdownItem>
+          {isSelf ? null : (
+            <DropdownItem
+              className="text-text-error-primary"
+              onSelect={() => {
+                setMenuOpen(false);
+                setDialog('delete');
+              }}
+            >
+              Delete
+            </DropdownItem>
+          )}
         </DropdownPopover>
       </Dropdown>
+
+      {dialog === 'edit' ? <EditUserDialog user={user} isSelf={isSelf} onClose={() => setDialog(null)} /> : null}
+      {dialog === 'delete' ? (
+        <ReasonDialog
+          title="Delete this account?"
+          description={`${user.name} · ${user.email}. Works only for a login that has done no work yet. Otherwise deactivate it.`}
+          confirmLabel="Delete"
+          isDanger
+          icon={RiDeleteBinLine}
+          onConfirm={(why) => deleteUserAction({userId: user.id, reason: why})}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
 
       <Modal isOpen={mode !== null} onOpenChange={(o) => !o && close()} size="md">
         <ModalHeader

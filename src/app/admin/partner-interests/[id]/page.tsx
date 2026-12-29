@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {ButtonLink} from '@/components/base/buttons/button';
+import {InterestRecordActions} from '@/components/partners/interest-record-form';
 import {AssignFollowUp, InterestStatusControl, LogActivity} from '@/components/partners/interest-actions';
 import {DemoTag, EmptyStateCard, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ClientPagedNodes} from '@/components/ui/list-pagination';
@@ -9,7 +10,7 @@ import {INTEREST_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatINR} 
 import {requirePageActor} from '@/server/authz';
 import type {Sector} from '@/server/db/schema';
 import {can} from '@/server/rbac';
-import {getInterestDetail, listFollowUpOfficers, nextInterestStatuses} from '@/server/services/partnerships';
+import {getInterestDetail, listFollowUpOfficers, nextInterestStatuses, toEditableInterest} from '@/server/services/partnerships';
 
 export const metadata: Metadata = {title: 'Partner interest'};
 
@@ -52,14 +53,14 @@ export default async function InterestDetailPage({params}: {params: Promise<{id:
           </div>
         }
         actions={
-          canManage && isOpen && can(actor.role, 'partnership.manage') ? (
+          canManage ? (
             <div className="flex max-w-full flex-wrap gap-2">
-              <ButtonLink
-                variant="primary"
-                href={`/admin/partnerships/new?interest=${i.id}&project=${i.projectId}&org=${i.organizationId}`}
-              >
-                Record partnership
-              </ButtonLink>
+              <InterestRecordActions interest={toEditableInterest(i)} />
+              {isOpen && can(actor.role, 'partnership.manage') ? (
+                <ButtonLink variant="primary" size="small" href={`/admin/partnerships/new?interest=${i.id}&project=${i.projectId}&org=${i.organizationId}`}>
+                  Record partnership
+                </ButtonLink>
+              ) : null}
             </div>
           ) : undefined
         }

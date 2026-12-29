@@ -1,7 +1,9 @@
 import type {Metadata} from 'next';
 import {and, count, desc, eq, ilike, or, type SQL} from 'drizzle-orm';
 import {UrlPagination} from '@/components/admin/url-pagination';
-import {ContactStatusSelect} from '@/components/reports/master-data';
+import {RiReplyLine} from '@remixicon/react';
+import {ButtonLink} from '@/components/base/buttons/button';
+import {ContactStatusSelect, DeleteMessageButton} from '@/components/reports/master-data';
 import {UrlFilters, type FilterField} from '@/components/reports/url-filters';
 import {EmptyStateCard, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {formatDateTime} from '@/lib/format';
@@ -101,8 +103,12 @@ export default async function InboxPage({
                       {m.organization ? ` · ${m.organization}` : ''} · {formatDateTime(m.createdAt)}
                     </span>
                   </div>
-                  <div className="w-full min-w-0 sm:w-auto">
+                  <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto">
                     <ContactStatusSelect id={m.id} status={m.status} />
+                    <ButtonLink href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${SUBJECTS[m.subject] ?? 'Your message'} | District CSR Cell, Ramgarh`)}`} size="small" variant="secondary" leadingIcon={RiReplyLine} aria-label={`Reply to ${m.name}`}>
+                      Reply
+                    </ButtonLink>
+                    <DeleteMessageButton id={m.id} name={m.name} />
                   </div>
                 </div>
                 <p className="whitespace-pre-line break-words text-body-2-regular text-text-primary">{m.message}</p>
