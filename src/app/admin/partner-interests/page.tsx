@@ -195,7 +195,7 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
               {items.map((r) => (
                 <SimpleRow key={r.id}>
                   <SimpleCell>
-                    <div className="flex flex-col gap-0.5">
+                    <div className="flex max-w-44 flex-col gap-0.5 sm:max-w-none">
                       <Link href={`${base}/${r.id}`} className="text-body-medium text-text-brand hover:underline">
                         {r.organizationName}
                       </Link>

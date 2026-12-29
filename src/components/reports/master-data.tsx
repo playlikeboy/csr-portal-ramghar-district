@@ -290,7 +290,7 @@ const CONTACT_STATUSES = [
 export function ContactStatusSelect({id, status}: {id: string; status: string}) {
   const {run, isPending} = useActionRunner();
   return (
-    <div className="w-40">
+    <div className="w-36 sm:w-40">
       <Select
         aria-label="Contact status"
         size="sm"

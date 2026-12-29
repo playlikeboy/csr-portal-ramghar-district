@@ -1,7 +1,11 @@
 import type {ReactNode} from 'react';
 import {cx} from '@/utils/cx';
 
-/** Server-safe BoardUI-styled table container with semantic tokens. */
+/* Buttons at the end of a wide row stay in view while the rest scrolls sideways. */
+const PINNED_ACTIONS =
+  '[&_tr>:last-child]:sticky [&_tr>:last-child]:end-0 [&_tr>:last-child]:border-s [&_tr>:last-child]:border-separator-border [&_td:last-child]:bg-background-primary-default [&_th:last-child]:bg-portal-panel-header';
+
+/** Server-safe BoardUI-styled table container with semantic tokens. A last column named "Actions" is pinned. */
 export function SimpleTable({
   ariaLabel,
   headers,
@@ -22,7 +26,7 @@ export function SimpleTable({
         className,
       )}
     >
-      <table className="w-max min-w-full border-collapse text-start text-body-2-regular">
+      <table className={cx('w-max min-w-full border-collapse text-start text-body-2-regular', headers.at(-1) === 'Actions' && PINNED_ACTIONS)}>
         <thead>
           <tr className="border-b border-border-table bg-portal-panel-header text-portal-panel-header-text">
             {headers.map((h, i) => (

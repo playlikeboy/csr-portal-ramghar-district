@@ -144,7 +144,7 @@ export async function OrgRegistry({actor, kind, sp}: {actor: Actor; kind: OrgKin
               return (
                 <SimpleRow key={o.id}>
                   <SimpleCell>
-                    <div className="flex flex-col gap-0.5">
+                    <div className="flex max-w-44 flex-col gap-0.5 sm:max-w-none">
                       <Link href={`${base}/${o.id}`} className="text-body-medium text-text-brand hover:underline">
                         {o.legalName}
                       </Link>

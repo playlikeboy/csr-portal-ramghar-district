@@ -314,7 +314,7 @@ export default async function AdminProjectDetail({
               }))}
             />
           </SurfaceCard>
-          {isOpen ? (
+          {isOpen && can(actor.role, 'document.upload') ? (
             <SurfaceCard title="Upload a document">
               <DocumentUploader projectId={p.id} supersedes={documents.map((d) => ({id: d.id, title: `${d.title} (v${d.version})`}))} />
             </SurfaceCard>
