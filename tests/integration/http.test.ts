@@ -120,6 +120,14 @@ describe('documents API', () => {
     const r = await fetch(`${BASE}/api/documents`, {method: 'POST', body: fd, headers: {origin: BASE}});
     expect(r.status).toBe(401);
   });
+  it('gives the bank ledger file only to people who may see the fund', async () => {
+    const path = '/api/reports/funds?part=ledger&format=csv';
+    expect((await get(path)).status).toBe(401);
+    expect((await get(path, 'corporate')).status).toBe(403);
+    const file = await get(path, 'nodal');
+    expect(file.status).toBe(200);
+    expect(await file.text()).toContain('Money in (INR),Money out (INR),Balance (INR)');
+  });
 });
 
 describe('public pages', () => {

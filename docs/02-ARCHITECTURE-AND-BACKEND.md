@@ -105,6 +105,7 @@ Every mutation from the UI invokes a `'use server'` action wrapped in `runAction
 | `/api/documents/[id]` | `GET` | `canAccessDocument(actor, doc)` | Authorized binary download (`Content-Disposition: attachment`, audits non-PUBLIC downloads) |
 | `/api/reports/[type]` | `GET` | `report.generate` | Export report (`projects`, `financials`, `partnerships`, `monitoring`, `impact`) in `pdf`, `csv`, or `xlsx` |
 | `/api/reports/analytics` | `GET` | `report.generate` | Export current analytics explorer drill-down table |
+| `/api/reports/funds` | `GET` | `fund.view` + `report.generate` | Export a list from the Funds page: bank ledger, sanctions, company transfers or reconciliations |
 | `/api/reports/projects` | `GET` | `report.generate` | Export filtered internal project list |
 | `/api/reports/public` | `GET` | Public | Export filtered publicly listed projects (`projects` or `impact` in `csv`/`xlsx`/`pdf`) |
 | `/api/reports/audit` | `GET` | `audit.view` | Export filtered audit trail (`csv`/`xlsx`/`pdf`) |

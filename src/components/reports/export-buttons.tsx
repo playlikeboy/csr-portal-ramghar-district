@@ -13,12 +13,15 @@ export function ExportButtons({
   formats = ['pdf', 'xlsx', 'csv'],
   size = 'sm',
   keepParams = true,
+  label = 'Export',
 }: {
   endpoint: string;
   extra?: Record<string, string>;
   formats?: Array<'pdf' | 'xlsx' | 'csv'>;
   size?: 'sm' | 'md';
   keepParams?: boolean;
+  /** Read out by screen readers. Name the list when a page has more than one export. */
+  label?: string;
 }) {
   const sp = useSearchParams();
   const href = (format: string) => {
@@ -32,7 +35,7 @@ export function ExportButtons({
   const pad = size === 'sm' ? 'h-8 px-2.5 text-body-2-medium' : 'h-9 px-3 text-body-medium';
 
   return (
-    <div role="group" aria-label="Export" className="inline-flex items-center overflow-hidden rounded-lg border border-border-button-default bg-background-primary-default divide-x divide-border-button-default">
+    <div role="group" aria-label={label} className="inline-flex items-center overflow-hidden rounded-lg border border-border-button-default bg-background-primary-default divide-x divide-border-button-default">
       {formats.map((f, i) => (
         <a
           key={f}

@@ -378,6 +378,7 @@ export function makeTable(input: Omit<ReportTable, 'hasDemoData'> & {hasDemoData
 /* ───────────────────────── Renderers ───────────────────────── */
 
 const inrPlain = new Intl.NumberFormat('en-IN', {maximumFractionDigits: 0});
+const inrPaise = new Intl.NumberFormat('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const numFmt = new Intl.NumberFormat('en-IN', {maximumFractionDigits: 2});
 
 function display(v: Cell, kind: ColumnKind): string {
@@ -385,7 +386,7 @@ function display(v: Cell, kind: ColumnKind): string {
   if (typeof v === 'string') return v;
   switch (kind) {
     case 'money':
-      return `Rs ${inrPlain.format(v)}`;
+      return `Rs ${(Number.isInteger(v) ? inrPlain : inrPaise).format(v)}`;
     case 'percent':
       return `${(v * 100).toFixed(1)}%`;
     case 'number':
@@ -432,7 +433,7 @@ export function renderXlsx(t: ReportTable): Uint8Array {
     if (c.kind !== 'money' && c.kind !== 'percent' && c.kind !== 'number') return;
     for (let r = headerRow + 1; r < lastRow; r++) {
       const cell = ws[XLSX.utils.encode_cell({r, c: ci})];
-      if (cell && typeof cell.v === 'number') cell.z = c.kind === 'money' ? '#,##,##0' : c.kind === 'percent' ? '0.0%' : '#,##0.##';
+      if (cell && typeof cell.v === 'number') cell.z = c.kind === 'money' ? (Number.isInteger(cell.v) ? '#,##,##0' : '#,##,##0.00') : c.kind === 'percent' ? '0.0%' : '#,##0.##';
     }
   });
   ws['!cols'] = t.columns.map((c) => ({wch: Math.max(10, Math.round((c.width ?? 1) * 14))}));

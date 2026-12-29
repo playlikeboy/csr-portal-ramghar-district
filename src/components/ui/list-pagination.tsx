@@ -2,6 +2,7 @@
 
 import {Children, useMemo, useState, type ReactNode} from 'react';
 import {Pagination} from '@/components/base/pagination/pagination';
+import {Select, SelectItem} from '@/components/base/select/select';
 import {SimpleTable} from '@/components/ui/simple-table';
 import {paginateItems} from '@/lib/paginate';
 import {cx} from '@/utils/cx';
@@ -51,6 +52,7 @@ export function ListPagination({
   total,
   pageSize,
   onChange,
+  sizes,
   isHi = false,
   className,
 }: {
@@ -59,10 +61,12 @@ export function ListPagination({
   total: number;
   pageSize: number;
   onChange: (page: number) => void;
+  /** Lets the reader choose how many rows a page holds. The bar then stays visible for a single page too. */
+  sizes?: {options: number[]; onChange: (pageSize: number) => void};
   isHi?: boolean;
   className?: string;
 }) {
-  if (totalPages <= 1) return null;
+  if (sizes ? total === 0 : totalPages <= 1) return null;
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
   return (
@@ -70,13 +74,19 @@ export function ListPagination({
       <span className="min-w-0 break-words text-caption-1-regular text-text-secondary">
         {isHi ? `${total} में से ${from}–${to}` : `Showing ${from}–${to} of ${total.toLocaleString('en-IN')}`}
       </span>
-      <div className="min-w-0 w-full max-w-full sm:w-auto sm:min-w-[16rem]">
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          onChange={onChange}
-          aria-label={isHi ? 'पेज' : 'Pages'}
-        />
+      <div className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-3 sm:w-auto">
+        {sizes ? (
+          <Select aria-label={isHi ? 'प्रति पेज पंक्तियाँ' : 'Rows per page'} size="sm" selectedKey={String(pageSize)} onSelectionChange={(k) => sizes.onChange(Number(k ?? pageSize))} className="w-28 max-w-full shrink-0">
+            {sizes.options.map((n) => (
+              <SelectItem key={n} id={String(n)}>
+                {isHi ? `${n} / पेज` : `${n} / page`}
+              </SelectItem>
+            ))}
+          </Select>
+        ) : null}
+        <div className="min-w-0 w-full max-w-full sm:w-auto sm:min-w-[16rem]">
+          <Pagination page={page} totalPages={totalPages} onChange={onChange} aria-label={isHi ? 'पेज' : 'Pages'} />
+        </div>
       </div>
     </div>
   );

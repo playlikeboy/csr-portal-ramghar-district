@@ -22,11 +22,13 @@ import {Select, SelectItem} from '@/components/base/select/select';
 import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
+import {ExportButtons} from '@/components/reports/export-buttons';
 import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {formatDate, formatINR, formatINRCompact, todayIST} from '@/lib/format';
 import {ENTRY_TYPE_LABEL} from '@/lib/fund-labels';
+import {FUND_REPORT_PARTS, type FundReportPart} from '@/lib/fund-report-parts';
 import {oneOf, useUrlChoice} from '@/lib/use-url-choice';
 import {
   allocateFundAction,
@@ -38,6 +40,13 @@ import {
 import {reviewPartnerFundAction} from '@/server/actions/partner-funds';
 import type {FundDashboard} from '@/server/services/funds';
 import {cx} from '@/utils/cx';
+
+const ENTRIES_PER_PAGE = [5, 10, 25, 50, 100];
+
+function FundExport({part, accountId, status}: {part: FundReportPart; accountId?: string; status?: string}) {
+  const extra = {part, ...(accountId ? {account: accountId} : {}), ...(status ? {status} : {})};
+  return <ExportButtons endpoint="/api/reports/funds" extra={extra} keepParams={false} label={`Export: ${FUND_REPORT_PARTS[part]}`} />;
+}
 
 async function uploadSupportingDoc(file: File, title: string, organizationId?: string | null): Promise<string | null> {
   const fd = new FormData();
@@ -70,7 +79,8 @@ export function FundWorkspace({
   const [subFilter, setSubFilter] = useState<'PENDING' | 'APPROVED' | 'RETURNED' | 'ALL'>('PENDING');
   const filteredSubmissions = subFilter === 'ALL' ? data.partnerSubmissions : data.partnerSubmissions.filter((s) => s.status === subFilter);
   const pagedSubmissions = usePagedList(filteredSubmissions, 20);
-  const pagedEntries = usePagedList(data.entries, 20);
+  const [entriesPerPage, setEntriesPerPage] = useState(10);
+  const pagedEntries = usePagedList(data.entries, entriesPerPage);
   const pagedAllocations = usePagedList(data.allocations, 20);
   const pagedReconciliations = usePagedList(data.reconciliations, 20);
   const [reviewModal, setReviewModal] = useState<{
@@ -647,7 +657,7 @@ export function FundWorkspace({
               title="CSR Partner Fund Remittance Approvals"
               subtitle="Verify bank transfer proofs logged by registered CSR companies (PVUNL, CCL, Dayal Steels, etc.). Approving automatically credits the District CSR Bank Ledger."
               action={
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
                       {id: 'PENDING', label: `Pending (${data.partnerSubmissions.filter((s) => s.status === 'PENDING').length})`},
@@ -670,6 +680,7 @@ export function FundWorkspace({
                       {pill.label}
                     </button>
                   ))}
+                  {filteredSubmissions.length > 0 ? <FundExport part="submissions" status={subFilter === 'ALL' ? undefined : subFilter} /> : null}
                 </div>
               }
             >
@@ -910,7 +921,7 @@ export function FundWorkspace({
 
       {/* Ledger History & Allocations Register */}
       <div id="ledger-entries" className="flex flex-col gap-5">
-        <SurfaceCard title="District CSR Bank Ledger Entries" subtitle="Dated deposits, monthly interest credits, legacy opening receipts, and project releases.">
+        <SurfaceCard title="District CSR Bank Ledger Entries" subtitle="Deposits, bank interest and project releases." action={data.entries.length > 0 ? <FundExport part="ledger" accountId={data.account?.id} /> : null}>
           {data.entries.length === 0 ? (
             <EmptyStateCard title="No ledger transactions yet" description="Post a direct corporate deposit or bank interest credit above to begin tracking." />
           ) : (
@@ -962,19 +973,18 @@ export function FundWorkspace({
               ))}
             </SimpleTable>
           )}
-            {data.entries.length > 0 ? (
-              <ListPagination
-                page={pagedEntries.page}
-                totalPages={pagedEntries.totalPages}
-                total={pagedEntries.total}
-                pageSize={pagedEntries.pageSize}
-                onChange={pagedEntries.setPage}
-              />
-            ) : null}
+          <ListPagination
+            page={pagedEntries.page}
+            totalPages={pagedEntries.totalPages}
+            total={pagedEntries.total}
+            pageSize={pagedEntries.pageSize}
+            onChange={pagedEntries.setPage}
+            sizes={{options: ENTRIES_PER_PAGE, onChange: setEntriesPerPage}}
+          />
         </SurfaceCard>
 
         {data.allocations.length > 0 ? (
-          <SurfaceCard title="Project Sanction Allocations" subtitle="Tracked strictly against real district cash receipts.">
+          <SurfaceCard title="Project Sanction Allocations" subtitle="Tracked against money received." action={<FundExport part="sanctions" accountId={data.account?.id} />}>
             <SimpleTable ariaLabel="Project fund allocations" headers={['Project', 'Order Ref', 'Source', 'Sanctioned', 'Released', 'Remaining', ...(isEditable ? ['Actions'] : [])]}>
               {pagedAllocations.items.map((al) => (
                 <SimpleRow key={al.id}>
@@ -1008,7 +1018,7 @@ export function FundWorkspace({
         ) : null}
 
         {data.reconciliations.length > 0 ? (
-          <SurfaceCard title="Bank Passbook Reconciliations">
+          <SurfaceCard title="Bank Passbook Reconciliations" action={<FundExport part="reconciliations" accountId={data.account?.id} />}>
             <SimpleTable ariaLabel="Bank reconciliations" headers={['Statement Date', 'Reference', 'Statement Balance', 'Ledger Balance', 'Variance']}>
               {pagedReconciliations.items.map((rec) => (
                 <SimpleRow key={rec.id}>
