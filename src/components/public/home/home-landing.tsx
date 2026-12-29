@@ -15,7 +15,6 @@ import {HeroWelcome} from './hero-welcome';
 import {PartnerLogosMarquee} from './partner-logos-marquee';
 import type {VerifiedPartnerOrg} from './partner-logos-marquee';
 import {SuccessStoriesSection} from './success-stories-section';
-import {TakePart} from '@/components/public/tools/take-part';
 import {TokrieShowcase} from './tokrie-showcase';
 
 const HOME_SECTOR_BADGES = [
@@ -91,11 +90,10 @@ type HomeStats = Awaited<ReturnType<typeof getPublicStats>> & DistrictSnapshotSt
  * Sections with nothing published are left out.
  * 1) Full-bleed Hero Image Slider (a drawn banner until hero photos exist)
  * 2) FY-wise Tabs + 5-Column Green KPIs + District Block Map + Sector Buttons + Top Charts
- * 3) Take part: CSR amount for companies, block picker for citizens' suggestions
- * 4) Editable Success Stories Highlight Section (toggled by IT Admin)
- * 5) News & Updates Bulletin + Interactive Photo Gallery Showcase
- * 6) Marquee of CSR Partner Logos (editable by IT Admin)
- * 7) Ramgarh की Tokrie Local Products Banner & Showcase (editable by IT Admin)
+ * 3) Editable Success Stories Highlight Section (toggled by IT Admin)
+ * 4) News & Updates Bulletin + Interactive Photo Gallery Showcase
+ * 5) Marquee of CSR Partner Logos (editable by IT Admin)
+ * 6) Ramgarh की Tokrie Local Products Banner & Showcase (editable by IT Admin)
  */
 export function HomeLanding({
   rows,
@@ -135,7 +133,6 @@ export function HomeLanding({
           <NothingYet kind="projects" t={t} currentPath="/" />
         </div>
       )}
-      <TakePart locale={locale} />
       <HomeVisualStrip locale={locale} rows={rows} hasScenes={hasHeroPhotos} />
       {hasProjects ? <DistrictSnapshotInfographic locale={locale} stats={stats} /> : null}
       {successStories.length > 0 ? <SuccessStoriesSection stories={successStories} locale={locale} /> : null}
