@@ -50,6 +50,8 @@ export default async function DepartmentProjectPage({
       .from(schema.organization)
       .where(and(eq(schema.organization.kind, 'IMPLEMENTING_AGENCY'), isNull(schema.organization.deletedAt))),
   ]);
+  // On a project the nodal officer added, only organizations already on it can be chosen.
+  const nameable = p.isHistorical ? orgs.filter((o) => milestones.some((m) => m.ownerOrganizationId === o.id)) : orgs;
   const isSubmitter = can(actor.role, 'project.submit');
   const isReviewer = can(actor.role, 'project.review_department');
   const isOpen = freeze === null;
@@ -218,7 +220,7 @@ export default async function DepartmentProjectPage({
                   ownerName: orgs.find((o) => o.id === m.ownerOrganizationId)?.name ?? null,
                 }))}
                 canManage={isOpen && can(actor.role, 'milestone.manage') && p.status !== 'CLOSED'}
-                organizations={orgs.map((o) => ({id: o.id, name: o.name ?? 'Organization'}))}
+                organizations={nameable.map((o) => ({id: o.id, name: o.name ?? 'Organization'}))}
               />
             ) : (
               <AlertBanner

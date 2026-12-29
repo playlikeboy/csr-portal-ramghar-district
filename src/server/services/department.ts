@@ -254,10 +254,8 @@ export async function deptDashboard(actor: Actor) {
     changesRequested: sum(['CHANGES_REQUESTED']),
     approvedListed: sum(['APPROVED_FOR_LISTING', 'PUBLISHED', 'INTEREST_RECEIVED', 'PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED']),
     implementation: inImpl?.n ?? 0,
-    delayed: sum(['DELAYED']),
     completed: sum(['COMPLETED', 'CLOSED']),
     total: byStatus.reduce((a, r) => a + r.n, 0),
-    pipelineBudget: byStatus.filter((r) => r.status !== 'ARCHIVED' && r.status !== 'REJECTED').reduce((a, r) => a + Number(r.budget), 0),
   };
   const stageFunnel = (['Proposal', 'Verification', 'Approval', 'Listing', 'Partnership', 'Implementation', 'Impact'] as const).map((stage) => ({
     stage,

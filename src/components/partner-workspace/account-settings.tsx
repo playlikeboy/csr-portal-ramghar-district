@@ -20,10 +20,7 @@ export interface MemberRow {
 export function MembersPanel({members, canManage}: {members: MemberRow[]; canManage: boolean}) {
   const router = useRouter();
   return (
-    <SurfaceCard
-      title="Organization members"
-      subtitle="Authorized contacts can be named on expressions of interest and receive district correspondence. New members are added by the District CSR Cell on request."
-    >
+    <SurfaceCard title="Team" subtitle="Ask the District CSR Cell to add a member.">
       <div className="flex flex-col divide-y divide-separator-border">
         {members.map((m) => (
           <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">

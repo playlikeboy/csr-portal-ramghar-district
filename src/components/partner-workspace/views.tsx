@@ -14,7 +14,7 @@ import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, MetadataGrid, PageHeader,
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {ClientPagedNodes} from '@/components/ui/list-pagination';
-import {INTEREST_LABEL, MILESTONE_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatDateTime, formatINR, formatINRCompact, formatNumber} from '@/lib/format';
+import {INTEREST_LABEL, MILESTONE_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatDateTime, formatINR, formatINRCompact, formatINRDifference, formatNumber} from '@/lib/format';
 import type {Actor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 import {listOrganizationDocuments} from '@/server/services/documents';
@@ -262,12 +262,20 @@ export async function PartnershipsView({actor, projectBase}: {actor: Actor; proj
 /** Sanctioned, released and what is left, the same three figures the district pages show. */
 export function MoneyRow({money}: {money: ProjectMoney}) {
   if (money.sanctioned === 0 && money.released === 0) return null;
+  const figures = [
+    {label: 'Sanctioned', value: formatINRCompact(money.sanctioned)},
+    {label: 'Released', value: formatINRCompact(money.released)},
+    {label: 'Yet to release', value: formatINRDifference(money.sanctioned, money.released)},
+  ];
   return (
-    <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3">
-      <KpiTile label="Sanctioned" value={formatINRCompact(money.sanctioned)} definition={formatINR(money.sanctioned)} />
-      <KpiTile label="Released" value={formatINRCompact(money.released)} definition={formatINR(money.released)} />
-      <KpiTile label="Yet to release" value={formatINRCompact(money.yetToRelease)} definition={formatINR(money.yetToRelease)} />
-    </div>
+    <dl className="grid min-w-0 grid-cols-3 divide-x divide-separator-border border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default">
+      {figures.map((f) => (
+        <div key={f.label} className="flex min-w-0 flex-col gap-0.5 px-2.5 py-3 sm:px-4">
+          <dt className="break-words text-caption-1-medium text-text-secondary sm:text-body-2-medium">{f.label}</dt>
+          <dd className="break-words font-mono text-body-semibold text-portal-kpi-accent tabular-nums sm:text-title-2-semibold">{f.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -362,7 +370,7 @@ export async function MonitoringView({
                               </div>
                               {target > 0 ? (
                                 <ProgressBar
-                                  label={`${i.name} against target`}
+                                  label="Of target"
                                   value={Math.min(actual, target)}
                                   max={target}
                                   tone="success"

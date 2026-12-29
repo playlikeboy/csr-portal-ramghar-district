@@ -138,7 +138,7 @@ export async function OrgRegistry({actor, kind, sp}: {actor: Actor; kind: OrgKin
           </div>
         ) : (
           <div className="w-full min-w-0 overflow-x-auto">
-          <SimpleTable headers={['Organization', 'Verification', 'Sectors', 'Projects', 'Interests', 'Partnerships', ...(canManage ? ['Actions'] : [])]}>
+          <SimpleTable headers={['Organization', 'Projects', 'Verification', 'Sectors', 'Interests', 'Partnerships', ...(canManage ? ['Actions'] : [])]}>
             {items.map((o) => {
               const v = VERIFICATION_LABEL[o.verificationStatus];
               return (
@@ -155,6 +155,11 @@ export async function OrgRegistry({actor, kind, sp}: {actor: Actor; kind: OrgKin
                       </span>
                       {o.isDemo ? <DemoTag compact /> : null}
                     </div>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <Link href={`${base}/${o.id}`} className="text-body-2-medium text-text-brand hover:underline">
+                      {o.projectCount}
+                    </Link>
                   </SimpleCell>
                   <SimpleCell>
                     <div className="flex flex-col items-start gap-1">
@@ -175,11 +180,6 @@ export async function OrgRegistry({actor, kind, sp}: {actor: Actor; kind: OrgKin
                         <span className="text-caption-1-regular text-text-secondary">+{o.sectorsOfInterest.length - 3}</span>
                       ) : null}
                     </div>
-                  </SimpleCell>
-                  <SimpleCell>
-                    <Link href={`${base}/${o.id}`} className="text-body-2-medium text-text-brand hover:underline">
-                      {o.projectCount}
-                    </Link>
                   </SimpleCell>
                   <SimpleCell>
                     <Link href={`/admin/partner-interests?org=${o.id}`} className="text-body-2-medium text-text-brand hover:underline">

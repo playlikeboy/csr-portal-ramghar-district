@@ -9,11 +9,13 @@ import {createDirectProject, getDirectProject, updateDirectProject} from '@/serv
 import {uploadDocument} from '@/server/services/documents';
 import {createFundAccount, recordFundCredit} from '@/server/services/funds';
 import {getOrganizationDetail, listOrganizationsWithStats} from '@/server/services/org-admin';
+import {createMilestone} from '@/server/services/milestones';
 import {isOrganizationProject} from '@/server/services/organization-projects';
 import {getPartnerProject, partnerMonitoring} from '@/server/services/partner';
 import {getPartnerFundWorkspace} from '@/server/services/partner-funds';
 import {createPartnership, updatePartnershipStatus} from '@/server/services/partnerships';
 import {deleteProject} from '@/server/services/project-admin';
+import {submitFinancialReport} from '@/server/services/reporting';
 import {actorFor, directProject} from './fixtures';
 
 // Outside a Next.js request there is no cache to read through.
@@ -102,6 +104,21 @@ describe('a project the officer adds', () => {
     expect(await projectOf(agency, id)).toBeDefined();
   });
 
+  it('closes to a company or agency named by mistake, also after it filed a report', async () => {
+    const id = await add('wrong names');
+    const report = {projectId: id, periodStart: '2024-06-01', periodEnd: '2024-09-01', csrCommitment: null, fundsReleased: '1', expenditureReported: '1', otherSchemeFunding: null, otherSchemeName: null};
+    await submitFinancialReport(company, report);
+    await submitFinancialReport(agency, report);
+    await createMilestone(nodal, {projectId: id, title: 'Second', dueDate: '2025-01-01', ownerOrganizationId: agency.organizationId});
+    const {version} = (await getDirectProject(id))!;
+    await updateDirectProject(nodal, {...form('wrong names', {corporateId: otherCompany.organizationId!, agencyId: null}), id, version});
+
+    expect(await getDirectProject(id)).toMatchObject({organizationId: otherCompany.organizationId, agencyId: null});
+    expect(await isOrganizationProject(otherCompany.organizationId!, id)).toBe(true);
+    expect(await isOrganizationProject(company.organizationId!, id)).toBe(false);
+    expect(await isOrganizationProject(agency.organizationId!, id)).toBe(false);
+  });
+
   it('is counted in the company list and leaves it when it is deleted', async () => {
     const countOf = async () => (await listOrganizationsWithStats('CORPORATE')).find((o) => o.id === company.organizationId)!.projectCount;
     const before = await countOf();
@@ -136,6 +153,16 @@ describe('who may open it', () => {
     const doc = await uploadDocument(nodal, {projectId: id, documentType: 'OTHER', title: `${TAG} note`, classification: 'INTERNAL', file});
     expect((await getPartnerProject(company, id))!.documents.map((d) => d.id)).toContain(doc.id);
     expect((await getPartnerProject(otherCompany, id))?.documents.map((d) => d.id) ?? []).not.toContain(doc.id);
+  });
+
+  it('lets a department name only the agency that is already on it', async () => {
+    const id = await add('department milestone', {agencyId: null});
+    const milestone = {projectId: id, title: 'x', dueDate: '2025-01-01', ownerOrganizationId: agency.organizationId};
+    await expect(createMilestone(department, milestone)).rejects.toThrow(/Only the nodal officer/);
+    expect(await isOrganizationProject(agency.organizationId!, id)).toBe(false);
+    await createMilestone(nodal, milestone);
+    await createMilestone(department, {...milestone, title: 'y'});
+    expect(await isOrganizationProject(agency.organizationId!, id)).toBe(true);
   });
 
   it('closes when the partnership is ended', async () => {

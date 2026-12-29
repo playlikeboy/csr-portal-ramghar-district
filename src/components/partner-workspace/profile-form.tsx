@@ -127,6 +127,7 @@ export function ProfileForm({
               <NumberField
                 label="Year established"
                 value={v.yearEstablished ?? NaN}
+                formatOptions={{useGrouping: false}}
                 onChange={(n) => set('yearEstablished')(Number.isFinite(n) ? Math.round(n) : null)}
                 isInvalid={Boolean(err('yearEstablished'))}
                 hint={err('yearEstablished')}
@@ -159,7 +160,7 @@ export function ProfileForm({
         </div>
       </SurfaceCard>
 
-      <SurfaceCard title={isCorporate ? 'CSR preferences' : 'Focus areas'} subtitle="These drive your match scores and recommendations. They are never shared publicly.">
+      <SurfaceCard title={isCorporate ? 'CSR preferences' : 'Focus areas'} subtitle="We suggest projects from these. Not shown to the public.">
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <MultiSelect

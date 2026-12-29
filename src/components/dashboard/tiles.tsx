@@ -43,7 +43,7 @@ const KPI_COLUMNS: Record<number, string> = {3: 'lg:grid-cols-3', 4: 'lg:grid-co
 
 export function KpiLinks({tiles, dataTour}: {tiles: KpiLink[]; dataTour?: string}) {
   return (
-    <div data-tour={dataTour} className={cx('grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3', KPI_COLUMNS[tiles.length] ?? 'lg:grid-cols-4')}>
+    <div data-tour={dataTour} className={cx('grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3', KPI_COLUMNS[tiles.length] ?? 'lg:grid-cols-4')}>
       {tiles.map((tile) => (
         <Link
           key={tile.label}

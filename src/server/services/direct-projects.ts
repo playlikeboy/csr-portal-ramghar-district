@@ -201,6 +201,7 @@ export async function updateDirectProject(actor: Actor, input: DirectProjectUpda
     const released = {from: await releasedSoFar(tx, p.id, reports), to: d.releasedAmount, on: releaseDateOf(d)};
     const before = {amount: released.from, date: enteredReleaseDate(ledger.entry?.transactionDate, p.sanctionLetterDate)};
     const money = await saveMoney(tx, actor, p, reports, d, before);
+    const links = await saveLinks(tx, p.id, d);
     if (money) await settleDirectRelease(tx, actor, ledger, saved, released);
     if (d.documentId) await attachDocument(tx, actor, d.documentId, p.id);
     await audit(
@@ -209,9 +210,9 @@ export async function updateDirectProject(actor: Actor, input: DirectProjectUpda
         action: 'project.edit',
         targetType: 'project',
         targetId: p.id,
-        summary: `${p.referenceNumber}: ${changes.fields.length + (money?.fields.length ?? 0)} field(s) edited`,
-        before: {...changes.before, ...money?.before},
-        after: {...changes.after, ...money?.after},
+        summary: `${p.referenceNumber}: ${changes.fields.length + links.fields.length + (money?.fields.length ?? 0)} field(s) edited`,
+        before: {...changes.before, ...links.before, ...money?.before},
+        after: {...changes.after, ...links.after, ...money?.after},
       },
       tx,
     );
@@ -225,14 +226,46 @@ async function releasedSoFar(tx: Tx, projectId: string, reports: Report[]): Prom
   return Math.max(recorded, await releasedInLedger(tx, projectId));
 }
 
+/** The company and agency the district named. Records that partners filed do not say whose project it is. */
+async function getLinks(db: Pick<Tx, 'select'>, projectId: string) {
+  const reports = await db
+    .select({id: schema.financialReport.id, organizationId: schema.financialReport.organizationId})
+    .from(schema.financialReport)
+    .innerJoin(schema.user, eq(schema.user.id, schema.financialReport.submittedBy))
+    .where(and(eq(schema.financialReport.projectId, projectId), isNull(schema.user.organizationId)))
+    .orderBy(asc(schema.financialReport.createdAt), asc(schema.financialReport.id));
+  const milestones = await db
+    .select({id: schema.milestone.id, agencyId: schema.milestone.ownerOrganizationId})
+    .from(schema.milestone)
+    .where(eq(schema.milestone.projectId, projectId))
+    .orderBy(asc(schema.milestone.createdAt), asc(schema.milestone.id));
+  return {reports, milestones, organizationId: reports[0]?.organizationId ?? null, agencyId: milestones[0]?.agencyId ?? null};
+}
+
+/** Moves every record of the previous company or agency to the one on the form. The previous one loses its access. */
+async function saveLinks(tx: Tx, projectId: string, d: DirectProject) {
+  const links = await getLinks(tx, projectId);
+  const {organizationId} = reportFields(d);
+  const changes = diffRecord({organizationId: links.organizationId, agencyId: links.agencyId}, {organizationId, agencyId: d.agencyId});
+  if (organizationId !== links.organizationId) {
+    const ids = links.reports.filter((r) => r.organizationId === links.organizationId).map((r) => r.id);
+    if (ids.length === 0) throw new UserFacingError('The district has no money record on this project. Add one on the project page and choose the company there.');
+    await tx.update(schema.financialReport).set({organizationId}).where(inArray(schema.financialReport.id, ids));
+  }
+  if (d.agencyId !== links.agencyId) {
+    const ids = links.milestones.filter((m) => m.agencyId === links.agencyId).map((m) => m.id);
+    await tx.update(schema.milestone).set({ownerOrganizationId: d.agencyId}).where(inArray(schema.milestone.id, ids));
+  }
+  return changes;
+}
+
 /** Work kept in several milestones is corrected on the project page. */
 async function saveProgress(tx: Tx, projectId: string, milestones: Milestone[], d: DirectProject, isMoved: boolean): Promise<void> {
   if (milestones.length > 1) return;
   const [current] = milestones;
   if (!current) return void (await addMilestone(tx, projectId, d));
-  const {ownerOrganizationId, ...progress} = milestoneFields(d, current.completedAt);
-  const next = isMoved || d.physicalPercent !== current.progressPercent ? {ownerOrganizationId, ...progress} : {ownerOrganizationId};
-  await tx.update(schema.milestone).set(next).where(eq(schema.milestone.id, current.id));
+  if (!isMoved && d.physicalPercent === current.progressPercent) return;
+  await tx.update(schema.milestone).set(milestoneFields(d, current.completedAt)).where(eq(schema.milestone.id, current.id));
 }
 
 /** The release the form was opened with. */
@@ -254,7 +287,6 @@ function moneyPatch(p: Project, current: Report, d: DirectProject, before: Relea
   const next = reportFields(d);
   const isVerifiedChanged = d.expenditureVerified !== Number(current.expenditureVerified ?? 0);
   return {
-    organizationId: next.organizationId,
     ...(d.sanctionedAmount === Number(p.approvedBudget ?? p.estimatedBudget) ? {} : {csrCommitment: next.csrCommitment}),
     ...(d.releasedAmount === before.amount ? {} : {fundsReleased: next.fundsReleased}),
     ...(isVerifiedChanged ? {expenditureVerified: next.expenditureVerified, expenditureReported: String(Math.max(d.expenditureVerified, Number(current.expenditureReported ?? 0))), status: 'VERIFIED' as const} : {}),
@@ -307,12 +339,13 @@ export async function getDirectProject(id: string) {
   const db = getDb();
   const [p] = await db.select().from(schema.project).where(and(eq(schema.project.id, id), eq(schema.project.isHistorical, true), isNull(schema.project.deletedAt)));
   if (!p) return null;
-  const [reports, milestones, entries, sanctions, freeze] = await Promise.all([
+  const [reports, milestones, entries, sanctions, freeze, links] = await Promise.all([
     db.select().from(schema.financialReport).where(eq(schema.financialReport.projectId, id)),
     db.select().from(schema.milestone).where(eq(schema.milestone.projectId, id)),
     db.select({type: schema.csrFundEntry.entryType, amount: schema.csrFundEntry.amount, date: schema.csrFundEntry.transactionDate}).from(schema.csrFundEntry).where(and(eq(schema.csrFundEntry.projectId, id), inArray(schema.csrFundEntry.entryType, [...RELEASE_TYPES]))),
     db.select({id: schema.csrFundAllocation.id}).from(schema.csrFundAllocation).where(eq(schema.csrFundAllocation.projectId, id)).limit(1),
     getFreeze('project', id),
+    getLinks(db, id),
   ]);
   const money = latestFinanceByProject(reports).get(id) ?? NO_FINANCE;
   const total = (rows: typeof entries) => rows.reduce((sum, e) => sum + Number(e.amount), 0);
@@ -338,8 +371,8 @@ export async function getDirectProject(id: string) {
     targetBeneficiaries: p.targetBeneficiaries,
     progressBucket: bucketForStatus(p.status) ?? ('SANCTIONED_NOT_STARTED' as const),
     physicalPercent: milestones[0]?.progressPercent ?? 0,
-    organizationId: reports[0]?.organizationId ?? null,
-    agencyId: milestones[0]?.ownerOrganizationId ?? null,
+    organizationId: links.organizationId,
+    agencyId: links.agencyId,
     coverImageUrl: p.coverImageUrl ?? '',
     freeze,
     /** False once partners have filed several records; those are corrected on the project page. */

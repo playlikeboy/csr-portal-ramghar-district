@@ -56,7 +56,7 @@ export function DrillBarChart({
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-separator-border)" vertical={!horizontalBars} horizontal={!horizontalBars} />
           {horizontalBars ? (
             <>
-              <XAxis type="number" tickFormatter={(n: number) => fmt(n, unit)} tick={{fontSize: 11, fill: 'var(--color-text-secondary)'}} stroke="var(--color-separator-border)" />
+              <XAxis type="number" tickFormatter={(n: number) => fmt(n, unit)} tick={{fontSize: 11, fill: 'var(--color-text-secondary)'}} stroke="var(--color-separator-border)" allowDecimals={false} />
               <YAxis type="category" dataKey="label" width={140} tick={{fontSize: 12, fill: 'var(--color-text-primary)'}} stroke="var(--color-separator-border)" />
             </>
           ) : (
@@ -87,17 +87,19 @@ export function DrillBarChart({
           </Bar>
         </BarChart>
       </ResponsiveContainer>
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <tbody>
-          {data.map((d) => (
-            <tr key={d.label}>
-              <th scope="row">{d.label}</th>
-              <td>{fmt(d.value, unit)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.label}>
+                <th scope="row">{d.label}</th>
+                <td>{fmt(d.value, unit)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
@@ -128,17 +130,19 @@ export function DrillDonut({data, label, height = 260}: {data: DrillDatum[]; lab
           <Legend iconType="circle" wrapperStyle={{fontSize: 12}} />
         </PieChart>
       </ResponsiveContainer>
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <tbody>
-          {data.map((d) => (
-            <tr key={d.label}>
-              <th scope="row">{d.label}</th>
-              <td>{d.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.label}>
+                <th scope="row">{d.label}</th>
+                <td>{d.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

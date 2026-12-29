@@ -74,7 +74,7 @@ export function RankedBars({data, kind = 'number', height}: {data: Array<{label:
     <ResponsiveContainer width="100%" height={height ?? Math.max(160, data.length * 36)}>
       <BarChart data={data} layout="vertical" margin={{top: 4, right: 16, bottom: 4, left: 8}}>
         <CartesianGrid stroke="var(--color-separator-border)" strokeDasharray="3 3" horizontal={false} />
-        <XAxis type="number" tick={axisTick} tickFormatter={fmt(kind)} />
+        <XAxis type="number" tick={axisTick} tickFormatter={fmt(kind)} allowDecimals={false} />
         <YAxis type="category" dataKey="label" tick={axisTick} width={150} />
         <Tooltip formatter={(v) => fmt(kind)(Number(v))} contentStyle={tooltipStyle} cursor={{fill: 'var(--color-background-secondary-default)'}} />
         <Bar dataKey="value" radius={[0, 3, 3, 0]} cursor="pointer" onClick={(_, i) => data[i]?.href && router.push(data[i].href!)}>

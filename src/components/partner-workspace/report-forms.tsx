@@ -358,13 +358,8 @@ export function FinancialForm({
   const rupees = (n: number | null) => (n !== null && n > 0 ? Math.round(n * 1e5) : '');
 
   return (
-    <SurfaceCard title="Submit a financial report">
+    <SurfaceCard title="Submit a financial report" subtitle="Enter the total up to the end of the period, in ₹ lakh.">
       <div className="flex flex-col gap-4">
-        <AlertBanner
-          tone="info"
-          title="The portal records figures — it never handles money"
-          description="Enter cumulative amounts to the end of the period, in ₹ lakh. Each category stays separate. Verified expenditure is recorded only by the district after checking evidence."
-        />
         {formError ? <AlertBanner tone="danger" title={formError} /> : null}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Select label="Project" selectedKey={projectId} onSelectionChange={(k) => k && setProjectId(String(k))} isRequired>

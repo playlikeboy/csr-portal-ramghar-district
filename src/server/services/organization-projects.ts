@@ -8,6 +8,7 @@ const p = schema.project;
 /**
  * True for a project the organisation takes part in. There are two ways in: a recorded partnership, or the
  * officer naming it as the company or agency of a project added directly. Ending the partnership closes both.
+ * A report the organisation filed itself proves nothing, so that naming another company closes its access.
  */
 export function isProjectOf(organizationId: string | AnyColumn): SQL<boolean> {
   const partnerships = sql`from ${schema.partnership} ps join ${schema.partnershipParty} pp on pp.partnership_id = ps.id where ps.project_id = ${p.id} and pp.organization_id = ${organizationId}`;
@@ -17,7 +18,7 @@ export function isProjectOf(organizationId: string | AnyColumn): SQL<boolean> {
       ${p.isHistorical}
       and not exists (select 1 ${partnerships} and ps.status = 'TERMINATED')
       and (
-        exists (select 1 from ${schema.financialReport} fr where fr.project_id = ${p.id} and fr.organization_id = ${organizationId})
+        exists (select 1 from ${schema.financialReport} fr join ${schema.user} filer on filer.id = fr.submitted_by where fr.project_id = ${p.id} and fr.organization_id = ${organizationId} and filer.organization_id is null)
         or exists (select 1 from ${schema.milestone} ms where ms.project_id = ${p.id} and ms.owner_organization_id = ${organizationId})
       )
     )

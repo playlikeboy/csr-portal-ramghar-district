@@ -466,15 +466,6 @@ export async function partnerMonitoring(actor: Actor) {
   };
 }
 
-export async function listBookmarked(actor: Actor) {
-  await getOwnOrganization(actor);
-  const rows = await getDb()
-    .select({projectId: schema.projectBookmark.projectId, savedAt: schema.projectBookmark.createdAt})
-    .from(schema.projectBookmark)
-    .where(eq(schema.projectBookmark.userId, actor.id));
-  return rows;
-}
-
 export async function listOrgMembers(actor: Actor) {
   const org = await getOwnOrganization(actor);
   return getDb()
