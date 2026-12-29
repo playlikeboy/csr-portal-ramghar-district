@@ -35,28 +35,10 @@ export type PublicFinanceLike = {
   other?: number;
 };
 
-export type DistrictSnapshotStats = {
-  publishedProjects: number;
-  openForPartnership: number;
-  underImplementation: number;
-  completed: number;
-  verifiedOrganizations: number;
-  targetBeneficiaries: number;
-  finance: PublicFinanceLike;
-};
-
 const COPY = {
   en: {
     howTitle: 'How a CSR project moves in Ramgarh',
     howLead: 'Every listed work follows the same recorded path, from a local need to a result the public can check.',
-    snapshotTitle: 'District CSR at a glance',
-    snapshotLead: 'Published project counts.',
-    people: 'People expected to benefit',
-    works: 'Published works',
-    open: 'Open for partnership',
-    doing: 'In implementation',
-    done: 'Completed',
-    partners: 'Verified partners',
     estimated: 'Estimated cost',
     committed: 'CSR committed',
     released: 'Funds released',
@@ -109,14 +91,6 @@ const COPY = {
   hi: {
     howTitle: 'रामगढ़ में CSR परियोजना कैसे आगे बढ़ती है',
     howLead: 'हर सूचीबद्ध कार्य एक ही दर्ज क्रम से चलता है — स्थानीय जरूरत से लेकर उस परिणाम तक जिसे जनता जाँच सके।',
-    snapshotTitle: 'ज़िला CSR एक नज़र में',
-    snapshotLead: 'प्रकाशित परियोजनाओं की गिनती।',
-    people: 'लाभ पाने वाले अपेक्षित लोग',
-    works: 'प्रकाशित कार्य',
-    open: 'साझेदारी के लिए खुले',
-    doing: 'क्रियान्वयन में',
-    done: 'पूर्ण',
-    partners: 'सत्यापित साझेदार',
     estimated: 'अनुमानित लागत',
     committed: 'CSR प्रतिबद्ध',
     released: 'जारी राशि',
@@ -379,69 +353,6 @@ export function FinanceTrailInfographic({
         })}
       </ol>
     </figure>
-  );
-}
-
-export function DistrictSnapshotInfographic({
-  locale,
-  stats,
-  className,
-}: {
-  locale: Locale;
-  stats: DistrictSnapshotStats;
-  className?: string;
-}) {
-  const c = copyOf(locale);
-  const tiles = [
-    {label: c.works, value: formatNumber(stats.publishedProjects), icon: RiFileList3Line},
-    {label: c.open, value: formatNumber(stats.openForPartnership), icon: RiHandHeartLine},
-    {label: c.doing, value: formatNumber(stats.underImplementation), icon: RiTeamLine},
-    {label: c.done, value: formatNumber(stats.completed), icon: RiCheckboxCircleLine},
-    {label: c.partners, value: formatNumber(stats.verifiedOrganizations), icon: RiBuilding2Line},
-    {label: c.people, value: formatNumber(stats.targetBeneficiaries), icon: RiCommunityLine},
-  ];
-  const statusTotal = Math.max(1, stats.openForPartnership + stats.underImplementation + stats.completed);
-  const openPct = Math.max(0, (stats.openForPartnership / statusTotal) * 100);
-  const doingPct = Math.max(0, (stats.underImplementation / statusTotal) * 100);
-  const donePct = Math.max(0, (stats.completed / statusTotal) * 100);
-  return (
-    <section className={cx('w-full min-w-0 overflow-hidden border-y border-separator-border bg-background-secondary-default px-4 py-8 sm:px-6', className)}>
-      <div className="reveal-on-scroll mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-6">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-balance break-words text-title-2-semibold text-text-primary">{c.snapshotTitle}</h2>
-          <p className="max-w-3xl break-words text-body-regular text-text-secondary">{c.snapshotLead}</p>
-        </div>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          {tiles.map((tile) => {
-            const Icon = tile.icon;
-            return (
-              <li key={tile.label} className="flex min-w-0 flex-col gap-2 border border-border-button-default bg-background-primary-default p-3.5">
-                <Icon className="size-5 shrink-0 text-portal-active" aria-hidden />
-                <span className="min-w-0 break-words font-mono text-title-3-semibold text-portal-kpi-accent tabular-nums">{tile.value}</span>
-                <span className="break-words text-caption-1-regular text-text-secondary">{tile.label}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="flex h-3 w-full overflow-hidden border border-border-button-default" role="img" aria-label={c.snapshotTitle}>
-          <span className="min-w-0 bg-portal-active" style={{width: `${openPct}%`}} />
-          <span className="min-w-0 bg-portal-navy" style={{width: `${doingPct}%`}} />
-          <span className="min-w-0 bg-[#9ab858]" style={{width: `${donePct}%`}} />
-        </div>
-        <ul className="flex flex-wrap gap-x-4 gap-y-2 text-caption-1-regular text-text-secondary">
-          <li className="flex min-w-0 items-center gap-2">
-            <span className="size-2.5 shrink-0 bg-portal-active" /> <span className="break-words">{c.open}</span>
-          </li>
-          <li className="flex min-w-0 items-center gap-2">
-            <span className="size-2.5 shrink-0 bg-portal-navy" /> <span className="break-words">{c.doing}</span>
-          </li>
-          <li className="flex min-w-0 items-center gap-2">
-            <span className="size-2.5 shrink-0 bg-[#9ab858]" /> <span className="break-words">{c.done}</span>
-          </li>
-        </ul>
-        <FinanceTrailInfographic locale={locale} finance={stats.finance} />
-      </div>
-    </section>
   );
 }
 

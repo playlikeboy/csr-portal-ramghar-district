@@ -6,7 +6,6 @@ import type {PublicGalleryRecord, PublicSuccessStoryRecord} from '@/server/servi
 import type {PublicProjectRow, getPublicStats} from '@/server/services/public';
 import type {PartnerPortalItem, TokrieShowcaseContent} from '@/lib/home-showcase';
 import {NothingYet} from '@/components/public/nothing-yet';
-import {DistrictSnapshotInfographic, type DistrictSnapshotStats} from '@/components/public/infographics';
 import {Illustration, SectorBadge as IllustrationSectorBadge} from '@/components/illustrations';
 import {CsrPortalDashboard} from './csr-portal-dashboard';
 import {GalleryNewsSection} from './gallery-news-section';
@@ -83,7 +82,7 @@ function HomeVisualStrip({locale, rows, hasScenes}: {locale: Locale; rows: Publi
   );
 }
 
-type HomeStats = Awaited<ReturnType<typeof getPublicStats>> & DistrictSnapshotStats;
+type HomeStats = Awaited<ReturnType<typeof getPublicStats>>;
 
 /**
  * Landing page modeled directly on csr.gov.in for Ramgarh district and its six blocks:
@@ -134,7 +133,6 @@ export function HomeLanding({
         </div>
       )}
       <HomeVisualStrip locale={locale} rows={rows} hasScenes={hasHeroPhotos} />
-      {hasProjects ? <DistrictSnapshotInfographic locale={locale} stats={stats} /> : null}
       {successStories.length > 0 ? <SuccessStoriesSection stories={successStories} locale={locale} /> : null}
       {galleryItems.length > 0 || newsItems.length > 0 ? (
         <GalleryNewsSection galleryItems={galleryItems} newsItems={newsItems} locale={locale} />
