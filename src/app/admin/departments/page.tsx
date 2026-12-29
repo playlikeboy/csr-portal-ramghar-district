@@ -1,6 +1,6 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
-import {and, asc, count, eq, isNull} from 'drizzle-orm';
+import {asc, sql} from 'drizzle-orm';
 import {DeleteDepartmentButton, DepartmentEditor} from '@/components/reports/master-data';
 import {PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
@@ -15,9 +15,10 @@ export default async function DepartmentsPage() {
   const db = getDb();
   const [depts, projects, users] = await Promise.all([
     db.select().from(schema.department).orderBy(asc(schema.department.name)),
-    db.select({id: schema.project.departmentId, n: count()}).from(schema.project).where(isNull(schema.project.deletedAt)).groupBy(schema.project.departmentId),
-    db.select({id: schema.user.departmentId, n: count()}).from(schema.user).where(and(eq(schema.user.isActive, true))).groupBy(schema.user.departmentId),
+    db.select({id: schema.project.departmentId, n: sql<number>`count(*) filter (where ${schema.project.deletedAt} is null)`.mapWith(Number)}).from(schema.project).groupBy(schema.project.departmentId),
+    db.select({id: schema.user.departmentId, n: sql<number>`count(*) filter (where ${schema.user.isActive})`.mapWith(Number)}).from(schema.user).groupBy(schema.user.departmentId),
   ]);
+  // Deleted projects and closed logins still refer to their department, so it stays in these lists with a count of 0.
   const pc = new Map(projects.map((p) => [p.id, p.n]));
   const uc = new Map(users.map((u) => [u.id, u.n]));
 

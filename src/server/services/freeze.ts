@@ -49,6 +49,11 @@ export async function holdOpenProject(tx: Tx, id: string): Promise<boolean> {
   return p !== undefined && p.deletedAt === null;
 }
 
+/** The same for any other record of a project: throws when the project is frozen or deleted. */
+export async function assertProjectOpen(tx: Tx, id: string): Promise<void> {
+  if (!(await holdOpenProject(tx, id))) throw new UserFacingError('Project not found.');
+}
+
 /** Call inside the transaction that holds the lock on the record itself. */
 export async function storeFreeze(tx: Tx, actor: Pick<Actor, 'id' | 'name'>, target: FreezeTarget, id: string, reason: string): Promise<FreezeInfo> {
   if (await getFreeze(target, id, tx)) throw new UserFacingError('This is already frozen.');

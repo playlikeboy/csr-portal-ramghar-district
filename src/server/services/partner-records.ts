@@ -1,5 +1,5 @@
 import 'server-only';
-import {and, desc, eq, inArray, isNull, notInArray, or} from 'drizzle-orm';
+import {and, desc, eq, inArray, isNull, ne, notInArray, or} from 'drizzle-orm';
 import {todayIST} from '@/lib/format';
 import {diffRecord} from '@/lib/record-diff';
 import {UserFacingError} from '../action';
@@ -7,7 +7,7 @@ import {audit} from '../audit';
 import type {Actor} from '../authz';
 import {schema, withTransaction, type Tx} from '../db';
 import {assertPermission} from '../rbac';
-import {assertNotFrozen, holdOpenProject} from './freeze';
+import {assertProjectOpen} from './freeze';
 import {maybeMarkInterestReceived, PARTNERSHIP_STAGES} from './partnerships';
 
 /* The nodal officer's own entries: interests taken by phone or letter, and corrections to interests and partnerships. */
@@ -39,7 +39,7 @@ async function companyLogin(tx: Tx, organizationId: string): Promise<string | nu
 export async function addInterest(actor: Actor, input: InterestTerms & {projectId: string; organizationId: string}): Promise<{id: string}> {
   assertPermission(actor.role, 'interest.manage');
   const added = await withTransaction(async (tx) => {
-    if (!(await holdOpenProject(tx, input.projectId))) throw new UserFacingError('Project not found.');
+    await assertProjectOpen(tx, input.projectId);
     const [project] = await tx.select({status: schema.project.status, ref: schema.project.referenceNumber}).from(schema.project).where(eq(schema.project.id, input.projectId));
     if (!PARTNERSHIP_STAGES.some((s) => s === project.status)) throw new UserFacingError('This project does not take new partners at its present stage.');
     // Locked, so that two entries at the same moment cannot both find no open interest.
@@ -71,7 +71,7 @@ export async function addInterest(actor: Actor, input: InterestTerms & {projectI
 async function lockInterest(tx: Tx, id: string) {
   const [interest] = await tx.select().from(schema.partnerInterest).where(eq(schema.partnerInterest.id, id)).for('update');
   if (!interest) throw new UserFacingError('This interest is no longer in the list. Refresh the page.');
-  await assertNotFrozen('project', interest.projectId, tx);
+  await assertProjectOpen(tx, interest.projectId);
   return interest;
 }
 
@@ -112,7 +112,7 @@ export interface PartnershipTerms {
 async function lockPartnership(tx: Tx, id: string) {
   const [partnership] = await tx.select().from(schema.partnership).where(eq(schema.partnership.id, id)).for('update');
   if (!partnership) throw new UserFacingError('This partnership is no longer in the list. Refresh the page.');
-  await assertNotFrozen('project', partnership.projectId, tx);
+  await assertProjectOpen(tx, partnership.projectId);
   const parties = await tx
     .select({id: schema.organization.id, name: schema.organization.legalName, role: schema.partnershipParty.partyRole})
     .from(schema.partnershipParty)
@@ -139,7 +139,8 @@ export async function editPartnership(actor: Actor, id: string, loadedAt: string
     const orgs = await tx
       .select({id: schema.organization.id, name: schema.organization.legalName, kind: schema.organization.kind})
       .from(schema.organization)
-      .where(and(inArray(schema.organization.id, wanted), parties.length ? or(isNull(schema.organization.deletedAt), inArray(schema.organization.id, parties.map((p) => p.id))) : isNull(schema.organization.deletedAt)));
+      .where(and(inArray(schema.organization.id, wanted), parties.length ? or(isNull(schema.organization.deletedAt), inArray(schema.organization.id, parties.map((p) => p.id))) : isNull(schema.organization.deletedAt)))
+      .for('share');
     if (orgs.length !== wanted.length) throw new UserFacingError('One of the selected organizations was not found.');
     if (orgs.some((o) => agencyIds.includes(o.id) && o.kind !== 'IMPLEMENTING_AGENCY')) throw new UserFacingError('Choose the implementing agency from the agencies list.');
     const next = orgs.map((o) => ({id: o.id, name: o.name, role: funderIds.includes(o.id) ? 'CSR_FUNDER' : 'IMPLEMENTING_AGENCY'}));
@@ -153,7 +154,27 @@ export async function editPartnership(actor: Actor, id: string, loadedAt: string
   });
 }
 
-/** Removes a partnership record. The interest it came from opens again; the project and its money stay as they are. */
+/** A project that waited only on this agreement goes back to the stage before it, as no workflow step leads back. */
+async function stepBackProject(tx: Tx, actor: Actor, projectId: string, reason: string) {
+  const [project] = await tx.select({status: schema.project.status, isDirect: schema.project.isHistorical}).from(schema.project).where(eq(schema.project.id, projectId)).for('update');
+  if (project.isDirect || (project.status !== 'PARTNERSHIP_IN_PROGRESS' && project.status !== 'PARTNERSHIP_FORMALIZED')) return;
+  const [other] = await tx
+    .select({id: schema.partnership.id})
+    .from(schema.partnership)
+    .where(and(eq(schema.partnership.projectId, projectId), ne(schema.partnership.status, 'TERMINATED')))
+    .limit(1);
+  if (other) return;
+  const [interest] = await tx
+    .select({id: schema.partnerInterest.id})
+    .from(schema.partnerInterest)
+    .where(and(eq(schema.partnerInterest.projectId, projectId), ne(schema.partnerInterest.status, 'CLOSED')))
+    .limit(1);
+  const status = interest ? 'INTEREST_RECEIVED' : 'PUBLISHED';
+  await tx.update(schema.project).set({status}).where(eq(schema.project.id, projectId));
+  await tx.insert(schema.projectStatusHistory).values({projectId, fromStatus: project.status, toStatus: status, actorUserId: actor.id, actorRole: actor.role, reason: `Partnership record deleted: ${reason}`});
+}
+
+/** Removes a partnership record. The interest it came from opens again; the project's money stays as it is. */
 export async function deletePartnership(actor: Actor, id: string, reason: string): Promise<void> {
   assertPermission(actor.role, 'partnership.manage');
   await withTransaction(async (tx) => {
@@ -163,6 +184,7 @@ export async function deletePartnership(actor: Actor, id: string, reason: string
       await tx.update(schema.partnerInterest).set({status: 'DUE_DILIGENCE'}).where(eq(schema.partnerInterest.id, partnership.interestId));
       await tx.insert(schema.interestActivity).values({interestId: partnership.interestId, activityType: 'STATUS', occurredOn: todayIST(), summary: `Partnership record ${partnership.agreementReference} was deleted: ${reason}`, actorUserId: actor.id});
     }
+    await stepBackProject(tx, actor, partnership.projectId, reason);
     await audit(actor, {action: 'partnership.delete', targetType: 'partnership', targetId: id, summary: `${partnership.agreementReference} deleted. ${reason}`, before: {...partnership, parties: namesOf(parties)}, after: {reason}}, tx);
   });
 }

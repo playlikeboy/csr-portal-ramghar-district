@@ -144,7 +144,7 @@ export async function deleteContactMessageAction(input: z.input<typeof DeleteInp
     DeleteInput,
     input,
     async (d): Promise<undefined> => {
-      const actor = await requireActor('contact.view');
+      const actor = await requireActor('contact.delete');
       await deleteContactMessage(actor, d.id, d.reason);
       revalidatePath('/admin/inbox');
     },

@@ -10,6 +10,7 @@ import {INTEREST_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatINR} 
 import {requirePageActor} from '@/server/authz';
 import type {Sector} from '@/server/db/schema';
 import {can} from '@/server/rbac';
+import {getFreeze} from '@/server/services/freeze';
 import {getInterestDetail, listFollowUpOfficers, nextInterestStatuses, toEditableInterest} from '@/server/services/partnerships';
 
 export const metadata: Metadata = {title: 'Partner interest'};
@@ -28,7 +29,7 @@ export default async function InterestDetailPage({params}: {params: Promise<{id:
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const i = await getInterestDetail(id);
   if (!i) notFound();
-  const canManage = can(actor.role, 'interest.manage');
+  const canManage = can(actor.role, 'interest.manage') && !(await getFreeze('project', i.projectId));
   const officers = canManage ? await listFollowUpOfficers() : [];
   const v = VERIFICATION_LABEL[i.organizationVerification];
   const isOpen = i.status !== 'CONVERTED' && i.status !== 'CLOSED';

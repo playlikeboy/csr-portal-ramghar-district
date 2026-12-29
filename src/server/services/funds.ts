@@ -155,7 +155,7 @@ export async function recordFundCredit(
       registeredSourceName = org.legalName;
     }
     if (input.sourceDocumentId) {
-      const [doc] = await tx.select({id: schema.document.id}).from(schema.document).where(eq(schema.document.id, input.sourceDocumentId));
+      const [doc] = await tx.select({id: schema.document.id}).from(schema.document).where(and(eq(schema.document.id, input.sourceDocumentId), isNull(schema.document.deletedAt)));
       if (!doc) throw new UserFacingError('Supporting document could not be found.');
     }
     const resolvedSource =

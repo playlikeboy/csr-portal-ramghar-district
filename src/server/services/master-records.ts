@@ -25,7 +25,7 @@ export async function deleteDepartment(actor: Actor, id: string, reason: string)
 
 /** Removes a message from the public contact form. The audit trail keeps no part of what the citizen wrote. */
 export async function deleteContactMessage(actor: Actor, id: string, reason: string): Promise<void> {
-  assertPermission(actor.role, 'contact.view');
+  assertPermission(actor.role, 'contact.delete');
   await withTransaction(async (tx) => {
     const [message] = await tx.delete(schema.contactMessage).where(eq(schema.contactMessage.id, id)).returning({subject: schema.contactMessage.subject, createdAt: schema.contactMessage.createdAt});
     if (!message) throw new UserFacingError('This message is no longer in the list. Refresh the page.');

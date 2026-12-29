@@ -17,6 +17,7 @@ import {MILESTONE_LABEL, SECTOR_META, formatDate, formatNumber, todayIST} from '
 import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 import {can} from '@/server/rbac';
+import {listFrozenIds} from '@/server/services/freeze';
 import {listAllMilestones, listEvidenceByProject, listMonitorableProjects, listProgressUpdates, milestoneTiming, projectHealth} from '@/server/services/monitoring-review';
 
 export const metadata: Metadata = {title: 'Monitoring'};
@@ -42,7 +43,13 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
   const base = '/admin/monitoring';
   const view = (['milestones', 'timeline', 'updates', 'health'] as const).find((v) => v === getOne(sp, 'view')) ?? 'health';
   const canRecord = can(actor.role, 'project.edit_any');
-  const [milestones, updates, health, projects] = await Promise.all([listAllMilestones(), listProgressUpdates(), projectHealth(), canRecord ? listMonitorableProjects() : []]);
+  const [milestones, updates, health, projects, frozen] = await Promise.all([
+    listAllMilestones(),
+    listProgressUpdates(),
+    projectHealth(),
+    canRecord ? listMonitorableProjects() : [],
+    listFrozenIds('project'),
+  ]);
   const today = todayIST();
   const soonSetting = await getDb()
     .select({value: schema.systemSetting.value})
@@ -95,7 +102,7 @@ export default async function MonitoringPage({searchParams}: {searchParams: Prom
       {view === 'milestones' || view === 'timeline' ? (
         <MilestonesView rows={milestones} sp={sp} today={today} soonDays={soonDays} timeline={view === 'timeline'} />
       ) : null}
-      {view === 'updates' ? <UpdatesView rows={updates} sp={sp} canReview={can(actor.role, 'progress.review')} canRecord={canRecord} /> : null}
+      {view === 'updates' ? <UpdatesView rows={updates} sp={sp} canReview={can(actor.role, 'progress.review')} canRecord={canRecord} frozen={frozen} /> : null}
     </div>
   );
 }
@@ -366,11 +373,13 @@ function UpdatesView({
   sp,
   canReview,
   canRecord,
+  frozen,
 }: {
   rows: Awaited<ReturnType<typeof listProgressUpdates>>;
   sp: SearchParams;
   canReview: boolean;
   canRecord: boolean;
+  frozen: Set<string>;
 }) {
   const f = {q: getOne(sp, 'q'), status: getMany(sp, 'status'), sector: getMany(sp, 'sector'), block: getMany(sp, 'block'), org: getMany(sp, 'org'), project: getMany(sp, 'project')};
   const pass = (u: (typeof all)[number], skip?: keyof typeof f) =>
@@ -436,7 +445,7 @@ function UpdatesView({
               <div className="flex flex-wrap items-center gap-1.5">
                 <ToneChip tone={UPDATE_TONE[u.status]} label={UPDATE_LABEL[u.status]} />
                 {u.isDemo ? <DemoTag compact /> : null}
-                {canRecord ? <DeleteProgressButton id={u.id} name={`${u.projectRef}, ${formatDate(u.periodStart)} – ${formatDate(u.periodEnd)}`} /> : null}
+                {canRecord && !frozen.has(u.projectId) ? <DeleteProgressButton id={u.id} name={`${u.projectRef}, ${formatDate(u.periodStart)} – ${formatDate(u.periodEnd)}`} /> : null}
               </div>
             </div>
             <p className="break-words text-body-2-regular text-text-primary">{u.narrative}</p>

@@ -9,6 +9,7 @@ import {EmptyStateCard, PageHeader, SurfaceCard, ToneChip} from '@/components/ui
 import {formatDateTime} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
+import {can} from '@/server/rbac';
 
 export const metadata: Metadata = {title: 'Contact inbox'};
 const SUBJECTS: Record<string, string> = {
@@ -27,7 +28,7 @@ export default async function InboxPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requirePageActor({workspace: 'admin', permission: 'contact.view', next: '/admin/inbox'});
+  const actor = await requirePageActor({workspace: 'admin', permission: 'contact.view', next: '/admin/inbox'});
   const sp = await searchParams;
   const g = (k: string) => {
     const v = sp[k];
@@ -108,7 +109,7 @@ export default async function InboxPage({
                     <ButtonLink href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${SUBJECTS[m.subject] ?? 'Your message'} | District CSR Cell, Ramgarh`)}`} size="small" variant="secondary" leadingIcon={RiReplyLine} aria-label={`Reply to ${m.name}`}>
                       Reply
                     </ButtonLink>
-                    <DeleteMessageButton id={m.id} name={m.name} />
+                    {can(actor.role, 'contact.delete') ? <DeleteMessageButton id={m.id} name={m.name} /> : null}
                   </div>
                 </div>
                 <p className="whitespace-pre-line break-words text-body-2-regular text-text-primary">{m.message}</p>

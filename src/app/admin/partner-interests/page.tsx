@@ -11,6 +11,7 @@ import {INTEREST_LABEL, SECTOR_META, formatDate, formatINR, formatINRCompact, to
 import {requirePageActor} from '@/server/authz';
 import type {Sector} from '@/server/db/schema';
 import {can} from '@/server/rbac';
+import {listFrozenIds} from '@/server/services/freeze';
 import {listActiveOrganizations, listInterests, listPartnershipEligibleProjects, toEditableInterest} from '@/server/services/partnerships';
 
 export const metadata: Metadata = {title: 'Partner interests'};
@@ -26,7 +27,7 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
   const sp = await searchParams;
   const base = '/admin/partner-interests';
   const view = getOne(sp, 'view') === 'board' ? 'board' : 'table';
-  const [all, companies, projects] = await Promise.all([listInterests(), canManage ? listActiveOrganizations() : [], canManage ? listPartnershipEligibleProjects() : []]);
+  const [all, companies, projects, frozen] = await Promise.all([listInterests(), canManage ? listActiveOrganizations() : [], canManage ? listPartnershipEligibleProjects() : [], listFrozenIds('project')]);
   const f = {
     q: getOne(sp, 'q'),
     status: getMany(sp, 'status'),
@@ -237,7 +238,7 @@ export default async function PartnerInterestsPage({searchParams}: {searchParams
                   <SimpleCell className="tabular-nums">{formatINR(r.indicativeAmount)}</SimpleCell>
                   {canManage ? (
                     <SimpleCell>
-                      <InterestRecordActions interest={toEditableInterest(r)} isCompact />
+                      {frozen.has(r.projectId) ? null : <InterestRecordActions interest={toEditableInterest(r)} isCompact />}
                     </SimpleCell>
                   ) : null}
                 </SimpleRow>

@@ -62,7 +62,8 @@ export async function saveOrganization(actor: Actor, input: OrganizationRecord):
     const org = id ? await lockOrganization(tx, id) : null;
     if (org && org.kind !== kind) throw new UserFacingError('This organisation is in the other list.');
     if (org && org.updatedAt.toISOString() !== loadedAt) throw new UserFacingError('Someone changed this record after you opened it. Reload the page, then make your change again.');
-    await assertNotListed(tx, input);
+    // Names that were alike before this check existed must not block other corrections.
+    if (!org || org.legalName !== fields.legalName || org.cin !== fields.cin) await assertNotListed(tx, input);
 
     if (org) {
       const changes = diffRecord(readable(org), readable(fields));

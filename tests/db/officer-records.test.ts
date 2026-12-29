@@ -12,7 +12,7 @@ import {createMilestone, listMilestones} from '@/server/services/milestones';
 import {createImpactIndicator} from '@/server/services/monitoring-review';
 import {deleteOrganization, saveOrganization} from '@/server/services/org-records';
 import {addInterest, deleteInterest, deletePartnership, editInterest, editPartnership} from '@/server/services/partner-records';
-import {createPartnership, listActiveOrganizations} from '@/server/services/partnerships';
+import {createPartnership, listActiveOrganizations, setInterestStatus, updatePartnershipStatus} from '@/server/services/partnerships';
 import {addProgressUpdate, deleteProgressUpdate} from '@/server/services/progress-records';
 import {freezeProject, unfreezeProject} from '@/server/services/project-admin';
 import {actorFor, directProject} from './fixtures';
@@ -158,11 +158,28 @@ describe('interests and partnerships', () => {
     expect(parties.map((p) => p.organizationId).sort()).toEqual([funder, agency].sort());
     await expect(deleteOrganization(nodal, agency, 'x')).rejects.toThrow(/1 project/);
 
+    await getDb().update(schema.project).set({status: 'PARTNERSHIP_FORMALIZED'}).where(eq(schema.project.id, projectId));
     await deletePartnership(nodal, partnershipId, 'entered twice');
+    const [project] = await getDb().select().from(schema.project).where(eq(schema.project.id, projectId));
+    expect(project.status).toBe('INTEREST_RECEIVED');
     const [open] = await getDb().select().from(schema.partnerInterest).where(eq(schema.partnerInterest.id, interestId));
     expect(open.status).toBe('DUE_DILIGENCE');
     await deleteInterest(nodal, interestId, 'entered twice');
     expect(await getDb().select().from(schema.partnerInterest).where(eq(schema.partnerInterest.id, interestId))).toEqual([]);
+  });
+
+  it('does not bring back the records of a deleted company', async () => {
+    const projectId = await newProject('gone');
+    const {id: funder} = await saveOrganization(nodal, company('Gone'));
+    const {id: interestId} = await addInterest(nodal, {...terms, projectId, organizationId: funder});
+    const {id: partnershipId} = await createPartnership(nodal, {
+      projectId, agreementReference: `${TAG}/GONE`, effectiveDate: '2025-01-01', reportingSchedule: 'QUARTERLY', status: 'ACTIVE', funderOrganizationIds: [funder], agencyOrganizationIds: [], advanceProject: false,
+    });
+    await setInterestStatus(nodal, interestId, 'CLOSED', 'withdrew');
+    await updatePartnershipStatus(nodal, partnershipId, 'TERMINATED', 'withdrew');
+    await deleteOrganization(nodal, funder, 'closed down');
+    await expect(updatePartnershipStatus(nodal, partnershipId, 'ACTIVE', 'again')).rejects.toThrow(/was deleted/);
+    await expect(setInterestStatus(nodal, interestId, 'ACKNOWLEDGED', '')).rejects.toThrow(/was deleted/);
   });
 
   it('lets only the nodal officer write', async () => {
@@ -208,6 +225,8 @@ describe('impact and progress', () => {
     const [update] = await getDb().select().from(schema.progressUpdate).where(eq(schema.progressUpdate.projectId, projectId));
     expect(update).toMatchObject({status: 'ACCEPTED', submittedBy: nodal.id, reviewedBy: nodal.id});
 
+    await expect(addProgressUpdate(nodal, {...input, milestoneProgressPercent: 40})).rejects.toThrow(/already at 100%/);
+
     await freezeProject(nodal, projectId, 'audit');
     await expect(addProgressUpdate(nodal, input)).rejects.toThrow(/is frozen/);
     await expect(deleteProgressUpdate(nodal, update.id, 'x')).rejects.toThrow(/is frozen/);
@@ -250,6 +269,7 @@ describe('departments, messages and logins', () => {
 
   it('deletes a message without keeping its text', async () => {
     const [m] = await getDb().insert(schema.contactMessage).values({name: `${TAG} Citizen`, email: `${MAIL}-c@test.local`, subject: 'GENERAL', message: 'private words'}).returning();
+    await expect(deleteContactMessage(admin, m.id, 'spam')).rejects.toThrow(NOBODY);
     await deleteContactMessage(nodal, m.id, 'spam');
     const event = await eventOf(m.id, 'contact.delete');
     expect(JSON.stringify(event)).not.toMatch(/private words|Citizen|test\.local/);

@@ -67,6 +67,7 @@ export const PERMISSIONS = {
   'settings.manage': 'Manage system settings',
   'content.manage': 'Manage public gallery, government schemes, CSR awards, news, partner portals and landing showcase',
   'contact.view': 'View public contact messages',
+  'contact.delete': 'Delete public contact messages',
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;

@@ -1,13 +1,13 @@
 import 'server-only';
-import {and, asc, desc, eq, inArray, isNull, ne, sql} from 'drizzle-orm';
+import {and, asc, desc, eq, inArray, isNull, ne, not, sql} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/pg-core';
-import {getDb, schema, withTransaction} from '../db';
+import {getDb, schema, withTransaction, type Tx} from '../db';
 import type {Actor} from '../authz';
 import {audit} from '../audit';
 import {can, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
 import {notifyRoles, notifyUsers} from '../notifications';
-import {assertNotFrozen} from './freeze';
+import {assertNotFrozen, projectIsFrozen} from './freeze';
 import {getProjectById, getWritableProject, transitionProject} from './projects';
 import {availableTransitions} from '../workflow';
 import {buildTransitionContext} from './projects';
@@ -115,6 +115,13 @@ export async function listFollowUpOfficers() {
     .orderBy(schema.user.name);
 }
 
+/** Refuses to bring back a record of a company that was deleted, and keeps the others from being deleted meanwhile. */
+async function assertOrganizationsListed(tx: Tx, ids: string[]) {
+  const orgs = await tx.select({name: schema.organization.legalName, deletedAt: schema.organization.deletedAt}).from(schema.organization).where(inArray(schema.organization.id, ids)).for('share');
+  const gone = orgs.find((o) => o.deletedAt);
+  if (gone) throw new UserFacingError(`${gone.name} was deleted from the list. Add it again and make a new record.`);
+}
+
 /** Loads an interest that is about to be changed. Throws when its project is frozen. */
 async function loadInterest(id: string) {
   const [i] = await getDb().select().from(schema.partnerInterest).where(eq(schema.partnerInterest.id, id));
@@ -186,6 +193,7 @@ export async function setInterestStatus(actor: Actor, id: string, status: Intere
   if (!INTEREST_FLOW[i.status].includes(status)) throw new UserFacingError(`Cannot move from ${i.status.toLowerCase()} to ${status.toLowerCase()}.`);
   if (status === 'CLOSED' && !note.trim()) throw new UserFacingError('Give a reason for closing this interest.');
   await withTransaction(async (tx) => {
+    if (i.status === 'CLOSED') await assertOrganizationsListed(tx, [i.organizationId]);
     await tx.update(schema.partnerInterest).set({status}).where(eq(schema.partnerInterest.id, id));
     await tx.insert(schema.interestActivity).values({interestId: id, activityType: 'STATUS', occurredOn: todayIST(), summary: `Status ${i.status} → ${status}${note.trim() ? `: ${note.trim()}` : ''}`, actorUserId: actor.id});
     await audit(actor, {action: 'interest.status', targetType: 'partner_interest', targetId: id, summary: `${i.status} → ${status}`, before: {status: i.status}, after: {status, note}}, tx);
@@ -278,7 +286,7 @@ export async function listPartnershipEligibleProjects() {
   return getDb()
     .select({id: schema.project.id, title: schema.project.title, ref: schema.project.referenceNumber, status: schema.project.status})
     .from(schema.project)
-    .where(and(isNull(schema.project.deletedAt), inArray(schema.project.status, [...PARTNERSHIP_STAGES])))
+    .where(and(isNull(schema.project.deletedAt), inArray(schema.project.status, [...PARTNERSHIP_STAGES]), not(projectIsFrozen)))
     .orderBy(schema.project.referenceNumber);
 }
 
@@ -328,6 +336,7 @@ export async function createPartnership(actor: Actor, input: CreatePartnershipIn
 
   const id = crypto.randomUUID();
   await withTransaction(async (tx) => {
+    await assertOrganizationsListed(tx, orgIds);
     await tx.insert(schema.partnership).values({
       id,
       projectId: p.id,
@@ -388,6 +397,10 @@ export async function updatePartnershipStatus(actor: Actor, id: string, status: 
   const isReopened = ps.status === 'COMPLETED' || ps.status === 'TERMINATED';
   if ((status === 'TERMINATED' || isReopened) && !reason.trim()) throw new UserFacingError(isReopened ? 'Give a reason for opening it again.' : 'Give a reason for termination.');
   await withTransaction(async (tx) => {
+    if (isReopened) {
+      const parties = await tx.select({id: schema.partnershipParty.organizationId}).from(schema.partnershipParty).where(eq(schema.partnershipParty.partnershipId, id));
+      if (parties.length) await assertOrganizationsListed(tx, parties.map((p) => p.id));
+    }
     await tx.update(schema.partnership).set({status}).where(eq(schema.partnership.id, id));
     await audit(actor, {action: 'partnership.status', targetType: 'partnership', targetId: id, summary: `${ps.agreementReference}: ${ps.status} → ${status}`, before: {status: ps.status}, after: {status, reason}}, tx);
   });

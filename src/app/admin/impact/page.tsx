@@ -13,6 +13,7 @@ import {SECTOR_META, formatDate, formatNumber} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import type {Sector} from '@/server/db/schema';
 import {can} from '@/server/rbac';
+import {listFrozenIds} from '@/server/services/freeze';
 import {listIndicatorsWithObservations, listMonitorableProjects, type IndicatorRow} from '@/server/services/monitoring-review';
 
 export const metadata: Metadata = {title: 'Impact'};
@@ -41,7 +42,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
   const sp = await searchParams;
   const base = '/admin/impact';
   const canManage = can(actor.role, 'impact.manage');
-  const [all, projects] = await Promise.all([listIndicatorsWithObservations(), canManage ? listMonitorableProjects() : Promise.resolve([])]);
+  const [all, projects, frozen] = await Promise.all([listIndicatorsWithObservations(), canManage ? listMonitorableProjects() : [], listFrozenIds('project')]);
 
   const f = {
     q: getOne(sp, 'q'),
@@ -162,7 +163,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                       label={SECTOR_META[i.sector as Sector]?.label ?? i.sector}
                     />
                     {i.pendingCount ? <ToneChip tone="info" label={`${i.pendingCount} to review`} /> : null}
-                    {canManage ? (
+                    {canManage && !frozen.has(i.projectId) ? (
                       <IndicatorActions
                         indicator={{id: i.id, name: i.name, definition: i.definition, unit, baseline: i.baseline, target: i.target, methodology: i.methodology, frequency: i.frequency, disaggregation: i.disaggregation, source: i.source, updatedAt: i.updatedAt}}
                       />
@@ -216,7 +217,7 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
                             </span>
                             <ToneChip tone={REVIEW_TONE[o.reviewStatus]} label={REVIEW_LABEL[o.reviewStatus]} />
                             {o.isDemo ? <DemoTag compact /> : null}
-                            {canManage ? <DeleteValueButton id={o.id} name={`${formatNumber(Number(o.actualValue))} ${unit}, to ${formatDate(o.periodEnd)}`} /> : null}
+                            {canManage && !frozen.has(i.projectId) ? <DeleteValueButton id={o.id} name={`${formatNumber(Number(o.actualValue))} ${unit}, to ${formatDate(o.periodEnd)}`} /> : null}
                           </div>
                           <span className="text-caption-1-regular text-text-secondary">
                             Method: {o.measurementMethod ?? '—'} · Evidence: {o.evidenceSource ?? '—'}

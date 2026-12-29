@@ -9,6 +9,7 @@ import {AlertBanner, DemoTag, MetadataGrid, PageHeader, ProjectStatusBadge, Surf
 import {formatDate, formatINR} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {can} from '@/server/rbac';
+import {getFreeze} from '@/server/services/freeze';
 import {listProjectDocuments} from '@/server/services/documents';
 import {getPartnershipDetail, listActiveOrganizations} from '@/server/services/partnerships';
 
@@ -24,7 +25,8 @@ export default async function PartnershipDetailPage({params}: {params: Promise<{
   const p = await getPartnershipDetail(id);
   if (!p) notFound();
   const docs = (await listProjectDocuments(actor, p.projectId)).filter((d) => d.documentType === 'MOU' || d.documentType === 'APPROVAL_ORDER');
-  const canManage = can(actor.role, 'partnership.manage');
+  const isFrozen = (await getFreeze('project', p.projectId)) !== null;
+  const canManage = can(actor.role, 'partnership.manage') && !isFrozen;
   const organizations = canManage ? await listActiveOrganizations() : [];
   /** Everyone who can be chosen, plus the present parties, who may have left the list since. */
   const partyOptions = (role: string, isAllowed: (kind: string) => boolean) => [
@@ -123,7 +125,7 @@ export default async function PartnershipDetailPage({params}: {params: Promise<{
           <SurfaceCard title="Milestones" className="min-w-0 overflow-x-auto">
             <MilestoneManager
               projectId={p.projectId}
-              canManage={can(actor.role, 'milestone.manage')}
+              canManage={can(actor.role, 'milestone.manage') && !isFrozen}
               organizations={agencies}
               milestones={p.milestones.map((m) => ({
                 id: m.id,

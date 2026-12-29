@@ -1,5 +1,5 @@
 import 'server-only';
-import {and, desc, eq, inArray, isNull} from 'drizzle-orm';
+import {and, desc, eq, inArray, isNull, not} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/pg-core';
 import {getDb, schema, withTransaction} from '../db';
 import type {Actor} from '../authz';
@@ -7,6 +7,7 @@ import {audit} from '../audit';
 import {can, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
 import {notifyRoles, notifyUsers} from '../notifications';
+import {projectIsFrozen} from './freeze';
 import {applyMilestoneProgress} from './progress-records';
 import {getWritableProject} from './projects';
 import {todayIST} from '@/lib/format';
@@ -101,7 +102,7 @@ export async function listEvidenceByProject(projectIds: string[]) {
   return getDb()
     .select({id: schema.document.id, projectId: schema.document.projectId, title: schema.document.title, documentType: schema.document.documentType, createdAt: schema.document.createdAt})
     .from(schema.document)
-    .where(and(inArray(schema.document.projectId, projectIds), inArray(schema.document.documentType, ['PROGRESS_EVIDENCE', 'PHOTOGRAPH'])))
+    .where(and(inArray(schema.document.projectId, projectIds), inArray(schema.document.documentType, ['PROGRESS_EVIDENCE', 'PHOTOGRAPH']), isNull(schema.document.deletedAt)))
     .orderBy(desc(schema.document.createdAt));
 }
 
@@ -318,7 +319,7 @@ export async function listMonitorableProjects() {
   return getDb()
     .select({id: schema.project.id, title: schema.project.title, ref: schema.project.referenceNumber, status: schema.project.status})
     .from(schema.project)
-    .where(and(isNull(schema.project.deletedAt), inArray(schema.project.status, ['PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED', 'CLOSED', 'PUBLISHED', 'INTEREST_RECEIVED'])))
+    .where(and(isNull(schema.project.deletedAt), inArray(schema.project.status, ['PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED', 'CLOSED', 'PUBLISHED', 'INTEREST_RECEIVED']), not(projectIsFrozen)))
     .orderBy(schema.project.referenceNumber);
 }
 

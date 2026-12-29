@@ -7,7 +7,7 @@ import {audit} from '../audit';
 import type {Actor} from '../authz';
 import {schema, withTransaction, type Tx} from '../db';
 import {assertPermission} from '../rbac';
-import {assertNotFrozen} from './freeze';
+import {assertProjectOpen} from './freeze';
 
 /* Corrections to impact indicators, and measured values that the office enters itself. */
 
@@ -26,7 +26,7 @@ export interface IndicatorTerms {
 async function lockIndicator(tx: Tx, id: string) {
   const [indicator] = await tx.select().from(schema.impactIndicator).where(eq(schema.impactIndicator.id, id)).for('update');
   if (!indicator) throw new UserFacingError('This indicator is no longer in the list. Refresh the page.');
-  await assertNotFrozen('project', indicator.projectId, tx);
+  await assertProjectOpen(tx, indicator.projectId);
   return indicator;
 }
 

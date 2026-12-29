@@ -8,7 +8,7 @@ import {putObject, sha256Hex, validateUpload} from '../storage';
 import {UserFacingError} from '../action';
 import {diffRecord} from '@/lib/record-diff';
 import {getProjectById, canReadProject} from './projects';
-import {assertNotFrozen} from './freeze';
+import {assertNotFrozen, assertProjectOpen} from './freeze';
 
 export type DocumentType = (typeof schema.docTypeEnum.enumValues)[number];
 export type DocumentClassification = (typeof schema.docClassEnum.enumValues)[number];
@@ -166,7 +166,7 @@ async function lockDocument(tx: Tx, id: string): Promise<DocumentRow> {
     .where(and(eq(schema.document.id, id), isNull(schema.document.deletedAt)))
     .for('update');
   if (!doc) throw new UserFacingError('This document is no longer in the list. Refresh the page.');
-  if (doc.projectId) await assertNotFrozen('project', doc.projectId, tx);
+  if (doc.projectId) await assertProjectOpen(tx, doc.projectId);
   return doc;
 }
 
