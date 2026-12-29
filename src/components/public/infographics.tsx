@@ -79,7 +79,7 @@ const COPY = {
     ],
     roleCards: [
       {title: 'Visitor', text: 'Start with Projects, Map and Impact.'},
-      {title: 'Company', text: 'Open Funds sent and Discover projects.'},
+      {title: 'Company', text: 'Open Funds and Find projects.'},
       {title: 'Agency', text: 'Submit progress on assigned works.'},
       {title: 'Department', text: 'Create a proposal or open the review queue.'},
       {title: 'CSR Nodal', text: 'Use the control panel, projects and funds.'},

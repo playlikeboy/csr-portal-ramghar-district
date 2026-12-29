@@ -17,7 +17,8 @@ import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact, todayIST} from '@/lib/format';
 import {recordIndustryFinancialsAction} from '@/server/actions/dc';
 import {anyText, oneOf, useUrlChoice} from '@/lib/use-url-choice';
-import type {DcExecutiveData, MasterRegisterBucket} from '@/server/services/dc-dashboard';
+import type {MasterRegisterBucket} from '@/server/sanction-stage';
+import type {DcExecutiveData} from '@/server/services/dc-dashboard';
 import {cx} from '@/utils/cx';
 
 const BUCKET_LABELS: Record<MasterRegisterBucket, string> = {

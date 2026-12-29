@@ -39,7 +39,8 @@ import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact, formatINRDifference, formatNumber, todayIST} from '@/lib/format';
 import {DIRECT_RELEASE} from '@/lib/fund-labels';
 import {anyText, oneOf, useUrlChoice} from '@/lib/use-url-choice';
-import type {DcExecutiveData, MasterRegisterBucket} from '@/server/services/dc-dashboard';
+import type {MasterRegisterBucket} from '@/server/sanction-stage';
+import type {DcExecutiveData} from '@/server/services/dc-dashboard';
 import {cx} from '@/utils/cx';
 
 const ROWS_PER_PAGE = 10;

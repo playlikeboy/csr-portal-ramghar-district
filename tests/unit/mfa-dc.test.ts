@@ -1,7 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import QRCode from 'qrcode';
 import {buildOtpAuthUri, generateBase32Secret, generateCurrentTotpCode, isAuthorityMfaRole, verifyTotpCode} from '@/server/services/mfa';
-import {bucketForStatus, preSanctionStageLabel} from '@/server/services/dc-dashboard';
+import {bucketForStatus} from '@/server/sanction-stage';
+import {preSanctionStageLabel} from '@/server/services/dc-dashboard';
 
 describe('TOTP MFA & DC Executive helpers', () => {
   it('generates base32 secret and verifies current 6-digit TOTP token', async () => {

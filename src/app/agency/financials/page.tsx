@@ -17,19 +17,17 @@ export default async function Page() {
   const rows = projects.flatMap((p) => p.financials.map((f) => ({...f, projectTitle: p.title, isOwn: f.organizationId === org.id})));
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Financial reports"
-        description="Report funds received and expenditure incurred, by period. CSR funds, reported expenditure, verified expenditure and other scheme funding are always kept separate."
+        description="Money received and spent, period by period."
       />
       <FinancialForm
         projects={reportable.map((p) => ({id: p.id, title: p.title, referenceNumber: p.referenceNumber}))}
         canStateCommitment={false}
       />
-      <SurfaceCard title="Reports on your projects">
-        {rows.length === 0 ? (
-          <p className="text-body-2-regular text-text-secondary">No financial reports yet.</p>
-        ) : (
+      {rows.length > 0 ? (
+        <SurfaceCard title="Reports on your projects">
           <PagedTable headers={['Project', 'Period', 'Funds released', 'Expenditure reported', 'Expenditure verified', 'Other scheme', 'Status']} pageSize={20}>
             {rows.map((f) => (
               <SimpleRow key={f.id}>
@@ -61,8 +59,8 @@ export default async function Page() {
               </SimpleRow>
             ))}
           </PagedTable>
-        )}
-      </SurfaceCard>
+        </SurfaceCard>
+      ) : null}
     </div>
   );
 }

@@ -1,9 +1,10 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
 import {z} from 'zod';
 import {requireActor} from '../authz';
 import {runAction, zOptMoney, zOptText, zRequired, zUuid} from '../action';
+import {CSR_CACHE_TAGS} from '../cache';
 import {expressInterest, toggleBookmark, withdrawInterest} from '../services/interests';
 
 const ExpressSchema = z.object({
@@ -22,6 +23,7 @@ export async function expressInterestAction(input: unknown) {
     async (d) => {
       const actor = await requireActor('interest.create');
       const res = await expressInterest(actor, d);
+      updateTag(CSR_CACHE_TAGS.projects);
       revalidatePath('/corporate', 'layout');
       revalidatePath('/agency', 'layout');
       return res;
@@ -46,6 +48,7 @@ export async function withdrawInterestAction(input: unknown) {
     async (d) => {
       const actor = await requireActor('interest.view_own');
       await withdrawInterest(actor, d.interestId, d.reason);
+      updateTag(CSR_CACHE_TAGS.projects);
       revalidatePath('/corporate/interests');
       return undefined;
     },

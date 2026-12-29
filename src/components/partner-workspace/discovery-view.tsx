@@ -103,7 +103,7 @@ export async function DiscoveryView({
   const prefsSet = res.org.sectorsOfInterest.length > 0 || res.org.blockPreferences.length > 0;
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader title={title} description={description} />
 
       {!prefsSet ? (
@@ -185,7 +185,7 @@ export async function DiscoveryView({
           }
           action={
             <ButtonLink href={basePath} variant="primary">
-              {forceSaved ? 'Discover projects' : 'Clear all filters'}
+              {forceSaved ? 'Find projects' : 'Clear all filters'}
             </ButtonLink>
           }
         />

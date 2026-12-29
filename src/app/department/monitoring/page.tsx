@@ -31,10 +31,10 @@ export default async function DepartmentMonitoringPage({searchParams}: {searchPa
   const shown = view === 'overdue' ? overdue : view === 'due' ? dueSoon : milestones;
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Monitoring"
-        description="Milestones and progress reports for your department's projects in partnership or implementation."
+        description="Milestones and progress reports of your running projects."
         breadcrumbs={[{label: 'Department', href: '/department/dashboard'}, {label: 'Monitoring'}]}
       />
 

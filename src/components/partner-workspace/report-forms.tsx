@@ -61,7 +61,7 @@ export function ProgressForm({
       <AlertBanner
         tone="info"
         title="No projects to report on yet"
-        description="Progress reporting opens once your organization is a party to a formalized partnership."
+        description="A form opens here once the district links a project to you."
       />
     );
   }
@@ -233,8 +233,8 @@ export function ImpactForm({indicators}: {indicators: IndicatorOption[]}) {
     return (
       <AlertBanner
         tone="info"
-        title="No impact indicators defined yet"
-        description="The district team defines indicators (with baseline, target and method) for each partnered project."
+        title="No targets set yet"
+        description="The district sets the targets for each project."
       />
     );
   }
@@ -351,7 +351,7 @@ export function FinancialForm({
       <AlertBanner
         tone="info"
         title="No projects to report on yet"
-        description="Financial reporting opens once your organization is a party to a formalized partnership."
+        description="A form opens here once the district links a project to you."
       />
     );
   }

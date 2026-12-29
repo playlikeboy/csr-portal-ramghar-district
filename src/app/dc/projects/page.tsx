@@ -33,7 +33,7 @@ export default async function DcProjectsPage({searchParams}: {searchParams: Prom
     </ButtonLink>
   ) : undefined;
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader title="Projects" description="Past and current CSR projects in Ramgarh." actions={addButton} />
       <DcSubNav />
       {projects.length === 0 ? <EmptyStateCard title="No projects yet" action={addButton} /> : <ProjectsTable projects={projects} powers={projectPowers(actor.role)} />}
@@ -43,7 +43,7 @@ export default async function DcProjectsPage({searchParams}: {searchParams: Prom
 
 function FormPage({title, description, children}: {title: string; description?: string; children: ReactNode}) {
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5">
       <PageHeader title={title} description={description} breadcrumbs={[{label: 'Projects', href: HOME}, {label: title}]} />
       {children}
     </div>

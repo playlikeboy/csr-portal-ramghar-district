@@ -6,14 +6,13 @@ import {UserFacingError} from '../action';
 import {getDb, schema} from '../db';
 import type {ProjectStatus} from '../db/schema';
 import {can, ForbiddenError} from '../rbac';
+import {bucketForStatus} from '../sanction-stage';
 import {NO_FINANCE, addFinance, latestFinanceByOrganization, latestFinanceByProject, withLedgerReleases} from '@/lib/latest-finance';
 import {projectIsFrozen} from './freeze';
 import {getFundDashboard} from './funds';
 import {getLedgerReleases} from './ledger-releases';
 
 const n = (v: unknown) => Number(v ?? 0);
-
-export type MasterRegisterBucket = 'SANCTIONED_NOT_STARTED' | 'IN_PROGRESS' | 'DELAYED' | 'COMPLETED';
 
 const PRE_SANCTION_STATUSES: ProjectStatus[] = ['SUBMITTED', 'UNDER_REVIEW', 'CHANGES_REQUESTED', 'RECOMMENDED'];
 const POST_SANCTION_STATUSES: ProjectStatus[] = [
@@ -27,26 +26,6 @@ const POST_SANCTION_STATUSES: ProjectStatus[] = [
   'COMPLETED',
   'CLOSED',
 ];
-
-export function bucketForStatus(status: ProjectStatus): MasterRegisterBucket | null {
-  switch (status) {
-    case 'APPROVED_FOR_LISTING':
-    case 'PUBLISHED':
-    case 'INTEREST_RECEIVED':
-    case 'PARTNERSHIP_IN_PROGRESS':
-    case 'PARTNERSHIP_FORMALIZED':
-      return 'SANCTIONED_NOT_STARTED';
-    case 'IMPLEMENTATION':
-      return 'IN_PROGRESS';
-    case 'DELAYED':
-      return 'DELAYED';
-    case 'COMPLETED':
-    case 'CLOSED':
-      return 'COMPLETED';
-    default:
-      return null;
-  }
-}
 
 export function preSanctionStageLabel(status: ProjectStatus): string {
   switch (status) {

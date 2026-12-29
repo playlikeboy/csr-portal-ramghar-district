@@ -17,10 +17,10 @@ export default async function DepartmentReviewsPage() {
   const mine = rows.filter((r) => r.reviewerUserId === actor.id).length;
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5">
       <PageHeader
         title="Review queue"
-        description="Proposals from your department waiting for verification. Assigned-to-you items come first, then the longest waiting."
+        description="Proposals waiting for your check."
         breadcrumbs={[{label: 'Department', href: '/department/dashboard'}, {label: 'Reviews'}]}
       />
 

@@ -1,6 +1,6 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
+import {revalidatePath, updateTag} from 'next/cache';
 import {and, eq} from 'drizzle-orm';
 import {z} from 'zod';
 import {requireActor, assertOwnOrganization} from '../authz';
@@ -8,6 +8,7 @@ import {getDb, schema, withTransaction} from '../db';
 import {audit} from '../audit';
 import {notifyRoles} from '../notifications';
 import {runAction, zUuid, UserFacingError} from '../action';
+import {CSR_CACHE_TAGS} from '../cache';
 import {OrganizationProfileSchema} from '../organization-input';
 import {getOwnOrganization} from '../services/partner';
 
@@ -55,6 +56,7 @@ export async function updateOrganizationProfileAction(input: unknown) {
         href: org.kind === 'CORPORATE' ? '/admin/corporates' : '/admin/implementing-agencies',
       });
     }
+    updateTag(CSR_CACHE_TAGS.partners);
     revalidatePath('/corporate', 'layout');
     revalidatePath('/agency', 'layout');
     return {resetVerification};

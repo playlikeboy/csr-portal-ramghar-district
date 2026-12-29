@@ -59,7 +59,7 @@ export default async function DepartmentProjectPage({
   const view = ['overview', 'documents', 'milestones', 'review', 'history'].includes(viewRaw ?? '') ? viewRaw! : 'overview';
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title={p.title}
         eyebrow={

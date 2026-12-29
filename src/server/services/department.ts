@@ -5,8 +5,10 @@ import type {ProjectStatus, Sector} from '../db/schema';
 import {PROJECT_STATUSES, SECTORS, READINESS} from '../db/schema';
 import type {Actor} from '../authz';
 import {ForbiddenError} from '../rbac';
+import {bucketForStatus} from '../sanction-stage';
 import {STATUS_META} from '../workflow';
 import {todayIST} from '@/lib/format';
+import {NO_MONEY, addMoney, loadFinance, projectMoney} from './project-money';
 
 /** Department users only ever see their own department. */
 export function deptIdOf(actor: Actor): string {
@@ -171,13 +173,29 @@ export async function listDeptProjects(actor: Actor, f: DeptProjectFilters) {
 
 /* ───────────── Dashboard ───────────── */
 
+/** What was sanctioned and released for these departments' projects, and how many people they reach. */
+async function deptMoney(departmentId: string | null) {
+  const p = schema.project;
+  const rows = await getDb()
+    .select({id: p.id, status: p.status, approvedBudget: p.approvedBudget, estimatedBudget: p.estimatedBudget, targetBeneficiaries: p.targetBeneficiaries})
+    .from(p)
+    .where(and(inDepartment(departmentId), isNull(p.deletedAt)));
+  const sanctioned = rows.filter((r) => bucketForStatus(r.status) !== null);
+  const finance = await loadFinance(sanctioned.map((r) => r.id));
+  return {
+    ...sanctioned.map((r) => projectMoney(r, finance.get(r.id))).reduce(addMoney, NO_MONEY),
+    projects: sanctioned.length,
+    beneficiaries: sanctioned.reduce((sum, r) => sum + (r.targetBeneficiaries ?? 0), 0),
+  };
+}
+
 export async function deptDashboard(actor: Actor) {
   const departmentId = deptScopeOf(actor);
   const db = getDb();
   const p = schema.project;
   const today = todayIST();
   const deptCond = inDepartment(departmentId);
-  const [byStatus, budgetBySector, returned, reviewQueue, overdue, recent, [inImpl]] = await Promise.all([
+  const [byStatus, budgetBySector, returned, reviewQueue, overdue, recent, [inImpl], money] = await Promise.all([
     db.select({status: p.status, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`}).from(p).where(and(deptCond, isNull(p.deletedAt))).groupBy(p.status),
     db
       .select({sector: p.sector, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`})
@@ -225,6 +243,7 @@ export async function deptDashboard(actor: Actor) {
       .select({n: count()})
       .from(p)
       .where(and(deptCond, isNull(p.deletedAt), inArray(p.status, ['IMPLEMENTATION', 'DELAYED']))),
+    deptMoney(departmentId),
   ]);
   const s = Object.fromEntries(byStatus.map((r) => [r.status, r.n])) as Partial<Record<ProjectStatus, number>>;
   const sum = (keys: ProjectStatus[]) => keys.reduce((a, k) => a + (s[k] ?? 0), 0);
@@ -244,7 +263,7 @@ export async function deptDashboard(actor: Actor) {
     stage,
     n: byStatus.filter((r) => STATUS_META[r.status].stage === stage).reduce((a, r) => a + r.n, 0),
   }));
-  return {kpis, byStatus, budgetBySector, returned, reviewQueue, overdue, recent, stageFunnel};
+  return {kpis, money, byStatus, budgetBySector, returned, reviewQueue, overdue, recent, stageFunnel};
 }
 
 /* ───────────── Detail ───────────── */
@@ -390,16 +409,16 @@ export async function deptPortfolio(actor: Actor) {
   const db = getDb();
   const p = schema.project;
   const deptCond = inDepartment(departmentId);
-  const [byBlock, bySector, byStatus] = await Promise.all([
+  const [byBlock, bySector, byStatus, money] = await Promise.all([
     db
-      .select({block: schema.administrativeUnit.name, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`, beneficiaries: sql<string>`coalesce(sum(${p.targetBeneficiaries}),0)`})
+      .select({block: schema.administrativeUnit.name, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`})
       .from(p)
       .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, p.blockId))
       .where(and(deptCond, isNull(p.deletedAt), ne(p.status, 'ARCHIVED')))
       .groupBy(schema.administrativeUnit.name)
       .orderBy(asc(schema.administrativeUnit.name)),
     db
-      .select({sector: p.sector, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`, approved: sql<string>`coalesce(sum(${p.approvedBudget}),0)`})
+      .select({sector: p.sector, n: count(), budget: sql<string>`coalesce(sum(${p.estimatedBudget}),0)`})
       .from(p)
       .where(and(deptCond, isNull(p.deletedAt), ne(p.status, 'ARCHIVED')))
       .groupBy(p.sector),
@@ -408,8 +427,9 @@ export async function deptPortfolio(actor: Actor) {
       .from(p)
       .where(and(deptCond, isNull(p.deletedAt)))
       .groupBy(p.status),
+    deptMoney(departmentId),
   ]);
-  return {byBlock, bySector, byStatus};
+  return {byBlock, bySector, byStatus, money};
 }
 
 /** Editable project for the wizard (own department, DRAFT / CHANGES_REQUESTED only). */

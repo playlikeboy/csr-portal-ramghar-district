@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {DrillBarChart} from '@/components/admin/charts';
-import {AlertBanner, KpiTile, PageHeader, SurfaceCard} from '@/components/ui/common';
+import {KpiTile, PageHeader, SurfaceCard} from '@/components/ui/common';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {SECTOR_META, formatINR, formatINRCompact, formatNumber} from '@/lib/format';
+import {SECTOR_META, formatINR, formatINRCompact, formatINRDifference, formatNumber} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
-import {deptPortfolio, deptScopeOf, getDepartment} from '@/server/services/department';
+import {deptPortfolio, deptScopeOf} from '@/server/services/department';
 import {STATUS_META} from '@/server/workflow';
 
 export const metadata = {title: 'Department reports'};
@@ -22,75 +22,71 @@ const REPORTS: Array<{type: string; title: string; description: string}> = [
 export default async function DepartmentReportsPage() {
   const actor = await requirePageActor({workspace: 'department', permission: 'report.generate'});
   const deptId = deptScopeOf(actor);
-  const [dept, {byBlock, bySector, byStatus}] = await Promise.all([deptId ? getDepartment(deptId) : Promise.resolve(null), deptPortfolio(actor)]);
+  const {byBlock, bySector, byStatus, money} = await deptPortfolio(actor);
   const total = byStatus.reduce((s, r) => s + r.n, 0);
-  const budget = byStatus.reduce((s, r) => s + Number(r.budget), 0);
-  const approved = bySector.reduce((s, r) => s + Number(r.approved), 0);
-  const beneficiaries = byBlock.reduce((s, r) => s + Number(r.beneficiaries), 0);
   const href = (type: string, format: string) => (deptId ? `/api/reports/${type}?department=${deptId}&format=${format}` : `/api/reports/${type}?format=${format}`);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Reports"
-        description={`Portfolio summary and downloadable reports for ${dept?.name ?? 'your department'}. Every download is logged in the audit trail.`}
+        description="Your figures, ready to download."
         breadcrumbs={[{label: 'Department', href: '/department/dashboard'}, {label: 'Reports'}]}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiTile label="Projects" value={formatNumber(total)} definition="All statuses" />
-        <KpiTile label="Estimated cost" value={formatINRCompact(budget)} definition="Sum of department estimates" />
-        <KpiTile label="Approved cost" value={formatINRCompact(approved)} definition="Sanctioned by the district" />
-        <KpiTile label="Target beneficiaries" value={formatNumber(beneficiaries)} definition="Sum of proposal targets (may overlap)" />
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+        <KpiTile label="Sanctioned" value={formatINRCompact(money.sanctioned)} definition={`${money.projects} project${money.projects === 1 ? '' : 's'}`} />
+        <KpiTile label="Released" value={formatINRCompact(money.released)} definition="To agencies / works" />
+        <KpiTile label="Yet to release" value={formatINRDifference(money.sanctioned, money.released)} definition="Sanctioned − Released" />
+        <KpiTile label="Beneficiaries" value={formatNumber(money.beneficiaries)} definition="Of sanctioned projects" />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <SurfaceCard title="Projects by block">
-          <DrillBarChart
-            label="Projects by block"
-            layout="horizontal"
-            data={byBlock.map((b) => ({label: b.block, value: b.n, secondary: formatINRCompact(Number(b.budget))}))}
-            color="blue"
-          />
-        </SurfaceCard>
-        <SurfaceCard title="Estimated cost by sector">
-          <DrillBarChart
-            label="Estimated cost by sector"
-            unit="inr"
-            multicolor
-            data={bySector.map((s) => ({
-              label: SECTOR_META[s.sector].label,
-              value: Number(s.budget),
-              href: `/department/projects?sector=${s.sector}`,
-              secondary: `${s.n} projects`,
-            }))}
-          />
-        </SurfaceCard>
-      </div>
+      {total > 0 ? (
+        <>
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+            <SurfaceCard title="Projects by block">
+              <DrillBarChart
+                label="Projects by block"
+                layout="horizontal"
+                data={byBlock.map((b) => ({label: b.block, value: b.n, secondary: formatINRCompact(Number(b.budget))}))}
+                color="blue"
+              />
+            </SurfaceCard>
+            <SurfaceCard title="Estimated cost by sector">
+              <DrillBarChart
+                label="Estimated cost by sector"
+                unit="inr"
+                multicolor
+                data={bySector.map((s) => ({
+                  label: SECTOR_META[s.sector].label,
+                  value: Number(s.budget),
+                  href: `/department/projects?sector=${s.sector}`,
+                  secondary: `${s.n} projects`,
+                }))}
+              />
+            </SurfaceCard>
+          </div>
 
-      <SurfaceCard padding="none">
-        <SimpleTable headers={['Status', 'Projects', 'Estimated cost']}>
-          {byStatus.map((r) => (
-            <SimpleRow key={r.status}>
-              <SimpleCell>
-                <Link href={`/department/projects?status=${r.status}`} className="text-body-medium text-text-brand hover:underline">
-                  {STATUS_META[r.status].label}
-                </Link>
-              </SimpleCell>
-              <SimpleCell className="tabular-nums">{formatNumber(r.n)}</SimpleCell>
-              <SimpleCell className="tabular-nums">{formatINR(Number(r.budget))}</SimpleCell>
-            </SimpleRow>
-          ))}
-        </SimpleTable>
-      </SurfaceCard>
+          <SurfaceCard padding="none">
+            <SimpleTable headers={['Status', 'Projects', 'Estimated cost']}>
+              {byStatus.map((r) => (
+                <SimpleRow key={r.status}>
+                  <SimpleCell>
+                    <Link href={`/department/projects?status=${r.status}`} className="text-body-medium text-text-brand hover:underline">
+                      {STATUS_META[r.status].label}
+                    </Link>
+                  </SimpleCell>
+                  <SimpleCell className="tabular-nums">{formatNumber(r.n)}</SimpleCell>
+                  <SimpleCell className="tabular-nums">{formatINR(Number(r.budget))}</SimpleCell>
+                </SimpleRow>
+              ))}
+            </SimpleTable>
+          </SurfaceCard>
+        </>
+      ) : null}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-title-3-semibold text-text-primary">Download reports</h2>
-        <AlertBanner
-          tone="info"
-          title="Reports are filtered to your department"
-          description="PDF for printing and circulation, CSV/XLSX for further analysis."
-        />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {REPORTS.map((r) => (
             <SurfaceCard key={r.type} title={r.title} subtitle={r.description}>

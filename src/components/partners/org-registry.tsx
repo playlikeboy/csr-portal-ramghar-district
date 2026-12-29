@@ -31,9 +31,9 @@ export async function OrgRegistry({actor, kind, sp}: {actor: Actor; kind: OrgKin
   };
   const engagementOf = (o: (typeof all)[number]) =>
     [
-      o.activePartnershipCount > 0 ? 'ACTIVE_PARTNER' : o.partnershipCount > 0 ? 'PAST_PARTNER' : null,
+      o.projectCount > 0 ? 'ACTIVE_PARTNER' : o.partnershipCount > 0 ? 'PAST_PARTNER' : null,
       o.openInterestCount > 0 ? 'OPEN_INTEREST' : null,
-      o.interestCount === 0 && o.partnershipCount === 0 ? 'NOT_ENGAGED' : null,
+      o.projectCount === 0 && o.interestCount === 0 && o.partnershipCount === 0 ? 'NOT_ENGAGED' : null,
     ].filter(Boolean) as string[];
 
   const pass = (o: (typeof all)[number], skip?: keyof typeof f) =>
@@ -59,7 +59,7 @@ export async function OrgRegistry({actor, kind, sp}: {actor: Actor; kind: OrgKin
 
   const verified = rows.filter((o) => o.verificationStatus === 'VERIFIED').length;
   const pending = rows.filter((o) => o.verificationStatus === 'PENDING' || o.verificationStatus === 'IN_REVIEW').length;
-  const engaged = rows.filter((o) => o.interestCount + o.partnershipCount > 0).length;
+  const engaged = rows.filter((o) => o.projectCount + o.interestCount + o.partnershipCount > 0).length;
   const sectorDemand = Object.entries(facetCounts(rows, (o) => o.sectorsOfInterest))
     .sort((a, b) => b[1] - a[1])
     .map(([k, v]) => ({label: SECTOR_META[k as Sector]?.label ?? k, value: v, href: withParams(base, sp, {sector: k})}));
@@ -80,7 +80,7 @@ export async function OrgRegistry({actor, kind, sp}: {actor: Actor; kind: OrgKin
         <KpiTile label={`Registered ${noun}`} value={rows.length} definition="Matching the current filters." />
         <KpiTile label="Verified" value={verified} definition="Due diligence recorded with a source by the district team." />
         <KpiTile label="Pending / under review" value={pending} definition="Awaiting a verification decision." />
-        <KpiTile label="Engaged" value={engaged} definition="With at least one expression of interest or partnership." />
+        <KpiTile label="Engaged" value={engaged} definition="With a project, an interest or a partnership." />
       </div>
 
       <FilterBar
@@ -113,7 +113,7 @@ export async function OrgRegistry({actor, kind, sp}: {actor: Actor; kind: OrgKin
             key: 'engagement',
             label: 'Engagement',
             options: [
-              {value: 'ACTIVE_PARTNER', label: 'Active partner', count: eCounts.ACTIVE_PARTNER ?? 0},
+              {value: 'ACTIVE_PARTNER', label: 'Has projects', count: eCounts.ACTIVE_PARTNER ?? 0},
               {value: 'PAST_PARTNER', label: 'Past partner', count: eCounts.PAST_PARTNER ?? 0},
               {value: 'OPEN_INTEREST', label: 'Open interest', count: eCounts.OPEN_INTEREST ?? 0},
               {value: 'NOT_ENGAGED', label: 'Not yet engaged', count: eCounts.NOT_ENGAGED ?? 0},
@@ -138,7 +138,7 @@ export async function OrgRegistry({actor, kind, sp}: {actor: Actor; kind: OrgKin
           </div>
         ) : (
           <div className="w-full min-w-0 overflow-x-auto">
-          <SimpleTable headers={['Organization', 'Verification', 'Sectors', 'Interests', 'Partnerships', ...(canManage ? ['Actions'] : [])]}>
+          <SimpleTable headers={['Organization', 'Verification', 'Sectors', 'Projects', 'Interests', 'Partnerships', ...(canManage ? ['Actions'] : [])]}>
             {items.map((o) => {
               const v = VERIFICATION_LABEL[o.verificationStatus];
               return (
@@ -175,6 +175,11 @@ export async function OrgRegistry({actor, kind, sp}: {actor: Actor; kind: OrgKin
                         <span className="text-caption-1-regular text-text-secondary">+{o.sectorsOfInterest.length - 3}</span>
                       ) : null}
                     </div>
+                  </SimpleCell>
+                  <SimpleCell>
+                    <Link href={`${base}/${o.id}`} className="text-body-2-medium text-text-brand hover:underline">
+                      {o.projectCount}
+                    </Link>
                   </SimpleCell>
                   <SimpleCell>
                     <Link href={`/admin/partner-interests?org=${o.id}`} className="text-body-2-medium text-text-brand hover:underline">

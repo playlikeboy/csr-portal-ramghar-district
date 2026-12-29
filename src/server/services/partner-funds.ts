@@ -75,6 +75,18 @@ export async function listPartnerSubmissionsForNodal() {
 
 export type NodalPartnerSubmissionRow = Awaited<ReturnType<typeof listPartnerSubmissionsForNodal>>[number];
 
+/** Deposits that reached the district account from this company. A reversal is not a deposit. */
+const isDepositOf = (organizationId: string) =>
+  and(eq(schema.csrFundEntry.organizationId, organizationId), eq(schema.csrFundEntry.direction, 'CREDIT'), isNull(schema.csrFundEntry.reversalOfId));
+
+export async function depositsOf(organizationId: string): Promise<number> {
+  const [row] = await getDb()
+    .select({total: sql<string>`coalesce(sum(${schema.csrFundEntry.amount}),0)`})
+    .from(schema.csrFundEntry)
+    .where(isDepositOf(organizationId));
+  return n(row?.total);
+}
+
 export async function getPartnerFundWorkspace(actor: Actor) {
   const org = await getOwnOrganization(actor);
   if (org.kind !== 'CORPORATE') {
@@ -83,7 +95,7 @@ export async function getPartnerFundWorkspace(actor: Actor) {
   const db = getDb();
   const reviewer = alias(schema.user, 'rev_user');
 
-  const [submissions, ledgerReceipts, projects, partnerships] = await Promise.all([
+  const [submissions, ledgerReceipts, projects] = await Promise.all([
     db
       .select({
         id: schema.csrFundSubmission.id,
@@ -133,13 +145,7 @@ export async function getPartnerFundWorkspace(actor: Actor) {
       .from(schema.csrFundEntry)
       .innerJoin(schema.csrFundAccount, eq(schema.csrFundAccount.id, schema.csrFundEntry.accountId))
       .leftJoin(schema.project, eq(schema.project.id, schema.csrFundEntry.projectId))
-      .where(
-        and(
-          eq(schema.csrFundEntry.organizationId, org.id),
-          eq(schema.csrFundEntry.direction, 'CREDIT'),
-          isNull(schema.csrFundEntry.reversalOfId),
-        ),
-      )
+      .where(isDepositOf(org.id))
       .orderBy(desc(schema.csrFundEntry.transactionDate), desc(schema.csrFundEntry.createdAt)),
 
     db
@@ -166,15 +172,6 @@ export async function getPartnerFundWorkspace(actor: Actor) {
         ),
       )
       .orderBy(schema.project.referenceNumber),
-
-    db
-      .select({
-        projectId: schema.partnership.projectId,
-        status: schema.partnership.status,
-      })
-      .from(schema.partnershipParty)
-      .innerJoin(schema.partnership, eq(schema.partnership.id, schema.partnershipParty.partnershipId))
-      .where(and(eq(schema.partnershipParty.organizationId, org.id), eq(schema.partnershipParty.partyRole, 'CSR_FUNDER'))),
   ]);
 
   const entryIds = ledgerReceipts.map((r) => r.id);
@@ -205,7 +202,6 @@ export async function getPartnerFundWorkspace(actor: Actor) {
       pendingTotal,
       pendingCount: pendingRows.length,
       returnedCount: returnedRows.length,
-      partneredProjectsCount: partnerships.length,
     },
     submissions,
     ledgerReceipts: ledgerReceipts.map((r) => ({

@@ -10,15 +10,16 @@ import {ButtonLink} from '@/components/base/buttons/button';
 import {DocumentList} from '@/components/documents/document-list';
 import {DocumentUploader} from '@/components/documents/document-uploader';
 import {FilterBar} from '@/components/partners/filter-bar';
-import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {AlertBanner, DemoTag, EmptyStateCard, KpiTile, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip, filledItems} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {ClientPagedNodes} from '@/components/ui/list-pagination';
-import {FINANCIAL_CATEGORIES, INTEREST_LABEL, MILESTONE_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatDateTime, formatINR, formatINRCompact, formatNumber} from '@/lib/format';
+import {INTEREST_LABEL, MILESTONE_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatDateTime, formatINR, formatINRCompact, formatNumber} from '@/lib/format';
 import type {Actor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 import {listOrganizationDocuments} from '@/server/services/documents';
 import {getOwnOrganization, listOrgMembers, listOwnInterests, listOwnPartnerships, partnerMonitoring, type Organization} from '@/server/services/partner';
+import type {ProjectMoney} from '@/server/services/project-money';
 import {EmailForm, PasswordForm} from '@/components/account/sign-in-forms';
 import {MembersPanel} from './account-settings';
 import {WithdrawInterest} from './express-interest';
@@ -39,21 +40,13 @@ export function VerificationBanner({
   profileHref: string;
   documentsHref: string;
 }) {
+  if (org.verificationStatus === 'VERIFIED') return null;
   const v = VERIFICATION_LABEL[org.verificationStatus];
-  if (org.verificationStatus === 'VERIFIED') {
-    return (
-      <AlertBanner
-        tone="success"
-        title={`${org.displayName ?? org.legalName} is verified`}
-        description={`Verified ${formatDate(org.verifiedAt)}${org.verificationSource ? ` · Source checked: ${org.verificationSource}` : ''}. Verification confirms identity and registration only — it is not a certification of performance.`}
-      />
-    );
-  }
   return (
     <AlertBanner
       tone={org.verificationStatus === 'REJECTED' || org.verificationStatus === 'EXPIRED' ? 'danger' : 'warning'}
-      title={`${v.label}: you can browse projects, but expressing interest needs a verified organization`}
-      description={`Registration on this portal does not certify an organization. Complete your profile and upload registration documents; the District CSR Cell reviews them.${org.verificationNotes ? ` Note from the district: ${org.verificationNotes}` : ''}`}
+      title={`${v.label}: the district has to verify you before you can show interest in a project`}
+      description={org.verificationNotes ? `Note from the district: ${org.verificationNotes}` : 'Complete your profile and upload your registration documents.'}
       action={
         <div className="flex flex-wrap gap-2">
           <ButtonLink size="small" variant="secondary" href={profileHref}>
@@ -90,41 +83,47 @@ export async function InterestsView({
   const open = all.filter((r) => !['CONVERTED', 'CLOSED'].includes(r.interest.status)).length;
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
-        title="Our expressions of interest"
-        description="Every interest your organization has registered, the district officer following up, and what happens next. Interests are non-binding."
+        title="Our interests"
+        description="Projects you asked to support, and the next step for each."
       />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <KpiTile label="Open conversations" value={open} definition="New, acknowledged, meeting or due diligence" />
-        <KpiTile label="Converted to partnerships" value={counts.get('CONVERTED') ?? 0} definition="A partnership agreement was recorded" />
-        <KpiTile
-          label="Indicative amounts (open)"
-          value={formatINRCompact(
-            all.filter((r) => !['CONVERTED', 'CLOSED'].includes(r.interest.status)).reduce((s, r) => s + Number(r.interest.indicativeAmount ?? 0), 0),
-          )}
-          definition="Non-binding, as entered by you"
-        />
-      </div>
-      <FilterBar
-        searchLabel="Search interests"
-        resultCount={rows.length}
-        facets={[
-          {
-            key: 'status',
-            label: 'Status',
-            options: Object.entries(INTEREST_LABEL).map(([value, label]) => ({value, label, count: counts.get(value) ?? 0})),
-          },
-        ]}
-      />
+      {all.length > 0 ? (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <KpiTile label="Open" value={open} definition="The district is following up" />
+            <KpiTile label="Became partnerships" value={counts.get('CONVERTED') ?? 0} definition="Agreement signed" />
+            <KpiTile
+              label="Amount offered"
+              value={formatINRCompact(
+                all.filter((r) => !['CONVERTED', 'CLOSED'].includes(r.interest.status)).reduce((s, r) => s + Number(r.interest.indicativeAmount ?? 0), 0),
+              )}
+              definition="In open interests, not binding"
+            />
+          </div>
+          <FilterBar
+            searchLabel="Search interests"
+            resultCount={rows.length}
+            facets={[
+              {
+                key: 'status',
+                label: 'Status',
+                options: Object.entries(INTEREST_LABEL).map(([value, label]) => ({value, label, count: counts.get(value) ?? 0})),
+              },
+            ]}
+          />
+        </>
+      ) : null}
       {rows.length === 0 ? (
         <EmptyStateCard
-          title="No expressions of interest yet"
-          description="Find a project that fits your CSR priorities and express interest from its page."
+          title={all.length === 0 ? 'No interests yet' : 'Nothing matches'}
+          description={all.length === 0 ? 'Open a project you like and show interest.' : 'Try another word or status.'}
           action={
-            <ButtonLink variant="primary" href={projectBase}>
-              Discover projects
-            </ButtonLink>
+            all.length === 0 ? (
+              <ButtonLink variant="primary" href={projectBase}>
+                Find projects
+              </ButtonLink>
+            ) : undefined
           }
         />
       ) : (
@@ -152,22 +151,19 @@ export async function InterestsView({
                   </div>
                 </div>
                 <MetadataGrid
-                  items={[
+                  items={filledItems([
                     {label: 'Scope', value: r.interest.interestScope},
-                    ...(r.interest.proposedSupport ? [{label: 'Proposed support', value: r.interest.proposedSupport}] : []),
-                    {
-                      label: 'Indicative amount',
-                      value: r.interest.indicativeAmount ? `${formatINR(r.interest.indicativeAmount)} (non-binding)` : '—',
-                    },
+                    {label: 'Proposed support', value: r.interest.proposedSupport},
+                    {label: 'Amount offered', value: r.interest.indicativeAmount ? formatINR(r.interest.indicativeAmount) : null},
                     {label: 'Your contact', value: r.contactName},
-                    {label: 'District officer', value: r.officerName ?? 'Not yet assigned'},
+                    {label: 'District officer', value: r.officerName},
                     {
                       label: 'Next step',
                       value: r.interest.nextAction
                         ? `${r.interest.nextAction}${r.interest.nextActionDue ? ` · by ${formatDate(r.interest.nextActionDue)}` : ''}`
-                        : '—',
+                        : null,
                     },
-                  ]}
+                  ])}
                 />
                 {r.activities.length > 0 ? (
                   <Accordion variant="divided">
@@ -201,15 +197,15 @@ export async function InterestsView({
 export async function PartnershipsView({actor, projectBase}: {actor: Actor; projectBase: string}) {
   const rows = await listOwnPartnerships(actor);
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title="Partnerships"
-        description="Formal partnership records your organization is a party to. These are recorded by the District CSR Cell from signed agreements."
+        description="Your signed agreements with the district."
       />
       {rows.length === 0 ? (
         <EmptyStateCard
           title="No partnerships recorded yet"
-          description="When an expression of interest becomes a signed agreement, the district records it here with every party’s responsibilities."
+          description="A signed agreement appears here once the district records it."
         />
       ) : (
         <ClientPagedNodes pageSize={10} className="flex flex-col gap-3">
@@ -235,17 +231,22 @@ export async function PartnershipsView({actor, projectBase}: {actor: Actor; proj
                   </div>
                 </div>
                 <MetadataGrid
-                  items={[
+                  items={filledItems([
                     {label: 'Agreement reference', value: r.partnership.agreementReference},
-                    {label: 'Effective', value: `${formatDate(r.partnership.effectiveDate)} – ${formatDate(r.partnership.endDate)}`},
+                    {
+                      label: r.partnership.endDate ? 'Valid' : 'Valid from',
+                      value: r.partnership.endDate
+                        ? `${formatDate(r.partnership.effectiveDate)} – ${formatDate(r.partnership.endDate)}`
+                        : formatDate(r.partnership.effectiveDate),
+                    },
                     {label: 'Your role', value: r.myRole === 'CSR_FUNDER' ? 'CSR funder' : 'Implementing agency'},
                     {label: 'Reporting', value: r.partnership.reportingSchedule.toLowerCase()},
                     {
                       label: 'Parties',
                       value: r.parties.map((p) => `${p.name} (${p.role === 'CSR_FUNDER' ? 'CSR funder' : 'implementing agency'})`).join(', '),
                     },
-                    {label: 'Responsibilities', value: r.partnership.responsibilities ?? '—'},
-                  ]}
+                    {label: 'Responsibilities', value: r.partnership.responsibilities},
+                  ])}
                 />
               </div>
             </SurfaceCard>
@@ -256,7 +257,19 @@ export async function PartnershipsView({actor, projectBase}: {actor: Actor; proj
   );
 }
 
-/* ───────────────────────── Monitoring ───────────────────────── */
+/* ───────────────────────── Projects ───────────────────────── */
+
+/** Sanctioned, released and what is left, the same three figures the district pages show. */
+export function MoneyRow({money}: {money: ProjectMoney}) {
+  if (money.sanctioned === 0 && money.released === 0) return null;
+  return (
+    <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3">
+      <KpiTile label="Sanctioned" value={formatINRCompact(money.sanctioned)} definition={formatINR(money.sanctioned)} />
+      <KpiTile label="Released" value={formatINRCompact(money.released)} definition={formatINR(money.released)} />
+      <KpiTile label="Yet to release" value={formatINRCompact(money.yetToRelease)} definition={formatINR(money.yetToRelease)} />
+    </div>
+  );
+}
 
 export async function MonitoringView({
   actor,
@@ -271,12 +284,12 @@ export async function MonitoringView({
 }) {
   const {projects} = await partnerMonitoring(actor);
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader title={title} description={description} />
       {projects.length === 0 ? (
         <EmptyStateCard
-          title="Nothing to monitor yet"
-          description="Projects appear here once your organization is a party to a recorded partnership."
+          title="No projects yet"
+          description="A project appears here as soon as the district links it to you."
         />
       ) : (
         <ClientPagedNodes pageSize={8} className="flex flex-col gap-4">
@@ -289,8 +302,8 @@ export async function MonitoringView({
                       {p.title}
                     </Link>
                     <span className="text-caption-1-regular text-text-secondary">
-                      {p.referenceNumber} · {SECTOR_META[p.sector].label} · {p.blockName} block · {formatDate(p.startDate)} –{' '}
-                      {formatDate(p.expectedCompletionDate)}
+                      {p.referenceNumber} · {SECTOR_META[p.sector].label} · {p.blockName} block
+                      {p.startDate && p.expectedCompletionDate ? ` · ${formatDate(p.startDate)} – ${formatDate(p.expectedCompletionDate)}` : ''}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -299,17 +312,21 @@ export async function MonitoringView({
                   </div>
                 </div>
 
-                <ProgressBar
-                  label="Average milestone completion"
-                  value={p.progress}
-                  showValue
-                  tone={p.status === 'DELAYED' ? 'warning' : 'accent'}
+                <MoneyRow money={p.money} />
+
+                <MetadataGrid
+                  items={filledItems([
+                    {label: 'Committed by companies', value: p.finance.commit > 0 ? formatINR(p.finance.commit) : null},
+                    {label: 'Spent (reported)', value: p.finance.reported > 0 ? formatINR(p.finance.reported) : null},
+                    {label: 'Spent (checked by district)', value: p.finance.verified > 0 ? formatINR(p.finance.verified) : null},
+                    {label: 'From other schemes', value: p.finance.other > 0 ? formatINR(p.finance.other) : null},
+                  ])}
                 />
 
-                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-                  <div className="flex flex-col gap-2">
-                    <h3 className="text-body-medium text-text-primary">Milestones</h3>
-                    <SimpleTable headers={['Milestone', 'Due', 'Progress', 'Status']}>
+                {p.milestones.length > 0 ? (
+                  <div className="flex flex-col gap-3">
+                    <ProgressBar label="Milestones completed" value={p.progress} showValue tone={p.status === 'DELAYED' ? 'warning' : 'accent'} />
+                    <SimpleTable headers={['Milestone', 'Due', 'Progress', 'Status']} ariaLabel={`Milestones of ${p.title}`}>
                       {p.milestones.map((m) => (
                         <SimpleRow key={m.id}>
                           <SimpleCell>{m.title}</SimpleCell>
@@ -322,33 +339,7 @@ export async function MonitoringView({
                       ))}
                     </SimpleTable>
                   </div>
-
-                  <div className="flex flex-col gap-2">
-                    <h3 className="text-body-medium text-text-primary">Financial position (latest report)</h3>
-                    {p.latestFinancial ? (
-                      <MetadataGrid
-                        className="!grid-cols-1 sm:!grid-cols-2"
-                        items={[
-                          {label: 'Estimated project cost', value: formatINR(p.estimatedBudget)},
-                          {label: 'Approved project cost', value: formatINR(p.approvedBudget)},
-                          ...FINANCIAL_CATEGORIES.filter((c) => c.key in p.financialTotals).map((c) => ({
-                            label: c.label,
-                            value: formatINR(p.latestFinancial![c.key as 'csrCommitment']),
-                          })),
-                          {
-                            label: 'Report period',
-                            value: `${formatDate(p.latestFinancial.periodStart)} – ${formatDate(p.latestFinancial.periodEnd)} · ${p.latestFinancial.status.toLowerCase()}`,
-                          },
-                        ]}
-                      />
-                    ) : (
-                      <p className="text-body-2-regular text-text-secondary">No financial report yet.</p>
-                    )}
-                    <p className="text-caption-1-regular text-text-secondary">
-                      Categories are reported separately and never added together. Verified expenditure is recorded by the district after checking evidence.
-                    </p>
-                  </div>
-                </div>
+                ) : null}
 
                 {p.indicators.length > 0 ? (
                   <div className="flex flex-col gap-2">
@@ -430,35 +421,37 @@ export async function OrgDocumentsView({actor}: {actor: Actor}) {
   const docs = await listOrganizationDocuments(actor, org.id);
   const isCorporate = org.kind === 'CORPORATE';
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
-        title="Organization documents"
+        title="Documents"
         description={
           isCorporate
-            ? 'Upload your certificate of incorporation, CSR policy, board resolution and CSR committee details. The District CSR Cell uses these for verification.'
-            : 'Upload your registration certificate, CSR-1 acknowledgement, 12A/80G certificates and audited financial statements for due diligence.'
+            ? 'Incorporation certificate, CSR policy and board resolution.'
+            : 'Registration certificate, CSR-1, 12A/80G and audited accounts.'
         }
       />
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-        <SurfaceCard title="Uploaded documents">
-          <DocumentList
-            documents={docs.map((d) => ({
-              id: d.id,
-              title: d.title,
-              documentType: d.documentType,
-              classification: d.classification,
-              fileName: d.fileName,
-              sizeBytes: d.sizeBytes,
-              version: d.version,
-              createdAt: d.createdAt,
-              isDemo: d.isDemo,
-            }))}
-            emptyText="No documents uploaded yet."
-          />
-        </SurfaceCard>
+        {docs.length > 0 ? (
+          <SurfaceCard title="Uploaded documents">
+            <DocumentList
+              documents={docs.map((d) => ({
+                id: d.id,
+                title: d.title,
+                documentType: d.documentType,
+                classification: d.classification,
+                fileName: d.fileName,
+                sizeBytes: d.sizeBytes,
+                version: d.version,
+                createdAt: d.createdAt,
+                isDemo: d.isDemo,
+              }))}
+              emptyText="No documents uploaded yet."
+            />
+          </SurfaceCard>
+        ) : null}
         <SurfaceCard
           title="Upload a document"
-          subtitle="PDF, images or Office files up to 15 MB. Organization documents are visible only to your organization and the district team."
+          subtitle="PDF, image or Office file up to 15 MB. Only you and the district can see it."
         >
           <DocumentUploader
             organizationId={org.id}
@@ -485,10 +478,10 @@ export async function OrgProfileView({actor}: {actor: Actor}) {
   const isCorporate = org.kind === 'CORPORATE';
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         title={isCorporate ? 'Company profile' : 'Organization profile'}
-        description="Keep your details current. Verification fields are managed by the District CSR Cell."
+        description="Keep your details up to date."
         eyebrow={
           <div className="flex flex-wrap items-center gap-1.5">
             <ToneChip tone={v.tone} label={v.label} />
@@ -496,16 +489,13 @@ export async function OrgProfileView({actor}: {actor: Actor}) {
           </div>
         }
       />
-      <SurfaceCard tone="muted">
-        <MetadataGrid
-          items={[
-            {label: 'Verification status', value: v.label},
-            {label: 'Verified on', value: formatDate(org.verifiedAt)},
-            {label: 'Source checked', value: org.verificationSource ?? '—'},
-            {label: 'District note', value: org.verificationNotes ?? '—'},
-          ]}
-        />
-      </SurfaceCard>
+      <MetadataGrid
+        items={filledItems([
+          {label: 'Verified on', value: org.verifiedAt ? formatDate(org.verifiedAt) : null},
+          {label: 'Source checked', value: org.verificationSource},
+          {label: 'District note', value: org.verificationNotes},
+        ])}
+      />
       <ProfileForm
         kind={org.kind}
         isVerified={org.verificationStatus === 'VERIFIED'}
@@ -541,8 +531,8 @@ export async function OrgSettingsView({actor, title}: {actor: Actor; title: stri
   const members = await listOrgMembers(actor);
   const me = members.find((m) => m.userId === actor.id);
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
-      <PageHeader title={title} description="Your organization’s members, authorized contacts, and your own email and password." />
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
+      <PageHeader title={title} description="Your team, email and password." />
       <MembersPanel
         canManage={me?.memberRole === 'ADMIN'}
         members={members.map((m) => ({

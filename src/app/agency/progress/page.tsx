@@ -7,7 +7,7 @@ import {formatDate} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {partnerMonitoring} from '@/server/services/partner';
 
-export const metadata: Metadata = {title: 'Progress reporting'};
+export const metadata: Metadata = {title: 'Progress reports'};
 const REPORTABLE = ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED'];
 const STATUS_TONE = {SUBMITTED: 'info', ACCEPTED: 'success', RETURNED: 'warning', FLAGGED: 'danger'} as const;
 
@@ -25,10 +25,10 @@ export default async function Page({
   const toReplace = replaceId ? mine.find((u) => u.id === replaceId && (u.status === 'RETURNED' || u.status === 'FLAGGED')) : null;
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
-        title="Progress reporting"
-        description="Report what was done in each period against milestones. The department and District CSR Cell review every report; accepted reports appear to the CSR funder."
+        title="Progress reports"
+        description="Tell the district what was done in each period."
       />
       <ProgressForm
         key={toReplace?.id ?? 'new'}
@@ -52,10 +52,8 @@ export default async function Page({
             : null
         }
       />
-      <SurfaceCard title="Your submitted reports">
-        {mine.length === 0 ? (
-          <p className="text-body-2-regular text-text-secondary">No reports submitted yet.</p>
-        ) : (
+      {mine.length > 0 ? (
+        <SurfaceCard title="Reports you sent">
           <ClientPagedNodes pageSize={10} className="flex flex-col divide-y divide-separator-border">
             {mine.map((u) => (
               <div key={u.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
@@ -78,8 +76,8 @@ export default async function Page({
               </div>
             ))}
           </ClientPagedNodes>
-        )}
-      </SurfaceCard>
+        </SurfaceCard>
+      ) : null}
     </div>
   );
 }

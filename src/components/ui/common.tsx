@@ -299,13 +299,20 @@ export function EmptyStateCard({
   );
 }
 
+type MetadataItem = {label: string; value: ReactNode};
+
+/** Leaves out the fields nobody filled in, so a page shows no empty boxes. */
+export const filledItems = (items: MetadataItem[]): MetadataItem[] =>
+  items.filter((item) => item.value !== null && item.value !== undefined && item.value !== '' && item.value !== '—');
+
 export function MetadataGrid({
   items,
   className,
 }: {
-  items: Array<{label: string; value: ReactNode}>;
+  items: MetadataItem[];
   className?: string;
 }) {
+  if (items.length === 0) return null;
   return (
     <dl className={cx('grid min-w-0 max-w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3', className)}>
       {items.map((item) => (

@@ -4,7 +4,7 @@ import {MonitoringView} from '@/components/partner-workspace/views';
 import {requirePageActor} from '@/server/authz';
 import {partnerMonitoring} from '@/server/services/partner';
 
-export const metadata: Metadata = {title: 'Monitoring'};
+export const metadata: Metadata = {title: 'Projects'};
 const REPORTABLE = ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED'];
 
 export default async function Page() {
@@ -12,15 +12,15 @@ export default async function Page() {
   const {projects} = await partnerMonitoring(actor);
   const reportable = projects.filter((p) => REPORTABLE.includes(p.status) && !p.isFrozen);
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-5">
       <MonitoringView
         actor={actor}
         projectBase="/corporate/projects"
-        title="Monitoring"
-        description="Milestones, reviewed progress reports, financial position and impact indicators for the projects your company supports."
+        title="Projects"
+        description="Money, milestones and progress of the projects you support."
       />
       {reportable.length > 0 ? (
-        <div className="mx-auto w-full max-w-7xl px-4 pb-6 sm:px-6">
+        <div className="mx-auto w-full max-w-7xl">
           <FinancialForm
             projects={reportable.map((p) => ({id: p.id, title: p.title, referenceNumber: p.referenceNumber}))}
             canStateCommitment

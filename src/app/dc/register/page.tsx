@@ -13,7 +13,7 @@ export default async function DcRegisterPage() {
   const data = await getDcExecutiveData();
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <PageHeader
         title="Master Register"
         description="All sanctioned works, and what each company must spend on CSR."

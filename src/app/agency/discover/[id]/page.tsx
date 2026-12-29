@@ -7,5 +7,5 @@ export const metadata: Metadata = {title: 'Project'};
 export default async function Page({params}: {params: Promise<{id: string}>}) {
   const {id} = await params;
   const actor = await requirePageActor({workspace: 'agency', permission: 'project.view_public', next: `/agency/discover/${id}`});
-  return <PartnerProjectView actor={actor} projectId={id} basePath="/agency/discover" listLabel="Discover projects" />;
+  return <PartnerProjectView actor={actor} projectId={id} basePath="/agency/discover" listLabel="Find projects" />;
 }

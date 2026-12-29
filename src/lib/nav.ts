@@ -156,12 +156,13 @@ export function officeFor(role: Role): {label: string; nav: NavSection[]} {
   }
 }
 
+/** Departments, companies and agencies follow the officer's menu: daily work first. What is left goes under "More". */
 export const DEPARTMENT_NAV: NavSection[] = [
   {
-    title: 'Department',
+    title: 'Daily work',
     items: [
       {label: 'Dashboard', href: '/department/dashboard', icon: 'dashboard'},
-      {label: 'Our projects', href: '/department/projects', icon: 'projects'},
+      {label: 'Projects', href: '/department/projects', icon: 'projects'},
       {label: 'New proposal', href: '/department/projects/new', icon: 'add', permission: 'project.create'},
       {label: 'Reviews', href: '/department/reviews', icon: 'review', permission: 'project.review_department'},
       {label: 'Monitoring', href: '/department/monitoring', icon: 'monitoring'},
@@ -173,15 +174,21 @@ export const DEPARTMENT_NAV: NavSection[] = [
 
 export const CORPORATE_NAV: NavSection[] = [
   {
-    title: 'Company workspace',
+    title: 'Daily work',
     items: [
       {label: 'Dashboard', href: '/corporate/dashboard', icon: 'dashboard'},
-      {label: 'CSR Funds Sent', href: '/corporate/funds', icon: 'finance', permission: 'fund.submit'},
-      {label: 'Discover projects', href: '/corporate/projects', icon: 'projects'},
-      {label: 'Saved projects', href: '/corporate/saved', icon: 'bookmark'},
+      {label: 'Funds', href: '/corporate/funds', icon: 'finance', permission: 'fund.submit'},
+      {label: 'Projects', href: '/corporate/monitoring', icon: 'projects'},
+      {label: 'Discover projects', href: '/corporate/projects', icon: 'review'},
       {label: 'Our interests', href: '/corporate/interests', icon: 'interest'},
+    ],
+  },
+  {
+    title: 'More',
+    isCollapsible: true,
+    items: [
+      {label: 'Saved projects', href: '/corporate/saved', icon: 'bookmark'},
       {label: 'Partnerships', href: '/corporate/partnerships', icon: 'partnership'},
-      {label: 'Monitoring', href: '/corporate/monitoring', icon: 'monitoring'},
       {label: 'Documents', href: '/corporate/documents', icon: 'documents'},
       {label: 'Company profile', href: '/corporate/profile', icon: 'corporate'},
       {label: 'Settings', href: '/corporate/settings', icon: 'settings'},
@@ -191,13 +198,19 @@ export const CORPORATE_NAV: NavSection[] = [
 
 export const AGENCY_NAV: NavSection[] = [
   {
-    title: 'Agency workspace',
+    title: 'Daily work',
     items: [
       {label: 'Dashboard', href: '/agency/dashboard', icon: 'dashboard'},
-      {label: 'Assigned projects', href: '/agency/projects', icon: 'projects'},
+      {label: 'Projects', href: '/agency/projects', icon: 'projects'},
       {label: 'Progress reporting', href: '/agency/progress', icon: 'monitoring'},
       {label: 'Impact reporting', href: '/agency/impact', icon: 'impact'},
       {label: 'Financial reports', href: '/agency/financials', icon: 'finance'},
+    ],
+  },
+  {
+    title: 'More',
+    isCollapsible: true,
+    items: [
       {label: 'Discover projects', href: '/agency/discover', icon: 'review'},
       {label: 'Documents', href: '/agency/documents', icon: 'documents'},
       {label: 'Organization profile', href: '/agency/profile', icon: 'agency'},

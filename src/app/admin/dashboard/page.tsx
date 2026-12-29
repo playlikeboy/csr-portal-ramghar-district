@@ -26,6 +26,7 @@ import {LiveRefresh} from '@/components/shell/live-refresh';
 import {CollapsibleSection} from '@/components/admin/collapsible-section';
 import {ManageFunds, ManageProjects} from '@/components/admin/manage-records';
 import {ButtonLink} from '@/components/base/buttons/button';
+import {JumpTiles, KpiLinks} from '@/components/dashboard/tiles';
 import {EmptyStateCard, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {MILESTONE_LABEL, formatDate} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
@@ -71,6 +72,7 @@ export default async function CommandCentre({
               {href: '/admin/gallery', title: 'Gallery and hero slides', body: 'Review photos, then upload or reorder slides.', icon: RiGalleryLine},
               {href: '/admin/success-stories', title: 'Success stories', body: 'Find a story, edit it, or add photos.', icon: RiAwardLine},
               {href: '/admin/awards', title: 'District CSR awards', body: 'Keep the annual award list up to date.', icon: RiAwardLine},
+              {href: '/admin/schemes', title: 'Government schemes', body: 'Add, edit or remove the schemes on the public page.', icon: RiGovernmentLine},
               {href: '/admin/news', title: 'News and updates', body: 'Publish notices, circulars and PDFs.', icon: RiNewspaperLine},
               {href: '/admin/partner-portals', title: 'CSR Partners, PSUs & Institutional Portals', body: 'Add, edit or reorder landing-page partner logos.', icon: RiStore2Line},
               {href: '/admin/tokrie', title: 'Ramgarh की Tokrie landing section', body: 'Edit the District Marketplace heading, copy, links and images.', icon: RiShoppingBag3Line},
@@ -169,50 +171,27 @@ export default async function CommandCentre({
         }
       />
 
-      <SurfaceCard dataTour="dash-jumps" title="Jump to work" padding="sm">
-        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {[
-            {href: '/dc/projects', label: 'Projects', icon: RiFolderChartLine},
-            {href: '/dc/funds', label: dcData.fundDashboard.pendingPartnerSubmissionsCount > 0 ? `Funds (${dcData.fundDashboard.pendingPartnerSubmissionsCount})` : 'Funds', icon: RiBankLine},
-            {href: '/admin/corporates', label: 'Companies', icon: RiBuilding2Line},
-            {href: '/admin/gallery', label: 'Gallery', icon: RiGalleryLine},
-            {href: '/admin/success-stories', label: 'Success stories', icon: RiAwardLine},
-            {href: '/admin/users', label: 'Users', icon: RiUserSettingsLine},
-          ].map((tile) => {
-            const Icon = tile.icon;
-            return (
-              <Link
-                key={tile.href}
-                href={tile.href}
-                className="flex min-h-16 min-w-0 flex-col items-start justify-center gap-1.5 border border-border-button-default bg-background-secondary-default px-3 py-3 transition-colors hover:border-portal-active hover:bg-background-primary-default"
-              >
-                <Icon className="size-4.5 shrink-0 text-portal-active" aria-hidden="true" />
-                <span className="break-words text-caption-1-semibold text-text-primary">{tile.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </SurfaceCard>
+      <JumpTiles
+        links={[
+          {href: '/dc/projects', label: 'Projects', icon: RiFolderChartLine},
+          {href: '/dc/funds', label: dcData.fundDashboard.pendingPartnerSubmissionsCount > 0 ? `Funds (${dcData.fundDashboard.pendingPartnerSubmissionsCount})` : 'Funds', icon: RiBankLine},
+          {href: '/admin/corporates', label: 'Companies', icon: RiBuilding2Line},
+          {href: '/admin/gallery', label: 'Gallery', icon: RiGalleryLine},
+          {href: '/admin/success-stories', label: 'Success stories', icon: RiAwardLine},
+          {href: '/admin/users', label: 'Users', icon: RiUserSettingsLine},
+        ]}
+      />
 
-      {/* Compact Pipeline Status Tiles */}
-      <div data-tour="dash-kpis" className="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-        {[
-          {label: 'Total Projects', value: String(d.kpis.total), href: '/dc/projects'},
-          {label: 'Awaiting Decision', value: String(d.kpis.awaitingDecision), href: '/admin/projects/review'},
-          {label: 'Implementation', value: String(d.kpis.implementation), href: '/admin/projects?status=IMPLEMENTATION'},
-          {label: 'Delayed', value: String(d.kpis.delayed), href: '/admin/projects?status=DELAYED'},
-          {label: 'Completed', value: String(d.kpis.completed), href: '/admin/projects?status=COMPLETED,CLOSED'},
-        ].map((kpi) => (
-          <Link
-            key={kpi.label}
-            href={kpi.href}
-            className="flex min-w-0 flex-col justify-between gap-1 overflow-hidden border border-border-button-default border-t-2 border-t-portal-panel-header bg-background-primary-default p-3.5 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-portal-active hover:border-t-portal-active hover:shadow-sm sm:p-4"
-          >
-            <span className="break-words text-body-2-medium text-text-secondary">{kpi.label}</span>
-            <span className="break-words font-mono text-title-3-semibold text-portal-kpi-accent tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">{kpi.value}</span>
-          </Link>
-        ))}
-      </div>
+      <KpiLinks
+        dataTour="dash-kpis"
+        tiles={[
+          {label: 'Total Projects', value: d.kpis.total, href: '/dc/projects'},
+          {label: 'Awaiting Decision', value: d.kpis.awaitingDecision, href: '/admin/projects/review'},
+          {label: 'Implementation', value: d.kpis.implementation, href: '/admin/projects?status=IMPLEMENTATION'},
+          {label: 'Delayed', value: d.kpis.delayed, href: '/admin/projects?status=DELAYED'},
+          {label: 'Completed', value: d.kpis.completed, href: '/admin/projects?status=COMPLETED,CLOSED'},
+        ]}
+      />
 
       <ManageProjects projects={recentProjects} powers={powers} />
       {can(actor.role, 'fund.manage') ? <ManageFunds funds={dcData.fundDashboard} /> : null}

@@ -17,10 +17,11 @@ import {Select, SelectItem} from '@/components/base/select/select';
 import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {Textarea} from '@/components/base/textarea/textarea';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
-import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {AlertBanner, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {formatDate, formatINR, formatINRCompact, todayIST} from '@/lib/format';
+import {cx} from '@/utils/cx';
 import {
   submitPartnerFundAction,
   updatePartnerFundAction,
@@ -38,9 +39,9 @@ const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = {
 };
 
 const STATUS_META: Record<string, {label: string; tone: 'info' | 'success' | 'warning' | 'neutral' | 'danger'}> = {
-  PENDING: {label: 'Pending Nodal Approval', tone: 'warning'},
-  APPROVED: {label: 'Approved & Credited', tone: 'success'},
-  RETURNED: {label: 'Returned — Edit & Resubmit', tone: 'danger'},
+  PENDING: {label: 'Waiting for approval', tone: 'warning'},
+  APPROVED: {label: 'Approved', tone: 'success'},
+  RETURNED: {label: 'Returned', tone: 'danger'},
   WITHDRAWN: {label: 'Withdrawn', tone: 'neutral'},
 };
 
@@ -129,6 +130,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
 
   const parsedAmount = Number(amount);
   const busy = isPending || isUploading;
+  const hasEditable = data.submissions.some((row) => row.status === 'PENDING' || row.status === 'RETURNED');
 
   async function handleSubmit() {
     let docId = existingDocId;
@@ -181,43 +183,29 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
 
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiTile
-          label="Approved Funds Sent"
-          value={formatINRCompact(data.kpis.approvedTotal)}
-          definition="Credited in District CSR Passbook"
-        />
-        <KpiTile
-          label="Pending Nodal Approval"
-          value={formatINRCompact(data.kpis.pendingTotal)}
-          definition={`${data.kpis.pendingCount} remittance(s) awaiting review`}
-        />
-        <KpiTile
-          label="Sanctioned to Projects"
-          value={formatINRCompact(data.kpis.allocatedTotal)}
-          definition={`Unallocated pool: ${formatINRCompact(data.kpis.unallocatedBalance)}`}
-        />
-        <KpiTile
-          label="Returned Entries"
-          value={String(data.kpis.returnedCount)}
-          definition={`${data.kpis.partneredProjectsCount} partnered project(s)`}
-        />
+      <div className={cx('grid grid-cols-1 gap-3 min-[420px]:grid-cols-2', data.kpis.pendingCount > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
+        <KpiTile label="Total CSR Fund Till Date" value={formatINRCompact(data.kpis.approvedTotal)} definition="All your deposits" />
+        {data.kpis.pendingCount > 0 ? (
+          <KpiTile label="Waiting for approval" value={formatINRCompact(data.kpis.pendingTotal)} definition={`${data.kpis.pendingCount} deposit${data.kpis.pendingCount === 1 ? '' : 's'}`} />
+        ) : null}
+        <KpiTile label="Given to projects" value={formatINRCompact(data.kpis.allocatedTotal)} definition="From your deposits" />
+        <KpiTile label="Not yet given" value={formatINRCompact(data.kpis.unallocatedBalance)} definition="Still in the district fund" />
       </div>
 
       {data.kpis.returnedCount > 0 ? (
         <AlertBanner
           tone="warning"
-          title={`${data.kpis.returnedCount} remittance submission(s) returned by Nodal Officer`}
-          description="Check the Nodal Officer comment in your submissions table below, click Edit / Resubmit, and attach any clarified UTR or bank proof."
+          title={`${data.kpis.returnedCount} deposit${data.kpis.returnedCount === 1 ? '' : 's'} returned by the nodal officer`}
+          description="Read the remark in the list below, then correct and send again."
         />
       ) : null}
 
       {error ? <AlertBanner tone="danger" title={error} /> : null}
 
-      <div ref={formRef}>
+      <div ref={formRef} id="add-deposit" className="scroll-mt-16">
         <SurfaceCard
-          title={editingId ? 'Edit & Resubmit CSR Fund Remittance' : 'Log CSR Funds Sent to Ramgarh District'}
-          subtitle="Record CSR bank transfers, RTGS/NEFT remittances, cheques, or direct scheme deposits. Entries appear in the District CSR Passbook once approved by the Nodal Officer."
+          title={editingId ? 'Correct deposit' : 'Add deposit'}
+          subtitle="It counts once the nodal officer approves it."
           action={
             editingId ? (
               <Button size="small" variant="ghost" onClick={resetForm}>
@@ -230,7 +218,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="flex flex-col gap-1">
                 <Input
-                  label="Amount Sent (₹)"
+                  label="Amount (₹)"
                   type="number"
                   value={amount}
                   onChange={setAmount}
@@ -245,7 +233,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
               </div>
 
               <Input
-                label="Transfer / Remittance Date"
+                label="Deposit date"
                 type="date"
                 value={transactionDate}
                 onChange={(val) => {
@@ -258,7 +246,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
               />
 
               <Input
-                label="Financial Year"
+                label="Financial year"
                 value={financialYear}
                 onChange={(val) => {
                   setFyTouched(true);
@@ -268,7 +256,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
               />
 
               <Select
-                label="Payment Mode"
+                label="Payment mode"
                 selectedKey={paymentMode}
                 onSelectionChange={(k) => k && setPaymentMode(String(k) as PaymentMode)}
               >
@@ -282,7 +270,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <Input
-                label="UTR / RTGS / Cheque Reference"
+                label="UTR / cheque number"
                 value={bankReference}
                 onChange={setBankReference}
                 placeholder="e.g. SBINR52026120198451"
@@ -290,18 +278,18 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
               />
 
               <Input
-                label="Sending Bank / Branch (optional)"
+                label="Sending bank (optional)"
                 value={remitterBank}
                 onChange={setRemitterBank}
                 placeholder="e.g. SBI Corporate Account"
               />
 
               <Select
-                label="Allocation Target"
+                label="For project"
                 selectedKey={projectId}
                 onSelectionChange={(k) => k && setProjectId(String(k))}
               >
-                <SelectItem id="__pool__">District CSR General Pool (Unassigned)</SelectItem>
+                <SelectItem id="__pool__">District CSR fund (any project)</SelectItem>
                 {data.projects.map((pr) => (
                   <SelectItem key={pr.id} id={pr.id}>
                     {`${pr.referenceNumber} · ${pr.title}`}
@@ -311,10 +299,10 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
             </div>
 
             <Textarea
-              label="Transfer Remarks / CSR Tranche Purpose"
+              label="Purpose"
               value={narration}
               onChange={setNarration}
-              placeholder="e.g. Tranche 1 CSR remittance against sanction order / education & health sector allocation."
+              placeholder="e.g. First instalment for school toilets"
               rows={2}
               isRequired
             />
@@ -322,7 +310,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
             <div className="flex flex-col gap-1.5 border border-separator-border bg-background-secondary-default p-3.5">
               <label className="flex items-center gap-1.5 text-body-2-medium text-text-primary" htmlFor="partner-fund-proof">
                 <RiUploadCloud2Line className="size-4 text-portal-active" aria-hidden="true" />
-                <span>Supporting Bank Advice / RTGS Receipt (PDF or image, optional)</span>
+                <span>Bank receipt (PDF or image, optional)</span>
               </label>
               <input
                 ref={fileRef}
@@ -359,41 +347,37 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
                   : isPending
                     ? 'Saving…'
                     : editingId
-                      ? 'Save & Resubmit for Approval'
-                      : 'Submit for Nodal Approval'}
+                      ? 'Save and send again'
+                      : 'Send for approval'}
               </Button>
             </div>
           </div>
         </SurfaceCard>
       </div>
 
-      <Tabs defaultSelectedKey={data.submissions.length > 0 ? 'submissions' : 'passbook'}>
-        <TabList
-          aria-label="CSR Partner Fund History"
-          className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          <Tab id="submissions" count={data.submissions.length}>
-            Submitted Remittances
-          </Tab>
-          <Tab id="passbook" count={data.ledgerReceipts.length}>
-            Verified District Passbook
-          </Tab>
-        </TabList>
-
-        <TabPanel id="submissions">
-          <SurfaceCard
-            title="Submitted Remittances & Approval Status"
-            subtitle="Edit or withdraw pending/returned remittances anytime before Nodal approval. Approved remittances lock into the District CSR Passbook."
+      {data.submissions.length + data.ledgerReceipts.length > 0 ? (
+        <Tabs defaultSelectedKey={data.submissions.length > 0 ? 'submissions' : 'passbook'}>
+          <TabList
+            aria-label="Deposits"
+            className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {data.submissions.length === 0 ? (
-              <EmptyStateCard
-                title="No self-submitted remittances yet"
-                description="Log a CSR fund transfer above when your organization sends funds to Ramgarh District."
-              />
-            ) : (
+            {data.submissions.length > 0 ? (
+              <Tab id="submissions" count={data.submissions.length}>
+                Sent by you
+              </Tab>
+            ) : null}
+            {data.ledgerReceipts.length > 0 ? (
+              <Tab id="passbook" count={data.ledgerReceipts.length}>
+                Credited
+              </Tab>
+            ) : null}
+          </TabList>
+
+          <TabPanel id="submissions">
+            <SurfaceCard title="Deposits sent by you">
               <SimpleTable
-                ariaLabel="CSR Partner fund submissions"
-                headers={['Date / FY', 'Amount', 'UTR & Mode', 'Allocation Scope', 'Status & Remarks', 'Proof', 'Action']}
+                ariaLabel="Deposits sent by you"
+                headers={['Date', 'Amount', 'Reference', 'For', 'Status', 'Receipt', ...(hasEditable ? ['Actions'] : [])]}
               >
                 {pagedSubmissions.items.map((row) => {
                   const st = STATUS_META[row.status] ?? {label: row.status, tone: 'neutral' as const};
@@ -424,7 +408,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
                             {row.projectReference} · {row.projectTitle}
                           </Link>
                         ) : (
-                          <span className="text-body-2-regular text-text-secondary">District CSR General Pool</span>
+                          <span className="text-body-2-regular text-text-secondary">District CSR fund</span>
                         )}
                         <div className="mt-0.5 line-clamp-2 text-caption-1-regular text-text-tertiary">{row.narration}</div>
                       </SimpleCell>
@@ -450,61 +434,51 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
                           <span className="text-caption-1-regular text-text-tertiary">—</span>
                         )}
                       </SimpleCell>
-                      <SimpleCell align="end">
-                        {editable ? (
-                          <div className="flex flex-wrap justify-end gap-1.5">
-                            <Button size="small" variant="secondary" leadingIcon={RiEditLine} onClick={() => startEdit(row)}>
-                              {row.status === 'RETURNED' ? 'Fix & Resubmit' : 'Edit'}
-                            </Button>
-                            <Button
-                              size="small"
-                              variant="ghost"
-                              leadingIcon={RiCloseCircleLine}
-                              disabled={busy}
-                              onClick={() =>
-                                run(() => withdrawPartnerFundAction({submissionId: row.id}), {
-                                  onSuccess: () => router.refresh(),
-                                })
-                              }
-                            >
-                              Withdraw
-                            </Button>
-                          </div>
-                        ) : (
-                          <span className="text-caption-1-regular text-text-tertiary">Locked</span>
-                        )}
-                      </SimpleCell>
+                      {hasEditable ? (
+                        <SimpleCell align="end">
+                          {editable ? (
+                            <div className="flex flex-wrap justify-end gap-1.5">
+                              <Button size="small" variant="secondary" leadingIcon={RiEditLine} onClick={() => startEdit(row)}>
+                                {row.status === 'RETURNED' ? 'Correct' : 'Edit'}
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="ghost"
+                                leadingIcon={RiCloseCircleLine}
+                                disabled={busy}
+                                onClick={() =>
+                                  run(() => withdrawPartnerFundAction({submissionId: row.id}), {
+                                    onSuccess: () => router.refresh(),
+                                  })
+                                }
+                              >
+                                Withdraw
+                              </Button>
+                            </div>
+                          ) : null}
+                        </SimpleCell>
+                      ) : null}
                     </SimpleRow>
                   );
                 })}
               </SimpleTable>
-            )}
-            {data.submissions.length > 0 ? (
-              <ListPagination
-                page={pagedSubmissions.page}
-                totalPages={pagedSubmissions.totalPages}
-                total={pagedSubmissions.total}
-                pageSize={pagedSubmissions.pageSize}
-                onChange={pagedSubmissions.setPage}
-              />
-            ) : null}
-          </SurfaceCard>
-        </TabPanel>
+              {data.submissions.length > 0 ? (
+                <ListPagination
+                  page={pagedSubmissions.page}
+                  totalPages={pagedSubmissions.totalPages}
+                  total={pagedSubmissions.total}
+                  pageSize={pagedSubmissions.pageSize}
+                  onChange={pagedSubmissions.setPage}
+                />
+              ) : null}
+            </SurfaceCard>
+          </TabPanel>
 
-        <TabPanel id="passbook">
-          <SurfaceCard
-            title="Verified District CSR Passbook Receipts"
-            subtitle="Official bank credits verified by the District CSR Cell / Nodal Officer for your company."
-          >
-            {data.ledgerReceipts.length === 0 ? (
-              <EmptyStateCard
-                title="No verified credits recorded yet"
-                description="Approved CSR remittances will appear here once verified by the District CSR Nodal Officer."
-              />
-            ) : (
+          <TabPanel id="passbook">
+            <SurfaceCard title="Deposits credited to the district fund">
               <SimpleTable
-                ariaLabel="Verified CSR passbook credits"
-                headers={['Credit Date', 'Amount Credited', 'Allocated to Schemes', 'Bank Ref / Order', 'Narration & Target', 'Proof']}
+                ariaLabel="Deposits credited to the district fund"
+                headers={['Date', 'Amount', 'Given to projects', 'Reference', 'For', 'Receipt']}
               >
                 {pagedReceipts.items.map((r) => (
                   <SimpleRow key={r.id}>
@@ -519,13 +493,13 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
                     </SimpleCell>
                     <SimpleCell>
                       <code className="font-mono text-caption-1-regular text-text-primary" dir="ltr">
-                        {r.bankReference ?? 'District Record'}
+                        {r.bankReference ?? '—'}
                       </code>
                     </SimpleCell>
                     <SimpleCell>
                       <div className="flex items-center gap-1.5 text-caption-1-medium text-text-secondary">
                         <RiBankLine className="size-3.5 shrink-0" aria-hidden="true" />
-                        <span>{r.projectReference ? `${r.projectReference} · ${r.projectTitle}` : 'District CSR General Pool'}</span>
+                        <span>{r.projectReference ? `${r.projectReference} · ${r.projectTitle}` : 'District CSR fund'}</span>
                       </div>
                       <p className="mt-0.5 text-caption-1-regular text-text-tertiary">{r.narration}</p>
                     </SimpleCell>
@@ -545,19 +519,19 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
                   </SimpleRow>
                 ))}
               </SimpleTable>
-            )}
-            {data.ledgerReceipts.length > 0 ? (
-              <ListPagination
-                page={pagedReceipts.page}
-                totalPages={pagedReceipts.totalPages}
-                total={pagedReceipts.total}
-                pageSize={pagedReceipts.pageSize}
-                onChange={pagedReceipts.setPage}
-              />
-            ) : null}
-          </SurfaceCard>
-        </TabPanel>
-      </Tabs>
+              {data.ledgerReceipts.length > 0 ? (
+                <ListPagination
+                  page={pagedReceipts.page}
+                  totalPages={pagedReceipts.totalPages}
+                  total={pagedReceipts.total}
+                  pageSize={pagedReceipts.pageSize}
+                  onChange={pagedReceipts.setPage}
+                />
+              ) : null}
+            </SurfaceCard>
+          </TabPanel>
+        </Tabs>
+      ) : null}
     </div>
   );
 }

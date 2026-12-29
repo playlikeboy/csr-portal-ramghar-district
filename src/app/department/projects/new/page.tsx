@@ -10,7 +10,7 @@ export default async function NewProposalPage() {
   const needsDepartmentPicker = !actor.departmentId;
   const [blocks, departments] = await Promise.all([listBlocks(), needsDepartmentPicker ? listActiveDepartments() : Promise.resolve(undefined)]);
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5">
       <PageHeader
         title="New project proposal"
         description={

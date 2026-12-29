@@ -1,5 +1,5 @@
 import 'server-only';
-import {and, desc, eq, isNull, ne} from 'drizzle-orm';
+import {and, desc, eq, isNull} from 'drizzle-orm';
 import {getDb, schema, withTransaction, type Tx} from '../db';
 import type {Actor} from '../authz';
 import {audit} from '../audit';
@@ -9,27 +9,15 @@ import {UserFacingError} from '../action';
 import {diffRecord} from '@/lib/record-diff';
 import {getProjectById, canReadProject} from './projects';
 import {assertNotFrozen, assertProjectOpen} from './freeze';
+import {isOrganizationProject} from './organization-projects';
 
 export type DocumentType = (typeof schema.docTypeEnum.enumValues)[number];
 export type DocumentClassification = (typeof schema.docClassEnum.enumValues)[number];
 export type DocumentRow = typeof schema.document.$inferSelect;
 
-/** Is the actor linked to this project through a partnership (funder or implementing agency)? */
+/** Does the actor's organization take part in this project, as its funder or its implementing agency? */
 export async function isProjectPartner(actor: Actor, projectId: string): Promise<boolean> {
-  if (!actor.organizationId) return false;
-  const rows = await getDb()
-    .select({id: schema.partnership.id})
-    .from(schema.partnership)
-    .innerJoin(schema.partnershipParty, eq(schema.partnershipParty.partnershipId, schema.partnership.id))
-    .where(
-      and(
-        eq(schema.partnership.projectId, projectId),
-        eq(schema.partnershipParty.organizationId, actor.organizationId),
-        ne(schema.partnership.status, 'TERMINATED'),
-      ),
-    )
-    .limit(1);
-  return rows.length > 0;
+  return actor.organizationId ? isOrganizationProject(actor.organizationId, projectId) : false;
 }
 
 /** Server-side download authorization. */

@@ -20,7 +20,7 @@ import {allocateFund, createFundAccount, getFundDashboard, recordFundCredit, rel
 import {createMilestone, deleteMilestone, listMilestones, updateMilestone} from '@/server/services/milestones';
 import {createImpactIndicator, reviewFinancialReport, reviewImpactObservation, reviewProgressUpdate} from '@/server/services/monitoring-review';
 import {reviewPartnerFundSubmission, submitPartnerFund, updatePartnerFund, withdrawPartnerFund} from '@/server/services/partner-funds';
-import {partnerProjectIds} from '@/server/services/partner';
+import {organizationProjectIds} from '@/server/services/organization-projects';
 import {assignInterest, createPartnership, logInterestActivity, setInterestStatus, updatePartnershipStatus} from '@/server/services/partnerships';
 import {deleteFinanceRecord, deleteProject, freezeProject, saveFinanceRecord, unfreezeProject, updateProjectRecord} from '@/server/services/project-admin';
 import {listProjects, parseProjectFilters} from '@/server/services/project-queries';
@@ -256,7 +256,7 @@ describe('freezing a project', () => {
 
   it('blocks partners and reviewers on a running project', async () => {
     const db = getDb();
-    const ids = await partnerProjectIds(agency.organizationId!);
+    const ids = await organizationProjectIds(agency.organizationId!);
     const [project] = await db
       .select()
       .from(schema.project)

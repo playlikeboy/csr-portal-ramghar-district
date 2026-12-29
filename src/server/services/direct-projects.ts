@@ -10,7 +10,7 @@ import {getDb, schema, withTransaction, type Tx} from '../db';
 import type {ProjectStatus} from '../db/schema';
 import type {DirectProject, DirectProjectUpdate} from '../direct-project-input';
 import {assertPermission} from '../rbac';
-import {bucketForStatus, type MasterRegisterBucket} from './dc-dashboard';
+import {bucketForStatus, type MasterRegisterBucket} from '../sanction-stage';
 import {listActiveDepartments, listBlocks} from './department';
 import {lockDirectLedger, releasedInLedger, settleDirectRelease} from './direct-release';
 import {getFreeze, projectIsFrozen} from './freeze';

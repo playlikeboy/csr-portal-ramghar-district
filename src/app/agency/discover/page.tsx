@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import {requirePageActor} from '@/server/authz';
 import {DiscoveryView} from '@/components/partner-workspace/discovery-view';
 
-export const metadata: Metadata = {title: 'Discover projects'};
+export const metadata: Metadata = {title: 'Find projects'};
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function Page({searchParams}: {searchParams: SP}) {
@@ -12,8 +12,8 @@ export default async function Page({searchParams}: {searchParams: SP}) {
       actor={actor}
       searchParams={await searchParams}
       basePath="/agency/discover"
-      title="Discover projects"
-      description="Listed projects where your organization could offer implementation support. Ranked by fit with your focus areas and blocks."
+      title="Find projects"
+      description="Approved projects you could help to carry out, best match first."
     />
   );
 }

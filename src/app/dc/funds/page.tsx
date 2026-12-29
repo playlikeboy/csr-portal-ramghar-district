@@ -14,7 +14,7 @@ export default async function DcFundsPage({searchParams}: {searchParams: Promise
   const data = await getFundDashboard(sp.account);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <PageHeader
         title="Funds"
         description="What came in, what was released and what is left."

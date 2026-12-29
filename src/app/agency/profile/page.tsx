@@ -7,9 +7,9 @@ export const metadata: Metadata = {title: 'Organization profile'};
 export default async function Page() {
   const actor = await requirePageActor({workspace: 'agency', permission: 'org.manage_own', next: '/agency/profile'});
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-8">
       <OrgProfileView actor={actor} />
-      <OrgSettingsView actor={actor} title="Members, email and password" />
+      <OrgSettingsView actor={actor} title="Team and login" />
     </div>
   );
 }

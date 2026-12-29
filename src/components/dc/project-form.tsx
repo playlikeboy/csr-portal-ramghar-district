@@ -14,7 +14,7 @@ import {AlertBanner, SurfaceCard} from '@/components/ui/common';
 import {SECTOR_META, formatINR, todayIST} from '@/lib/format';
 import {createDirectProjectAction, updateDirectProjectAction} from '@/server/actions/direct-projects';
 import type {Sector} from '@/server/db/schema';
-import type {MasterRegisterBucket} from '@/server/services/dc-dashboard';
+import type {MasterRegisterBucket} from '@/server/sanction-stage';
 import type {DirectProjectOptions, DirectProjectRecord} from '@/server/services/direct-projects';
 import {cx} from '@/utils/cx';
 

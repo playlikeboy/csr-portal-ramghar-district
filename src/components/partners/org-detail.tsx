@@ -3,10 +3,10 @@ import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {DocumentList} from '@/components/documents/document-list';
 import {DocumentUploader} from '@/components/documents/document-uploader';
-import {AlertBanner, DemoTag, EmptyStateCard, MetadataGrid, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
+import {AlertBanner, DemoTag, KpiTile, MetadataGrid, PageHeader, ProjectStatusBadge, SurfaceCard, ToneChip, filledItems} from '@/components/ui/common';
 import {ClientPagedNodes, PagedTable} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
-import {INTEREST_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatDateTime, formatINR} from '@/lib/format';
+import {INTEREST_LABEL, SECTOR_META, VERIFICATION_LABEL, formatDate, formatDateTime, formatINR, formatINRCompact} from '@/lib/format';
 import {ORG_TYPE_LABEL, toEditableOrganization} from '@/lib/org-types';
 import type {Actor} from '@/server/authz';
 import type {Sector} from '@/server/db/schema';
@@ -14,6 +14,7 @@ import {can} from '@/server/rbac';
 import {listBlocks} from '@/server/services/department';
 import {listOrganizationDocuments} from '@/server/services/documents';
 import {getOrganizationDetail, type OrgKind} from '@/server/services/org-admin';
+import {NO_MONEY, addMoney} from '@/server/services/project-money';
 import {OrganizationActions} from './org-record-form';
 import {VerifyPanel} from './verify-panel';
 
@@ -22,10 +23,11 @@ const PARTNERSHIP_TONE = {DRAFT: 'neutral', ACTIVE: 'success', COMPLETED: 'info'
 export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; kind: OrgKind}) {
   const detail = await getOrganizationDetail(id);
   if (!detail || detail.org.kind !== kind) notFound();
-  const {org, members, interests, partnerships, verifierName, history} = detail;
+  const {org, members, interests, partnerships, verifierName, history, projects, depositsTotal} = detail;
   const [documents, blocks] = await Promise.all([listOrganizationDocuments(actor, id), listBlocks()]);
   const base = kind === 'CORPORATE' ? '/admin/corporates' : '/admin/implementing-agencies';
   const v = VERIFICATION_LABEL[org.verificationStatus];
+  const money = projects.map((p) => p.money).reduce(addMoney, NO_MONEY);
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
@@ -50,8 +52,17 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
         <AlertBanner
           tone="warning"
           title="Not verified"
-          description="Registration on the portal does not certify this organization. Do not formalize a partnership until due diligence is recorded."
+          description="Check the registration papers before you record a partnership."
         />
+      ) : null}
+
+      {projects.length > 0 || depositsTotal > 0 ? (
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+          {kind === 'CORPORATE' ? <KpiTile label="Total CSR Fund Till Date" value={formatINRCompact(depositsTotal)} definition="Deposited with the district" /> : null}
+          <KpiTile label="Projects" value={projects.length} />
+          <KpiTile label="Sanctioned" value={formatINRCompact(money.sanctioned)} definition={formatINR(money.sanctioned)} />
+          <KpiTile label="Released" value={formatINRCompact(money.released)} definition={formatINR(money.released)} />
+        </div>
       ) : null}
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-3">
@@ -121,11 +132,33 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
             </div>
           </SurfaceCard>
 
-          <SurfaceCard title="Expressions of interest" subtitle="An expression of interest is not a CSR commitment.">
-            {interests.length === 0 ? (
-              <EmptyStateCard title="No expressions of interest yet" />
-            ) : (
-              <PagedTable pageSize={10} headers={['Project', 'Status', 'Indicative', 'Received']}>
+          {projects.length > 0 ? (
+            <SurfaceCard title="Projects">
+              <PagedTable pageSize={10} headers={['Project', 'Status', 'Sanctioned', 'Released']}>
+                {projects.map((p) => (
+                  <SimpleRow key={p.id}>
+                    <SimpleCell>
+                      <div className="flex flex-col">
+                        <Link href={`/admin/projects/${p.id}`} className="text-body-medium text-text-brand hover:underline">
+                          {p.title}
+                        </Link>
+                        <span className="text-caption-1-regular text-text-secondary">{p.referenceNumber}</span>
+                      </div>
+                    </SimpleCell>
+                    <SimpleCell>
+                      <ProjectStatusBadge status={p.status} />
+                    </SimpleCell>
+                    <SimpleCell className="tabular-nums">{formatINR(p.money.sanctioned)}</SimpleCell>
+                    <SimpleCell className="tabular-nums">{formatINR(p.money.released)}</SimpleCell>
+                  </SimpleRow>
+                ))}
+              </PagedTable>
+            </SurfaceCard>
+          ) : null}
+
+          {interests.length > 0 ? (
+            <SurfaceCard title="Interests">
+              <PagedTable pageSize={10} headers={['Project', 'Status', 'Amount offered', 'Received']}>
                 {interests.map((i) => (
                   <SimpleRow key={i.id}>
                     <SimpleCell>
@@ -142,13 +175,11 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                   </SimpleRow>
                 ))}
               </PagedTable>
-            )}
-          </SurfaceCard>
+            </SurfaceCard>
+          ) : null}
 
-          <SurfaceCard title="Partnerships">
-            {partnerships.length === 0 ? (
-              <EmptyStateCard title="No partnership records" />
-            ) : (
+          {partnerships.length > 0 ? (
+            <SurfaceCard title="Partnerships">
               <PagedTable pageSize={10} headers={['Agreement', 'Project', 'Role', 'Status']}>
                 {partnerships.map((p) => (
                   <SimpleRow key={p.id}>
@@ -172,8 +203,8 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                   </SimpleRow>
                 ))}
               </PagedTable>
-            )}
-          </SurfaceCard>
+            </SurfaceCard>
+          ) : null}
 
           <SurfaceCard title="Documents">
             <DocumentList documents={documents} emptyText="No registration or verification documents uploaded" canManage={can(actor.role, 'document.manage')} allowPublic={false} />
@@ -189,13 +220,13 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
           <SurfaceCard title="Verification record">
             <MetadataGrid
               className="!grid-cols-1 w-full min-w-0 [&_dd]:min-w-0 [&_dd]:break-words"
-              items={[
+              items={filledItems([
                 {label: 'Status', value: <ToneChip tone={v.tone} label={v.label} />},
-                {label: 'Source checked', value: org.verificationSource ?? '—'},
-                {label: 'Notes', value: org.verificationNotes ?? '—'},
-                {label: 'Verified on', value: formatDate(org.verifiedAt)},
-                {label: 'Verified by', value: verifierName ?? '—'},
-              ]}
+                {label: 'Source checked', value: org.verificationSource},
+                {label: 'Notes', value: org.verificationNotes},
+                {label: 'Verified on', value: org.verifiedAt ? formatDate(org.verifiedAt) : null},
+                {label: 'Verified by', value: verifierName},
+              ])}
             />
           </SurfaceCard>
 

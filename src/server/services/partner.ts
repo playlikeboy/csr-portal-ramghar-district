@@ -3,13 +3,13 @@ import 'server-only';
  * Read models for the corporate and implementing-agency workspaces.
  *
  * Organization isolation: every function takes the Actor and scopes to actor.organizationId.
- * Projects are visible only when publicly listed (PUBLIC_STATUSES) or when the organization is a
- * party to a partnership on that project.
+ * Projects are visible only when publicly listed (PUBLIC_STATUSES) or when the organization takes part
+ * in that project (see organization-projects.ts).
  *
  * Discovery loads the (district-scale, a few hundred rows at most) public project set once and filters,
  * scores and counts facets in memory, so facet counts always match the active filters.
  */
-import {and, asc, desc, eq, inArray, isNull, ne, or} from 'drizzle-orm';
+import {and, asc, desc, eq, inArray, isNull, or} from 'drizzle-orm';
 import {getDb, schema} from '../db';
 import type {Actor} from '../authz';
 import type {ProjectStatus, Sector} from '../db/schema';
@@ -18,7 +18,9 @@ import {projectIsFrozen} from './freeze';
 import {PUBLIC_STATUSES, isPubliclyVisible} from '../workflow';
 import {listProjectDocuments} from './documents';
 import {todayIST} from '@/lib/format';
-import {NO_FINANCE, latestFinanceByProject} from '@/lib/latest-finance';
+import {NO_FINANCE} from '@/lib/latest-finance';
+import {isOrganizationProject, organizationProjectIds} from './organization-projects';
+import {financeOf, loadFinance, projectMoney} from './project-money';
 
 export type Organization = typeof schema.organization.$inferSelect;
 
@@ -30,17 +32,6 @@ export async function getOwnOrganization(actor: Actor): Promise<Organization> {
     .where(and(eq(schema.organization.id, actor.organizationId), isNull(schema.organization.deletedAt)));
   if (!org) throw new ForbiddenError('Your organization record was not found.');
   return org;
-}
-
-/** Project IDs where the organization is a partnership party (funder or implementing agency). */
-export async function partnerProjectIds(organizationId: string): Promise<string[]> {
-  const rows = await getDb()
-    .selectDistinct({projectId: schema.partnership.projectId})
-    .from(schema.partnership)
-    .innerJoin(schema.partnershipParty, eq(schema.partnershipParty.partnershipId, schema.partnership.id))
-    .innerJoin(schema.project, eq(schema.project.id, schema.partnership.projectId))
-    .where(and(eq(schema.partnershipParty.organizationId, organizationId), ne(schema.partnership.status, 'TERMINATED'), isNull(schema.project.deletedAt)));
-  return rows.map((r) => r.projectId);
 }
 
 /* ───────────────────────── Discovery ───────────────────────── */
@@ -290,11 +281,10 @@ export async function getPartnerProject(actor: Actor, projectId: string) {
     .innerJoin(schema.department, eq(schema.department.id, schema.project.departmentId))
     .where(and(or(eq(schema.project.id, projectId), eq(schema.project.slug, projectId)), isNull(schema.project.deletedAt)));
   if (!p) return null;
-  const partnerIds = await partnerProjectIds(org.id);
-  const isPartner = partnerIds.includes(p.project.id);
+  const isPartner = await isOrganizationProject(org.id, p.project.id);
   if (!isPubliclyVisible(p.project.status) && !isPartner) return null;
 
-  const [milestones, documents, ownInterests, bookmark, indicators] = await Promise.all([
+  const [milestones, documents, ownInterests, bookmark, indicators, finance] = await Promise.all([
     db.select().from(schema.milestone).where(eq(schema.milestone.projectId, p.project.id)).orderBy(asc(schema.milestone.sortOrder), asc(schema.milestone.dueDate)),
     listProjectDocuments(actor, p.project.id),
     db
@@ -307,6 +297,7 @@ export async function getPartnerProject(actor: Actor, projectId: string) {
       .from(schema.projectBookmark)
       .where(and(eq(schema.projectBookmark.userId, actor.id), eq(schema.projectBookmark.projectId, p.project.id))),
     isPartner ? db.select().from(schema.impactIndicator).where(eq(schema.impactIndicator.projectId, p.project.id)) : Promise.resolve([]),
+    loadFinance([p.project.id]),
   ]);
   const ticket = await typicalTicket(org.id);
   // Sensitive sites never expose coordinates to partners either.
@@ -319,6 +310,7 @@ export async function getPartnerProject(actor: Actor, projectId: string) {
     isPartner,
     milestones,
     documents,
+    money: projectMoney(p.project, finance.get(p.project.id)),
     ownInterests,
     isBookmarked: bookmark.length > 0,
     indicators,
@@ -410,11 +402,11 @@ export async function listOwnPartnerships(actor: Actor) {
   }));
 }
 
-/* ───────────────────────── Monitoring (projects where org is a party) ───────────────────────── */
+/* ───────────────────────── Monitoring (projects the organization takes part in) ───────────────────────── */
 
 export async function partnerMonitoring(actor: Actor) {
   const org = await getOwnOrganization(actor);
-  const ids = await partnerProjectIds(org.id);
+  const ids = await organizationProjectIds(org.id);
   if (ids.length === 0) return {org, projects: []};
   const db = getDb();
   const [projects, milestones, updates, financials, indicators] = await Promise.all([
@@ -436,7 +428,8 @@ export async function partnerMonitoring(actor: Actor) {
       })
       .from(schema.project)
       .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, schema.project.blockId))
-      .where(inArray(schema.project.id, ids)),
+      .where(inArray(schema.project.id, ids))
+      .orderBy(desc(schema.project.createdAt)),
     db.select().from(schema.milestone).where(inArray(schema.milestone.projectId, ids)).orderBy(asc(schema.milestone.sortOrder), asc(schema.milestone.dueDate)),
     db
       .select()
@@ -450,29 +443,23 @@ export async function partnerMonitoring(actor: Actor) {
   const observations = indIds.length
     ? await db.select().from(schema.impactObservation).where(inArray(schema.impactObservation.indicatorId, indIds)).orderBy(desc(schema.impactObservation.periodEnd))
     : [];
-  const finByProject = latestFinanceByProject(financials);
+  const finByProject = await financeOf(ids, financials);
   return {
     org,
     projects: projects.map((p) => {
       const ms = milestones.filter((m) => m.projectId === p.id);
       const fin = financials.filter((f) => f.projectId === p.id);
       const ind = indicators.filter((i) => i.projectId === p.id);
-      const money = finByProject.get(p.id) ?? NO_FINANCE;
+      const finance = finByProject.get(p.id) ?? NO_FINANCE;
       return {
         ...p,
+        money: projectMoney(p, finance),
         milestones: ms,
         progress: ms.length ? Math.round(ms.reduce((s, m) => s + m.progressPercent, 0) / ms.length) : 0,
         // Partners see accepted updates from others, and all of their own submissions.
         updates: updates.filter((u) => u.projectId === p.id && (u.status === 'ACCEPTED' || u.organizationId === org.id)),
         financials: fin,
-        latestFinancial: fin[0] ?? null,
-        financialTotals: {
-          csrCommitment: money.commit,
-          fundsReleased: money.released,
-          expenditureReported: money.reported,
-          expenditureVerified: money.verified,
-          otherSchemeFunding: money.other,
-        },
+        finance,
         indicators: ind.map((i) => ({...i, observations: observations.filter((o) => o.indicatorId === i.id)})),
       };
     }),

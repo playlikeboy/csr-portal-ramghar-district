@@ -6,6 +6,8 @@ import {audit} from '../audit';
 import {can, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
 import {notifyRoles} from '../notifications';
+import {countProjectsByOrganization, listOrganizationProjects} from './organization-projects';
+import {depositsOf} from './partner-funds';
 
 export type OrgKind = (typeof schema.orgKindEnum.enumValues)[number];
 export type VerificationStatus = (typeof schema.verificationStatusEnum.enumValues)[number];
@@ -24,7 +26,7 @@ export async function listOrganizationsWithStats(kind: OrgKind) {
     .orderBy(schema.organization.legalName);
   if (orgs.length === 0) return [];
   const ids = orgs.map((o) => o.id);
-  const [interests, parties, members] = await Promise.all([
+  const [interests, parties, members, projectCounts] = await Promise.all([
     db
       .select({orgId: schema.partnerInterest.organizationId, status: schema.partnerInterest.status})
       .from(schema.partnerInterest)
@@ -37,9 +39,11 @@ export async function listOrganizationsWithStats(kind: OrgKind) {
       .innerJoin(schema.project, eq(schema.project.id, schema.partnership.projectId))
       .where(and(inArray(schema.partnershipParty.organizationId, ids), isNull(schema.project.deletedAt))),
     db.select({orgId: schema.organizationMember.organizationId}).from(schema.organizationMember).where(inArray(schema.organizationMember.organizationId, ids)),
+    countProjectsByOrganization(),
   ]);
   return orgs.map((o) => ({
     ...o,
+    projectCount: projectCounts.get(o.id) ?? 0,
     interestCount: interests.filter((i) => i.orgId === o.id).length,
     openInterestCount: interests.filter((i) => i.orgId === o.id && !['CONVERTED', 'CLOSED'].includes(i.status)).length,
     partnershipCount: parties.filter((p) => p.orgId === o.id).length,
@@ -55,7 +59,7 @@ export async function getOrganizationDetail(id: string) {
     .from(schema.organization)
     .where(and(eq(schema.organization.id, id), isNull(schema.organization.deletedAt)));
   if (!org) return null;
-  const [members, interests, partnerships, verifier, history] = await Promise.all([
+  const [members, interests, partnerships, verifier, history, projects, depositsTotal] = await Promise.all([
     db
       .select({
         id: schema.user.id,
@@ -115,8 +119,10 @@ export async function getOrganizationDetail(id: string) {
       .where(and(eq(schema.auditEvent.targetType, 'organization'), eq(schema.auditEvent.targetId, id)))
       .orderBy(desc(schema.auditEvent.createdAt))
       .limit(20),
+    listOrganizationProjects(id),
+    depositsOf(id),
   ]);
-  return {org, members, interests, partnerships, verifierName: verifier[0]?.name ?? null, history};
+  return {org, members, interests, partnerships, verifierName: verifier[0]?.name ?? null, history, projects, depositsTotal};
 }
 
 /**

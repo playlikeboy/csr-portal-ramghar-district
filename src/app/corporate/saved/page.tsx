@@ -13,7 +13,7 @@ export default async function Page({searchParams}: {searchParams: SP}) {
       searchParams={await searchParams}
       basePath="/corporate/projects"
       title="Saved projects"
-      description="Your shortlist for the CSR committee. Saved projects are private to you."
+      description="Only you can see this list."
       forceSaved
     />
   );

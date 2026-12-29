@@ -1,7 +1,7 @@
 import 'server-only';
 /**
  * Partner reporting: progress updates, impact observations and financial reports.
- * Only organizations that are a party to a partnership on the project may report.
+ * Only organizations that take part in the project may report (see organization-projects.ts).
  * Verified expenditure is NEVER set here — it is recorded only by district reviewers.
  */
 import {and, eq} from 'drizzle-orm';
@@ -12,15 +12,15 @@ import {notifyRoles} from '../notifications';
 import {assertPermission, ForbiddenError} from '../rbac';
 import {UserFacingError} from '../action';
 import {getWritableProject} from './projects';
-import {getOwnOrganization, partnerProjectIds} from './partner';
+import {isOrganizationProject} from './organization-projects';
+import {getOwnOrganization} from './partner';
 import {todayIST} from '@/lib/format';
 
 const REPORTABLE = ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED'];
 
 async function assertPartnerProject(actor: Actor, projectId: string) {
   const org = await getOwnOrganization(actor);
-  const ids = await partnerProjectIds(org.id);
-  if (!ids.includes(projectId)) throw new ForbiddenError('Your organization is not a partner on this project.');
+  if (!(await isOrganizationProject(org.id, projectId))) throw new ForbiddenError('Your organization is not a partner on this project.');
   const p = await getWritableProject(projectId);
   if (!p) throw new UserFacingError('Project not found.');
   if (!REPORTABLE.includes(p.status)) throw new UserFacingError('Reports can be submitted once the partnership is formalized and until the project is completed.');

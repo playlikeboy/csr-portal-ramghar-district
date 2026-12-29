@@ -7,7 +7,7 @@ import {formatDate, formatNumber} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
 import {partnerMonitoring} from '@/server/services/partner';
 
-export const metadata: Metadata = {title: 'Impact reporting'};
+export const metadata: Metadata = {title: 'Impact reports'};
 const REPORTABLE = ['PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED'];
 
 export default async function Page() {
@@ -18,10 +18,10 @@ export default async function Page() {
     .flatMap((p) => p.indicators.map((i) => ({...i, projectTitle: p.title, isFrozen: p.isFrozen})));
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
-        title="Impact reporting"
-        description="Report measured values against the indicators agreed with the district. Each indicator has a definition, baseline, target and measurement method."
+        title="Impact reports"
+        description="Results measured against the agreed targets."
       />
       <ImpactForm
         indicators={indicators.filter((i) => !i.isFrozen).map((i) => ({
@@ -33,10 +33,8 @@ export default async function Page() {
           methodology: i.methodology,
         }))}
       />
-      <SurfaceCard title="Indicators and observations">
-        {indicators.length === 0 ? (
-          <p className="text-body-2-regular text-text-secondary">No indicators defined yet.</p>
-        ) : (
+      {indicators.length > 0 ? (
+        <SurfaceCard title="Targets and results">
           <PagedTable headers={['Indicator', 'Project', 'Baseline', 'Target', 'Latest', 'Period', 'Review']} pageSize={20}>
             {indicators.map((i) => {
               const o = i.observations[0];
@@ -62,8 +60,8 @@ export default async function Page() {
               );
             })}
           </PagedTable>
-        )}
-      </SurfaceCard>
+        </SurfaceCard>
+      ) : null}
     </div>
   );
 }

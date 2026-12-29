@@ -23,7 +23,7 @@ export default async function DcOverviewPage() {
   const pendingFunds = data.fundDashboard.pendingPartnerSubmissionsCount;
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         dataTour="dash-header"
         title="District CSR Dashboard"

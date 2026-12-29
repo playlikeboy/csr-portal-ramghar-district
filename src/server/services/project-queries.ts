@@ -15,6 +15,7 @@ import {PROJECT_STATUSES, READINESS, SECTORS, type ProjectStatus, type Sector} f
 import type {Actor} from '../authz';
 import {can} from '../rbac';
 import {projectIsFrozen} from './freeze';
+import {isProjectOf} from './organization-projects';
 import {PUBLIC_STATUSES} from '../workflow';
 
 export const PROJECT_SORTS = {
@@ -169,6 +170,7 @@ function conditions(f: ProjectFilters, omit?: FacetKey): SQL[] {
       or(
         sql`exists (select 1 from ${schema.partnerInterest} pi where pi.project_id = ${p.id} and pi.organization_id = ${f.org})`,
         sql`exists (select 1 from ${schema.partnership} ps join ${schema.partnershipParty} pp on pp.partnership_id = ps.id where ps.project_id = ${p.id} and pp.organization_id = ${f.org})`,
+        isProjectOf(f.org),
       )!,
     );
   }

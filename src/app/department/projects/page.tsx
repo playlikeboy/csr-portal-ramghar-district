@@ -26,10 +26,10 @@ export default async function DepartmentProjectsPage({
   const to = Math.min(total, f.page * f.pageSize);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
-        title="Department projects"
-        description="Every proposal your department has prepared, from draft to completion. Filters are saved in the address bar — share or bookmark any view."
+        title="Projects"
+        description="All your projects and proposals."
         breadcrumbs={[{label: 'Department', href: '/department/dashboard'}, {label: 'Projects'}]}
         actions={
           canCreate ? (
