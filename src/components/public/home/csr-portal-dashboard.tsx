@@ -841,13 +841,13 @@ export function CsrPortalDashboard({
             <span className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-portal-active transition-transform duration-200 group-hover:scale-x-100" />
             <span className="inline-flex items-center gap-1 text-caption-1-semibold uppercase tracking-wide text-text-tertiary group-hover:text-portal-active">
               <RiFundsLine className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{isHi ? 'कुल स्वीकृत राशि' : 'Total Sanctioned Amount'}</span>
+              <span>{isHi ? 'कुल स्वीकृत राशि' : 'Total Sanctioned'}</span>
             </span>
             <strong key={`f-${animKey}`} className="animate-number-fade whitespace-nowrap font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums">
               {formatINRCompact(kpis.sanctioned)}
             </strong>
             <span className="text-caption-1-medium text-text-secondary">
-              {isHi ? 'परियोजनाओं के लिए स्वीकृत' : 'Sanctioned for projects'}
+              {isHi ? 'परियोजनाओं के लिए' : 'Amount for CSR projects'}
             </span>
           </Link>
 
