@@ -22,7 +22,7 @@ const HOME = '/dc/projects';
 const NONE = '__none__';
 const FIRST_CSR_YEAR = 2014;
 /** Fields kept under “More details”. */
-const MORE_FIELDS: Array<keyof Values> = ['corporateId', 'agencyId', 'panchayat', 'village', 'expenditureVerified', 'coverImageUrl'];
+const MORE_FIELDS: Array<keyof Values> = ['panchayat', 'village', 'expenditureVerified', 'coverImageUrl'];
 const WORK_STATUS: Array<{id: MasterRegisterBucket; label: string}> = [
   {id: 'COMPLETED', label: 'Completed'},
   {id: 'IN_PROGRESS', label: 'In progress'},
@@ -206,6 +206,10 @@ export function ProjectForm({options, fundLeft, project}: {options: DirectProjec
             <Choice label="Block" value={values.blockId} options={options.blocks} onChange={set('blockId')} isRequired />
             <Choice label="Department" value={values.departmentId} options={options.departments} onChange={set('departmentId')} isRequired />
           </Row>
+          <Row>
+            <Choice label="CSR company" value={values.corporateId} options={[{id: NONE, name: 'Not linked'}, ...options.corporates]} onChange={set('corporateId')} />
+            <Choice label="Implementing agency" value={values.agencyId} options={[{id: NONE, name: 'Department'}, ...options.agencies]} onChange={set('agencyId')} />
+          </Row>
           {hasOwnMoney ? (
             <Row className={hasOwnRelease ? 'lg:grid-cols-3' : undefined}>
               <Input label="Sanctioned amount (₹)" type="number" inputMode="decimal" {...text('sanctionedAmount')} isRequired />
@@ -261,8 +265,6 @@ export function ProjectForm({options, fundLeft, project}: {options: DirectProjec
         <div hidden={!isMoreShown} className="mt-4">
           <div className="flex min-w-0 flex-col gap-4">
             <Row>
-              <Choice label="CSR company" value={values.corporateId} options={[{id: NONE, name: 'Not linked'}, ...options.corporates]} onChange={set('corporateId')} />
-              <Choice label="Implementing agency" value={values.agencyId} options={[{id: NONE, name: 'Department'}, ...options.agencies]} onChange={set('agencyId')} />
               <Input label="Panchayat" {...text('panchayat')} maxLength={120} />
               <Input label="Village" {...text('village')} maxLength={120} />
               {hasOwnMoney ? <Input label="Verified expenditure (₹)" type="number" inputMode="decimal" {...text('expenditureVerified')} /> : null}
