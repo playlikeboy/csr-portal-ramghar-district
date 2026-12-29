@@ -324,7 +324,7 @@ export async function MonitoringView({
 
                 <MetadataGrid
                   items={filledItems([
-                    {label: 'Committed by companies', value: p.finance.commit > 0 ? formatINR(p.finance.commit) : null},
+                    {label: 'Committed by companies', value: p.finance.commit > 0 && p.finance.commit !== p.money.sanctioned ? formatINR(p.finance.commit) : null},
                     {label: 'Spent (reported)', value: p.finance.reported > 0 ? formatINR(p.finance.reported) : null},
                     {label: 'Spent (checked by district)', value: p.finance.verified > 0 ? formatINR(p.finance.verified) : null},
                     {label: 'From other schemes', value: p.finance.other > 0 ? formatINR(p.finance.other) : null},

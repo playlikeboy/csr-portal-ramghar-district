@@ -54,30 +54,35 @@ export async function PartnerProjectView({
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
-        breadcrumbs={[{label: listLabel, href: basePath}, {label: p.referenceNumber}]}
+        breadcrumbs={[data.isPartner ? {label: 'Projects', href: isAgency ? '/agency/projects' : '/corporate/monitoring'} : {label: listLabel, href: basePath}, {label: p.referenceNumber}]}
         title={p.title}
         eyebrow={
           <div className="flex flex-wrap items-center gap-1.5">
             <ToneChip tone={SECTOR_META[p.sector].color} label={SECTOR_META[p.sector].label} />
             <ProjectStatusBadge status={p.status} />
-            <ToneChip tone="neutral" label={READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus} />
-            {data.isPartner ? <ToneChip tone="cyan" label="Your project" /> : null}
+            {data.isPartner ? (
+              <ToneChip tone="cyan" label="Your project" />
+            ) : (
+              <ToneChip tone="neutral" label={READINESS_LABEL[p.readinessStatus] ?? p.readinessStatus} />
+            )}
             <DemoTag isDemo={p.isDemo} />
           </div>
         }
         description={`${p.referenceNumber} · ${p.village ? `${p.village}, ` : ''}${p.panchayat ? `${p.panchayat} panchayat, ` : ''}${data.blockName} block · ${data.departmentName}`}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <BookmarkButton projectId={p.id} isSaved={data.isBookmarked} size="medium" />
-            <ExpressInterest
-              projectId={p.id}
-              projectTitle={p.title}
-              contacts={contacts.map((c) => ({id: c.userId, name: c.name, designation: c.designation}))}
-              defaultContactId={actor.id}
-              blockedReason={blockedReason}
-              isPartnerAgency={isAgency}
-            />
-          </div>
+          data.isPartner ? undefined : (
+            <div className="flex flex-wrap items-center gap-2">
+              <BookmarkButton projectId={p.id} isSaved={data.isBookmarked} size="medium" />
+              <ExpressInterest
+                projectId={p.id}
+                projectTitle={p.title}
+                contacts={contacts.map((c) => ({id: c.userId, name: c.name, designation: c.designation}))}
+                defaultContactId={actor.id}
+                blockedReason={blockedReason}
+                isPartnerAgency={isAgency}
+              />
+            </div>
+          )
         }
       />
 

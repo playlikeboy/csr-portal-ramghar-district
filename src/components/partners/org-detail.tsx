@@ -57,9 +57,9 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
       ) : null}
 
       {projects.length > 0 || depositsTotal > 0 ? (
-        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
           {kind === 'CORPORATE' ? <KpiTile label="Total CSR Fund Till Date" value={formatINRCompact(depositsTotal)} definition="Deposited with the district" /> : null}
-          <KpiTile label="Projects" value={projects.length} />
+          <KpiTile label="Projects" value={projects.length} definition={kind === 'CORPORATE' ? 'Linked to this company' : 'Linked to this agency'} />
           <KpiTile label="Sanctioned" value={formatINRCompact(money.sanctioned)} definition={formatINR(money.sanctioned)} />
           <KpiTile label="Released" value={formatINRCompact(money.released)} definition={formatINR(money.released)} />
         </div>
@@ -134,7 +134,7 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
 
           {projects.length > 0 ? (
             <SurfaceCard title="Projects">
-              <PagedTable pageSize={10} headers={['Project', 'Status', 'Sanctioned', 'Released']}>
+              <PagedTable pageSize={10} headers={['Project', 'Sanctioned', 'Released', 'Status']}>
                 {projects.map((p) => (
                   <SimpleRow key={p.id}>
                     <SimpleCell>
@@ -145,11 +145,11 @@ export async function OrgDetail({actor, id, kind}: {actor: Actor; id: string; ki
                         <span className="text-caption-1-regular text-text-secondary">{p.referenceNumber}</span>
                       </div>
                     </SimpleCell>
+                    <SimpleCell className="tabular-nums">{formatINR(p.money.sanctioned)}</SimpleCell>
+                    <SimpleCell className="tabular-nums">{formatINR(p.money.released)}</SimpleCell>
                     <SimpleCell>
                       <ProjectStatusBadge status={p.status} />
                     </SimpleCell>
-                    <SimpleCell className="tabular-nums">{formatINR(p.money.sanctioned)}</SimpleCell>
-                    <SimpleCell className="tabular-nums">{formatINR(p.money.released)}</SimpleCell>
                   </SimpleRow>
                 ))}
               </PagedTable>

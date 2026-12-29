@@ -183,7 +183,7 @@ export function CorporateFundsWorkspace({data}: {data: PartnerFundWorkspaceData}
 
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
-      <div className={cx('grid grid-cols-1 gap-3 min-[420px]:grid-cols-2', data.kpis.pendingCount > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
+      <div className={cx('grid grid-cols-2 gap-2 sm:gap-3', data.kpis.pendingCount > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
         <KpiTile label="Total CSR Fund Till Date" value={formatINRCompact(data.kpis.approvedTotal)} definition="All your deposits" />
         {data.kpis.pendingCount > 0 ? (
           <KpiTile label="Waiting for approval" value={formatINRCompact(data.kpis.pendingTotal)} definition={`${data.kpis.pendingCount} deposit${data.kpis.pendingCount === 1 ? '' : 's'}`} />

@@ -34,7 +34,7 @@ export default async function DepartmentReportsPage() {
         breadcrumbs={[{label: 'Department', href: '/department/dashboard'}, {label: 'Reports'}]}
       />
 
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <KpiTile label="Sanctioned" value={formatINRCompact(money.sanctioned)} definition={`${money.projects} project${money.projects === 1 ? '' : 's'}`} />
         <KpiTile label="Released" value={formatINRCompact(money.released)} definition="To agencies / works" />
         <KpiTile label="Yet to release" value={formatINRDifference(money.sanctioned, money.released)} definition="Sanctioned − Released" />
