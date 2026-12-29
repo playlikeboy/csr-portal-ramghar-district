@@ -20,14 +20,12 @@ export async function WorkspaceLayout({
   workspace,
   workspaceLabel,
   nav,
-  profileHref,
   children,
 }: {
   workspace: keyof typeof WORKSPACE_ROLES;
   /** Label and menu of a department, company or agency workspace. The district offices take theirs from the role. */
   workspaceLabel?: string;
   nav?: NavSection[];
-  profileHref?: string;
   children: ReactNode;
 }) {
   const actor = await requirePageActor({workspace});
@@ -61,8 +59,7 @@ export async function WorkspaceLayout({
       userName={actor.name}
       roleLabel={t.workspace.roles[actor.role] ?? ROLE_LABELS[actor.role].label}
       unreadCount={unreadCount}
-      isDemo={isDemoMode()}
-      profileHref={profileHref}>
+      isDemo={isDemoMode()}>
       {children}
       <GuideHost role={actor.role} autoOpen={!actor.hasSeenGuide} homeHref={homeForRole(actor.role)} />
     </WorkspaceShell>

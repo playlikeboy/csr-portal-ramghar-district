@@ -19,7 +19,8 @@ import type {Actor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 import {listOrganizationDocuments} from '@/server/services/documents';
 import {getOwnOrganization, listOrgMembers, listOwnInterests, listOwnPartnerships, partnerMonitoring, type Organization} from '@/server/services/partner';
-import {MembersPanel, PasswordForm} from './account-settings';
+import {EmailForm, PasswordForm} from '@/components/account/sign-in-forms';
+import {MembersPanel} from './account-settings';
 import {WithdrawInterest} from './express-interest';
 import {ProfileForm} from './profile-form';
 
@@ -541,7 +542,7 @@ export async function OrgSettingsView({actor, title}: {actor: Actor; title: stri
   const me = members.find((m) => m.userId === actor.id);
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-5 p-4 sm:p-6">
-      <PageHeader title={title} description="Your organization’s members, authorized contacts and your own password." />
+      <PageHeader title={title} description="Your organization’s members, authorized contacts, and your own email and password." />
       <MembersPanel
         canManage={me?.memberRole === 'ADMIN'}
         members={members.map((m) => ({
@@ -555,7 +556,10 @@ export async function OrgSettingsView({actor, title}: {actor: Actor; title: stri
           lastLogin: m.lastLoginAt ? formatDateTime(m.lastLoginAt) : 'never',
         }))}
       />
-      <PasswordForm />
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+        <EmailForm />
+        <PasswordForm />
+      </div>
     </div>
   );
 }

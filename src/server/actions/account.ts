@@ -1,9 +1,15 @@
 'use server';
 
+import {revalidatePath} from 'next/cache';
+import {headers} from 'next/headers';
 import {eq} from 'drizzle-orm';
 import {z} from 'zod';
 import {getDb, schema} from '@/server/db';
+import {getAuth} from '@/server/auth';
 import {requireActor} from '@/server/authz';
+import {limitPerHour} from '@/server/ip-limit';
+import {UnauthenticatedError} from '@/server/rbac';
+import {changeMyEmail} from '@/server/services/my-login';
 import {audit} from '@/server/audit';
 import {runAction, zOptText, type ActionResult} from '@/server/action';
 
@@ -32,6 +38,30 @@ export async function updateMyProfile(input: unknown): Promise<ActionResult> {
       return undefined;
     },
     'Profile saved.',
+  );
+}
+
+const EmailInput = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address').max(200),
+  password: z.string().min(1, 'Enter your current password').max(128),
+});
+const MAX_EMAIL_TRIES_PER_HOUR = 10;
+
+/** Changes the signed-in user's own sign-in email. */
+export async function changeMyEmailAction(input: z.input<typeof EmailInput>): Promise<ActionResult> {
+  return runAction(
+    EmailInput,
+    input,
+    async (data) => {
+      const actor = await requireActor();
+      const current = await getAuth().api.getSession({headers: await headers()});
+      if (!current) throw new UnauthenticatedError();
+      await limitPerHour(`change-email:${actor.id}`, MAX_EMAIL_TRIES_PER_HOUR, 'Too many tries in the last hour. Please try again later.');
+      await changeMyEmail(actor, {...data, sessionId: current.session.id});
+      revalidatePath('/account');
+      return undefined;
+    },
+    'Email changed. Use it the next time you sign in.',
   );
 }
 

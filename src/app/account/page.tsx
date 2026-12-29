@@ -9,7 +9,8 @@ import {WorkspaceLayout} from '@/components/shell/workspace-layout';
 import {MetadataGrid, PageHeader, SurfaceCard} from '@/components/ui/common';
 import {formatDateTime} from '@/lib/format';
 import {workspaceForRole} from '../notifications/role-workspace';
-import {GuideCard, PasswordForm, ProfileForm, SessionsCard} from './account-forms';
+import {EmailForm, PasswordForm} from '@/components/account/sign-in-forms';
+import {GuideCard, ProfileForm, SessionsCard} from './account-forms';
 import {MfaCard} from './mfa-card';
 import {getUserMfaSummary} from '@/server/services/mfa';
 
@@ -31,7 +32,7 @@ export default async function AccountPage() {
 
   return (
     <WorkspaceLayout workspace={ws.workspace} workspaceLabel={ws.label} nav={ws.nav}>
-      <PageHeader title="My account" description="Your profile, password and signed-in devices." />
+      <PageHeader title="My account" description="Your profile, email, password and signed-in devices." />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="flex flex-col gap-6 lg:col-span-6">
           <SurfaceCard>
@@ -64,6 +65,7 @@ export default async function AccountPage() {
           <GuideCard />
         </div>
         <div className="flex flex-col gap-6 lg:col-span-6">
+          <EmailForm />
           <PasswordForm />
           <MfaCard enabled={mfa.enabled} required={mfa.required} enforcedInProduction={mfa.enforcedInProduction} />
           <SessionsCard currentToken={session?.session.token ?? null} />

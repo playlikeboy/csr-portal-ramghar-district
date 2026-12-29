@@ -9,7 +9,7 @@ export default async function DepartmentLayout({children}: {children: ReactNode}
   const actor = await getActor();
   const [dept, t] = await Promise.all([actor?.departmentId ? getDepartment(actor.departmentId) : null, getT()]);
   return (
-    <WorkspaceLayout workspace="department" workspaceLabel={dept?.shortName ? fmt(t.workspace.departmentLabel, {name: dept.shortName}) : 'Department workspace'} nav={DEPARTMENT_NAV} profileHref="/department/profile">
+    <WorkspaceLayout workspace="department" workspaceLabel={dept?.shortName ? fmt(t.workspace.departmentLabel, {name: dept.shortName}) : 'Department workspace'} nav={DEPARTMENT_NAV}>
       {children}
     </WorkspaceLayout>
   );

@@ -9,7 +9,7 @@ export default async function Page() {
   return (
     <div className="flex flex-col">
       <OrgProfileView actor={actor} />
-      <OrgSettingsView actor={actor} title="Members and password" />
+      <OrgSettingsView actor={actor} title="Members, email and password" />
     </div>
   );
 }

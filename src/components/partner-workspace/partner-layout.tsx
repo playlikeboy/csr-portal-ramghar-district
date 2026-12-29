@@ -21,8 +21,7 @@ export async function PartnerLayout({workspace, children}: {workspace: 'corporat
     <WorkspaceLayout
       workspace={workspace}
       workspaceLabel={label}
-      nav={workspace === 'corporate' ? CORPORATE_NAV : AGENCY_NAV}
-      profileHref={workspace === 'corporate' ? '/corporate/profile' : '/agency/profile'}>
+      nav={workspace === 'corporate' ? CORPORATE_NAV : AGENCY_NAV}>
       {children}
     </WorkspaceLayout>
   );

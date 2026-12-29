@@ -36,7 +36,6 @@ export interface WorkspaceShellProps {
   roleLabel: string;
   unreadCount: number;
   isDemo: boolean;
-  profileHref?: string;
   children: ReactNode;
 }
 
@@ -55,7 +54,6 @@ function SidebarContent({
   userName,
   roleLabel,
   unreadCount,
-  profileHref,
   collapsed,
   mobile,
   onToggleCollapse,
@@ -259,9 +257,9 @@ function SidebarContent({
             {/* Row 2: Compact profile + inline sign-out button */}
             <div className="flex items-center gap-1.5 border border-border-button-default bg-background-primary-default p-1.5">
               <Link
-                href={profileHref ?? '/account'}
+                href="/account"
                 onClick={onCloseMobile}
-                title="Account settings, password & MFA"
+                title="My account: email, password and devices"
                 className="flex min-w-0 flex-1 items-center gap-2 transition-opacity hover:opacity-85 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <Avatar size="xs" color="blue" initials={initialsOf(userName)} />
@@ -302,7 +300,7 @@ function SidebarContent({
             </Link>
             <ThemeToggle collapsed />
             <Link
-              href={profileHref ?? '/account'}
+              href="/account"
               title={`${userName} · ${roleLabel}`}
               className="my-0.5 inline-flex items-center justify-center"
             >
