@@ -1,31 +1,13 @@
 'use server';
 
-import {revalidatePath, updateTag} from 'next/cache';
-import {CSR_CACHE_TAGS} from '../cache';
 import {eq} from 'drizzle-orm';
 import {z} from 'zod';
-import {runAction, UserFacingError, zDate, zMoney, zOptText, zRequired, zUuid} from '../action';
+import {runAction, UserFacingError, zOptText, zRequired, zUuid} from '../action';
 import {requireActor} from '../authz';
 import {getDb, schema} from '../db';
-import {SECTORS} from '../db/schema';
-import {createHistoricalProject, recordIndustryFinancials} from '../services/dc-dashboard';
-import {transitionProject} from '../services/projects';
-
-function revalidateDcRoutes() {
-  updateTag(CSR_CACHE_TAGS.projects);
-  updateTag(CSR_CACHE_TAGS.partners);
-  updateTag(CSR_CACHE_TAGS.stats);
-  updateTag(CSR_CACHE_TAGS.seo);
-  revalidatePath('/dc');
-  revalidatePath('/dc/funds');
-  revalidatePath('/dc/monitoring');
-  revalidatePath('/dc/register');
-  revalidatePath('/dc/legacy');
-  revalidatePath('/admin/dashboard');
-  revalidatePath('/admin/projects');
-  revalidatePath('/admin/corporates');
-  revalidatePath('/projects');
-}
+import {revalidateFundViews, revalidateProjectViews} from '../revalidate';
+import {recordIndustryFinancials} from '../services/dc-dashboard';
+import {getProjectById, transitionProject} from '../services/projects';
 
 const IndustryFinInput = z.object({
   organizationId: zUuid,
@@ -46,48 +28,8 @@ export async function recordIndustryFinancialsAction(input: z.input<typeof Indus
   return runAction(IndustryFinInput, input, async (d) => {
     const actor = await requireActor('org.verify');
     await recordIndustryFinancials(actor, d);
-    revalidateDcRoutes();
+    revalidateFundViews();
   }, 'Industry CSR financial overview updated (net-profit basis).');
-}
-
-const HistoricalProjectInput = z.object({
-  title: zRequired('Project title', 240),
-  financialYear: zRequired('Financial year', 16),
-  sector: z.enum(SECTORS),
-  departmentId: zUuid,
-  blockId: zUuid,
-  panchayat: zOptText(120),
-  village: zOptText(120),
-  needStatement: zRequired('Scope / brief summary', 2000),
-  sanctionLetterNo: zRequired('Sanction order / reference number', 120),
-  sanctionLetterDate: zDate,
-  sanctionedAmount: zMoney.refine((n) => n > 0, 'Sanctioned amount must be greater than zero'),
-  releasedAmount: zMoney,
-  expenditureVerified: zMoney,
-  progressBucket: z.enum(['SANCTIONED_NOT_STARTED', 'IN_PROGRESS', 'DELAYED', 'COMPLETED']),
-  physicalPercent: z.coerce.number().int().min(0).max(100),
-  corporateId: z.string().uuid().optional().nullable().or(z.literal('').transform(() => null)),
-  agencyId: z.string().uuid().optional().nullable().or(z.literal('').transform(() => null)),
-  documentId: z.string().uuid().optional().nullable().or(z.literal('').transform(() => null)),
-  coverImageUrl: zOptText(500).refine(
-    (v) => v === null || v.startsWith('/') || v.startsWith('https://'),
-    'Cover image URL must start with / or https://',
-  ),
-});
-
-export async function createHistoricalProjectAction(input: z.input<typeof HistoricalProjectInput>) {
-  return runAction(HistoricalProjectInput, input, async (d) => {
-    const actor = await requireActor('legacy.manage');
-    const row = await createHistoricalProject(actor, {
-      ...d,
-      corporateId: d.corporateId || null,
-      agencyId: d.agencyId || null,
-      documentId: d.documentId || null,
-      coverImageUrl: d.coverImageUrl || null,
-    });
-    revalidateDcRoutes();
-    return {id: row.id, referenceNumber: row.referenceNumber};
-  }, 'Historical CSR project record and supporting documents saved.');
 }
 
 const DcDecisionInput = z.object({
@@ -102,7 +44,7 @@ export async function dcSanctionDecisionAction(input: z.input<typeof DcDecisionI
   return runAction(DcDecisionInput, input, async (d) => {
     const actor = await requireActor(d.decision === 'approve_for_listing' ? 'project.decide' : 'project.comment_internal');
     if (d.decision === 'approve_for_listing' && !d.reference?.trim()) {
-      throw new UserFacingError('Enter the DC administrative sanction / order number.');
+      throw new UserFacingError('Enter the approval order number.');
     }
     const res = await transitionProject(actor, d.projectId, d.decision, {
       reason: d.reason,
@@ -114,7 +56,8 @@ export async function dcSanctionDecisionAction(input: z.input<typeof DcDecisionI
         .set({sanctionLetterDate: d.sanctionLetterDate})
         .where(eq(schema.project.id, d.projectId));
     }
-    revalidateDcRoutes();
+    const p = await getProjectById(d.projectId);
+    revalidateProjectViews(d.projectId, p ? [p.slug] : []);
     return res;
-  }, 'DC sanction decision recorded.');
+  }, 'Decision recorded.');
 }

@@ -96,7 +96,7 @@ export function TransitionPanel({projectId, transitions, emptyText}: {projectId:
                 <AlertBanner
                   tone="info"
                   title="Formal decision"
-                  description="Record only a decision taken by the competent authority. Enter the order / file reference exactly as issued."
+                  description="Enter the order or file number exactly as issued."
                 />
               ) : null}
               {error ? <AlertBanner tone="danger" title={error} /> : null}

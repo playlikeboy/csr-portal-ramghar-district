@@ -19,7 +19,7 @@ const PartnerSchema = z.object({
 });
 
 function revalidateShowcaseRoutes() {
-  revalidateTag(CSR_CACHE_TAGS.homeShowcase, 'max');
+  revalidateTag(CSR_CACHE_TAGS.homeShowcase, {expire: 0});
   revalidatePath('/');
   revalidatePath('/partners');
   revalidatePath('/admin/partner-portals');

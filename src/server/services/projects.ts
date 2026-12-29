@@ -119,7 +119,7 @@ export async function transitionProject(
       approve_for_listing: {level: 'COMPETENT_AUTHORITY', decision: 'APPROVE'},
       reject: {level: 'COMPETENT_AUTHORITY', decision: 'REJECT'},
       request_changes: {
-        level: actor.role.startsWith('DEPARTMENT_') ? 'DEPARTMENT' : actor.role === 'COMPETENT_AUTHORITY' ? 'COMPETENT_AUTHORITY' : 'NODAL',
+        level: actor.role.startsWith('DEPARTMENT_') ? 'DEPARTMENT' : 'NODAL',
         decision: 'RETURN',
       },
     };
@@ -142,7 +142,7 @@ export async function transitionProject(
   return {from: p.status, to, label: rule.label};
 }
 
-async function notifyForTransition(p: typeof schema.project.$inferSelect, key: TransitionKey, to: ProjectStatus, reason?: string) {
+export async function notifyForTransition(p: typeof schema.project.$inferSelect, key: TransitionKey, to: ProjectStatus, reason?: string) {
   const href = `/admin/projects/${p.id}`;
   const deptHref = `/department/projects/${p.id}`;
   const t = `${p.referenceNumber} · ${p.title}`;
@@ -157,7 +157,7 @@ async function notifyForTransition(p: typeof schema.project.$inferSelect, key: T
       if (p.ownerUserId) await notifyUsers([p.ownerUserId], {event: 'CHANGES_REQUESTED', title: `Changes requested: ${t}`, body: reason, href: deptHref});
       break;
     case 'recommend':
-      await notifyRoles(['COMPETENT_AUTHORITY'], {event: 'DECISION_RECORDED', title: `Awaiting your decision: ${t}`, body: reason, href});
+      await notifyRoles(['DISTRICT_CSR_NODAL_OFFICER'], {event: 'DECISION_RECORDED', title: `Ready for approval: ${t}`, body: reason, href});
       break;
     case 'approve_for_listing':
     case 'reject':
@@ -215,7 +215,7 @@ export async function addInternalComment(actor: Actor, projectId: string, commen
   const p = await getWritableProject(projectId);
   if (!p) throw new WorkflowError('Project not found.');
   assertOwnDepartment(actor, p.departmentId);
-  const level = actor.role.startsWith('DEPARTMENT_') ? 'DEPARTMENT' : actor.role === 'COMPETENT_AUTHORITY' ? 'COMPETENT_AUTHORITY' : 'NODAL';
+  const level = actor.role.startsWith('DEPARTMENT_') ? 'DEPARTMENT' : 'NODAL';
   await getDb().insert(schema.projectReview).values({projectId, reviewLevel: level, reviewerUserId: actor.id, decision: 'COMMENT', comments, isInternal: true});
   await audit(actor, {action: 'project.comment', targetType: 'project', targetId: projectId, summary: `${p.referenceNumber}: internal comment`});
 }

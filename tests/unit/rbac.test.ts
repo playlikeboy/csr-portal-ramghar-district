@@ -13,8 +13,8 @@ describe('rbac matrix', () => {
     for (const r of ROLES) for (const p of ROLE_PERMISSIONS[r]) expect(PERMISSIONS).toHaveProperty(p);
   });
 
-  it('competent authority and nodal officer can record project decisions', () => {
-    for (const r of ROLES) expect(can(r, 'project.decide')).toBe(r === 'COMPETENT_AUTHORITY' || r === 'DISTRICT_CSR_NODAL_OFFICER');
+  it('only the nodal officer records project decisions', () => {
+    for (const r of ROLES) expect(can(r, 'project.decide'), r).toBe(r === 'DISTRICT_CSR_NODAL_OFFICER');
   });
 
   it('nodal officer holds all portal permissions', () => {
@@ -23,15 +23,14 @@ describe('rbac matrix', () => {
     }
   });
 
-  it('only the nodal officer edits or deletes any project; the collector can also freeze', () => {
+  it('only the nodal officer edits, freezes or deletes any project', () => {
     for (const r of ROLES) {
       const isNodal = r === 'DISTRICT_CSR_NODAL_OFFICER';
       expect(can(r, 'project.edit_any'), r).toBe(isNodal);
       expect(can(r, 'project.delete'), r).toBe(isNodal);
-      expect(can(r, 'project.freeze'), r).toBe(isNodal || r === 'COMPETENT_AUTHORITY');
+      expect(can(r, 'project.freeze'), r).toBe(isNodal);
+      expect(projectPowers(r), r).toEqual(isNodal ? {canApprove: true, canEdit: true, canFreeze: true, canDelete: true} : undefined);
     }
-    expect(projectPowers('COMPETENT_AUTHORITY')).toEqual({canEdit: false, canFreeze: true, canDelete: false});
-    expect(projectPowers('AUDITOR_READ_ONLY')).toBeUndefined();
   });
 
   it('system admin has no approval, review or publication authority', () => {
@@ -40,9 +39,11 @@ describe('rbac matrix', () => {
     }
   });
 
-  it('auditor is read-only', () => {
-    for (const p of WRITE_PERMISSIONS) expect(can('AUDITOR_READ_ONLY', p), p).toBe(false);
-    expect(can('AUDITOR_READ_ONLY', 'audit.view')).toBe(true);
+  it('the collector and the auditor read everything and change nothing', () => {
+    for (const r of ['COMPETENT_AUTHORITY', 'AUDITOR_READ_ONLY'] as const) {
+      for (const p of WRITE_PERMISSIONS) expect(can(r, p), `${r} ${p}`).toBe(false);
+      for (const p of ['project.view_internal', 'fund.view', 'financial.view_all', 'org.view_all', 'report.generate', 'audit.view'] as const) expect(can(r, p), `${r} ${p}`).toBe(true);
+    }
   });
 
   it('corporate and agency users cannot see internal records', () => {

@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {getActor} from '@/server/authz';
-import {homeForRole} from '@/server/rbac';
+import {landingPath} from '@/server/rbac';
 import {isDemoMode} from '@/server/env';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {LoginForm, type DemoCredentialPreset} from './login-form';
@@ -15,10 +15,10 @@ const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? 'Ramgarh@Demo2026';
 const DEMO_PRESETS: DemoCredentialPreset[] = [
   {
     id: 'dc',
-    label: 'DC Sir (Competent Authority)',
-    roleTag: 'DC Executive View',
+    label: 'District Collector (DC)',
+    roleTag: 'View only',
     email: 'authority@demo.ramgarh-csr.in',
-    summary: 'Executive CSR balance, company contributions, Recharts graphs, Excel slicers & sanctions.',
+    summary: 'Every project, fund and report on one screen.',
     highlight: true,
   },
   {
@@ -26,14 +26,14 @@ const DEMO_PRESETS: DemoCredentialPreset[] = [
     label: 'District CSR Nodal Officer',
     roleTag: 'All Powers',
     email: 'nodal@demo.ramgarh-csr.in',
-    summary: 'Full operations: create projects, manage funds, companies, sanctions & monitoring.',
+    summary: 'Adds and approves projects, manages funds, companies and the website.',
   },
   {
     id: 'admin',
     label: 'IT Administrator',
     roleTag: 'IT Admin',
     email: 'admin@demo.ramgarh-csr.in',
-    summary: 'Multi-slide Gallery, Success Stories, News PDFs, Awards, User Logins, Blocks & Settings.',
+    summary: 'Website content, logins, blocks and settings.',
   },
   {
     id: 'pvunl',
@@ -65,7 +65,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage({searchParams}: {searchParams: Promise<{next?: string; demo?: string; reset?: string}>}) {
   const {next, demo, reset} = await searchParams;
   const actor = await getActor();
-  if (actor) redirect(homeForRole(actor.role));
+  if (actor) redirect(landingPath(actor.role, next));
   const demoEnabled = isDemoMode();
 
   return (

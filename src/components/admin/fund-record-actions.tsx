@@ -3,6 +3,7 @@
 import {useState} from 'react';
 import {RiDeleteBinLine} from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
+import {DIRECT_RELEASE} from '@/lib/fund-labels';
 import {deleteFundAccountAction, deleteFundAllocationAction, deleteFundEntryAction, freezeFundRecordAction, unfreezeFundRecordAction} from '@/server/actions/fund-admin';
 import {FundAccountDialog, FundEntryDialog, type EditableAccount, type EditableEntry} from './fund-edit-dialogs';
 import {ReasonDialog, RecordActions} from './record-actions';
@@ -38,7 +39,7 @@ export function FundEntryActions({
         onEdit={isTypedIn && !entry.isFromSubmission ? () => setIsEditing(true) : undefined}
         onFreeze={(reason) => freezeFundRecordAction({target: 'fund_entry', id: entry.id, reason})}
         onUnfreeze={() => unfreezeFundRecordAction({target: 'fund_entry', id: entry.id})}
-        onDelete={(reason) => deleteFundEntryAction({id: entry.id, reason})}
+        onDelete={entry.entryType === DIRECT_RELEASE ? undefined : (reason) => deleteFundEntryAction({id: entry.id, reason})}
         freezeNote="Nobody can edit or delete it until it is unfrozen."
         deleteNote={entry.isFromSubmission ? 'The company submission goes back to the approval queue.' : 'The bank balance changes at once.'}
       />

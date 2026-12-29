@@ -20,19 +20,21 @@ Ramgarh CSR Connect is a district-level platform proposed for the Office of the 
 | Corporate workspace | Company CSR teams | Discover and save projects, express interest, track enquiries and partnerships, follow verified progress, documents, company profile |
 | Implementing agency workspace | NGOs and agencies | Assigned projects, progress updates with evidence, impact observations, financial reports, organization profile and documents |
 | Department workspace | Department submitters and reviewers | Draft and submit proposals with DPRs, respond to returns, department verification, milestones, reports |
-| District administration | Nodal officer, competent authority, system admin, auditor | Command centre with drill-down analytics, review queue, decisions with formal references, publication, partner coordination, monitoring, financial verification, impact, reports (PDF / CSV / XLSX), users, master data, audit trail |
+| District administration | Nodal officer, District Collector, system admin, auditor | Command centre with drill-down analytics, review queue, decisions with formal references, publication, partner coordination, monitoring, financial verification, impact, reports (PDF / CSV / XLSX), users, master data, audit trail |
 
 Every signed-in user gets an **interactive guide** for their role on first sign-in. It can be reopened from **Guide & help** or with the **?** key.
 
 ### Project lifecycle
 
-Need → proposal → department verification → nodal recommendation → competent-authority decision (with reference) → public listing → corporate interest → partnership agreement → implementation → monitoring → completion and impact.
+Need → proposal → department verification → nodal officer's approval (with reference) → public listing → corporate interest → partnership agreement → implementation → monitoring → completion and impact.
+
+The nodal officer can also add a past or current project in one form. It is approved and public at once.
 
 An approval for listing is never treated as a CSR partnership. A partnership state needs a recorded agreement; implementation needs milestones. See [Architecture §7](docs/handover/ARCHITECTURE.md#7-project-lifecycle).
 
 ### Roles and permissions
 
-Nine roles with a server-enforced permission matrix: `PUBLIC`, `CORPORATE_USER`, `IMPLEMENTING_AGENCY_USER`, `DEPARTMENT_SUBMITTER`, `DEPARTMENT_REVIEWER`, `DISTRICT_CSR_NODAL_OFFICER`, `COMPETENT_AUTHORITY`, `SYSTEM_ADMIN`, `AUDITOR_READ_ONLY`. The system administrator has no approval authority; only the competent authority records decisions; the auditor is read-only; companies and agencies only see their own organization's records. Full matrix: [Architecture §6](docs/handover/ARCHITECTURE.md#6-rbac-matrix).
+Nine roles with a server-enforced permission matrix: `PUBLIC`, `CORPORATE_USER`, `IMPLEMENTING_AGENCY_USER`, `DEPARTMENT_SUBMITTER`, `DEPARTMENT_REVIEWER`, `DISTRICT_CSR_NODAL_OFFICER`, `COMPETENT_AUTHORITY`, `SYSTEM_ADMIN`, `AUDITOR_READ_ONLY`. The nodal officer holds every power, including approval; the District Collector (`COMPETENT_AUTHORITY`) and the auditor are read-only; the system administrator has no approval authority; companies and agencies only see their own organization's records. Full matrix: [Architecture §6](docs/handover/ARCHITECTURE.md#6-rbac-matrix).
 
 ## Technology
 
@@ -69,7 +71,7 @@ Context documentation generated from the codebase:
 | Role | Email |
 |---|---|
 | District CSR nodal officer | `nodal@demo.ramgarh-csr.in` |
-| Competent authority | `authority@demo.ramgarh-csr.in` |
+| District Collector (view only) | `authority@demo.ramgarh-csr.in` |
 | System administrator | `admin@demo.ramgarh-csr.in` |
 | Auditor (read-only) | `auditor@demo.ramgarh-csr.in` |
 | Department submitter (Education) | `education@demo.ramgarh-csr.in` |

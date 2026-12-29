@@ -57,7 +57,7 @@ export function LoginForm({
       setError(res.error.status === 429 ? f.tooMany : f.wrong);
       return;
     }
-    router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/workspace');
+    router.push(next ? `/workspace?next=${encodeURIComponent(next)}` : '/workspace');
     router.refresh();
   };
 

@@ -39,7 +39,7 @@ Allowed roles: `DISTRICT_CSR_NODAL_OFFICER`, `COMPETENT_AUTHORITY`, `SYSTEM_ADMI
 
 | Route | Purpose |
 |---|---|
-| `/admin/dashboard` | Command centre: date-range KPIs, status/sector/block/dept charts, pending queues (reviews, overdue milestones, stale interests, pending financials/progress) |
+| `/admin/dashboard` | Nodal officer: control panel with project, fund and website shortcuts, pending queues and quick edits. IT administrator: website, logins and settings. View-only roles go to `/dc` |
 | `/admin/map` | Internal district map across all projects (including non-public) |
 | `/admin/analytics` | Interactive multi-dimensional analytics explorer (drill-down by block/sector/department/organization/status/period, pivot tables, trend charts, XLSX/PDF/CSV export) |
 | `/admin/projects` | Filterable project bank table with facets, saved views, pagination, and export |
@@ -59,6 +59,18 @@ Allowed roles: `DISTRICT_CSR_NODAL_OFFICER`, `COMPETENT_AUTHORITY`, `SYSTEM_ADMI
 | `/admin/inbox` | Public contact messages triage (`NEW` / `IN_PROGRESS` / `RESOLVED`) |
 | `/admin/audit-logs` | Searchable, filterable immutable audit trail with diff inspection & export |
 | `/admin/settings` | System settings (`system_setting` JSONB configuration) |
+
+### District view (`src/app/dc/`)
+
+Allowed roles: `DISTRICT_CSR_NODAL_OFFICER` (with every edit control), `COMPETENT_AUTHORITY` and `AUDITOR_READ_ONLY` (view only). Tabs and filters are kept in the URL. Open pages refresh when data changes (`/api/live`).
+
+| Route | Purpose |
+|---|---|
+| `/dc` | Fund, sanctioned, released, yet to release, charts and tables, proposals waiting for approval |
+| `/dc/projects` | Every project. `?add=1` opens the form, `?edit=<id>` corrects a directly added project. `/dc/legacy` redirects here |
+| `/dc/funds` | Bank account, deposits, company submissions, sanctions, reconciliation |
+| `/dc/monitoring` | Progress of sanctioned works, and proposals |
+| `/dc/register` | Master register and each company's CSR obligation |
 
 ---
 

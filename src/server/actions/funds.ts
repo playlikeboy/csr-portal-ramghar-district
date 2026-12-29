@@ -1,10 +1,9 @@
 'use server';
 
-import {revalidatePath, updateTag} from 'next/cache';
-import {CSR_CACHE_TAGS} from '../cache';
 import {z} from 'zod';
 import {runAction, zRequired, zUuid} from '../action';
 import {requireActor} from '../authz';
+import {revalidateFundViews} from '../revalidate';
 import {allocateFund, createFundAccount, reconcileFund, recordFundCredit, releaseFund} from '../services/funds';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid YYYY-MM-DD date.');
@@ -19,21 +18,11 @@ const AccountInput = z.object({
   openingBalanceDate: date,
 });
 
-function revalidateFundRoutes() {
-  updateTag(CSR_CACHE_TAGS.projects);
-  updateTag(CSR_CACHE_TAGS.stats);
-  revalidatePath('/dc');
-  revalidatePath('/dc/funds');
-  revalidatePath('/admin/dashboard');
-  revalidatePath('/admin/projects');
-  revalidatePath('/admin/audit-logs');
-}
-
 export async function createFundAccountAction(input: z.input<typeof AccountInput>) {
   return runAction(AccountInput, input, async (d) => {
     const actor = await requireActor('fund.manage');
     const row = await createFundAccount(actor, d);
-    revalidateFundRoutes();
+    revalidateFundViews();
     return {id: row.id};
   }, 'District CSR bank ledger initialised.');
 }
@@ -58,7 +47,7 @@ export async function recordFundCreditAction(input: z.input<typeof CreditInput>)
       organizationId: d.organizationId || null,
       sourceDocumentId: d.sourceDocumentId || null,
     });
-    revalidateFundRoutes();
+    revalidateFundViews();
     return {id: row.id};
   }, 'District CSR fund credit recorded.');
 }
@@ -77,7 +66,7 @@ export async function allocateFundAction(input: z.input<typeof AllocationInput>)
   return runAction(AllocationInput, input, async (d) => {
     const actor = await requireActor('fund.manage');
     const row = await allocateFund(actor, d);
-    revalidateFundRoutes();
+    revalidateFundViews();
     return {id: row.id};
   }, 'Fund sanction / allocation recorded.');
 }
@@ -96,7 +85,7 @@ export async function releaseFundAction(input: z.input<typeof ReleaseInput>) {
   return runAction(ReleaseInput, input, async (d) => {
     const actor = await requireActor('fund.manage');
     const row = await releaseFund(actor, d);
-    revalidateFundRoutes();
+    revalidateFundViews();
     return {id: row.id};
   }, 'Project instalment release recorded.');
 }
@@ -113,7 +102,7 @@ export async function reconcileFundAction(input: z.input<typeof ReconcileInput>)
   return runAction(ReconcileInput, input, async (d) => {
     const actor = await requireActor('fund.manage');
     const row = await reconcileFund(actor, d);
-    revalidateFundRoutes();
+    revalidateFundViews();
     return {id: row.id};
   }, 'Bank statement reconciliation recorded.');
 }

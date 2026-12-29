@@ -78,8 +78,8 @@ Source of truth:
 | `start_review` | `SUBMITTED` | `UNDER_REVIEW` | `project.review_department` | Same department |
 | `request_changes` | `SUBMITTED`, `UNDER_REVIEW`, `RECOMMENDED` | `CHANGES_REQUESTED` | `project.comment_internal` | Same dept if `DEPARTMENT_*`; reason required |
 | `recommend` | `UNDER_REVIEW` | `RECOMMENDED` | `project.review_nodal` | Reason required; `hasDepartmentRecommendation === true` |
-| `approve_for_listing` | `RECOMMENDED` | `APPROVED_FOR_LISTING` | `project.decide` | Only `COMPETENT_AUTHORITY`; reason + formal reference required |
-| `reject` | `SUBMITTED`, `UNDER_REVIEW`, `RECOMMENDED` | `REJECTED` | `project.decide` | Only `COMPETENT_AUTHORITY`; reason + formal reference required |
+| `approve_for_listing` | `RECOMMENDED` | `APPROVED_FOR_LISTING` | `project.decide` | Only `DISTRICT_CSR_NODAL_OFFICER`; reason + formal reference required |
+| `reject` | `SUBMITTED`, `UNDER_REVIEW`, `RECOMMENDED` | `REJECTED` | `project.decide` | Only `DISTRICT_CSR_NODAL_OFFICER`; reason + formal reference required |
 | `publish` | `APPROVED_FOR_LISTING` | `PUBLISHED` | `project.publish` | — |
 | `unpublish` | `PUBLISHED`, `INTEREST_RECEIVED` | `APPROVED_FOR_LISTING` | `project.publish` | Reason required |
 | `mark_interest_received` | `PUBLISHED` | `INTEREST_RECEIVED` | `interest.manage` | — |

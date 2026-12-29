@@ -25,6 +25,7 @@ import {
   RiFundsLine,
   RiGroupLine,
   RiHandCoinLine,
+  RiHourglassLine,
   RiRestartLine,
 } from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
@@ -34,7 +35,9 @@ import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {EmptyStateCard, ProjectStatusBadge, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {SECTOR_META, formatDate, formatINRCompact, formatNumber, todayIST} from '@/lib/format';
+import {SECTOR_META, formatDate, formatINRCompact, formatINRDifference, formatNumber, todayIST} from '@/lib/format';
+import {DIRECT_RELEASE} from '@/lib/fund-labels';
+import {anyText, oneOf, useUrlChoice} from '@/lib/use-url-choice';
 import type {DcExecutiveData, MasterRegisterBucket} from '@/server/services/dc-dashboard';
 import {cx} from '@/utils/cx';
 
@@ -49,12 +52,21 @@ const CHART_COLORS = [
   'var(--color-chart-9)',
 ];
 
+/** A proposal has only an estimate, so none of it counts as sanctioned money. */
+const sanctionedOf = (row: {stageGroup: string; sanctionedAmount: number}): number => (row.stageGroup === 'PENDING_SANCTION' ? 0 : row.sanctionedAmount);
+
+const STAGES = ['ALL', 'IN_PROGRESS', 'SANCTIONED_NOT_STARTED', 'DELAYED', 'COMPLETED', 'PENDING_SANCTION'] as const;
+type Stage = (typeof STAGES)[number];
+const SHEETS = ['companies', 'projects', 'ledger'] as const;
+type Sheet = (typeof SHEETS)[number];
+
 const ENTRY_TYPE_LABEL: Record<string, string> = {
   COMPANY_RECEIPT: 'Company Deposit',
   INTEREST_CREDIT: 'Bank Interest',
   LEGACY_RECEIPT: 'Prior-Year Balance',
   OTHER_RECEIPT: 'Other Receipt',
   PROJECT_RELEASE: 'Project Release',
+  [DIRECT_RELEASE]: 'Project Release',
   REVERSAL: 'Reversal',
 };
 
@@ -80,13 +92,13 @@ const fmtAxis = (v: number) =>
 
 export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
   const [search, setSearch] = useState('');
-  const [fy, setFy] = useState('ALL');
-  const [block, setBlock] = useState('ALL');
-  const [companyId, setCompanyId] = useState('ALL');
-  const [sector, setSector] = useState('ALL');
-  const [bucket, setBucket] = useState<'ALL' | MasterRegisterBucket | 'PENDING_SANCTION'>('ALL');
+  const [fy, setFy] = useUrlChoice('fy', 'ALL', anyText);
+  const [block, setBlock] = useUrlChoice('block', 'ALL', anyText);
+  const [companyId, setCompanyId] = useUrlChoice('company', 'ALL', anyText);
+  const [sector, setSector] = useUrlChoice('sector', 'ALL', anyText);
+  const [bucket, setBucket] = useUrlChoice<Stage>('stage', 'ALL', oneOf(STAGES));
   const [blockMetric, setBlockMetric] = useState<'sanctioned' | 'count' | 'verified'>('sanctioned');
-  const [sheetTab, setSheetTab] = useState<'companies' | 'projects' | 'ledger'>('companies');
+  const [sheetTab, setSheetTab] = useUrlChoice<Sheet>('sheet', 'companies', oneOf(SHEETS));
   const [compSort, setCompSort] = useState<'committed' | 'remaining' | 'released'>('committed');
   const [projSort, setProjSort] = useState<'sanctioned' | 'released' | 'progress'>('sanctioned');
 
@@ -165,18 +177,19 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
   }, [data.industryOverview, companyId, search, compSort]);
 
   const totals = useMemo(() => {
-    const sanctioned = filteredProjects.reduce((s, r) => s + r.sanctionedAmount, 0);
+    const sanctioned = filteredProjects.reduce((s, r) => s + sanctionedOf(r), 0);
     const committed = filteredProjects.reduce((s, r) => s + r.csrCommitment, 0);
     const released = filteredProjects.reduce((s, r) => s + r.fundsReleased, 0);
     const verified = filteredProjects.reduce((s, r) => s + r.expenditureVerified, 0);
     const beneficiaries = filteredProjects.reduce((s, r) => s + r.targetBeneficiaries, 0);
     const pos = data.fundDashboard.position;
     const bankRemaining = pos ? pos.availableForAllocation : Math.max(0, committed - verified);
-    const bankReceived = pos ? pos.cumulativeReceived : filteredCompanies.reduce((s, c) => s + c.districtCommitments, 0);
+    const deposited = companyId === 'ALL' ? pos?.cumulativeReceived : filteredCompanies.reduce((s, c) => s + c.directDeposits, 0);
+    const totalFund = pos ? (deposited ?? 0) : committed || filteredCompanies.reduce((s, c) => s + c.districtCommitments, 0);
     const interestAdded = pos ? pos.interestCredits : 0;
     const utilizationPct = sanctioned > 0 ? Math.min(100, Math.round((verified / sanctioned) * 100)) : 0;
-    return {sanctioned, committed, released, verified, beneficiaries, bankRemaining, bankReceived, interestAdded, utilizationPct};
-  }, [filteredProjects, filteredCompanies, data.fundDashboard.position]);
+    return {sanctioned, approvedCount: filteredProjects.filter((r) => r.stageGroup !== 'PENDING_SANCTION').length, committed, released, verified, beneficiaries, bankRemaining, totalFund, interestAdded, utilizationPct};
+  }, [filteredProjects, filteredCompanies, companyId, data.fundDashboard.position]);
 
   // Chart datasets
   const companyChartData = useMemo(() => {
@@ -197,7 +210,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
   const fundWaterfallData = useMemo(() => {
     const pos = data.fundDashboard.position;
     return [
-      {stage: 'Deposits', amount: pos ? pos.companyReceipts : totals.bankReceived},
+      {stage: 'Deposits', amount: pos ? pos.companyReceipts : totals.totalFund},
       {stage: 'Interest', amount: totals.interestAdded},
       {stage: 'Sanctioned', amount: totals.sanctioned},
       {stage: 'Committed', amount: totals.committed},
@@ -212,7 +225,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
     for (const b of data.masterOptions.blocks) map.set(b.name, {block: b.name, sanctioned: 0, verified: 0, count: 0});
     for (const r of filteredProjects) {
       const cur = map.get(r.blockName) ?? {block: r.blockName, sanctioned: 0, verified: 0, count: 0};
-      cur.sanctioned += r.sanctionedAmount;
+      cur.sanctioned += sanctionedOf(r);
       cur.verified += r.expenditureVerified;
       cur.count += 1;
       map.set(r.blockName, cur);
@@ -225,11 +238,13 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
     for (const r of filteredProjects) {
       const label = SECTOR_META[r.sector]?.label ?? r.sector;
       const cur = map.get(r.sector) ?? {sectorKey: r.sector, name: label, value: 0, count: 0};
-      cur.value += r.sanctionedAmount;
+      cur.value += sanctionedOf(r);
       cur.count += 1;
       map.set(r.sector, cur);
     }
-    return Array.from(map.values()).sort((a, b) => b.value - a.value);
+    return Array.from(map.values())
+      .filter((s) => s.value > 0)
+      .sort((a, b) => b.value - a.value);
   }, [filteredProjects]);
 
   const stagePieData = useMemo(() => {
@@ -259,12 +274,98 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Excel Slicer Filter Bar */}
+      {/* The fund first, then what was sanctioned, released and is still to be released */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="group flex sm:col-span-2 min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Total CSR Fund Till Date</span>
+            <RiBuilding2Line className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
+          </div>
+          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
+            {formatINRCompact(totals.totalFund)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">
+            {!data.fundDashboard.position ? `${filteredCompanies.length} CSR companies` : companyId === 'ALL' ? 'Opening balance + all deposits' : 'Deposits of this company'}
+          </span>
+        </div>
+
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-portal-active bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Remaining Fund</span>
+            <RiBankLine className="size-4 shrink-0 text-portal-kpi-accent transition-transform group-hover:scale-110" aria-hidden="true" />
+          </div>
+          <span className="break-words font-mono text-title-3-semibold text-portal-kpi-accent tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
+            {formatINRCompact(totals.bankRemaining)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">
+            {data.fundDashboard.position ? `Interest: ${formatINRCompact(totals.interestAdded)}` : 'Unspent commitment'}
+          </span>
+        </div>
+
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Sanctioned</span>
+            <RiFundsLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
+          </div>
+          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
+            {formatINRCompact(totals.sanctioned)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">{totals.approvedCount} projects</span>
+        </div>
+
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Released</span>
+            <RiHandCoinLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
+          </div>
+          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
+            {formatINRCompact(totals.released)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">To agencies / works</span>
+        </div>
+
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Yet to release</span>
+            <RiHourglassLine className="size-4 shrink-0 text-portal-kpi-accent transition-transform group-hover:scale-110" aria-hidden="true" />
+          </div>
+          <span className="break-words font-mono text-title-3-semibold text-portal-kpi-accent tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
+            {formatINRDifference(totals.sanctioned, totals.released)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">Sanctioned − Released</span>
+        </div>
+
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Verified Spent</span>
+            <RiCheckboxCircleLine className="size-4 shrink-0 text-portal-kpi-accent transition-transform group-hover:scale-110" aria-hidden="true" />
+          </div>
+          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
+            {formatINRCompact(totals.verified)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">{totals.utilizationPct}% of sanctioned</span>
+        </div>
+
+        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Beneficiaries</span>
+            <RiGroupLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
+          </div>
+          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
+            {formatNumber(totals.beneficiaries)}
+          </span>
+          <span className="truncate text-caption-1-regular text-text-secondary">
+            {block === 'ALL' ? 'Across 6 blocks' : `${block} block`}
+          </span>
+        </div>
+      </div>
+
+      {/* Filters */}
       <SurfaceCard
         title={
           <span className="inline-flex items-center gap-2">
             <RiFilter3Line className="size-4 text-portal-active" aria-hidden="true" />
-            <span>Interactive Filters &amp; Excel Slicers</span>
+            <span>Filters</span>
           </span>
         }
         action={
@@ -281,7 +382,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
               onClick={() =>
                 downloadCsv(
                   `ramgarh-csr-projects-${todayIST()}.csv`,
-                  ['Ref #', 'Title', 'Company', 'Block', 'Sector', 'FY', 'Status', 'Sanctioned INR', 'Committed INR', 'Released INR', 'Verified INR', 'Progress %'],
+                  ['Ref #', 'Title', 'Company', 'Block', 'Sector', 'FY', 'Status', 'Sanctioned INR', 'Committed INR', 'Released INR', 'Yet to release INR', 'Verified INR', 'Progress %'],
                   filteredProjects.map((r) => [
                     r.referenceNumber,
                     r.title,
@@ -293,6 +394,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
                     r.sanctionedAmount,
                     r.csrCommitment,
                     r.fundsReleased,
+                    r.stageGroup === 'PENDING_SANCTION' ? '' : r.sanctionedAmount - r.fundsReleased,
                     r.expenditureVerified,
                     r.physicalPercent,
                   ]),
@@ -378,80 +480,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
         </div>
       </SurfaceCard>
 
-      {/* 6 High-Signal Financial & Fund KPI Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Total CSR Fund Till Date</span>
-            <RiBuilding2Line className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
-          </div>
-          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
-            {formatINRCompact(totals.committed > 0 ? totals.committed : totals.bankReceived)}
-          </span>
-          <span className="truncate text-caption-1-regular text-text-secondary">{filteredCompanies.length} CSR entities</span>
-        </div>
-
-        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-portal-active bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Remaining Fund</span>
-            <RiBankLine className="size-4 shrink-0 text-portal-kpi-accent transition-transform group-hover:scale-110" aria-hidden="true" />
-          </div>
-          <span className="break-words font-mono text-title-3-semibold text-portal-kpi-accent tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
-            {formatINRCompact(totals.bankRemaining)}
-          </span>
-          <span className="truncate text-caption-1-regular text-text-secondary">
-            {data.fundDashboard.position ? `Interest: ${formatINRCompact(totals.interestAdded)}` : 'Unspent commitment'}
-          </span>
-        </div>
-
-        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Sanctioned</span>
-            <RiFundsLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
-          </div>
-          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
-            {formatINRCompact(totals.sanctioned)}
-          </span>
-          <span className="truncate text-caption-1-regular text-text-secondary">{filteredProjects.length} schemes</span>
-        </div>
-
-        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Released</span>
-            <RiHandCoinLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
-          </div>
-          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
-            {formatINRCompact(totals.released)}
-          </span>
-          <span className="truncate text-caption-1-regular text-text-secondary">To agencies / works</span>
-        </div>
-
-        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Verified Spent</span>
-            <RiCheckboxCircleLine className="size-4 shrink-0 text-portal-kpi-accent transition-transform group-hover:scale-110" aria-hidden="true" />
-          </div>
-          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
-            {formatINRCompact(totals.verified)}
-          </span>
-          <span className="truncate text-caption-1-regular text-text-secondary">{totals.utilizationPct}% of sanctioned</span>
-        </div>
-
-        <div className="group flex min-w-0 flex-col justify-between gap-1.5 border border-border-button-default bg-background-primary-default p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-portal-active hover:shadow-md">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-caption-1-semibold uppercase tracking-wide text-text-tertiary">Beneficiaries</span>
-            <RiGroupLine className="size-4 shrink-0 text-portal-active transition-transform group-hover:scale-110" aria-hidden="true" />
-          </div>
-          <span className="break-words font-mono text-title-3-semibold text-text-primary tabular-nums sm:text-title-2-semibold xl:text-title-1-semibold">
-            {formatNumber(totals.beneficiaries)}
-          </span>
-          <span className="truncate text-caption-1-regular text-text-secondary">
-            {block === 'ALL' ? 'Across 6 blocks' : `${block} block`}
-          </span>
-        </div>
-      </div>
-
-      {/* 4 Excel-Like Interactive Charts */}
+      {/* Charts */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <SurfaceCard title="CSR Company Funds Breakdown" subtitle="Click a bar to filter dashboard by company.">
           {companyChartData.length === 0 ? (
@@ -474,7 +503,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
                   cursor="pointer"
                   onClick={(d: unknown) => {
                     const id = (d as {payload?: {id?: string}})?.payload?.id;
-                    if (id) setCompanyId((cur) => (cur === id ? 'ALL' : id));
+                    if (id) setCompanyId(companyId === id ? 'ALL' : id);
                   }}
                 />
                 <Bar dataKey="Released" fill="var(--color-chart-1)" />
@@ -554,7 +583,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
                 cursor="pointer"
                 onClick={(d: unknown) => {
                   const b = (d as {payload?: {block?: string}})?.payload?.block;
-                  if (b) setBlock((cur) => (cur === b ? 'ALL' : b));
+                  if (b) setBlock(block === b ? 'ALL' : b);
                 }}
               >
                 {blockChartData.map((entry, idx) => (
@@ -587,7 +616,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
                       cursor="pointer"
                       onClick={(d: unknown) => {
                         const k = (d as {payload?: {sectorKey?: string}})?.payload?.sectorKey;
-                        if (k) setSector((cur) => (cur === k ? 'ALL' : k));
+                        if (k) setSector(sector === k ? 'ALL' : k);
                       }}
                     >
                       {sectorPieData.map((entry, i) => (
@@ -621,7 +650,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
                       cursor="pointer"
                       onClick={(d: unknown) => {
                         const k = (d as {payload?: {key?: MasterRegisterBucket | 'PENDING_SANCTION'}})?.payload?.key;
-                        if (k) setBucket((cur) => (cur === k ? 'ALL' : k));
+                        if (k) setBucket(bucket === k ? 'ALL' : k);
                       }}
                     >
                       {stagePieData.map((entry, i) => (
@@ -720,7 +749,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
                       <SimpleCell>
                         <button
                           type="button"
-                          onClick={() => setCompanyId((cur) => (cur === c.id ? 'ALL' : c.id))}
+                          onClick={() => setCompanyId(companyId === c.id ? 'ALL' : c.id)}
                           className="cursor-pointer text-start font-medium text-text-primary hover:text-portal-active hover:underline"
                         >
                           {c.displayName}
@@ -793,7 +822,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
               ) : (
                 <SimpleTable
                   ariaLabel="Filtered CSR projects"
-                  headers={['Project & Ref #', 'CSR Company', 'Block / FY', 'Status', 'Sanctioned', 'Released', 'Verified', 'Progress']}
+                  headers={['Project & Ref #', 'CSR Company', 'Block / FY', 'Status', 'Sanctioned', 'Released', 'Yet to release', 'Verified', 'Progress']}
                 >
                   {filteredProjects.map((r) => (
                     <SimpleRow key={r.id}>
@@ -823,6 +852,9 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
                       <SimpleCell align="end" className="font-mono tabular-nums">
                         {formatINRCompact(r.fundsReleased)}
                       </SimpleCell>
+                      <SimpleCell align="end" className="font-mono text-portal-kpi-accent tabular-nums">
+                        {r.stageGroup === 'PENDING_SANCTION' ? '—' : formatINRDifference(r.sanctionedAmount, r.fundsReleased)}
+                      </SimpleCell>
                       <SimpleCell align="end" className="font-mono tabular-nums">
                         {formatINRCompact(r.expenditureVerified)}
                       </SimpleCell>
@@ -843,14 +875,11 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
             <div className="mt-3 flex flex-col gap-3">
               <div className="flex justify-end">
                 <Link href="/dc/funds" className="text-body-2-medium text-portal-active hover:underline">
-                  Manage Deposits, Interest &amp; Sanctions →
+                  Full passbook →
                 </Link>
               </div>
               {ledgerEntries.length === 0 ? (
-                <EmptyStateCard
-                  title="No direct bank ledger entries yet"
-                  description="Use Funds & Sanctions to post company CSR deposits, monthly bank interest, or releases."
-                />
+                <EmptyStateCard title="No bank entries yet" />
               ) : (
                 <SimpleTable ariaLabel="Bank ledger passbook" headers={['Date', 'Source / Company', 'Type', 'Order / UTR', 'Credit (+)', 'Debit (-)', 'Project']}>
                   {ledgerEntries.map((e) => (

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {FinanceRecords} from '@/components/admin/finance-records';
 import {FrozenBanner} from '@/components/admin/frozen';
+import {ApproveProject} from '@/components/admin/approve-project';
 import {ProjectActions} from '@/components/admin/project-actions';
 import {ViewTabs} from '@/components/admin/view-tabs';
 import {ButtonLink} from '@/components/base/buttons/button';
@@ -131,7 +132,7 @@ export default async function AdminProjectDetail({
         }
         title={p.title}
         description={`${data.departmentName} · ${data.blockName} block${p.panchayat ? ` · ${p.panchayat}` : ''}${p.village ? ` · ${p.village}` : ''}`}
-        breadcrumbs={[{label: 'Command centre', href: '/admin/dashboard'}, {label: 'Projects', href: '/admin/projects'}, {label: p.referenceNumber}]}
+        breadcrumbs={[{label: 'Projects', href: '/dc/projects'}, {label: p.referenceNumber}]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {['PUBLISHED', 'INTEREST_RECEIVED', 'PARTNERSHIP_IN_PROGRESS', 'PARTNERSHIP_FORMALIZED', 'IMPLEMENTATION', 'DELAYED', 'COMPLETED', 'CLOSED'].includes(p.status) ? (
@@ -139,7 +140,12 @@ export default async function AdminProjectDetail({
                 View public page
               </ButtonLink>
             ) : null}
-            {powers ? <ProjectActions id={p.id} name={p.title} isFrozen={!isOpen} powers={powers} leaveTo="/admin/projects" /> : null}
+            {powers ? (
+              <>
+                <ApproveProject id={p.id} name={p.title} status={p.status} isFrozen={!isOpen} powers={powers} />
+                <ProjectActions id={p.id} name={p.title} isFrozen={!isOpen} isDirect={p.isHistorical} powers={powers} leaveTo="/dc/projects" />
+              </>
+            ) : null}
           </div>
         }
       />

@@ -33,6 +33,6 @@ describe('TOTP MFA & DC Executive helpers', () => {
     expect(bucketForStatus('DELAYED')).toBe('DELAYED');
     expect(bucketForStatus('COMPLETED')).toBe('COMPLETED');
     expect(bucketForStatus('RECOMMENDED')).toBeNull();
-    expect(preSanctionStageLabel('RECOMMENDED')).toContain('DC sanction');
+    expect(preSanctionStageLabel('RECOMMENDED')).toBe('Ready for approval');
   });
 });

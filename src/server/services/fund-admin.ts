@@ -1,7 +1,8 @@
 import 'server-only';
-import {and, eq, lt, ne, sql} from 'drizzle-orm';
+import {and, eq, lt, notInArray, sql} from 'drizzle-orm';
 import {diffRecord} from '@/lib/record-diff';
 import {formatINR} from '@/lib/format';
+import {DIRECT_RELEASE} from '@/lib/fund-labels';
 import {UserFacingError} from '../action';
 import {audit} from '../audit';
 import type {Actor} from '../authz';
@@ -20,6 +21,11 @@ type Entry = typeof schema.csrFundEntry.$inferSelect;
 
 /** Receipts an officer types in by hand. Releases and reversals follow from other records. */
 const EDITABLE_TYPES = ['COMPANY_RECEIPT', 'INTEREST_CREDIT', 'LEGACY_RECEIPT', 'OTHER_RECEIPT'];
+
+/** Entries about earlier years. They may be dated before the opening balance. */
+const UNDATED_TYPES = ['LEGACY_RECEIPT', DIRECT_RELEASE];
+
+const FOLLOWS_PROJECT = 'This deduction follows a project. Change or delete that project under Projects.';
 
 async function lockEntry(tx: Tx, id: string): Promise<{account: Account; entry: Entry}> {
   const [found] = await tx.select({accountId: schema.csrFundEntry.accountId}).from(schema.csrFundEntry).where(eq(schema.csrFundEntry.id, id));
@@ -57,6 +63,7 @@ export async function updateFundEntry(actor: Actor, input: FundEntryPatch): Prom
   await withTransaction(async (tx) => {
     const {account, entry} = await lockEntry(tx, input.entryId);
     await assertNotFrozen('fund_entry', entry.id, tx);
+    if (entry.entryType === DIRECT_RELEASE) throw new UserFacingError(FOLLOWS_PROJECT);
     if (!EDITABLE_TYPES.includes(entry.entryType)) throw new UserFacingError('This entry follows a project release. Delete it and record the release again.');
     if (await submissionOf(tx, entry.id)) {
       throw new UserFacingError('This entry comes from a company submission. Delete it to send the submission back for review, then approve the corrected one.');
@@ -116,6 +123,7 @@ export async function deleteFundEntry(actor: Actor, input: {entryId: string; rea
   await withTransaction(async (tx) => {
     const {account, entry} = await lockEntry(tx, input.entryId);
     await assertNotFrozen('fund_entry', entry.id, tx);
+    if (entry.entryType === DIRECT_RELEASE) throw new UserFacingError(FOLLOWS_PROJECT);
     if (entry.projectId) await holdOpenProject(tx, entry.projectId);
 
     const [sanction] = await tx
@@ -200,7 +208,7 @@ export async function updateFundAccount(actor: Actor, input: FundAccountPatch): 
         .where(
           and(
             eq(schema.csrFundEntry.accountId, account.id),
-            ne(schema.csrFundEntry.entryType, 'LEGACY_RECEIPT'),
+            notInArray(schema.csrFundEntry.entryType, UNDATED_TYPES),
             lt(schema.csrFundEntry.transactionDate, input.openingBalanceDate),
           ),
         )

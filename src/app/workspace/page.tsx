@@ -1,9 +1,10 @@
 import {redirect} from 'next/navigation';
 import {requirePageActor} from '@/server/authz';
-import {homeForRole} from '@/server/rbac';
+import {landingPath} from '@/server/rbac';
 
-/** Post-login landing: sends each role to its own workspace. */
-export default async function WorkspaceRedirect() {
+/** Post-login landing: the page that was asked for when the role may open it, otherwise its own workspace. */
+export default async function WorkspaceRedirect({searchParams}: {searchParams: Promise<{next?: string}>}) {
+  const {next} = await searchParams;
   const actor = await requirePageActor({next: '/workspace'});
-  redirect(homeForRole(actor.role));
+  redirect(landingPath(actor.role, next));
 }

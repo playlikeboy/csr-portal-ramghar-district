@@ -40,7 +40,7 @@ export default async function DepartmentReportsPage() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiTile label="Projects" value={formatNumber(total)} definition="All statuses" />
         <KpiTile label="Estimated cost" value={formatINRCompact(budget)} definition="Sum of department estimates" />
-        <KpiTile label="Approved cost" value={formatINRCompact(approved)} definition="Sanctioned by competent authority" />
+        <KpiTile label="Approved cost" value={formatINRCompact(approved)} definition="Sanctioned by the district" />
         <KpiTile label="Target beneficiaries" value={formatNumber(beneficiaries)} definition="Sum of proposal targets (may overlap)" />
       </div>
 

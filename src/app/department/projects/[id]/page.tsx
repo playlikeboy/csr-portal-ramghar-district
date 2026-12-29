@@ -106,7 +106,7 @@ export default async function DepartmentProjectPage({
       {p.status === 'REJECTED' ? (
         <AlertBanner
           tone="danger"
-          title="Not approved by the competent authority"
+          title="Not approved"
           description="See the review thread for the recorded decision and reference."
         />
       ) : null}

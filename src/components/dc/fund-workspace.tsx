@@ -27,6 +27,7 @@ import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {formatDate, formatINR, formatINRCompact, todayIST} from '@/lib/format';
 import {ENTRY_TYPE_LABEL} from '@/lib/fund-labels';
+import {oneOf, useUrlChoice} from '@/lib/use-url-choice';
 import {
   allocateFundAction,
   createFundAccountAction,
@@ -53,23 +54,19 @@ async function uploadSupportingDoc(file: File, title: string, organizationId?: s
   return json.data.id;
 }
 
+const TABS = ['receipts', 'submissions', 'sanctions', 'reconcile'] as const;
+type FundTab = (typeof TABS)[number];
+
 export function FundWorkspace({
   data,
   canManage,
-  initialTab = 'receipts',
 }: {
   data: FundDashboard;
   canManage: boolean;
-  initialTab?: 'receipts' | 'submissions' | 'sanctions' | 'reconcile';
 }) {
   const router = useRouter();
   const {run, isPending, error, setError} = useActionRunner();
-  const [selectedTab, setSelectedTab] = useState<'receipts' | 'submissions' | 'sanctions' | 'reconcile'>(initialTab);
-  const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
-  if (prevInitialTab !== initialTab) {
-    setPrevInitialTab(initialTab);
-    setSelectedTab(initialTab);
-  }
+  const [selectedTab, setSelectedTab] = useUrlChoice<FundTab>('tab', 'receipts', oneOf(TABS));
   const [subFilter, setSubFilter] = useState<'PENDING' | 'APPROVED' | 'RETURNED' | 'ALL'>('PENDING');
   const filteredSubmissions = subFilter === 'ALL' ? data.partnerSubmissions : data.partnerSubmissions.filter((s) => s.status === subFilter);
   const pagedSubmissions = usePagedList(filteredSubmissions, 20);
@@ -158,11 +155,6 @@ export function FundWorkspace({
   if (!a || !p) {
     return (
       <div className="flex flex-col gap-5">
-        <AlertBanner
-          tone="info"
-          title="Initialise the District CSR Bank Ledger"
-          description="Set the district CSR bank account details and opening balance (can be ₹0 if starting fresh or the verified bank passbook balance from prior years)."
-        />
         {error ? <AlertBanner tone="danger" title={error} /> : null}
         {canManage ? (
           <SurfaceCard title="Create District CSR Bank Account" subtitle="All direct company deposits, monthly bank interest, and project sanctions flow through this ledger.">
@@ -188,7 +180,7 @@ export function FundWorkspace({
         ) : (
           <EmptyStateCard
             title="District CSR bank account not configured"
-            description="An authorised district fund manager (DC Sir or CSR Nodal Officer) must initialise the account first."
+            description="The CSR nodal officer adds the account."
           />
         )}
       </div>
@@ -320,7 +312,7 @@ export function FundWorkspace({
         <KpiTile
           label="Total Fund Remaining (Available)"
           value={formatINRCompact(p.availableForAllocation)}
-          definition="Balance available for new DC sanctions"
+          definition="Free for new projects"
         />
         <KpiTile
           label="Cumulative Funds Received"

@@ -4,6 +4,7 @@ import {useState, type ReactNode} from 'react';
 import Link from 'next/link';
 import {usePathname, useRouter} from 'next/navigation';
 import {
+  RiArrowDownSLine,
   RiCloseLine,
   RiGlobeLine,
   RiLogoutBoxRLine,
@@ -77,6 +78,10 @@ function SidebarContent({
       pathname.startsWith(`${href}/`) &&
       !sections.some((s) => s.items.some((i) => i.href !== href && i.href.startsWith(href) && pathname.startsWith(i.href))));
 
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const isOpen = (section: NavSection) =>
+    !section.isCollapsible || (toggled[section.title] ?? section.items.some((item) => isActive(item.href)));
+
   const handleSignOut = async () => {
     await authClient.signOut();
     router.push('/login');
@@ -146,12 +151,22 @@ function SidebarContent({
         >
           {sections.map((section) => (
             <div key={section.title} className="flex flex-col gap-0.5">
-              {!isMini ? (
+              {isMini ? null : section.isCollapsible ? (
+                <button
+                  type="button"
+                  aria-expanded={isOpen(section)}
+                  onClick={() => setToggled((all) => ({...all, [section.title]: !isOpen(section)}))}
+                  className="flex cursor-pointer items-center justify-between px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-text-tertiary outline-none transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                >
+                  {section.title}
+                  <RiArrowDownSLine className={cx('size-4 transition-transform duration-150', isOpen(section) && 'rotate-180')} aria-hidden />
+                </button>
+              ) : (
                 <div className="px-2 pb-0.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
                   {section.title}
                 </div>
-              ) : null}
-              {section.items.map((item) => {
+              )}
+              {(isOpen(section) ? section.items : []).map((item) => {
                 const Icon = NAV_ICONS[item.icon];
                 const active = isActive(item.href);
                 return (

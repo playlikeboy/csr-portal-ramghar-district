@@ -1,12 +1,12 @@
 'use server';
 
 import {z} from 'zod';
-import {runAction, zRequired, zUuid, type ActionResult} from '../action';
+import {runAction, zOptText, zRequired, zUuid, type ActionResult} from '../action';
 import {requireActor} from '../authz';
 import {FinanceRecordSchema, ProjectRecordSchema, type FinanceRecordInput, type ProjectRecordInput} from '../project-input';
-import {revalidateProjectViews} from '../revalidate';
+import {revalidateFundViews, revalidateProjectViews} from '../revalidate';
 import {deleteMilestone} from '../services/milestones';
-import {deleteFinanceRecord, deleteProject, freezeProject, saveFinanceRecord, unfreezeProject, updateProjectRecord} from '../services/project-admin';
+import {approveProjectNow, deleteFinanceRecord, deleteProject, freezeProject, saveFinanceRecord, unfreezeProject, updateProjectRecord} from '../services/project-admin';
 import {getProjectById} from '../services/projects';
 
 const reason = zRequired('Reason', 500);
@@ -27,8 +27,20 @@ export async function deleteProjectAction(input: z.input<typeof WithReason>): Pr
     const actor = await requireActor('project.delete');
     const p = await deleteProject(actor, d.id, d.reason);
     revalidateProjectViews(p.id, [p.slug]);
+    revalidateFundViews();
     return undefined;
   }, 'Project deleted.');
+}
+
+const Approval = z.object({id: zUuid, reference: zOptText(160)});
+
+export async function approveProjectNowAction(input: z.input<typeof Approval>): Promise<ActionResult<undefined>> {
+  return runAction(Approval, input, async (d) => {
+    const actor = await requireActor('project.decide');
+    const p = await approveProjectNow(actor, d);
+    revalidateProjectViews(p.id, [p.slug]);
+    return undefined;
+  }, 'Project approved. It is live now.');
 }
 
 export async function freezeProjectAction(input: z.input<typeof WithReason>): Promise<ActionResult<undefined>> {
@@ -56,6 +68,7 @@ export async function saveFinanceRecordAction(input: FinanceRecordInput): Promis
     const actor = await requireActor('project.edit_any');
     const p = await saveFinanceRecord(actor, d);
     revalidateProjectViews(p.id, [p.slug]);
+    revalidateFundViews();
     return undefined;
   }, 'Money record saved.');
 }
@@ -67,6 +80,7 @@ export async function deleteFinanceRecordAction(input: z.input<typeof ChildWithR
     const actor = await requireActor('project.edit_any');
     const p = await deleteFinanceRecord(actor, d);
     revalidateProjectViews(p.id, [p.slug]);
+    revalidateFundViews();
     return undefined;
   }, 'Money record deleted.');
 }

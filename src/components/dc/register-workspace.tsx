@@ -16,6 +16,7 @@ import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact, todayIST} from '@/lib/format';
 import {recordIndustryFinancialsAction} from '@/server/actions/dc';
+import {anyText, oneOf, useUrlChoice} from '@/lib/use-url-choice';
 import type {DcExecutiveData, MasterRegisterBucket} from '@/server/services/dc-dashboard';
 import {cx} from '@/utils/cx';
 
@@ -39,41 +40,25 @@ function csvEscape(v: string | number | null | undefined): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
+const TABS = ['register', 'industries'] as const;
+type RegisterTab = (typeof TABS)[number];
+const BUCKETS = ['ALL', 'SANCTIONED_NOT_STARTED', 'IN_PROGRESS', 'DELAYED', 'COMPLETED'] as const;
+type BucketChoice = MasterRegisterBucket | 'ALL';
+
 export function RegisterWorkspace({
   data,
-  initialTab = 'register',
-  initialBucket,
-  initialBlock,
   canEditIndustries,
 }: {
   data: DcExecutiveData;
-  initialTab?: 'register' | 'industries';
-  initialBucket?: MasterRegisterBucket | 'ALL';
-  initialBlock?: string;
   canEditIndustries: boolean;
 }) {
   const {run, isPending, error} = useActionRunner();
-  const [selectedTab, setSelectedTab] = useState<'register' | 'industries'>(initialTab);
-  const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
-  if (prevInitialTab !== initialTab) {
-    setPrevInitialTab(initialTab);
-    setSelectedTab(initialTab);
-  }
+  const [selectedTab, setSelectedTab] = useUrlChoice<RegisterTab>('tab', 'register', oneOf(TABS));
 
   // Master Register filters
-  const [bucketFilter, setBucketFilter] = useState<MasterRegisterBucket | 'ALL'>(initialBucket ?? 'ALL');
-  const [prevInitialBucket, setPrevInitialBucket] = useState(initialBucket);
-  if (prevInitialBucket !== initialBucket) {
-    setPrevInitialBucket(initialBucket);
-    setBucketFilter(initialBucket ?? 'ALL');
-  }
-  const [blockFilter, setBlockFilter] = useState<string>(initialBlock || 'ALL');
-  const [prevInitialBlock, setPrevInitialBlock] = useState(initialBlock);
-  if (prevInitialBlock !== initialBlock) {
-    setPrevInitialBlock(initialBlock);
-    setBlockFilter(initialBlock || 'ALL');
-  }
-  const [sectorFilter, setSectorFilter] = useState<string>('ALL');
+  const [bucketFilter, setBucketFilter] = useUrlChoice<BucketChoice>('bucket', 'ALL', oneOf(BUCKETS));
+  const [blockFilter, setBlockFilter] = useUrlChoice('block', 'ALL', anyText);
+  const [sectorFilter, setSectorFilter] = useUrlChoice('sector', 'ALL', anyText);
   const [search, setSearch] = useState('');
   const [industrySearch, setIndustrySearch] = useState('');
 
@@ -203,7 +188,7 @@ export function RegisterWorkspace({
 
       <Tabs
         selectedKey={selectedTab}
-        onSelectionChange={(k) => setSelectedTab(String(k) as 'register' | 'industries')}
+        onSelectionChange={(k) => setSelectedTab(String(k) as RegisterTab)}
       >
         <TabList
           aria-label="Master Register and Industry Overview"
@@ -302,7 +287,7 @@ export function RegisterWorkspace({
             {filteredRegister.length === 0 ? (
               <EmptyStateCard
                 title="No schemes match these filters"
-                description="Reset filters or add prior-year records under Past Years & Docs."
+                description="Reset the filters to see every project."
                 action={
                   hasRegisterFilters ? (
                     <Button size="small" variant="primary" onClick={resetRegisterFilters}>

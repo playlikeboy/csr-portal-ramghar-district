@@ -149,9 +149,9 @@ export async function POST(req: Request) {
         after: {coverImageUrl: nextUrl},
       });
 
-      revalidateTag(CSR_CACHE_TAGS.projects, 'max');
-      revalidateTag(CSR_CACHE_TAGS.project(project.slug), 'max');
-      revalidateTag(CSR_CACHE_TAGS.seo, 'max');
+      revalidateTag(CSR_CACHE_TAGS.projects, {expire: 0});
+      revalidateTag(CSR_CACHE_TAGS.project(project.slug), {expire: 0});
+      revalidateTag(CSR_CACHE_TAGS.seo, {expire: 0});
       revalidatePath('/');
       revalidatePath('/projects');
       revalidatePath(`/projects/${project.slug}`);

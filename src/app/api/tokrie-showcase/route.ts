@@ -7,7 +7,7 @@ import {saveTokrieShowcase} from '@/server/services/home-showcase';
 import {parseTokrieShowcase} from '@/lib/home-showcase';
 
 function revalidateShowcaseRoutes() {
-  revalidateTag(CSR_CACHE_TAGS.homeShowcase, 'max');
+  revalidateTag(CSR_CACHE_TAGS.homeShowcase, {expire: 0});
   revalidatePath('/');
   revalidatePath('/admin/tokrie');
 }

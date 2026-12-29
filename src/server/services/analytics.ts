@@ -4,7 +4,8 @@ import {getDb, schema} from '../db';
 import {PROJECT_STATUSES, READINESS, SECTORS, type ProjectStatus, type Sector} from '../db/schema';
 import {STATUS_META, LIFECYCLE_STAGES, PUBLIC_STATUSES} from '../workflow';
 import {SECTOR_META} from '@/lib/format';
-import {NO_FINANCE, latestFinanceByProject} from '@/lib/latest-finance';
+import {NO_FINANCE, latestFinanceByProject, withLedgerReleases} from '@/lib/latest-finance';
+import {getLedgerReleases} from './ledger-releases';
 
 /**
  * Analytics engine for the drill-down explorer, dashboards and reports.
@@ -65,7 +66,7 @@ export async function loadProjectFacts(opts: {publicOnly?: boolean} = {}): Promi
   const db = getDb();
   const conds = [isNull(schema.project.deletedAt)];
   if (opts.publicOnly) conds.push(inArray(schema.project.status, [...PUBLIC_STATUSES]));
-  const [projects, fins, milestones, indicators, observations, parties, interests] = await Promise.all([
+  const [projects, fins, milestones, indicators, observations, parties, interests, ledgerReleases] = await Promise.all([
     db
       .select({
         p: schema.project,
@@ -101,9 +102,10 @@ export async function loadProjectFacts(opts: {publicOnly?: boolean} = {}): Promi
       .innerJoin(schema.organization, eq(schema.organization.id, schema.partnershipParty.organizationId))
       .where(inArray(schema.partnership.status, ['ACTIVE', 'COMPLETED'])),
     db.select({projectId: schema.partnerInterest.projectId}).from(schema.partnerInterest),
+    getLedgerReleases(),
   ]);
 
-  const finByProject = latestFinanceByProject(fins);
+  const finByProject = withLedgerReleases(latestFinanceByProject(fins), ledgerReleases);
   const isFilled = (projectId: string, field: 'csrCommitment' | 'fundsReleased' | 'expenditureReported' | 'expenditureVerified' | 'otherSchemeFunding') =>
     fins.some((f) => f.projectId === projectId && f[field] !== null);
   const latestObs = new Map<string, number>();
@@ -151,7 +153,7 @@ export async function loadProjectFacts(opts: {publicOnly?: boolean} = {}): Promi
       estimatedBudget: Number(p.estimatedBudget),
       approvedBudget: num(p.approvedBudget),
       csrCommitment: known('csrCommitment', fin.commit),
-      fundsReleased: known('fundsReleased', fin.released),
+      fundsReleased: fin.released > 0 ? fin.released : known('fundsReleased', fin.released),
       expenditureReported: known('expenditureReported', fin.reported),
       expenditureVerified: known('expenditureVerified', fin.verified),
       otherSchemeFunding: known('otherSchemeFunding', fin.other),

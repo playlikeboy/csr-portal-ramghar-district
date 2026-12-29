@@ -3,7 +3,8 @@ import {afterAll, beforeAll, describe, expect, it} from 'vitest';
 import type {Actor} from '@/server/authz';
 import {getDb, schema, withTransaction} from '@/server/db';
 import type {FinanceRecord, ProjectRecord} from '@/server/project-input';
-import {createHistoricalProject, getDcExecutiveData} from '@/server/services/dc-dashboard';
+import {getDcExecutiveData} from '@/server/services/dc-dashboard';
+import {createDirectProject} from '@/server/services/direct-projects';
 import {uploadDocument} from '@/server/services/documents';
 import {getFreeze} from '@/server/services/freeze';
 import {
@@ -25,6 +26,7 @@ import {deleteFinanceRecord, deleteProject, freezeProject, saveFinanceRecord, un
 import {listProjects, parseProjectFilters} from '@/server/services/project-queries';
 import {addInternalComment, getProjectById, transitionProject} from '@/server/services/projects';
 import {submitFinancialReport, submitImpactObservation, submitProgress} from '@/server/services/reporting';
+import {actorFor, directProject} from './fixtures';
 
 const TAG = `RC-${Date.now()}`;
 const FROZEN = /is frozen/;
@@ -40,34 +42,12 @@ let company: Actor;
 let agency: Actor;
 let blockId: string;
 
-async function actorFor(role: Actor['role'], email?: string): Promise<Actor> {
-  const [u] = await getDb()
-    .select()
-    .from(schema.user)
-    .where(and(eq(schema.user.role, role), eq(schema.user.isActive, true), email ? eq(schema.user.email, email) : undefined))
-    .limit(1);
-  if (!u) throw new Error(`The demo data has no ${role}. Run scripts/seed.ts on the local database first.`);
-  return {...u, mfaEnabled: false, mfaCompleted: true, hasSeenGuide: true, ip: null, userAgent: 'vitest'} as unknown as Actor;
-}
-
+/** A running project that follows the approval route, so it has no debit of its own in the ledger. */
 async function newProject(title: string): Promise<string> {
-  const p = await createHistoricalProject(nodal, {
-    title: `${TAG} ${title}`,
-    financialYear: '2024-25',
-    sector: 'EDUCATION',
-    departmentId: department.departmentId!,
-    blockId,
-    needStatement: 'Test need',
-    sanctionLetterNo: `${TAG}/1`,
-    sanctionLetterDate: '2024-06-01',
-    sanctionedAmount: 500_000,
-    releasedAmount: 200_000,
-    expenditureVerified: 100_000,
-    progressBucket: 'IN_PROGRESS',
-    physicalPercent: 20,
-  });
-  createdProjects.push(p.id);
-  return p.id;
+  const {id} = await createDirectProject(nodal, directProject({title: `${TAG} ${title}`, departmentId: department.departmentId!, blockId, sanctionLetterNo: `${TAG}/1`, releasedAmount: 0}));
+  createdProjects.push(id);
+  await getDb().update(schema.project).set({isHistorical: false}).where(eq(schema.project.id, id));
+  return id;
 }
 
 async function recordOf(id: string): Promise<ProjectRecord> {
@@ -213,8 +193,8 @@ describe('editing a project', () => {
       await expect(updateProjectRecord(actor, record)).rejects.toThrow(NOBODY);
       await expect(deleteProject(actor, id, 'x')).rejects.toThrow(NOBODY);
       await expect(saveFinanceRecord(actor, money(id))).rejects.toThrow(NOBODY);
+      await expect(freezeProject(actor, id, 'x')).rejects.toThrow(NOBODY);
     }
-    for (const actor of [department, auditor, company]) await expect(freezeProject(actor, id, 'x')).rejects.toThrow(NOBODY);
   });
 
   it('adds, corrects and deletes money records, and moves the status with the verified amount', async () => {
@@ -243,8 +223,8 @@ describe('freezing a project', () => {
     const accountId = await newAccount(0);
     const receipt = await credit(accountId, 90_000);
     const allocation = await sanction(accountId, receipt.id, id, 40_000);
-    await freezeProject(collector, id, 'Audit under way');
-    expect(await getFreeze('project', id)).toMatchObject({reason: 'Audit under way', frozenBy: collector.id, frozenByName: collector.name});
+    await freezeProject(nodal, id, 'Audit under way');
+    expect(await getFreeze('project', id)).toMatchObject({reason: 'Audit under way', frozenBy: nodal.id, frozenByName: nodal.name});
 
     const record = editable(await recordOf(id), {title: 'Changed while frozen'});
     const file = new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], 'a.pdf', {type: 'application/pdf'});
@@ -419,7 +399,7 @@ describe('correcting the bank ledger', () => {
   it('freezes one entry, or the whole ledger', async () => {
     const accountId = await newAccount(0);
     const receipt = await credit(accountId, 5_000);
-    await freezeFundRecord(collector, 'fund_entry', receipt.id, 'Checked');
+    await freezeFundRecord(nodal, 'fund_entry', receipt.id, 'Checked');
     expect((await getFundDashboard(accountId)).entries[0].isFrozen).toBe(true);
     await expect(updateFundEntry(nodal, entryPatch(receipt.id, 1))).rejects.toThrow(FROZEN);
     await expect(deleteFundEntry(nodal, {entryId: receipt.id, reason: 'x'})).rejects.toThrow(FROZEN);
@@ -450,7 +430,7 @@ describe('correcting the bank ledger', () => {
   it('refuses roles that do not manage funds', async () => {
     const accountId = await newAccount(0);
     const receipt = await credit(accountId, 5_000);
-    for (const actor of [department, auditor, company]) {
+    for (const actor of [collector, department, auditor, company]) {
       await expect(updateFundEntry(actor, entryPatch(receipt.id, 1))).rejects.toThrow(NOBODY);
       await expect(deleteFundEntry(actor, {entryId: receipt.id, reason: 'x'})).rejects.toThrow(NOBODY);
       await expect(freezeFundRecord(actor, 'fund_account', accountId, 'x')).rejects.toThrow(NOBODY);
@@ -468,7 +448,7 @@ describe('freeze and edit at the same moment', () => {
     const calls = await withTransaction(async (tx) => {
       await tx.select({id: schema.project.id}).from(schema.project).where(eq(schema.project.id, id)).for('update');
       const finished: string[] = [];
-      const freeze = freezeProject(collector, id, 'x');
+      const freeze = freezeProject(nodal, id, 'x');
       void freeze.then(() => finished.push('freeze'), () => finished.push('freeze'));
       await pause(250);
       const edit = updateProjectRecord(nodal, record);

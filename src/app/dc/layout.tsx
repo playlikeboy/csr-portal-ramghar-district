@@ -1,11 +1,14 @@
 import type {ReactNode} from 'react';
 import {WorkspaceLayout} from '@/components/shell/workspace-layout';
-import {DC_NAV} from '@/lib/nav';
+import {LiveRefresh} from '@/components/shell/live-refresh';
+import {getLiveStamp} from '@/server/live-stamp';
 
-export default function DcLayout({children}: {children: ReactNode}) {
+export default async function DcLayout({children}: {children: ReactNode}) {
+  const stamp = await getLiveStamp();
   return (
-    <WorkspaceLayout workspace="dc" workspaceLabel="DC Executive Office" nav={DC_NAV}>
+    <WorkspaceLayout workspace="dc">
       {children}
+      <LiveRefresh stamp={stamp} everySeconds={20} />
     </WorkspaceLayout>
   );
 }

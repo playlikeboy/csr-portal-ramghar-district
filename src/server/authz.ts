@@ -3,6 +3,7 @@ import {cache} from 'react';
 import {headers} from 'next/headers';
 import {redirect} from 'next/navigation';
 import {eq} from 'drizzle-orm';
+import {REQUEST_PATH_HEADER, safePath} from '@/lib/request-path';
 import {getAuth} from './auth';
 import {getDb, schema} from './db';
 import type {Role} from './db/schema';
@@ -61,16 +62,22 @@ export async function requireActor(permission?: Permission): Promise<Actor> {
   return actor;
 }
 
+/** `?next=` for the sign-in pages: the page that was asked for, with its tab and filters. */
+async function returnQuery(fallback: string | undefined): Promise<string> {
+  const next = safePath((await headers()).get(REQUEST_PATH_HEADER)) ?? fallback;
+  return next ? `?next=${encodeURIComponent(next)}` : '';
+}
+
 /** For pages/layouts: redirects to login, MFA challenge, or access-denied page. */
 export async function requirePageActor(
   opts: {workspace?: keyof typeof WORKSPACE_ROLES; permission?: Permission; next?: string; skipMfaCheck?: boolean} = {},
 ): Promise<Actor> {
   const actor = await getActor();
-  if (!actor) redirect(`/login${opts.next ? `?next=${encodeURIComponent(opts.next)}` : ''}`);
+  if (!actor) redirect(`/login${await returnQuery(opts.next)}`);
   if (opts.workspace && !WORKSPACE_ROLES[opts.workspace].includes(actor.role)) redirect('/access-denied');
   if (opts.permission && !can(actor.role, opts.permission)) redirect('/access-denied');
   if (!opts.skipMfaCheck && actor.mfaEnabled && !actor.mfaCompleted) {
-    redirect(`/mfa${opts.next ? `?next=${encodeURIComponent(opts.next)}` : ''}`);
+    redirect(`/mfa${await returnQuery(opts.next)}`);
   }
   return actor;
 }

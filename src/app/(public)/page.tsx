@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import {HomeLanding} from '@/components/public/home/home-landing';
+import {LiveRefresh} from '@/components/shell/live-refresh';
 import {JsonLd} from '@/components/seo/json-ld';
 import {getLocale, getT} from '@/lib/i18n/server';
 import {faqJsonLd, organizationJsonLd, websiteJsonLd} from '@/lib/seo';
@@ -10,6 +11,7 @@ import {
   getPublicNews,
   getPublicSuccessStories,
 } from '@/server/services/portal-content';
+import {getLiveStamp} from '@/server/live-stamp';
 import {getPublicPartnerPortals, getPublicTokrieShowcase} from '@/server/services/home-showcase';
 import {getPublicProjectRows, getPublicStats, getVerifiedPartnerOrgs} from '@/server/services/public';
 
@@ -20,7 +22,8 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function HomePage() {
-  const [stats, rows, partners, partnerPortals, tokrie, allGallery, newsItems, homeStories, showStories] = await Promise.all([
+  const [stamp, stats, rows, partners, partnerPortals, tokrie, allGallery, newsItems, homeStories, showStories] = await Promise.all([
+    getLiveStamp(),
     getPublicStats(),
     getPublicProjectRows(),
     getVerifiedPartnerOrgs(),
@@ -52,6 +55,7 @@ export default async function HomePage() {
         t={t}
         locale={locale}
       />
+      <LiveRefresh stamp={stamp} everySeconds={60} />
     </>
   );
 }

@@ -87,6 +87,19 @@ export function latestFinanceByProject(reports: readonly FinanceReportRow[]): Ma
   );
 }
 
+/**
+ * The same totals, with money that already left the district bank account. A release can be in the passbook
+ * before any report mentions it, so the larger figure is the released one.
+ */
+export function withLedgerReleases(byProject: ReadonlyMap<string, FinanceTotals>, ledger: ReadonlyMap<string, number>): Map<string, FinanceTotals> {
+  return new Map(
+    [...new Set([...byProject.keys(), ...ledger.keys()])].map((id) => {
+      const own = byProject.get(id) ?? NO_FINANCE;
+      return [id, {...own, released: Math.max(own.released, ledger.get(id) ?? 0)}];
+    }),
+  );
+}
+
 /** Money per organisation: its latest figures for each project, added over its projects. */
 export function latestFinanceByOrganization(reports: readonly FinanceReportRow[]): Map<string, FinanceTotals> {
   const named = usable(reports).filter((report) => report.organizationId !== null);

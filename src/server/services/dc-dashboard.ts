@@ -3,11 +3,13 @@ import {and, desc, eq, inArray, isNull, ne, sql} from 'drizzle-orm';
 import {audit} from '../audit';
 import type {Actor} from '../authz';
 import {UserFacingError} from '../action';
-import {getDb, schema, withTransaction} from '../db';
-import type {ProjectStatus, Sector} from '../db/schema';
+import {getDb, schema} from '../db';
+import type {ProjectStatus} from '../db/schema';
 import {can, ForbiddenError} from '../rbac';
-import {NO_FINANCE, addFinance, latestFinanceByOrganization, latestFinanceByProject} from '@/lib/latest-finance';
+import {NO_FINANCE, addFinance, latestFinanceByOrganization, latestFinanceByProject, withLedgerReleases} from '@/lib/latest-finance';
+import {projectIsFrozen} from './freeze';
 import {getFundDashboard} from './funds';
+import {getLedgerReleases} from './ledger-releases';
 
 const n = (v: unknown) => Number(v ?? 0);
 
@@ -55,7 +57,7 @@ export function preSanctionStageLabel(status: ProjectStatus): string {
     case 'CHANGES_REQUESTED':
       return 'Returned to department';
     case 'RECOMMENDED':
-      return 'Nodal recommended · Pending DC sanction';
+      return 'Ready for approval';
     default:
       return status;
   }
@@ -78,6 +80,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
     departments,
     directReceiptsByOrg,
     partnershipParties,
+    ledgerReleases,
   ] = await Promise.all([
     getFundDashboard(requestedAccountId),
     db
@@ -103,6 +106,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
         departmentFullName: schema.department.name,
         createdAt: p.createdAt,
         updatedAt: p.updatedAt,
+        isFrozen: projectIsFrozen,
       })
       .from(p)
       .innerJoin(schema.administrativeUnit, eq(schema.administrativeUnit.id, p.blockId))
@@ -210,6 +214,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
       .innerJoin(schema.organization, eq(schema.organization.id, schema.partnershipParty.organizationId))
       .innerJoin(p, eq(p.id, schema.partnership.projectId))
       .where(and(isNull(p.deletedAt), eq(schema.partnershipParty.partyRole, 'CSR_FUNDER'), inArray(schema.partnership.status, ['ACTIVE', 'COMPLETED']))),
+    getLedgerReleases(),
   ]);
 
   // Index milestones, financial summaries & evidence docs by project
@@ -221,7 +226,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
   }
 
   // The same rules as the public pages, so both show the same money.
-  const finByProject = latestFinanceByProject(financialRows);
+  const finByProject = withLedgerReleases(latestFinanceByProject(financialRows), ledgerReleases);
   const finByOrg = latestFinanceByOrganization(financialRows);
   const financeTotal = [...finByProject.values()].reduce(addFinance, NO_FINANCE);
 
@@ -273,6 +278,7 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
       departmentName: r.departmentName ?? r.departmentFullName,
       estimatedBudget: n(r.estimatedBudget),
       targetBeneficiaries: r.targetBeneficiaries ?? 0,
+      isFrozen: r.isFrozen,
       daysPending: Math.max(0, Math.floor((nowMs - new Date(r.updatedAt).getTime()) / 86_400_000)),
     }));
 
@@ -434,8 +440,6 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
     };
   });
 
-  const historicalProjects = projectRows.filter((r) => r.isHistorical);
-
   return {
     fundDashboard,
     portfolioSummary,
@@ -445,7 +449,6 @@ export async function getDcExecutiveData(requestedAccountId?: string) {
     masterRegister,
     blockHealth: Array.from(blockHealthMap.values()).sort((a, b) => b.approvedBudget - a.approvedBudget),
     industryOverview,
-    historicalProjects,
     masterOptions: {
       blocks,
       departments,
@@ -504,162 +507,5 @@ export async function recordIndustryFinancials(
       statutoryCsrObligation: calculatedObligation,
       verified: input.verified,
     },
-  });
-}
-
-export async function createHistoricalProject(
-  actor: Actor,
-  input: {
-    title: string;
-    financialYear: string;
-    sector: Sector;
-    departmentId: string;
-    blockId: string;
-    panchayat?: string | null;
-    village?: string | null;
-    needStatement: string;
-    sanctionLetterNo: string;
-    sanctionLetterDate: string;
-    sanctionedAmount: number;
-    releasedAmount: number;
-    expenditureVerified: number;
-    progressBucket: MasterRegisterBucket;
-    physicalPercent: number;
-    corporateId?: string | null;
-    agencyId?: string | null;
-    documentId?: string | null;
-    coverImageUrl?: string | null;
-  },
-) {
-  if (!can(actor.role, 'legacy.manage')) throw new ForbiddenError();
-
-  const statusMap: Record<MasterRegisterBucket, ProjectStatus> = {
-    SANCTIONED_NOT_STARTED: 'PARTNERSHIP_FORMALIZED',
-    IN_PROGRESS: 'IMPLEMENTATION',
-    DELAYED: 'DELAYED',
-    COMPLETED: 'COMPLETED',
-  };
-
-  const targetStatus = statusMap[input.progressBucket];
-  const slugBase = input.title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 64);
-  const randSuffix = Math.random().toString(36).slice(2, 6);
-  const refNo = `RGH-CSR-LEG-${input.financialYear.replace(/[^0-9]/g, '').slice(0, 6) || 'HIST'}-${randSuffix.toUpperCase()}`;
-
-  return withTransaction(async (tx) => {
-    const [proj] = await tx
-      .insert(schema.project)
-      .values({
-        referenceNumber: refNo,
-        slug: `${slugBase || 'legacy-csr-work'}-${randSuffix}`,
-        title: input.title.trim(),
-        sector: input.sector,
-        departmentId: input.departmentId,
-        blockId: input.blockId,
-        panchayat: input.panchayat?.trim() || null,
-        village: input.village?.trim() || null,
-        needStatement: input.needStatement.trim(),
-        estimatedBudget: String(input.sanctionedAmount),
-        approvedBudget: String(input.sanctionedAmount),
-        financialYear: input.financialYear.trim(),
-        isHistorical: true,
-        sanctionLetterDate: input.sanctionLetterDate,
-        approvalReference: input.sanctionLetterNo.trim(),
-        approvedAt: new Date(`${input.sanctionLetterDate}T00:00:00Z`),
-        approvedBy: actor.id,
-        publishedAt: new Date(`${input.sanctionLetterDate}T00:00:00Z`),
-        status: targetStatus,
-        readinessStatus: 'SITE_READY',
-        coverImageUrl: input.coverImageUrl?.trim() || null,
-        createdBy: actor.id,
-        isDemo: false,
-      })
-      .returning();
-
-    await tx.insert(schema.projectStatusHistory).values({
-      projectId: proj.id,
-      fromStatus: null,
-      toStatus: targetStatus,
-      actorUserId: actor.id,
-      actorRole: actor.role,
-      reason: `Historical CSR work (${input.financialYear}) onboarded with sanction reference ${input.sanctionLetterNo}.`,
-      reference: input.sanctionLetterNo.trim(),
-    });
-
-    await tx.insert(schema.milestone).values({
-      projectId: proj.id,
-      title: 'Overall work execution (Historical onboarding)',
-      deliverable: input.needStatement.trim().slice(0, 200),
-      ownerOrganizationId: input.agencyId || null,
-      dueDate: input.sanctionLetterDate,
-      status:
-        input.progressBucket === 'COMPLETED'
-          ? 'COMPLETED'
-          : input.progressBucket === 'DELAYED'
-            ? 'DELAYED'
-            : input.progressBucket === 'IN_PROGRESS'
-              ? 'IN_PROGRESS'
-              : 'NOT_STARTED',
-      progressPercent: input.progressBucket === 'COMPLETED' ? 100 : Math.min(100, Math.max(0, input.physicalPercent)),
-      completedAt: input.progressBucket === 'COMPLETED' ? new Date() : null,
-      sortOrder: 1,
-    });
-
-    await tx.insert(schema.financialReport).values({
-      projectId: proj.id,
-      organizationId: input.corporateId || input.agencyId || null,
-      periodStart: input.sanctionLetterDate,
-      periodEnd: input.sanctionLetterDate,
-      csrCommitment: String(input.sanctionedAmount),
-      fundsReleased: String(input.releasedAmount),
-      expenditureReported: String(input.expenditureVerified),
-      expenditureVerified: String(input.expenditureVerified),
-      sourceDocumentId: input.documentId || null,
-      status: 'VERIFIED',
-      submittedBy: actor.id,
-      reviewedBy: actor.id,
-      reviewedAt: new Date(),
-      reviewComment: `Historical expenditure recorded for ${input.financialYear}.`,
-      isDemo: false,
-    });
-
-    if (input.documentId) {
-      const attached = await tx
-        .update(schema.document)
-        .set({projectId: proj.id})
-        .where(
-          and(
-            eq(schema.document.id, input.documentId),
-            isNull(schema.document.projectId),
-            isNull(schema.document.organizationId),
-            isNull(schema.document.deletedAt),
-            eq(schema.document.uploadedBy, actor.id),
-          ),
-        )
-        .returning({id: schema.document.id});
-      if (attached.length === 0) throw new UserFacingError('The sanction document was not found or is already attached to another record.');
-    }
-
-    await audit(
-      actor,
-      {
-        action: 'legacy.project.create',
-        targetType: 'project',
-        targetId: proj.id,
-        summary: `Onboarded historical CSR project ${proj.referenceNumber} (${input.financialYear}) for ₹${input.sanctionedAmount.toLocaleString('en-IN')}.`,
-        after: {
-          referenceNumber: proj.referenceNumber,
-          financialYear: input.financialYear,
-          sanctionLetterNo: input.sanctionLetterNo,
-          sanctionedAmount: input.sanctionedAmount,
-        },
-      },
-      tx,
-    );
-
-    return proj;
   });
 }

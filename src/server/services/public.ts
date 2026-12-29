@@ -6,7 +6,8 @@ import type {ProjectStatus, Sector} from '../db/schema';
 import {SECTORS, READINESS} from '../db/schema';
 import {PUBLIC_STATUSES} from '../workflow';
 import {todayIST} from '@/lib/format';
-import {NO_FINANCE, latestFinanceByProject} from '@/lib/latest-finance';
+import {NO_FINANCE, latestFinanceByProject, withLedgerReleases} from '@/lib/latest-finance';
+import {getLedgerReleases} from './ledger-releases';
 
 /**
  * Read models for the public website. Only projects in PUBLIC_STATUSES are ever returned,
@@ -284,7 +285,7 @@ async function getPublicProjectRowsUncached(): Promise<PublicProjectRow[]> {
     .where(and(inArray(schema.project.status, [...PUBLIC_STATUSES]), isNull(schema.project.deletedAt)));
 
   const ids = rows.map((r) => r.id);
-  const [parties, milestones, fins] = ids.length
+  const [parties, milestones, fins, ledgerReleases] = ids.length
     ? await Promise.all([
         db
           .select({projectId: schema.partnership.projectId, organizationId: schema.partnershipParty.organizationId, partyRole: schema.partnershipParty.partyRole})
@@ -310,10 +311,11 @@ async function getPublicProjectRowsUncached(): Promise<PublicProjectRow[]> {
           })
           .from(schema.financialReport)
           .where(inArray(schema.financialReport.projectId, ids)),
+        getLedgerReleases(),
       ])
-    : [[], [], []];
+    : [[], [], [], new Map<string, number>()];
   const today = todayIST();
-  const finByProject = latestFinanceByProject(fins);
+  const finByProject = withLedgerReleases(latestFinanceByProject(fins), ledgerReleases);
 
   return rows.map((r) => {
     const sensitive = r.isLocationSensitive || r.latitude === null || r.longitude === null;

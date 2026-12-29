@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
+import {redirect} from 'next/navigation';
 import {
   RiAddCircleLine,
   RiAwardLine,
@@ -7,6 +8,7 @@ import {
   RiBuilding2Line,
   RiFileChartLine,
   RiFolderAddLine,
+  RiFolderChartLine,
   RiGalleryLine,
   RiGovernmentLine,
   RiInboxLine,
@@ -20,18 +22,23 @@ import {
   RiUserSettingsLine,
 } from '@remixicon/react';
 import {ExecutiveCsrWorkbench} from '@/components/analytics/executive-csr-workbench';
+import {LiveRefresh} from '@/components/shell/live-refresh';
 import {CollapsibleSection} from '@/components/admin/collapsible-section';
 import {ManageFunds, ManageProjects} from '@/components/admin/manage-records';
 import {ButtonLink} from '@/components/base/buttons/button';
 import {EmptyStateCard, PageHeader, SurfaceCard, ToneChip} from '@/components/ui/common';
 import {MILESTONE_LABEL, formatDate} from '@/lib/format';
 import {requirePageActor} from '@/server/authz';
+import {getLiveStamp} from '@/server/live-stamp';
 import {can, projectPowers} from '@/server/rbac';
 import {getDcExecutiveData} from '@/server/services/dc-dashboard';
 import {listRecentProjects} from '@/server/services/project-admin';
 import {getDashboardData} from './data';
 
 export const metadata: Metadata = {title: 'Control Panel'};
+
+/** A link that carries a chart filter opens the charts too. */
+const WORKBOOK_FILTERS = ['fy', 'block', 'company', 'sector', 'stage', 'sheet'];
 
 export default async function CommandCentre({
   searchParams,
@@ -120,11 +127,14 @@ export default async function CommandCentre({
     );
   }
 
-  // Unified Superuser Panel for District CSR Nodal Officer (and executive views)
+  // The DC and the auditor only read, and their view is /dc.
   const powers = projectPowers(actor.role);
-  const [dcData, recentProjects, d] = await Promise.all([
+  if (!powers) redirect('/dc');
+
+  const [stamp, dcData, recentProjects, d] = await Promise.all([
+    getLiveStamp(),
     getDcExecutiveData(),
-    powers ? listRecentProjects(6) : Promise.resolve([]),
+    listRecentProjects(6),
     getDashboardData({from: sp.from, to: sp.to}, {block: sp.dBlock, panchayat: sp.dPanchayat}),
   ]);
 
@@ -139,21 +149,21 @@ export default async function CommandCentre({
     <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-5">
       <PageHeader
         dataTour="dash-header"
-        title="District CSR Nodal Control Panel"
-        description="Unified management for CSR funds, companies, projects, sanctions, monitoring, gallery & reports."
+        title="CSR Nodal Control Panel"
+        description="Add projects, record funds and update the website."
         actions={
           <div className="flex max-w-full flex-wrap gap-2">
-            <ButtonLink href="/admin/projects/new" size="small" variant="primary" leadingIcon={RiFolderAddLine}>
-              New Project
+            <ButtonLink href="/dc/projects?add=1" size="small" variant="primary" leadingIcon={RiFolderAddLine}>
+              Add project
             </ButtonLink>
             <ButtonLink href="/dc/funds?tab=receipts#direct-deposit" size="small" variant="secondary" leadingIcon={RiAddCircleLine}>
-              Add Company Fund
+              Add deposit
             </ButtonLink>
             <ButtonLink href="/dc/funds?tab=receipts#bank-interest" size="small" variant="secondary" leadingIcon={RiPercentLine}>
-              Add Interest
+              Add interest
             </ButtonLink>
             <ButtonLink href="/admin/reports" size="small" variant="secondary" leadingIcon={RiFileChartLine}>
-              Reports &amp; Exports
+              Reports
             </ButtonLink>
           </div>
         }
@@ -162,10 +172,10 @@ export default async function CommandCentre({
       <SurfaceCard dataTour="dash-jumps" title="Jump to work" padding="sm">
         <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {[
-            {href: '/admin/projects', label: 'Projects', icon: RiFolderAddLine},
-            {href: '/admin/projects/review', label: 'Review queue', icon: RiShieldUserLine},
+            {href: '/dc/projects', label: 'Projects', icon: RiFolderChartLine},
             {href: '/dc/funds', label: dcData.fundDashboard.pendingPartnerSubmissionsCount > 0 ? `Funds (${dcData.fundDashboard.pendingPartnerSubmissionsCount})` : 'Funds', icon: RiBankLine},
             {href: '/admin/corporates', label: 'Companies', icon: RiBuilding2Line},
+            {href: '/admin/gallery', label: 'Gallery', icon: RiGalleryLine},
             {href: '/admin/success-stories', label: 'Success stories', icon: RiAwardLine},
             {href: '/admin/users', label: 'Users', icon: RiUserSettingsLine},
           ].map((tile) => {
@@ -187,7 +197,7 @@ export default async function CommandCentre({
       {/* Compact Pipeline Status Tiles */}
       <div data-tour="dash-kpis" className="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
         {[
-          {label: 'Total Projects', value: String(d.kpis.total), href: '/admin/projects'},
+          {label: 'Total Projects', value: String(d.kpis.total), href: '/dc/projects'},
           {label: 'Awaiting Decision', value: String(d.kpis.awaitingDecision), href: '/admin/projects/review'},
           {label: 'Implementation', value: String(d.kpis.implementation), href: '/admin/projects?status=IMPLEMENTATION'},
           {label: 'Delayed', value: String(d.kpis.delayed), href: '/admin/projects?status=DELAYED'},
@@ -204,7 +214,7 @@ export default async function CommandCentre({
         ))}
       </div>
 
-      {powers ? <ManageProjects projects={recentProjects} powers={powers} /> : null}
+      <ManageProjects projects={recentProjects} powers={powers} />
       {can(actor.role, 'fund.manage') ? <ManageFunds funds={dcData.fundDashboard} /> : null}
 
       {/* Compact Attention & Milestones */}
@@ -221,9 +231,9 @@ export default async function CommandCentre({
               {dcData.fundDashboard.pendingPartnerSubmissionsCount > 0 ? (
                 <Link href="/dc/funds?tab=submissions" className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 hover:opacity-90">
                   <span className="min-w-0 break-words text-body-2-medium text-text-primary">
-                    {dcData.fundDashboard.pendingPartnerSubmissionsCount} CSR partner fund remittance(s) awaiting Nodal approval
+                    {dcData.fundDashboard.pendingPartnerSubmissionsCount} company deposit(s) waiting for your approval
                   </span>
-                  <ToneChip tone="warning" label="Approve Funds" />
+                  <ToneChip tone="warning" label="Approve" />
                 </Link>
               ) : null}
               {d.attention.awaitingDecision.map((p) => (
@@ -273,11 +283,13 @@ export default async function CommandCentre({
       </div>
 
       <CollapsibleSection
-        title="District fund workbook"
-        description="Charts, company deposits, sanctions and remaining balances. Open this when you need the full CSR workbook."
+        title="Charts and tables"
+        description="The same view the DC sees."
+        defaultOpen={WORKBOOK_FILTERS.some((name) => sp[name] !== undefined)}
       >
         <ExecutiveCsrWorkbench data={dcData} />
       </CollapsibleSection>
+      <LiveRefresh stamp={stamp} everySeconds={30} />
     </div>
   );
 }

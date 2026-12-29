@@ -34,10 +34,10 @@ Defined in `src/server/db/schema.ts` and `src/server/rbac.ts`:
 | `IMPLEMENTING_AGENCY_USER` | `/agency/*` | View assigned projects, submit progress updates, financial reports, and impact observations with evidence documents, discover projects, manage agency profile |
 | `DEPARTMENT_SUBMITTER` | `/department/*` | Create and edit own department's draft/returned project proposals, manage milestones, upload DPRs/estimates, submit for review |
 | `DEPARTMENT_REVIEWER` | `/department/*` | Review own department's submitted proposals (recommend/comment/return), review progress updates, manage milestones |
-| `DISTRICT_CSR_NODAL_OFFICER` | `/admin/*` | District coordination: assign reviewers, nodal recommendation, publish approved projects, manage lifecycle, verify organizations, manage interests & partnerships, review progress/financials/impact, audit & contact inbox |
-| `COMPETENT_AUTHORITY` | `/admin/*` | **Sole role** permitted to record formal approval-for-listing (`APPROVED_FOR_LISTING`) or rejection (`REJECTED`) with mandatory decision reference; can archive projects |
-| `SYSTEM_ADMIN` | `/admin/*` | Manage users/roles, master data (departments, administrative units/blocks), system settings, view audit trail & organizations. **Deliberately has NO project review, approval, or publication rights.** |
-| `AUDITOR_READ_ONLY` | `/admin/*` | Full internal read access across projects, partners, financials, reports, and audit trail. **Zero write permissions.** |
+| `DISTRICT_CSR_NODAL_OFFICER` | `/admin/*`, `/dc/*` | Holds every permission: adds projects that are approved and public at once (`/dc/projects`), approves proposals, manages the CSR fund, companies, monitoring and the website |
+| `COMPETENT_AUTHORITY` | `/dc/*` | The District Collector's view of every project, fund, report and the audit trail. **Zero write permissions.** |
+| `SYSTEM_ADMIN` | `/admin/*` | Website content, users and roles, master data, system settings, audit trail and organizations. **Deliberately has NO project review, approval, publication or fund rights**, and cannot open `/dc`. |
+| `AUDITOR_READ_ONLY` | `/dc/*` | Full internal read access across projects, partners, financials, reports, and audit trail. **Zero write permissions.** |
 
 ---
 
@@ -52,7 +52,7 @@ DRAFT
                                       ├─[request_changes]─▶ CHANGES_REQUESTED ─[resubmit]─▶ SUBMITTED
                                       └─[recommend (requires dept recommendation)]─▶ RECOMMENDED
                                                                                        ├─[reject (requires reason + ref)]─▶ REJECTED
-                                                                                       └─[approve_for_listing (COMPETENT_AUTHORITY, reason + ref)]─▶ APPROVED_FOR_LISTING
+                                                                                       └─[approve_for_listing (nodal officer, reason + ref)]─▶ APPROVED_FOR_LISTING
                                                                                                                                                        └─[publish]─▶ PUBLISHED
                                                                                                                                                                        └─[mark_interest_received]─▶ INTEREST_RECEIVED
                                                                                                                                                                                                       └─[start_partnership]─▶ PARTNERSHIP_IN_PROGRESS
@@ -62,6 +62,8 @@ DRAFT
                                                                                                                                                                                                                                                                                                                                                      └─[complete]─▶ COMPLETED ─[close]─▶ CLOSED
 ```
 
+- **Direct entry (the usual way):** the nodal officer adds a past or current project in one form. It skips the route above and is approved and public at once (`createDirectProject`, marked with `isHistorical`). Its released money is deducted from the district CSR fund as one `DIRECT_RELEASE` ledger entry that moves with the released amount.
+- **Approve now:** the nodal officer can publish a proposal at any stage in one step (`approveProjectNow`).
 - **Key Governance Rule:** Approval for listing (`APPROVED_FOR_LISTING`) is never treated as a CSR partnership. Partnerships require publication first and a recorded agreement (`partnership` table) before reaching `PARTNERSHIP_FORMALIZED`. Implementation requires at least one milestone.
 - **Financial Separation Rule:** Financial categories (`csrCommitment`, `fundsReleased`, `expenditureReported`, `expenditureVerified`, `otherSchemeFunding`) are stored and reported as separate columns and **must never be summed together**.
 - **Sensitive Location Rule:** Projects marked `isLocationSensitive: true` (schools, health facilities, vulnerable groups) never expose exact lat/lng publicly—only block-level centroids.

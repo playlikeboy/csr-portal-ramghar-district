@@ -1,7 +1,7 @@
 /**
  * Project lifecycle state machine. Pure — no I/O — so it is fully unit-testable.
  *
- * Need → Proposal → Department verification → Nodal routing → Competent-authority decision
+ * Need → Proposal → Department verification → Nodal review → Approval
  *   → Publication → Interest → Partnership → Implementation → Monitoring → Completion/Closure.
  *
  * An approval for listing is NOT a CSR partnership. Partnership states can only be reached
@@ -69,7 +69,7 @@ export const TRANSITIONS: readonly TransitionRule[] = [
   {key: 'request_changes', label: 'Return for changes', from: ['SUBMITTED', 'UNDER_REVIEW', 'RECOMMENDED'], to: 'CHANGES_REQUESTED', permission: 'project.comment_internal', requiresReason: true, tone: 'secondary', guard: (ctx) => (ctx.role.startsWith('DEPARTMENT_') ? sameDepartment(ctx) : null)},
   {
     key: 'recommend',
-    label: 'Recommend to competent authority',
+    label: 'Recommend for approval',
     from: ['UNDER_REVIEW'],
     to: 'RECOMMENDED',
     permission: 'project.review_nodal',
@@ -170,6 +170,9 @@ export const PUBLIC_STATUSES: readonly ProjectStatus[] = [
   'COMPLETED',
   'CLOSED',
 ];
+
+/** Proposals the nodal officer can approve and publish in one step. */
+export const APPROVABLE_STATUSES: readonly ProjectStatus[] = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'CHANGES_REQUESTED', 'RECOMMENDED', 'APPROVED_FOR_LISTING'];
 
 export const isPubliclyVisible = (s: ProjectStatus) => PUBLIC_STATUSES.includes(s);
 

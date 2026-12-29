@@ -81,8 +81,8 @@ function parseStoryFormData(form: FormData) {
 }
 
 function revalidateStoryRoutes() {
-  revalidateTag(CSR_CACHE_TAGS.stories, 'max');
-  revalidateTag(CSR_CACHE_TAGS.seo, 'max');
+  revalidateTag(CSR_CACHE_TAGS.stories, {expire: 0});
+  revalidateTag(CSR_CACHE_TAGS.seo, {expire: 0});
   revalidatePath('/');
   revalidatePath('/success-stories');
   revalidatePath('/admin/success-stories');

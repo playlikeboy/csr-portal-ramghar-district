@@ -67,7 +67,7 @@ describe('authentication', () => {
       nodal: '/admin/dashboard',
       authority: '/dc',
       admin: '/admin/dashboard',
-      auditor: '/admin/dashboard',
+      auditor: '/dc',
       submitter: '/department/dashboard',
       reviewer: '/department/dashboard',
       corporate: '/corporate/dashboard',

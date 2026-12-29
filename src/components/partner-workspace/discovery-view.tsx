@@ -200,7 +200,7 @@ export async function DiscoveryView({
       <Paginator page={res.page} totalItems={res.total} pageSize={f.pageSize} />
 
       <p className="text-caption-1-regular text-text-secondary">
-        Listings are approved for discovery by the competent authority. A listing is not a confirmed partnership.
+        Listings are approved by the District CSR Cell. A listing is not a confirmed partnership.
       </p>
     </div>
   );

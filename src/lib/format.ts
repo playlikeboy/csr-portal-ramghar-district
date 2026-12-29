@@ -20,6 +20,12 @@ export function formatINRCompact(value: string | number | null | undefined): str
   return inr.format(n);
 }
 
+/** `total − part` in short form, with a minus sign when the part is larger. */
+export function formatINRDifference(total: number, part: number): string {
+  const left = total - part;
+  return left < 0 ? `−${formatINRCompact(-left)}` : formatINRCompact(left);
+}
+
 export function formatNumber(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—';
   return num.format(Number(value));

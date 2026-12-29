@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import {ApproveProject} from '@/components/admin/approve-project';
 import {FrozenBanner, FrozenChip} from '@/components/admin/frozen';
 import {FundAccountActions, FundEntryActions} from '@/components/admin/fund-record-actions';
 import {ProjectActions} from '@/components/admin/project-actions';
@@ -20,7 +21,7 @@ export function ManageProjects({projects, powers}: {projects: RecentProject[]; p
     <SurfaceCard
       title="Manage projects"
       action={
-        <ButtonLink href="/admin/projects" size="small" variant="ghost">
+        <ButtonLink href="/dc/projects" size="small" variant="ghost">
           All projects
         </ButtonLink>
       }
@@ -52,7 +53,10 @@ export function ManageProjects({projects, powers}: {projects: RecentProject[]; p
                 {p.isFrozen ? <FrozenChip /> : null}
               </div>
             </div>
-            <ProjectActions id={p.id} name={p.title} isFrozen={p.isFrozen} powers={powers} />
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+              <ApproveProject id={p.id} name={p.title} status={p.status} isFrozen={p.isFrozen} powers={powers} />
+              <ProjectActions id={p.id} name={p.title} isFrozen={p.isFrozen} isDirect={p.isHistorical} powers={powers} />
+            </div>
           </li>
         ))}
       </ul>

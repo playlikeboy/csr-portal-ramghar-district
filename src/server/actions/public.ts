@@ -1,9 +1,11 @@
 'use server';
 
+import {updateTag} from 'next/cache';
 import {z} from 'zod';
 import {and, eq, gte, sql} from 'drizzle-orm';
 import {getDb, withTransaction, schema} from '@/server/db';
 import {runAction, UserFacingError, zRequired, zOptText, type ActionResult} from '@/server/action';
+import {CSR_CACHE_TAGS} from '@/server/cache';
 import {hashPassword, passwordPolicyError} from '@/server/password';
 import {notifyRoles} from '@/server/notifications';
 import {SECTORS} from '@/server/db/schema';
@@ -161,6 +163,7 @@ export async function registerOrganization(input: unknown): Promise<ActionResult
           afterData: {legalName: d.legalName, kind: d.kind, organizationType: d.organizationType},
         });
       });
+      updateTag(CSR_CACHE_TAGS.partners);
       try {
         await notifyRoles(['DISTRICT_CSR_NODAL_OFFICER'], {
           event: 'ORG_VERIFIED',

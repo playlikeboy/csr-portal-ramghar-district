@@ -1,11 +1,12 @@
 import type {Role} from '@/server/db/schema';
-import {ADMIN_NAV, AGENCY_NAV, CORPORATE_NAV, DC_NAV, DEPARTMENT_NAV, type NavSection} from '@/lib/nav';
+import {AGENCY_NAV, CORPORATE_NAV, DEPARTMENT_NAV, type NavSection} from '@/lib/nav';
 
 /** Which workspace shell to render shared pages (notifications, account) in, for a given role. */
-export function workspaceForRole(role: Role): {workspace: 'dc' | 'admin' | 'department' | 'corporate' | 'agency'; label: string; nav: NavSection[]} {
+export function workspaceForRole(role: Role): {workspace: 'dc' | 'admin' | 'department' | 'corporate' | 'agency'; label?: string; nav?: NavSection[]} {
   switch (role) {
     case 'COMPETENT_AUTHORITY':
-      return {workspace: 'dc', label: 'DC Executive Office', nav: DC_NAV};
+    case 'AUDITOR_READ_ONLY':
+      return {workspace: 'dc'};
     case 'CORPORATE_USER':
       return {workspace: 'corporate', label: 'Company workspace', nav: CORPORATE_NAV};
     case 'IMPLEMENTING_AGENCY_USER':
@@ -14,6 +15,6 @@ export function workspaceForRole(role: Role): {workspace: 'dc' | 'admin' | 'depa
     case 'DEPARTMENT_REVIEWER':
       return {workspace: 'department', label: 'Department workspace', nav: DEPARTMENT_NAV};
     default:
-      return {workspace: 'admin', label: 'District administration', nav: ADMIN_NAV};
+      return {workspace: 'admin'};
   }
 }

@@ -48,8 +48,8 @@ function parseGalleryFormData(form: FormData) {
 }
 
 function revalidateGalleryRoutes() {
-  revalidateTag(CSR_CACHE_TAGS.gallery, 'max');
-  revalidateTag(CSR_CACHE_TAGS.seo, 'max');
+  revalidateTag(CSR_CACHE_TAGS.gallery, {expire: 0});
+  revalidateTag(CSR_CACHE_TAGS.seo, {expire: 0});
   revalidatePath('/');
   revalidatePath('/gallery');
   revalidatePath('/admin/gallery');

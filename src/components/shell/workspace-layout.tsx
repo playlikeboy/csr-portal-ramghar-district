@@ -5,7 +5,7 @@ import {requirePageActor} from '@/server/authz';
 import {getDb, schema} from '@/server/db';
 import {can, ROLE_LABELS, type WORKSPACE_ROLES} from '@/server/rbac';
 import {isDemoMode} from '@/server/env';
-import type {NavSection} from '@/lib/nav';
+import {officeFor, type NavSection} from '@/lib/nav';
 import {WorkspaceShell} from './workspace-shell';
 import {GuideHost} from '@/components/guide/guide-host';
 import {getT} from '@/lib/i18n/server';
@@ -24,15 +24,17 @@ export async function WorkspaceLayout({
   children,
 }: {
   workspace: keyof typeof WORKSPACE_ROLES;
-  workspaceLabel: string;
-  nav: NavSection[];
+  /** Label and menu of a department, company or agency workspace. The district offices take theirs from the role. */
+  workspaceLabel?: string;
+  nav?: NavSection[];
   profileHref?: string;
   children: ReactNode;
 }) {
   const actor = await requirePageActor({workspace});
+  const office = officeFor(actor.role);
   const t = await getT();
   // Labels in src/lib/nav.ts are English; translate them here so the client shell gets ready-to-show text.
-  const sections = nav
+  const sections = (nav ?? office.nav)
     .map((s) => ({
       ...s,
       title: lookup(t.workspace.sections, s.title),
@@ -52,16 +54,9 @@ export async function WorkspaceLayout({
     unreadCount = 0;
   }
 
-  const resolvedWorkspaceLabel =
-    workspace === 'admin' && actor.role === 'SYSTEM_ADMIN'
-      ? 'IT Administrator'
-      : workspace === 'admin' && actor.role === 'DISTRICT_CSR_NODAL_OFFICER'
-        ? 'CSR Nodal Control'
-        : lookup(t.workspace.labels, workspaceLabel);
-
   return (
     <WorkspaceShell
-      workspaceLabel={resolvedWorkspaceLabel}
+      workspaceLabel={lookup(t.workspace.labels, workspaceLabel ?? office.label)}
       sections={sections}
       userName={actor.name}
       roleLabel={t.workspace.roles[actor.role] ?? ROLE_LABELS[actor.role].label}

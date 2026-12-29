@@ -9,6 +9,7 @@ export function homeForRole(role: string | null | undefined): string {
     case 'DEPARTMENT_REVIEWER':
       return '/department/dashboard';
     case 'COMPETENT_AUTHORITY':
+    case 'AUDITOR_READ_ONLY':
       return '/dc';
     case 'PUBLIC':
       return '/projects';

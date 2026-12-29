@@ -353,7 +353,7 @@ export const enExplore = {
       },
       {
         q: 'How is project data verified?',
-        a: 'Line departments submit verified estimates, locations and beneficiary targets, which are reviewed by the District CSR Cell and approved by competent authorities before publication.',
+        a: 'Line departments submit verified estimates, locations and beneficiary targets, which the District CSR Cell reviews and approves before publication.',
       },
       {
         q: 'Does the portal collect or send money?',

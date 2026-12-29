@@ -668,7 +668,7 @@ export function ProposalWizard({
                 />
               ) : null}
               <p className="text-body-2-regular text-text-secondary">
-                After submission the proposal is locked for editing. The department reviewer verifies it, the District CSR Cell recommends it, and only the competent authority can approve it for public listing.
+                After submission the proposal is locked for editing. The department reviewer checks it, then the District CSR Cell approves it for public listing.
               </p>
             </div>
           ) : null}

@@ -1,5 +1,6 @@
 import 'server-only';
-import {and, desc, eq, inArray, isNotNull, isNull, lte, sql} from 'drizzle-orm';
+import {and, desc, eq, inArray, isNotNull, isNull, lte, notExists, sql} from 'drizzle-orm';
+import {DIRECT_RELEASE} from '@/lib/fund-labels';
 import {UserFacingError} from '../action';
 import {audit} from '../audit';
 import type {Actor} from '../authz';
@@ -222,6 +223,8 @@ export async function allocateFund(
       throw new UserFacingError('Only an administratively sanctioned / approved project can receive fund allocation.');
     }
     await assertNotFrozen('project', project.id, tx);
+    const [direct] = await tx.select({id: schema.csrFundEntry.id}).from(schema.csrFundEntry).where(and(eq(schema.csrFundEntry.projectId, project.id), eq(schema.csrFundEntry.entryType, DIRECT_RELEASE))).limit(1);
+    if (direct) throw new UserFacingError('Released money of this project is deducted from its own page. Edit the project to release more.');
     const [used] = await tx
       .select({v: sql<string>`coalesce(sum(${schema.csrFundAllocation.amount}),0)`})
       .from(schema.csrFundAllocation)
@@ -431,7 +434,13 @@ export async function getFundDashboard(requestedAccountId?: string) {
         estimatedBudget: schema.project.estimatedBudget,
       })
       .from(schema.project)
-      .where(and(isNull(schema.project.deletedAt), inArray(schema.project.status, [...ALLOCATABLE])))
+      .where(
+        and(
+          isNull(schema.project.deletedAt),
+          inArray(schema.project.status, [...ALLOCATABLE]),
+          notExists(db.select({id: schema.csrFundEntry.id}).from(schema.csrFundEntry).where(and(eq(schema.csrFundEntry.projectId, schema.project.id), eq(schema.csrFundEntry.entryType, DIRECT_RELEASE)))),
+        ),
+      )
       .orderBy(schema.project.referenceNumber),
     db
       .select({id: schema.organization.id, name: schema.organization.legalName})
@@ -553,7 +562,8 @@ export async function getFundDashboard(requestedAccountId?: string) {
   for (const r of releases) releasedBy.set(r.allocationId, (releasedBy.get(r.allocationId) ?? 0) + n(r.amount));
 
   const totalAllocated = allocations.filter((a) => a.status === 'ACTIVE').reduce((s, a) => s + n(a.amount), 0);
-  const totalReleased = releases.reduce((s, r) => s + n(r.amount), 0);
+  const directReleases = entries.filter((e) => e.entryType === DIRECT_RELEASE).reduce((s, e) => s + n(e.amount), 0);
+  const totalReleased = releases.reduce((s, r) => s + n(r.amount), 0) + directReleases;
   const reserved = allocations
     .filter((a) => a.status === 'ACTIVE')
     .reduce((s, a) => s + Math.max(0, n(a.amount) - (releasedBy.get(a.id) ?? 0)), 0);

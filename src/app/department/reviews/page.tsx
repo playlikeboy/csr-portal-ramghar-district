@@ -27,7 +27,7 @@ export default async function DepartmentReviewsPage() {
       <AlertBanner
         tone="info"
         title="How department review works"
-        description="1. Start review on a submitted proposal. 2. Check site, need, cost and O&M, then record your verification to recommend it to the District CSR Cell — or return it with clear reasons. Only the competent authority can approve a project for listing."
+        description="1. Start review on a submitted proposal. 2. Check site, need, cost and O&M, then record your verification to recommend it to the District CSR Cell — or return it with clear reasons. The CSR nodal officer approves it for listing."
       />
 
       <div className="flex flex-wrap gap-2">

@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'vitest';
-import {latestFinanceByOrganization, latestFinanceByProject, type FinanceReportRow} from '@/lib/latest-finance';
+import {latestFinanceByOrganization, latestFinanceByProject, withLedgerReleases, type FinanceReportRow} from '@/lib/latest-finance';
 
 const report = (over: Partial<FinanceReportRow>): FinanceReportRow => ({
   projectId: 'p1',
@@ -98,5 +98,15 @@ describe('latestFinanceByOrganization', () => {
 
   test('leaves out reports with no organisation', () => {
     expect(latestFinanceByOrganization([report({organizationId: null})]).size).toBe(0);
+  });
+});
+
+describe('withLedgerReleases', () => {
+  test('shows money that left the bank before a report mentions it, and never counts it twice', () => {
+    const reported = latestFinanceByProject([report({}), report({projectId: 'p2', fundsReleased: '900'})]);
+    const totals = withLedgerReleases(reported, new Map([['p1', 700], ['p2', 200], ['p3', 50]]));
+    expect([totals.get('p1')?.released, totals.get('p2')?.released, totals.get('p3')?.released]).toEqual([700, 900, 50]);
+    expect(totals.get('p1')).toMatchObject({commit: 1000, reported: 400, verified: 300});
+    expect(reported.get('p1')?.released).toBe(500);
   });
 });

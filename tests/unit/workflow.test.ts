@@ -58,15 +58,15 @@ describe('workflow: required inputs', () => {
   it('requires a formal reference for decisions and formalization', () => {
     const needsRef = TRANSITIONS.filter((t) => t.requiresReference).map((t) => t.key);
     expect(needsRef).toEqual(expect.arrayContaining(['approve_for_listing', 'reject', 'formalize_partnership']));
-    expect(() => validateTransition('RECOMMENDED', 'approve_for_listing', ctx('COMPETENT_AUTHORITY'), {reason: 'ok', reference: ''})).toThrow(/reference/i);
+    expect(() => validateTransition('RECOMMENDED', 'approve_for_listing', ctx('DISTRICT_CSR_NODAL_OFFICER'), {reason: 'ok', reference: ''})).toThrow(/reference/i);
   });
 });
 
 describe('workflow: separation of duties', () => {
-  it('only the competent authority and nodal officer can approve for listing', () => {
+  it('only the nodal officer can approve for listing', () => {
     for (const role of ROLES) {
       const run = () => validateTransition('RECOMMENDED', 'approve_for_listing', ctx(role), full);
-      if (role === 'COMPETENT_AUTHORITY' || role === 'DISTRICT_CSR_NODAL_OFFICER') expect(run().to).toBe('APPROVED_FOR_LISTING');
+      if (role === 'DISTRICT_CSR_NODAL_OFFICER') expect(run().to).toBe('APPROVED_FOR_LISTING');
       else expect(run).toThrow(WorkflowError);
     }
   });
@@ -77,9 +77,9 @@ describe('workflow: separation of duties', () => {
     }
   });
 
-  it('auditor cannot move any project', () => {
+  it('the collector and the auditor cannot move any project', () => {
     for (const status of PROJECT_STATUSES) {
-      expect(availableTransitions(status, ctx('AUDITOR_READ_ONLY'))).toHaveLength(0);
+      for (const role of ['COMPETENT_AUTHORITY', 'AUDITOR_READ_ONLY'] as const) expect(availableTransitions(status, ctx(role))).toHaveLength(0);
     }
   });
 

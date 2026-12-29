@@ -12,38 +12,32 @@ import {AlertBanner, EmptyStateCard, KpiTile, ProjectStatusBadge, SurfaceCard, T
 import {ListPagination, usePagedList} from '@/components/ui/list-pagination';
 import {ProgressBar} from '@/components/ui/progress';
 import {SimpleCell, SimpleRow, SimpleTable} from '@/components/ui/simple-table';
-import {SECTOR_META, formatDate, formatINRCompact, todayIST} from '@/lib/format';
+import {SECTOR_META, formatDate, formatINRCompact, formatINRDifference, todayIST} from '@/lib/format';
+import {oneOf, useUrlChoice} from '@/lib/use-url-choice';
 import {dcSanctionDecisionAction} from '@/server/actions/dc';
 import type {DcExecutiveData} from '@/server/services/dc-dashboard';
 
+const TABS = ['post-sanction', 'pre-sanction'] as const;
+type MonitoringTab = (typeof TABS)[number];
+
 export function MonitoringWorkspace({
   data,
-  initialTab = 'post-sanction',
   initialSelectedId = null,
   canSanction,
 }: {
   data: DcExecutiveData;
-  initialTab?: 'post-sanction' | 'pre-sanction';
   initialSelectedId?: string | null;
   canSanction: boolean;
 }) {
   const {run, isPending, error} = useActionRunner();
   const pagedPost = usePagedList(data.postSanctionSchemes, 20);
   const pagedPre = usePagedList(data.preSanctionPipeline, 20);
-  const [selectedTab, setSelectedTab] = useState<'post-sanction' | 'pre-sanction'>(initialTab);
-  const [prevInitialTab, setPrevInitialTab] = useState(initialTab);
+  const [selectedTab, setSelectedTab] = useUrlChoice<MonitoringTab>('tab', 'post-sanction', oneOf(TABS));
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const [prevInitialSelectedId, setPrevInitialSelectedId] = useState(initialSelectedId);
-  if (prevInitialTab !== initialTab) {
-    setPrevInitialTab(initialTab);
-    setSelectedTab(initialTab);
-  }
   if (prevInitialSelectedId !== initialSelectedId) {
     setPrevInitialSelectedId(initialSelectedId);
-    if (initialSelectedId) {
-      setSelectedId(initialSelectedId);
-      setSelectedTab('pre-sanction');
-    }
+    if (initialSelectedId) setSelectedId(initialSelectedId);
   }
   const [decision, setDecision] = useState<'approve_for_listing' | 'request_changes'>('approve_for_listing');
   const [orderRef, setOrderRef] = useState('');
@@ -63,7 +57,7 @@ export function MonitoringWorkspace({
     ? Math.round(data.postSanctionSchemes.reduce((s, x) => s + x.physicalPercent, 0) / data.postSanctionSchemes.length)
     : 0;
   const delayedCount = data.postSanctionSchemes.filter((x) => x.bucket === 'DELAYED').length;
-  const awaitingDcCount = data.preSanctionPipeline.filter((p) => p.status === 'RECOMMENDED').length;
+  const awaitingApproval = data.preSanctionPipeline.filter((p) => p.status === 'RECOMMENDED').length;
 
   async function submitDecision() {
     if (!selectedProposal) return;
@@ -94,28 +88,27 @@ export function MonitoringWorkspace({
         <KpiTile label="Active Sanctioned" value={data.postSanctionSchemes.length} definition="Under post-sanction tracking" />
         <KpiTile label="Avg. Progress" value={`${avgPhysical}%`} definition="Physical completion" />
         <KpiTile label="Delayed Works" value={delayedCount} definition="Flagged for review" />
-        <KpiTile label="Awaiting DC" value={awaitingDcCount} definition={`of ${data.preSanctionPipeline.length} in pipeline`} />
+        <KpiTile label="Awaiting approval" value={awaitingApproval} definition={`of ${data.preSanctionPipeline.length} in pipeline`} />
       </div>
 
       <Tabs
         selectedKey={selectedTab}
-        onSelectionChange={(k) => setSelectedTab(String(k) as 'post-sanction' | 'pre-sanction')}
+        onSelectionChange={(k) => setSelectedTab(String(k) as MonitoringTab)}
       >
         <TabList
           aria-label="Sanction and implementation monitoring"
           className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          <Tab id="post-sanction" count={data.postSanctionSchemes.length}>Post-Sanction Monitoring</Tab>
-          <Tab id="pre-sanction" count={data.preSanctionPipeline.length}>Pre-Sanction Pipeline</Tab>
+          <Tab id="post-sanction" count={data.postSanctionSchemes.length}>Sanctioned</Tab>
+          <Tab id="pre-sanction" count={data.preSanctionPipeline.length}>Proposals</Tab>
         </TabList>
 
         <TabPanel id="post-sanction">
           <SurfaceCard
-            title="Post-Sanction Physical & Financial Progress"
-            subtitle="Schemes with administrative sanctions, showing milestones, financial utilization, and latest site evidence."
+            title="Work and money progress"
           >
             {data.postSanctionSchemes.length === 0 ? (
-              <EmptyStateCard title="No sanctioned schemes yet" description="Approved or historical schemes will display combined physical and financial tracking here." />
+              <EmptyStateCard title="No sanctioned projects yet" />
             ) : (
               <SimpleTable
                 ariaLabel="Post-sanction schemes"
@@ -167,6 +160,7 @@ export function MonitoringWorkspace({
                           Sanctioned: <span className="font-semibold text-text-primary">{formatINRCompact(s.approvedBudget)}</span>
                         </div>
                         <div className="text-text-secondary">Released: {formatINRCompact(s.fundsReleased)}</div>
+                        <div className="text-text-secondary">Yet to release: {formatINRDifference(s.approvedBudget, s.fundsReleased)}</div>
                         <div className="text-text-secondary">Exp verified: {formatINRCompact(s.expenditureVerified)}</div>
                       </div>
                     </SimpleCell>
@@ -215,7 +209,7 @@ export function MonitoringWorkspace({
             <div ref={decisionCardRef}>
             {selectedProposal && canSanction ? (
               <SurfaceCard
-                title={`Record DC Administrative Decision · ${selectedProposal.referenceNumber}`}
+                title={`Approve or return · ${selectedProposal.referenceNumber}`}
                 subtitle={selectedProposal.title}
                 tone="muted"
               >
@@ -227,7 +221,7 @@ export function MonitoringWorkspace({
                       leadingIcon={RiCheckDoubleLine}
                       onClick={() => setDecision('approve_for_listing')}
                     >
-                      Approve & Issue Sanction
+                      Approve
                     </Button>
                     <Button
                       size="small"
@@ -235,25 +229,25 @@ export function MonitoringWorkspace({
                       leadingIcon={RiReplyLine}
                       onClick={() => setDecision('request_changes')}
                     >
-                      Return for Clarifications
+                      Return for changes
                     </Button>
                   </div>
                   {decision === 'approve_for_listing' ? (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Input
-                        label="DC Sanction / Approval Order Number"
+                        label="Approval order no."
                         value={orderRef}
                         onChange={setOrderRef}
                         placeholder="e.g. DC-RGH/CSR/2026/114"
                         isRequired
                       />
-                      <Input label="Sanction Letter Date" type="date" value={sanctionDate} onChange={setSanctionDate} />
+                      <Input label="Order date" type="date" value={sanctionDate} onChange={setSanctionDate} />
                     </div>
                   ) : null}
-                  <Textarea label="Administrative remarks" value={reason} onChange={setReason} rows={2} isRequired />
+                  <Textarea label="Remarks" value={reason} onChange={setReason} rows={2} isRequired />
                   <div className="flex flex-wrap gap-2">
                     <Button variant="primary" disabled={isPending} onClick={submitDecision}>
-                      {isPending ? 'Recording decision…' : 'Confirm DC Decision'}
+                      {isPending ? 'Saving…' : 'Save decision'}
                     </Button>
                     <Button variant="ghost" onClick={() => setSelectedId(null)}>
                       Cancel
@@ -265,11 +259,10 @@ export function MonitoringWorkspace({
             </div>
 
             <SurfaceCard
-              title="Pre-Sanction Pipeline & Pendency"
-              subtitle="Track proposals from department submission through CSR Cell verification, nodal recommendation, and DC sanction."
+              title="Proposals"
             >
               {data.preSanctionPipeline.length === 0 ? (
-                <EmptyStateCard title="Pre-sanction queue is clear" description="No proposals are currently pending departmental, nodal, or DC sanction." />
+                <EmptyStateCard title="No proposal is waiting" />
               ) : (
                 <SimpleTable ariaLabel="Pre-sanction pendency" headers={['Proposal', 'Stage', 'Budget', 'Days Pending', 'Action']}>
                   {pagedPre.items.map((p) => (
@@ -292,7 +285,7 @@ export function MonitoringWorkspace({
                       <SimpleCell align="end">
                         {p.status === 'RECOMMENDED' && canSanction ? (
                           <Button size="small" variant="primary" onClick={() => selectForDecision(p.id)}>
-                            Decide / Sanction
+                            Decide
                           </Button>
                         ) : (
                           <Link href={`/admin/projects/${p.id}`} className="text-caption-1-medium text-accent-600 hover:underline">

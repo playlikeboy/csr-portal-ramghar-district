@@ -3,7 +3,7 @@ import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {BrandMark} from '@/components/shell/brand-mark';
 import {requirePageActor} from '@/server/authz';
-import {homeForRole, ROLE_LABELS} from '@/server/rbac';
+import {landingPath, ROLE_LABELS} from '@/server/rbac';
 import {MfaClient} from './mfa-client';
 
 export const metadata: Metadata = {title: 'Optional Multi-Factor Authentication'};
@@ -11,7 +11,7 @@ export const metadata: Metadata = {title: 'Optional Multi-Factor Authentication'
 export default async function MfaPage({searchParams}: {searchParams: Promise<{next?: string; setup?: string}>}) {
   const sp = await searchParams;
   const actor = await requirePageActor({next: '/mfa', skipMfaCheck: true});
-  const nextPath = sp.next && sp.next.startsWith('/') && !sp.next.startsWith('//') ? sp.next : homeForRole(actor.role);
+  const nextPath = landingPath(actor.role, sp.next);
 
   if (actor.mfaEnabled && actor.mfaCompleted) {
     redirect(nextPath);

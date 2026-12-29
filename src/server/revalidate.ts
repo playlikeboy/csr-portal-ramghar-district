@@ -31,6 +31,7 @@ export function revalidateProjectViews(id: string, slugs: string[]): void {
     `/department/projects/${id}`,
     '/dc',
     '/dc/funds',
+    '/dc/projects',
     '/dc/monitoring',
     '/dc/register',
   ]) {
@@ -43,7 +44,7 @@ export function revalidateFundViews(): void {
   updateTag(CSR_CACHE_TAGS.projects);
   updateTag(CSR_CACHE_TAGS.partners);
   updateTag(CSR_CACHE_TAGS.stats);
-  for (const path of ['/dc', '/dc/funds', '/dc/register', '/admin/dashboard', '/admin/projects', '/admin/corporates', '/corporate/dashboard', '/corporate/funds', '/partners', '/']) {
+  for (const path of ['/dc', '/dc/funds', '/dc/projects', '/dc/register', '/admin/dashboard', '/admin/projects', '/admin/corporates', '/admin/audit-logs', '/corporate/dashboard', '/corporate/funds', '/partners', '/']) {
     revalidatePath(path);
   }
 }

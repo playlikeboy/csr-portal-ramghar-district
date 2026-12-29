@@ -60,8 +60,8 @@ function parseNewsFormData(form: FormData) {
 }
 
 function revalidateNewsRoutes(id?: string) {
-  revalidateTag(CSR_CACHE_TAGS.news, 'max');
-  revalidateTag(CSR_CACHE_TAGS.seo, 'max');
+  revalidateTag(CSR_CACHE_TAGS.news, {expire: 0});
+  revalidateTag(CSR_CACHE_TAGS.seo, {expire: 0});
   revalidatePath('/');
   revalidatePath('/news');
   revalidatePath('/success-stories');

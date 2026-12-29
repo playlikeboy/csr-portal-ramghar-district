@@ -1,5 +1,5 @@
 import type {Metadata} from 'next';
-import {notFound} from 'next/navigation';
+import {notFound, redirect} from 'next/navigation';
 import {FrozenBanner} from '@/components/admin/frozen';
 import {ProposalWizard} from '@/components/department/proposal-wizard';
 import {PageHeader, ProjectStatusBadge} from '@/components/ui/common';
@@ -17,6 +17,7 @@ export default async function AdminEditProjectPage({params}: {params: Promise<{i
   await requirePageActor({workspace: 'admin', permission: 'project.edit_any', next: `/admin/projects/${id}/edit`});
   const p = await getProjectById(id);
   if (!p) notFound();
+  if (p.isHistorical) redirect(`/dc/projects?edit=${p.id}`);
   const [freeze, blocks, departments] = await Promise.all([getFreeze('project', p.id), listBlocks(), listActiveDepartments(p.departmentId)]);
 
   return (
@@ -26,8 +27,7 @@ export default async function AdminEditProjectPage({params}: {params: Promise<{i
         description={p.title}
         eyebrow={<ProjectStatusBadge status={p.status} />}
         breadcrumbs={[
-          {label: 'Command centre', href: '/admin/dashboard'},
-          {label: 'Projects', href: '/admin/projects'},
+          {label: 'Projects', href: '/dc/projects'},
           {label: p.referenceNumber, href: `/admin/projects/${p.id}`},
           {label: 'Edit'},
         ]}

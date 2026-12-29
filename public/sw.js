@@ -17,6 +17,8 @@ const PRECACHE_URLS = [OFFLINE_URL, '/manifest.webmanifest', '/logo.png', '/icon
 const PRIVATE_PREFIXES = [
   '/api/',
   '/admin',
+  '/dc',
+  '/mfa',
   '/department',
   '/corporate',
   '/agency',

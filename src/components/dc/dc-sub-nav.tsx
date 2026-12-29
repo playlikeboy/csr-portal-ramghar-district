@@ -4,28 +4,28 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {
   RiDashboardLine,
-  RiFileHistoryLine,
   RiFileList3Line,
+  RiFolderChartLine,
   RiFundsLine,
   RiLineChartLine,
 } from '@remixicon/react';
 import {cx} from '@/utils/cx';
 
 const DC_TABS = [
-  {href: '/dc', label: 'Executive Overview', icon: RiDashboardLine, exact: true},
-  {href: '/dc/funds', label: 'Funds & Sanctions', icon: RiFundsLine, exact: false},
+  {href: '/dc', label: 'Overview', icon: RiDashboardLine, exact: true},
+  {href: '/dc/projects', label: 'Projects', icon: RiFolderChartLine, exact: false},
+  {href: '/dc/funds', label: 'Funds', icon: RiFundsLine, exact: false},
   {href: '/dc/monitoring', label: 'Monitoring', icon: RiLineChartLine, exact: false},
   {href: '/dc/register', label: 'Master Register', icon: RiFileList3Line, exact: false},
-  {href: '/dc/legacy', label: 'Past Years & Docs', icon: RiFileHistoryLine, exact: false},
 ] as const;
 
-/** Quick horizontal navigation bar across all DC Executive Office routes. */
+/** Quick horizontal navigation bar across all /dc pages. */
 export function DcSubNav() {
   const pathname = usePathname() ?? '';
   return (
     <nav
       data-tour="dash-subnav"
-      aria-label="DC Executive sections"
+      aria-label="Dashboard sections"
       className="flex min-w-0 items-center gap-1 overflow-x-auto border border-border-button-default bg-background-primary-default p-1 shadow-2xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {DC_TABS.map((item) => {
