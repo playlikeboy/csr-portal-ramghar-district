@@ -31,7 +31,7 @@ export const config = {
   matcher: [
     '/(dc|admin|department|corporate|agency|account|notifications|workspace)/:path*',
     {
-      source: '/((?!api/|_next/static|_next/image|gallery/|icons/|illustrations/|og/|refdjksvbhdvhvdbbfdvsb/|sw\\.js|favicon\\.ico|logo\\.png).*)',
+      source: '/((?!api/|_next/static|_next/image|gallery/|icons/|illustrations/|og/|sw\\.js|favicon\\.ico|logo\\.png).*)',
       has: [{type: 'query', key: 'lang'}],
     },
   ],

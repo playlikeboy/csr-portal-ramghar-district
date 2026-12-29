@@ -18,7 +18,6 @@ const PRIVATE = [
   '/forgot-password',
   '/reset-password',
   '/access-denied',
-  '/refdjksvbhdvhvdbbfdvsb',
   '/offline',
 ];
 

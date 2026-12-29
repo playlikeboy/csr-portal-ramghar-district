@@ -28,7 +28,6 @@ All public routes render inside `PublicShell` (`(public)/layout.tsx`), support b
 | `/workspace` | Redirects authenticated actor to `homeForRole(actor.role)` |
 | `/account` | Signed-in user profile, email change, password change, active sessions list, guide preference |
 | `/notifications` | User notification inbox (`markNotificationRead`, `markAllNotificationsRead`) |
-| `/pitch` | Presentation/pitch deck, concept PDF, explainer videos, demo login matrix |
 | `/access-denied`, `/offline` | Authorization error and PWA offline fallback pages |
 
 ---
