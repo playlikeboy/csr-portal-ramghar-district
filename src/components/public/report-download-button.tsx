@@ -3,7 +3,6 @@
 import {useState} from 'react';
 import {RiDownload2Line} from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
-import {Spinner} from '@/components/base/spinner/spinner';
 import {toast} from '@/components/base/toast/toast';
 import {useLocale} from '@/lib/i18n/client';
 
@@ -47,25 +46,8 @@ export function ReportDownloadButton({
   };
 
   return (
-    <Button
-      type="button"
-      variant={variant}
-      size="small"
-      disabled={downloading}
-      onClick={() => void handleDownload()}
-      className="gap-1.5"
-    >
-      {downloading ? (
-        <>
-          <Spinner size="xs" aria-hidden className={variant === 'primary' ? 'text-white' : undefined} />
-          <span>{isHi ? `${label} तैयार हो रही है…` : `Preparing ${label}…`}</span>
-        </>
-      ) : (
-        <>
-          <RiDownload2Line className="size-3.5" aria-hidden="true" />
-          <span>{label}</span>
-        </>
-      )}
+    <Button type="button" variant={variant} size="small" leadingIcon={RiDownload2Line} isLoading={downloading} disabled={downloading} onClick={() => void handleDownload()}>
+      {downloading ? (isHi ? `${label} तैयार हो रही है…` : `Preparing ${label}…`) : label}
     </Button>
   );
 }

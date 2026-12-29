@@ -890,14 +890,15 @@ export async function getImpactAnalytics(f: PublicFilters) {
   const projectsTable = [...rows].sort((a, b) => b.estimatedBudget - a.estimatedBudget);
 
   // DMF-style summary: projects approved vs completed and money at each step, by financial year and by block.
-  type Summary = {key: string; label: string; approved: number; ongoing: number; completed: number; delayed: number; commit: number; released: number; reported: number; verified: number};
+  type Summary = {key: string; label: string; approved: number; ongoing: number; completed: number; delayed: number; sanctioned: number; commit: number; released: number; reported: number; verified: number};
   const summarise = (key: string, label: string, list: PublicProjectRow[]): Summary => {
-    const x: Summary = {key, label, approved: list.length, ongoing: 0, completed: 0, delayed: 0, commit: 0, released: 0, reported: 0, verified: 0};
+    const x: Summary = {key, label, approved: list.length, ongoing: 0, completed: 0, delayed: 0, sanctioned: 0, commit: 0, released: 0, reported: 0, verified: 0};
     for (const r of list) {
       if (r.schedule === 'COMPLETED') x.completed += 1;
       else if (r.schedule === 'ON_TRACK' || r.schedule === 'DELAYED') x.ongoing += 1;
       if (r.schedule === 'DELAYED') x.delayed += 1;
       const m = r.fin;
+      x.sanctioned += r.approvedBudget ?? 0;
       x.commit += m.commit;
       x.released += m.released;
       x.reported += m.reported;

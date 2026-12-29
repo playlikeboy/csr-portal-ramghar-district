@@ -72,8 +72,8 @@ export const enSeo = {
     description: 'Completed and ongoing CSR work, awards, field photos, and district updates from Ramgarh.',
   },
   schemes: {
-    title: 'CSR schemes in Ramgarh district',
-    description: 'Published CSR schemes in Ramgarh district, with sector, block, stage, cost, and people reached.',
+    title: 'Government schemes for Ramgarh district',
+    description: 'Central and Jharkhand government schemes for the people of Ramgarh: what each one gives, who can apply, and the official website.',
   },
   sitemap: {
     title: 'Site map of Ramgarh CSR Connect',

@@ -12,6 +12,7 @@ export const CSR_CACHE_TAGS = {
   news: 'csr:news',
   seo: 'csr:seo',
   homeShowcase: 'csr:home-showcase',
+  schemes: 'csr:schemes',
 } as const;
 
 /**

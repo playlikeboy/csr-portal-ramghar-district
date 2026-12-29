@@ -44,8 +44,6 @@ const COPY = {
     released: 'Funds released',
     reported: 'Expenditure reported',
     verified: 'Expenditure verified',
-    moneyTitle: 'Money is tracked in separate stages',
-    moneyLead: 'Each money stage is shown separately.',
     whoTitle: 'Who sits around a project',
     whoLead: 'The District CSR Cell coordinates the record. Each office keeps its own decision.',
     pathTitle: 'How a company joins a project',
@@ -96,8 +94,6 @@ const COPY = {
     released: 'जारी राशि',
     reported: 'रिपोर्ट किया व्यय',
     verified: 'सत्यापित व्यय',
-    moneyTitle: 'धनराशि अलग-अलग चरणों में दर्ज होती है',
-    moneyLead: 'हर धन चरण अलग दिखाया गया है।',
     whoTitle: 'परियोजना के आसपास कौन है',
     whoLead: 'ज़िला CSR प्रकोष्ठ अभिलेख रखता है। प्रत्येक कार्यालय अपना निर्णय स्वयं दर्ज करता है।',
     pathTitle: 'कंपनी परियोजना से कैसे जुड़ती है',
@@ -305,13 +301,14 @@ function StakeCard({
   );
 }
 
+/** The five money steps with their figures. The section around it gives the heading. */
 export function FinanceTrailInfographic({
   locale,
   finance,
   className,
 }: {
   locale: Locale;
-  finance?: PublicFinanceLike;
+  finance: PublicFinanceLike;
   className?: string;
 }) {
   const c = copyOf(locale);
@@ -326,10 +323,6 @@ export function FinanceTrailInfographic({
   const max = Math.max(1, ...lanes.map((l) => Number(l.value ?? 0)));
   return (
     <figure className={cx(FRAME, className)}>
-      <figcaption className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-balance break-words text-title-2-semibold text-text-primary">{c.moneyTitle}</h2>
-        <p className="max-w-3xl break-words text-body-regular text-text-secondary">{c.moneyLead}</p>
-      </figcaption>
       <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {lanes.map((lane, index) => {
           const Icon = lane.icon;

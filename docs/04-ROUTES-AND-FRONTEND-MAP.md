@@ -12,7 +12,8 @@ All public routes render inside `PublicShell` (`(public)/layout.tsx`), support b
 | `/impact` | District impact & outcomes dashboard: verified metrics, Recharts sector/block/stage charts, indicator achievements, success stories |
 | `/map` | Full district Leaflet map with sector/block markers (sensitive sites shown at block level only) |
 | `/partners` | Verified corporates & implementing agencies directory |
-| `/reports` | Public data & downloads hub (public projects & impact reports in PDF/CSV/XLSX) |
+| `/schemes` | Government schemes with search and type filters; edited in `/admin/schemes` |
+| `/reports` | Live public figures by project, block, sector and year, each with PDF/Excel/CSV files |
 | `/about`, `/concept`, `/national-context`, `/accessibility`, `/privacy`, `/terms` | Informational, governance, policy, and legal prose pages |
 | `/contact` | Public enquiry form (`submitContact` server action) |
 
@@ -52,6 +53,7 @@ Allowed roles: `DISTRICT_CSR_NODAL_OFFICER`, `COMPETENT_AUTHORITY`, `SYSTEM_ADMI
 | `/admin/monitoring` | Cross-district milestone health, progress update review (`ACCEPTED`/`RETURNED`/`FLAGGED`) |
 | `/admin/financials` | Financial report verification (`VERIFIED`/`RETURNED`, verified expenditure entry) |
 | `/admin/impact` | Impact indicator definitions & observation review |
+| `/admin/schemes` | Add, edit, order, hide and delete government schemes (`content.manage`) |
 | `/admin/reports` | Report generator & export hub (`projects`, `financials`, `partnerships`, `monitoring`, `impact`) |
 | `/admin/users`, `/admin/users/roles` | User account administration, role assignment, activation, password resets (`SYSTEM_ADMIN`) & RBAC matrix view |
 | `/admin/departments`, `/admin/blocks` | Master data CRUD for line departments and administrative units (`DISTRICT`, `BLOCK`, `PANCHAYAT`, `VILLAGE`) |

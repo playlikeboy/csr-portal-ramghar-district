@@ -512,6 +512,7 @@ export function CsrPortalDashboard({
 
   const kpis = useMemo(() => {
     const partnerSet = new Set<string>();
+    let sanctioned = 0;
     let verified = 0;
     let committed = 0;
     let estimated = 0;
@@ -523,6 +524,7 @@ export function CsrPortalDashboard({
 
     for (const r of activeRows) {
       for (const oid of r.partnerOrgIds) partnerSet.add(oid);
+      sanctioned += r.approvedBudget ?? 0;
       verified += r.fin.verified;
       committed += r.fin.commit;
       estimated += r.estimatedBudget;
@@ -539,6 +541,7 @@ export function CsrPortalDashboard({
       partners: partnerSet.size > 0 ? partnerSet.size : activeChips.length === 0 ? partners.length : 0,
       corporateCount,
       agencyCount,
+      sanctioned,
       verified,
       committed,
       estimated,
@@ -830,7 +833,7 @@ export function CsrPortalDashboard({
             </div>
           </Link>
 
-          {/* KPI 2: CSR Spent, or the next most certain figure under its own name */}
+          {/* KPI 2: money sanctioned to the projects in view */}
           <Link
             href="/impact"
             className="group relative flex min-w-0 flex-col items-center justify-center gap-1 px-2.5 py-3 text-center transition-all duration-200 hover:bg-portal-surface-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
@@ -838,13 +841,13 @@ export function CsrPortalDashboard({
             <span className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-portal-active transition-transform duration-200 group-hover:scale-x-100" />
             <span className="inline-flex items-center gap-1 text-caption-1-semibold uppercase tracking-wide text-text-tertiary group-hover:text-portal-active">
               <RiFundsLine className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{basisLabel}</span>
+              <span>{isHi ? 'कुल स्वीकृत राशि' : 'Total Sanctioned Amount'}</span>
             </span>
             <strong key={`f-${animKey}`} className="animate-number-fade whitespace-nowrap font-mono text-2xl font-bold text-portal-kpi-accent tabular-nums">
-              {formatINRCompact({verified: kpis.verified, commit: kpis.committed, estimated: kpis.estimated}[basis])}
+              {formatINRCompact(kpis.sanctioned)}
             </strong>
             <span className="text-caption-1-medium text-text-secondary">
-              {isHi ? BASIS_LABEL[basis].noteHi : BASIS_LABEL[basis].noteEn}
+              {isHi ? 'परियोजनाओं के लिए स्वीकृत' : 'Sanctioned for projects'}
             </span>
           </Link>
 

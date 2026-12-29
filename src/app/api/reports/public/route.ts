@@ -23,9 +23,9 @@ export async function GET(req: Request) {
   if (sp.department && !sp.dept) sp.dept = sp.department;
   const publicFilters = parsePublicFilters(sp);
   const {allMatching} = await searchPublicProjects({...publicFilters, view: 'map'});
-  const onlyIds = new Set(allMatching.map((p) => p.id));
+  const listing = new Map(allMatching.map((p) => [p.id, {fy: p.fy, completed: p.schedule === 'COMPLETED'}]));
   // Status filters can only narrow within public statuses (enforced by publicOnly in buildReport).
-  const table = await buildReport(report, parseAnalyticsFilters({}), {publicOnly: true, onlyIds});
+  const table = await buildReport(report, parseAnalyticsFilters({}), {publicOnly: true, listing});
   const applied = filtersToParams(publicFilters, ['page', 'view', 'sort']);
   table.filtersText = applied.toString() ? [...applied.entries()].map(([k, v]) => `${k}: ${v}`).join(' · ') : 'All publicly listed projects';
   table.title = `${table.title} (public listing)`;

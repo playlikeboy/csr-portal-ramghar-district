@@ -31,8 +31,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const revalidate = 300;
 
-const FIN_KEYS = ['estimated', 'approved', 'commit', 'released', 'reported', 'verified', 'other'] as const;
-
 export default async function ImpactPage({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const sp = await searchParams;
   const f = parsePublicFilters(sp);
@@ -61,6 +59,8 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
     return p.toString();
   };
   const sm = a.summary;
+  // The five money steps are in the row above these. Only figures that row does not already show get a tile.
+  const extraMoney = (['approved', 'other'] as const).filter((k) => a.finance[k] > 0 && a.finance[k] !== a.finance.estimated);
   const SUMMARY_COLS = [
     {key: 'commit', label: c.sum.commit},
     {key: 'released', label: c.sum.released},
@@ -208,11 +208,13 @@ export default async function ImpactPage({searchParams}: {searchParams: Promise<
               <p className="text-body-regular text-text-secondary">{c.finText}</p>
             </div>
             <FinanceTrailInfographic locale={locale} finance={a.finance} />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {FIN_KEYS.map((k) => (
-                <KpiTile key={k} label={c.fin[k].label} value={formatINRCompact(a.finance[k])} definition={c.fin[k].def} tone="muted" />
-              ))}
-            </div>
+            {extraMoney.length > 0 ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {extraMoney.map((k) => (
+                  <KpiTile key={k} label={c.fin[k].label} value={formatINRCompact(a.finance[k])} definition={c.fin[k].def} tone="muted" />
+                ))}
+              </div>
+            ) : null}
             {a.finance.reported > 0 ? (
               <SurfaceCard className="max-w-xl">
                 <ProgressBar label={c.verifiedShare} value={Math.min(100, Math.round((a.finance.verified / a.finance.reported) * 100))} hasValueLabel />

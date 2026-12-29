@@ -67,10 +67,22 @@ const SUMMARY_COLUMNS: ReportColumn[] = [
   {key: 'milestoneCompletion', label: 'Milestones done', kind: 'percent', width: 0.8},
 ];
 
+/** What the public pages say about a listed project, so a public file gives the same year and the same completed count. */
+export interface PublicListing {
+  fy: string | null;
+  completed: boolean;
+}
+type Listing = ReadonlyMap<string, PublicListing>;
+
+const COMPLETED_COLUMN: ReportColumn = {key: 'completed', label: 'Completed', kind: 'number', width: 0.7};
+const summaryColumns = (listing?: Listing): ReportColumn[] => (listing ? [SUMMARY_COLUMNS[0], COMPLETED_COLUMN, ...SUMMARY_COLUMNS.slice(1)] : SUMMARY_COLUMNS);
+const completedCell = (facts: ProjectFact[], listing?: Listing): Record<string, Cell> =>
+  listing ? {completed: facts.filter((f) => listing.get(f.id)?.completed).length} : {};
+
 const FIN_NOTE = 'Financial categories are separate measures and must not be added together. Values come from the latest non-returned financial report per project. The portal records reported figures only; it does not receive or disburse CSR funds.';
 const SOURCE_NOTE = 'Source: Ramgarh CSR Connect project bank (department submissions, partner reports and district verification records).';
 
-function summaryRows(groups: Map<string, {label: string; rows: ProjectFact[]}>, labelKey: string) {
+function summaryRows(groups: Map<string, {label: string; rows: ProjectFact[]}>, labelKey: string, listing?: Listing) {
   return [...groups.values()]
     .sort((a, b) => a.label.localeCompare(b.label))
     .map((g) => {
@@ -78,6 +90,7 @@ function summaryRows(groups: Map<string, {label: string; rows: ProjectFact[]}>, 
       return {
         [labelKey]: g.label,
         count: a.count,
+        ...completedCell(g.rows, listing),
         estimatedBudget: a.estimatedBudget,
         approvedBudget: a.coverage.approvedBudget ? a.approvedBudget : null,
         csrCommitment: a.coverage.csrCommitment ? a.csrCommitment : null,
@@ -90,11 +103,12 @@ function summaryRows(groups: Map<string, {label: string; rows: ProjectFact[]}>, 
     });
 }
 
-function totalsRow(facts: ProjectFact[], labelKey: string): Record<string, Cell> {
+function totalsRow(facts: ProjectFact[], labelKey: string, listing?: Listing): Record<string, Cell> {
   const a = aggregate(facts);
   return {
     [labelKey]: 'Total',
     count: a.count,
+    ...completedCell(facts, listing),
     estimatedBudget: a.estimatedBudget,
     approvedBudget: a.approvedBudget,
     csrCommitment: a.csrCommitment,
@@ -142,10 +156,14 @@ async function lookups() {
   return {departments: new Map(depts.map((d) => [d.id, d.name])), orgs: new Map(orgs.map((o) => [o.id, o.name]))};
 }
 
-/** Builds a report dataset. `publicOnly` restricts to published/public projects and public-safe fields. */
-export async function buildReport(type: ReportType, filters: AnalyticsFilters, opts: {publicOnly?: boolean; onlyIds?: ReadonlySet<string>} = {}): Promise<ReportTable> {
+/**
+ * Builds a report dataset. `publicOnly` restricts to published/public projects and public-safe fields.
+ * `listing` keeps only the projects in it, and takes their year and completion from the public pages.
+ */
+export async function buildReport(type: ReportType, filters: AnalyticsFilters, opts: {publicOnly?: boolean; listing?: Listing} = {}): Promise<ReportTable> {
+  const {listing} = opts;
   const all = await loadProjectFacts({publicOnly: opts.publicOnly});
-  const facts = applyFilters(all, filters).filter((f) => !opts.onlyIds || opts.onlyIds.has(f.id));
+  const facts = applyFilters(all, filters).filter((f) => !listing || listing.has(f.id));
   const meta = REPORT_TYPES[type];
   const lk = await lookups();
   const base = {
@@ -169,6 +187,8 @@ export async function buildReport(type: ReportType, filters: AnalyticsFilters, o
           {key: 'readiness', label: 'Readiness', kind: 'text', width: 0.9},
           {key: 'estimatedBudget', label: 'Estimated cost', kind: 'money'},
           {key: 'approvedBudget', label: 'Approved cost', kind: 'money'},
+          {key: 'fundsReleased', label: 'Funds released (reported)', kind: 'money'},
+          {key: 'expenditureVerified', label: 'Expenditure verified', kind: 'money'},
           {key: 'targetBeneficiaries', label: 'Target beneficiaries', kind: 'number'},
         ],
         rows: facts
@@ -183,10 +203,12 @@ export async function buildReport(type: ReportType, filters: AnalyticsFilters, o
             readiness: READINESS_LABEL[f.readiness] ?? f.readiness,
             estimatedBudget: f.estimatedBudget,
             approvedBudget: f.approvedBudget,
+            fundsReleased: f.fundsReleased,
+            expenditureVerified: f.expenditureVerified,
             targetBeneficiaries: f.targetBeneficiaries,
           })),
-        totals: {ref: 'Total', title: `${facts.length} projects`, estimatedBudget: aggregate(facts).estimatedBudget, approvedBudget: aggregate(facts).approvedBudget, targetBeneficiaries: aggregate(facts).targetBeneficiaries},
-        notes: [MEASURES.estimatedBudget.definition, MEASURES.approvedBudget.definition, MEASURES.targetBeneficiaries.definition, SOURCE_NOTE],
+        totals: {...totalsRow(facts, 'ref'), title: `${facts.length} projects`},
+        notes: [MEASURES.estimatedBudget.definition, MEASURES.approvedBudget.definition, MEASURES.targetBeneficiaries.definition, FIN_NOTE, SOURCE_NOTE],
       };
     case 'block':
     case 'sector':
@@ -194,7 +216,7 @@ export async function buildReport(type: ReportType, filters: AnalyticsFilters, o
       const labelKey = type;
       const label = type === 'block' ? 'Block' : type === 'sector' ? 'Sector' : 'Department';
       const groups = groupBy(facts, (f) => [type === 'block' ? {key: f.blockName, label: f.blockName} : type === 'sector' ? {key: f.sector, label: SECTOR_META[f.sector].label} : {key: f.departmentId, label: f.departmentName}]);
-      return {...base, columns: [{key: labelKey, label, kind: 'text', width: 1.6}, ...SUMMARY_COLUMNS], rows: summaryRows(groups, labelKey), totals: totalsRow(facts, labelKey), notes: [FIN_NOTE, MEASURES.milestoneCompletion.definition, SOURCE_NOTE]};
+      return {...base, columns: [{key: labelKey, label, kind: 'text', width: 1.6}, ...summaryColumns(listing)], rows: summaryRows(groups, labelKey, listing), totals: totalsRow(facts, labelKey, listing), notes: [FIN_NOTE, MEASURES.milestoneCompletion.definition, SOURCE_NOTE]};
     }
     case 'organization': {
       const groups = groupBy(facts, (f) => [...f.funders.map((o) => ({key: `F:${o.id}`, label: `${o.name} — CSR funder`})), ...f.agencies.map((o) => ({key: `A:${o.id}`, label: `${o.name} — implementing agency`}))]);
@@ -326,18 +348,21 @@ export async function buildReport(type: ReportType, filters: AnalyticsFilters, o
     case 'quarterly':
     case 'annual': {
       const label = type === 'annual' ? 'Financial year' : 'Quarter';
+      const listedYears = type === 'annual' ? listing : undefined;
       const groups = groupBy(facts, (f) => {
         const d = factDate(f, filters.basis);
-        if (!d) return [{key: 'zz', label: 'Date not recorded'}];
-        const k = type === 'annual' ? `FY ${financialYear(d)}` : `FY ${financialYear(d)} ${fyQuarter(d)}`;
+        const year = listedYears ? listedYears.get(f.id)?.fy : d && financialYear(d);
+        if (!year) return [{key: 'zz', label: 'Date not recorded'}];
+        const k = type === 'quarterly' && d ? `FY ${year} ${fyQuarter(d)}` : `FY ${year}`;
         return [{key: k, label: k}];
       });
+      const basis = listedYears ? 'financial year recorded for the project, or the year of its approval' : DATE_BASIS_LABEL[filters.basis].toLowerCase();
       return {
         ...base,
-        description: `${meta.description} Period assigned by: ${DATE_BASIS_LABEL[filters.basis].toLowerCase()}.`,
-        columns: [{key: 'period', label, kind: 'text', width: 1.2}, ...SUMMARY_COLUMNS],
-        rows: summaryRows(groups, 'period'),
-        totals: totalsRow(facts, 'period'),
+        description: `${meta.description} Period assigned by: ${basis}.`,
+        columns: [{key: 'period', label, kind: 'text', width: 1.2}, ...summaryColumns(listing)],
+        rows: summaryRows(groups, 'period', listing),
+        totals: totalsRow(facts, 'period', listing),
         notes: ['Financial year runs April to March. Q1 = April–June, Q2 = July–September, Q3 = October–December, Q4 = January–March.', FIN_NOTE, SOURCE_NOTE],
       };
     }

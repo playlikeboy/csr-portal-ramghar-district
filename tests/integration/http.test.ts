@@ -130,3 +130,19 @@ describe('public pages', () => {
     });
   }
 });
+
+describe('public pages with live content', () => {
+  it('shows government schemes on /schemes, not projects', async () => {
+    const html = await (await get('/schemes')).text();
+    expect(html).toContain('Government schemes');
+    expect(html).toContain('Who can apply');
+    expect(html).not.toContain('RGH-CSR-');
+  });
+
+  it('shows real project figures on /reports', async () => {
+    const {projects} = (await (await get('/api/open-data/projects')).json()) as {projects: Array<{url: string}>};
+    const html = await (await get('/reports')).text();
+    const slugs = projects.map((p) => new URL(p.url).pathname);
+    expect(slugs.some((path) => html.includes(`href="${path}"`))).toBe(true);
+  });
+});
