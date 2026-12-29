@@ -84,9 +84,11 @@ export function ListPagination({
             ))}
           </Select>
         ) : null}
-        <div className="min-w-0 w-full max-w-full sm:w-auto sm:min-w-[16rem]">
-          <Pagination page={page} totalPages={totalPages} onChange={onChange} aria-label={isHi ? 'पेज' : 'Pages'} />
-        </div>
+        {totalPages > 1 ? (
+          <div className="min-w-0 w-full max-w-full sm:w-auto sm:min-w-[16rem]">
+            <Pagination page={page} totalPages={totalPages} onChange={onChange} aria-label={isHi ? 'पेज' : 'Pages'} />
+          </div>
+        ) : null}
       </div>
     </div>
   );

@@ -404,7 +404,9 @@ function headerLines(t: ReportTable): string[] {
   ];
 }
 
-const csvCell = (v: string) => (/[",\n\r]/.test(v) || /^[=+\-@]/.test(v) ? `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"` : v);
+/** Text that a spreadsheet would run as a formula. A plain negative number is not one. */
+const isFormula = (v: string) => /^[=+\-@]/.test(v) && !/^-\d+(\.\d+)?$/.test(v);
+const csvCell = (v: string) => (/[",\n\r]/.test(v) || isFormula(v) ? `"${(isFormula(v) ? `'${v}` : v).replace(/"/g, '""')}"` : v);
 
 export function renderCsv(t: ReportTable): Uint8Array {
   const lines: string[] = [];

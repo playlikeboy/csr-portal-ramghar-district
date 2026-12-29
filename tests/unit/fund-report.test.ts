@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {buildFundReport} from '@/server/services/fund-report';
 import type {FundDashboard} from '@/server/services/funds';
+import {renderCsv} from '@/server/services/reports';
 
 const entry = (over: Record<string, unknown>) => ({entryType: 'COMPANY_RECEIPT', direction: 'CREDIT', amount: '0', transactionDate: '2026-05-01', bankReference: null, sourceName: null, organizationName: null, narration: '', projectReference: null, ...over});
 
@@ -42,5 +43,13 @@ describe('buildFundReport', () => {
 
   it('makes an empty table when nothing is recorded', () => {
     expect(buildFundReport(data, 'reconciliations').rows).toEqual([]);
+  });
+
+  it('writes a minus balance as a number, and text that looks like a formula as text', () => {
+    const overdrawn = {...data, position: {openingBalance: 0}, entries: [entry({entryType: 'DIRECT_RELEASE', direction: 'DEBIT', amount: '75.5', narration: '=1+1'})]} as unknown as FundDashboard;
+    const line = new TextDecoder().decode(renderCsv(buildFundReport(overdrawn, 'ledger'))).split('\r\n').find((l) => l.includes('Project release'))!;
+
+    expect(line.endsWith(',75.5,-75.5')).toBe(true);
+    expect(line).toContain(`"'=1+1"`);
   });
 });
