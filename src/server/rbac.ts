@@ -52,7 +52,7 @@ export const PERMISSIONS = {
   'financial.review': 'Verify financial reports',
   'financial.view_all': 'View district financial monitoring',
   'fund.view': 'View district CSR bank ledger and fund availability',
-  'fund.manage': 'Manage district CSR bank deposits, monthly bank interest, allocations and releases',
+  'fund.manage': 'Manage district CSR bank deposits, monthly bank interest and tax, allocations and releases',
   'fund.submit': 'Submit company CSR fund transfers for district Nodal Officer approval',
   'legacy.manage': 'Add and correct past or current projects directly, without the approval route',
   'impact.submit': 'Submit impact observations',

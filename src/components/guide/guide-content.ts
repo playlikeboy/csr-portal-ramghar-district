@@ -268,7 +268,7 @@ export const ROLE_GUIDES: Record<Role, RoleGuide> = {
       },
       {
         title: 'Primary actions',
-        body: 'Add a project, a deposit or bank interest. A project you add is approved at once.',
+        body: 'Add a project, a deposit, bank interest or bank tax. A project you add is approved at once.',
         target: 'dash-actions',
         fallbackTargets: ['dash-header', ...SHELL_FALLBACKS],
         placement: 'bottom',

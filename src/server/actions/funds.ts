@@ -1,9 +1,10 @@
 'use server';
 
 import {z} from 'zod';
-import {runAction, zRequired, zUuid} from '../action';
+import {runAction, zOptText, zRequired, zUuid} from '../action';
 import {requireActor} from '../authz';
 import {revalidateFundViews} from '../revalidate';
+import {recordBankTax} from '../services/bank-tax';
 import {allocateFund, createFundAccount, reconcileFund, recordFundCredit, releaseFund} from '../services/funds';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid YYYY-MM-DD date.');
@@ -50,6 +51,23 @@ export async function recordFundCreditAction(input: z.input<typeof CreditInput>)
     revalidateFundViews();
     return {id: row.id};
   }, 'District CSR fund credit recorded.');
+}
+
+const BankTaxInput = z.object({
+  accountId: zUuid,
+  amount: amount.max(1e11),
+  transactionDate: date,
+  bankReference: zOptText(120),
+  narration: zOptText(1000),
+});
+
+export async function recordBankTaxAction(input: z.input<typeof BankTaxInput>) {
+  return runAction(BankTaxInput, input, async (d) => {
+    const actor = await requireActor('fund.manage');
+    const row = await recordBankTax(actor, d);
+    revalidateFundViews();
+    return {id: row.id};
+  }, 'Bank tax deducted from the fund.');
 }
 
 const AllocationInput = z.object({

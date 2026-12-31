@@ -734,7 +734,7 @@ export const csrFundEntry = pgTable(
     accountId: uuid('account_id')
       .notNull()
       .references(() => csrFundAccount.id),
-    entryType: varchar('entry_type', {length: 32}).notNull(), // COMPANY_RECEIPT | INTEREST_CREDIT | OTHER_RECEIPT | LEGACY_RECEIPT | PROJECT_RELEASE | DIRECT_RELEASE | REVERSAL
+    entryType: varchar('entry_type', {length: 32}).notNull(), // COMPANY_RECEIPT | INTEREST_CREDIT | OTHER_RECEIPT | LEGACY_RECEIPT | PROJECT_RELEASE | DIRECT_RELEASE | TAX_DEDUCTION | REVERSAL
     direction: varchar('direction', {length: 6}).notNull(), // CREDIT | DEBIT
     amount: money('amount').notNull(),
     transactionDate: date('transaction_date').notNull(),

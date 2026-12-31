@@ -1,6 +1,6 @@
 import 'server-only';
 import {and, desc, eq, inArray, isNotNull, isNull, lte, notExists, sql} from 'drizzle-orm';
-import {DIRECT_RELEASE} from '@/lib/fund-labels';
+import {DIRECT_RELEASE, TAX_DEDUCTION} from '@/lib/fund-labels';
 import {UserFacingError} from '../action';
 import {audit} from '../audit';
 import type {Actor} from '../authz';
@@ -42,7 +42,7 @@ export async function balanceInTx(tx: Tx, account: typeof schema.csrFundAccount.
   return n(account.openingBalance) + n(t?.credits) - n(t?.debits);
 }
 
-/** All CSR money received so far: the opening balance and every credit, before any release. Null until a bank account exists. */
+/** All CSR money received so far: the opening balance and every credit, less bank tax and before any release. Null until a bank account exists. */
 export async function getFundTillDate(): Promise<number | null> {
   const db = getDb();
   const [account] = await db
@@ -52,11 +52,13 @@ export async function getFundTillDate(): Promise<number | null> {
     .orderBy(desc(schema.csrFundAccount.createdAt))
     .limit(1);
   if (!account) return null;
-  const [credits] = await db
-    .select({total: sql<string>`coalesce(sum(${schema.csrFundEntry.amount}),0)`})
+  const [received] = await db
+    .select({
+      total: sql<string>`coalesce(sum(case when ${schema.csrFundEntry.direction}='CREDIT' then ${schema.csrFundEntry.amount} when ${schema.csrFundEntry.entryType}=${TAX_DEDUCTION} then -${schema.csrFundEntry.amount} else 0 end),0)`,
+    })
     .from(schema.csrFundEntry)
-    .where(and(eq(schema.csrFundEntry.accountId, account.id), eq(schema.csrFundEntry.direction, 'CREDIT')));
-  return n(account.openingBalance) + n(credits?.total);
+    .where(eq(schema.csrFundEntry.accountId, account.id));
+  return n(account.openingBalance) + n(received?.total);
 }
 
 export async function reservedInTx(tx: Tx, accountId: string) {
@@ -585,7 +587,8 @@ export async function getFundDashboard(requestedAccountId?: string) {
     .filter((a) => a.status === 'ACTIVE')
     .reduce((s, a) => s + Math.max(0, n(a.amount) - (releasedBy.get(a.id) ?? 0)), 0);
   const opening = n(account.openingBalance);
-  const cumulativeReceived = opening + credits;
+  const taxDeducted = entries.filter((e) => e.entryType === TAX_DEDUCTION).reduce((s, e) => s + n(e.amount), 0);
+  const cumulativeReceived = opening + credits - taxDeducted;
   const bankBalance = opening + credits - debits;
 
   const sources = entries
@@ -617,6 +620,7 @@ export async function getFundDashboard(requestedAccountId?: string) {
       totalReleased,
       reserved,
       availableForAllocation: bankBalance - reserved,
+      taxDeducted,
       interestCredits: entries.filter((e) => e.entryType === 'INTEREST_CREDIT').reduce((s, e) => s + n(e.amount), 0),
       companyReceipts: entries.filter((e) => e.entryType === 'COMPANY_RECEIPT').reduce((s, e) => s + n(e.amount), 0),
       legacyReceipts: entries.filter((e) => e.entryType === 'LEGACY_RECEIPT').reduce((s, e) => s + n(e.amount), 0),

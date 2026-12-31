@@ -15,6 +15,7 @@ import {
   RiMapPinLine,
   RiNewspaperLine,
   RiPercentLine,
+  RiSubtractLine,
   RiShoppingBag3Line,
   RiStore2Line,
   RiSettings3Line,
@@ -163,6 +164,9 @@ export default async function CommandCentre({
             </ButtonLink>
             <ButtonLink href="/dc/funds?tab=receipts#bank-interest" size="small" variant="secondary" leadingIcon={RiPercentLine}>
               Add interest
+            </ButtonLink>
+            <ButtonLink href="/dc/funds?tab=receipts#bank-tax" size="small" variant="secondary" leadingIcon={RiSubtractLine}>
+              Deduct tax
             </ButtonLink>
             <ButtonLink href="/admin/reports" size="small" variant="secondary" leadingIcon={RiFileChartLine}>
               Reports

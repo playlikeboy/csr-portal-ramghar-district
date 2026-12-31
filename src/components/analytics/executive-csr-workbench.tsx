@@ -37,7 +37,7 @@ import {ProgressBar} from '@/components/ui/progress';
 import {PagedTable} from '@/components/ui/list-pagination';
 import {SimpleCell, SimpleRow} from '@/components/ui/simple-table';
 import {SECTOR_META, formatDate, formatINRCompact, formatINRDifference, formatNumber, todayIST} from '@/lib/format';
-import {DIRECT_RELEASE} from '@/lib/fund-labels';
+import {DIRECT_RELEASE, TAX_DEDUCTION} from '@/lib/fund-labels';
 import {anyText, oneOf, useUrlChoice} from '@/lib/use-url-choice';
 import type {MasterRegisterBucket} from '@/server/sanction-stage';
 import type {DcExecutiveData} from '@/server/services/dc-dashboard';
@@ -67,6 +67,7 @@ type Sheet = (typeof SHEETS)[number];
 const ENTRY_TYPE_LABEL: Record<string, string> = {
   COMPANY_RECEIPT: 'Company Deposit',
   INTEREST_CREDIT: 'Bank Interest',
+  [TAX_DEDUCTION]: 'Bank Tax',
   LEGACY_RECEIPT: 'Prior-Year Balance',
   OTHER_RECEIPT: 'Other Receipt',
   PROJECT_RELEASE: 'Project Release',
@@ -191,8 +192,9 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
     const deposited = companyId === 'ALL' ? pos?.cumulativeReceived : filteredCompanies.reduce((s, c) => s + c.directDeposits, 0);
     const totalFund = pos ? (deposited ?? 0) : committed || filteredCompanies.reduce((s, c) => s + c.districtCommitments, 0);
     const interestAdded = pos ? pos.interestCredits : 0;
+    const taxDeducted = pos ? pos.taxDeducted : 0;
     const utilizationPct = sanctioned > 0 ? Math.min(100, Math.round((verified / sanctioned) * 100)) : 0;
-    return {sanctioned, approvedCount: filteredProjects.filter((r) => r.stageGroup !== 'PENDING_SANCTION').length, committed, released, verified, beneficiaries, bankRemaining, totalFund, interestAdded, utilizationPct};
+    return {sanctioned, approvedCount: filteredProjects.filter((r) => r.stageGroup !== 'PENDING_SANCTION').length, committed, released, verified, beneficiaries, bankRemaining, totalFund, interestAdded, taxDeducted, utilizationPct};
   }, [filteredProjects, filteredCompanies, companyId, data.fundDashboard.position]);
 
   // Chart datasets
@@ -216,6 +218,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
     return [
       {stage: 'Deposits', amount: pos ? pos.companyReceipts : totals.totalFund},
       {stage: 'Interest', amount: totals.interestAdded},
+      ...(totals.taxDeducted > 0 ? [{stage: 'Bank tax', amount: totals.taxDeducted}] : []),
       {stage: 'Sanctioned', amount: totals.sanctioned},
       {stage: 'Committed', amount: totals.committed},
       {stage: 'Released', amount: totals.released},
@@ -289,7 +292,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
             {formatINRCompact(totals.totalFund)}
           </span>
           <span className="truncate text-caption-1-regular text-text-secondary">
-            {!data.fundDashboard.position ? `${filteredCompanies.length} CSR companies` : companyId === 'ALL' ? 'Opening balance + all deposits' : 'Deposits of this company'}
+            {!data.fundDashboard.position ? `${filteredCompanies.length} CSR companies` : companyId === 'ALL' ? (totals.taxDeducted > 0 ? 'Opening balance + all deposits − bank tax' : 'Opening balance + all deposits') : 'Deposits of this company'}
           </span>
         </div>
 
@@ -302,7 +305,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
             {formatINRCompact(totals.bankRemaining)}
           </span>
           <span className="truncate text-caption-1-regular text-text-secondary">
-            {data.fundDashboard.position ? `Interest: ${formatINRCompact(totals.interestAdded)}` : 'Unspent commitment'}
+            {data.fundDashboard.position ? `Interest: ${formatINRCompact(totals.interestAdded)}${totals.taxDeducted > 0 ? ` · Tax: ${formatINRCompact(totals.taxDeducted)}` : ''}` : 'Unspent commitment'}
           </span>
         </div>
 

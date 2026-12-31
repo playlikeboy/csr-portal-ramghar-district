@@ -2,12 +2,13 @@ import 'server-only';
 import {and, eq, lt, notInArray, sql} from 'drizzle-orm';
 import {diffRecord} from '@/lib/record-diff';
 import {formatINR} from '@/lib/format';
-import {DIRECT_RELEASE} from '@/lib/fund-labels';
+import {DIRECT_RELEASE, TAX_DEDUCTION} from '@/lib/fund-labels';
 import {UserFacingError} from '../action';
 import {audit} from '../audit';
 import type {Actor} from '../authz';
 import {schema, withTransaction, type Tx} from '../db';
 import {assertPermission} from '../rbac';
+import {assertBankHolds} from './bank-tax';
 import {assertNotFrozen, clearFreeze, holdOpenProject, storeFreeze} from './freeze';
 import {balanceInTx, lockAccount, reservedInTx} from './funds';
 
@@ -19,8 +20,8 @@ import {balanceInTx, lockAccount, reservedInTx} from './funds';
 type Account = typeof schema.csrFundAccount.$inferSelect;
 type Entry = typeof schema.csrFundEntry.$inferSelect;
 
-/** Receipts an officer types in by hand. Releases and reversals follow from other records. */
-const EDITABLE_TYPES = ['COMPANY_RECEIPT', 'INTEREST_CREDIT', 'LEGACY_RECEIPT', 'OTHER_RECEIPT'];
+/** Entries an officer types in by hand. Releases and reversals follow from other records. */
+const EDITABLE_TYPES = ['COMPANY_RECEIPT', 'INTEREST_CREDIT', 'LEGACY_RECEIPT', 'OTHER_RECEIPT', TAX_DEDUCTION];
 
 /** Entries about earlier years. They may be dated before the opening balance. */
 const UNDATED_TYPES = ['LEGACY_RECEIPT', DIRECT_RELEASE];
@@ -41,7 +42,7 @@ async function assertCovers(tx: Tx, account: Account, change: number) {
   if (change >= 0) return;
   const available = (await balanceInTx(tx, account)) - (await reservedInTx(tx, account.id));
   if (available + change < 0) {
-    throw new UserFacingError(`Only ${formatINR(Math.max(0, available))} is free in this ledger. The rest is already sanctioned to projects.`);
+    throw new UserFacingError(`Only ${formatINR(Math.max(0, available))} is free in this ledger. The rest is already sanctioned, paid out or deducted as tax.`);
   }
 }
 
@@ -79,7 +80,8 @@ export async function updateFundEntry(actor: Actor, input: FundEntryPatch): Prom
       .where(and(eq(schema.csrFundAllocation.sourceEntryId, entry.id), eq(schema.csrFundAllocation.status, 'ACTIVE')));
     const sanctioned = Number(used?.v ?? 0);
     if (input.amount < sanctioned) throw new UserFacingError(`${formatINR(sanctioned)} of this receipt is already sanctioned, so the amount cannot be lower.`);
-    await assertCovers(tx, account, input.amount - Number(entry.amount));
+    if (entry.entryType === TAX_DEDUCTION) await assertBankHolds(tx, account, input.amount - Number(entry.amount));
+    else await assertCovers(tx, account, input.amount - Number(entry.amount));
 
     const takesCompany = entry.entryType === 'COMPANY_RECEIPT' || entry.entryType === 'LEGACY_RECEIPT';
     const organizationId = takesCompany ? input.organizationId : null;

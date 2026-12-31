@@ -3,7 +3,7 @@
 import {useState} from 'react';
 import {RiDeleteBinLine} from '@remixicon/react';
 import {Button} from '@/components/base/buttons/button';
-import {DIRECT_RELEASE} from '@/lib/fund-labels';
+import {DIRECT_RELEASE, TAX_DEDUCTION} from '@/lib/fund-labels';
 import {deleteFundAccountAction, deleteFundAllocationAction, deleteFundEntryAction, freezeFundRecordAction, unfreezeFundRecordAction} from '@/server/actions/fund-admin';
 import {FundAccountDialog, FundEntryDialog, type EditableAccount, type EditableEntry} from './fund-edit-dialogs';
 import {ReasonDialog, RecordActions} from './record-actions';
@@ -28,7 +28,7 @@ export function FundEntryActions({
 }) {
   const [isEditing, setIsEditing] = useState(false);
   if (isLedgerFrozen) return null;
-  const isTypedIn = entry.direction === 'CREDIT' && entry.entryType !== 'REVERSAL';
+  const isTypedIn = entry.entryType === TAX_DEDUCTION || (entry.direction === 'CREDIT' && entry.entryType !== 'REVERSAL');
   return (
     <>
       <RecordActions

@@ -21,6 +21,7 @@ import {Modal, ModalBody, ModalFooter, ModalHeader} from '@/components/base/moda
 import {Select, SelectItem} from '@/components/base/select/select';
 import {Tab, TabList, TabPanel, Tabs} from '@/components/base/tabs/tabs';
 import {Textarea} from '@/components/base/textarea/textarea';
+import {BankTaxCard} from './bank-tax-card';
 import {useActionRunner} from '@/components/monitoring/use-action-runner';
 import {ExportButtons} from '@/components/reports/export-buttons';
 import {AlertBanner, EmptyStateCard, KpiTile, SurfaceCard, ToneChip} from '@/components/ui/common';
@@ -327,7 +328,7 @@ export function FundWorkspace({
         <KpiTile
           label="Cumulative Funds Received"
           value={formatINRCompact(p.cumulativeReceived)}
-          definition={`Direct ${formatINRCompact(p.companyReceipts)} + Interest ${formatINRCompact(p.interestCredits)}`}
+          definition={`Direct ${formatINRCompact(p.companyReceipts)} + Interest ${formatINRCompact(p.interestCredits)}${p.taxDeducted > 0 ? ` − Tax ${formatINRCompact(p.taxDeducted)}` : ''}`}
         />
         <KpiTile
           label="Sanctioned / Allocated"
@@ -337,7 +338,7 @@ export function FundWorkspace({
         <KpiTile
           label="Current Bank Ledger Balance"
           value={formatINRCompact(p.bankBalance)}
-          definition="Opening balance + credits − project releases"
+          definition={`Opening balance + credits − ${p.taxDeducted > 0 ? 'bank tax − ' : ''}project releases`}
         />
       </div>
 
@@ -363,7 +364,7 @@ export function FundWorkspace({
             aria-label="District CSR Fund Actions"
             className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {isEditable ? <Tab id="receipts">Direct Fund & Bank Interest</Tab> : null}
+            {isEditable ? <Tab id="receipts">Deposits, Interest & Tax</Tab> : null}
             <Tab
               id="submissions"
               count={data.pendingPartnerSubmissionsCount > 0 ? `${data.pendingPartnerSubmissionsCount} pending` : data.partnerSubmissions.length}
@@ -434,6 +435,7 @@ export function FundWorkspace({
                 </div>
               </SurfaceCard>
 
+              <div className="flex min-w-0 flex-col gap-5">
               <SurfaceCard
                 id="bank-interest"
                 title="Add End-of-Month Bank Interest"
@@ -475,6 +477,8 @@ export function FundWorkspace({
                   </Button>
                 </div>
               </SurfaceCard>
+              <BankTaxCard accountId={a.id} bankBalance={p.bankBalance} />
+              </div>
             </div>
           </TabPanel>
 
@@ -487,7 +491,7 @@ export function FundWorkspace({
                     title={data.sources.length === 0 ? 'No unallocated fund balance available' : 'No approved projects available for sanction'}
                     description={
                       data.sources.length === 0
-                        ? 'Post a direct corporate deposit or bank interest credit first under Direct Fund & Bank Interest.'
+                        ? 'Post a direct corporate deposit or bank interest credit first under Deposits, Interest & Tax.'
                         : 'Projects must reach Approved for Listing or later before funds can be sanctioned.'
                     }
                   />
@@ -921,7 +925,7 @@ export function FundWorkspace({
 
       {/* Ledger History & Allocations Register */}
       <div id="ledger-entries" className="flex flex-col gap-5">
-        <SurfaceCard title="District CSR Bank Ledger Entries" subtitle="Deposits, bank interest and project releases." action={data.entries.length > 0 ? <FundExport part="ledger" accountId={data.account?.id} /> : null}>
+        <SurfaceCard title="District CSR Bank Ledger Entries" subtitle="Deposits, bank interest, bank tax and project releases." action={data.entries.length > 0 ? <FundExport part="ledger" accountId={data.account?.id} /> : null}>
           {data.entries.length === 0 ? (
             <EmptyStateCard title="No ledger transactions yet" description="Post a direct corporate deposit or bank interest credit above to begin tracking." />
           ) : (

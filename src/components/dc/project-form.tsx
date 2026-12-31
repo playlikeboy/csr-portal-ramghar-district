@@ -86,7 +86,8 @@ function fundNote(released: string, fundLeft: number | null, project?: DirectPro
   if (project && moved === 0) return {text: 'The CSR fund does not change.', isShort: false};
   if (fundLeft === null) return {text: 'Add the bank account under Funds first.', isShort: moved > 0};
   if (moved > 0 && project?.hasSanction) return {text: 'Money for this project is sanctioned under Funds. Record the release there.', isShort: true};
-  if (moved > fundLeft) return {text: `Only ${formatINR(Math.max(0, fundLeft))} is left in the CSR fund.`, isShort: true};
+  // Bank tax can push the free money below zero. A project that takes nothing is still fine then.
+  if (moved > 0 && moved > fundLeft) return {text: `Only ${formatINR(Math.max(0, fundLeft))} is left in the CSR fund.`, isShort: true};
   const left = `${formatINR(fundLeft - moved)} left after this.`;
   return {text: moved < 0 ? `${formatINR(-moved)} goes back to the CSR fund. ${left}` : `Deducted from the CSR fund. ${left}`, isShort: false};
 }
