@@ -524,7 +524,7 @@ export function ExecutiveCsrWorkbench({data}: {data: DcExecutiveData}) {
           <ResponsiveContainer width="100%" height={290}>
             <BarChart data={fundWaterfallData} margin={{top: 10, right: 12, bottom: 8, left: 4}}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-separator-border)" vertical={false} />
-              <XAxis dataKey="stage" tick={{fontSize: 11, fill: 'var(--color-text-primary)'}} stroke="var(--color-separator-border)" />
+              <XAxis dataKey="stage" interval={0} angle={-30} textAnchor="end" height={52} tick={{fontSize: 11, fill: 'var(--color-text-primary)'}} stroke="var(--color-separator-border)" />
               <YAxis tickFormatter={fmtAxis} width={60} tick={{fontSize: 11, fill: 'var(--color-text-secondary)'}} stroke="var(--color-separator-border)" />
               <Tooltip
                 cursor={{fill: 'var(--color-background-secondary-default)'}}
